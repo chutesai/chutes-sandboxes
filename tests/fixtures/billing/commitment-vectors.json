@@ -1,0 +1,113 @@
+{
+  "schema": "chutes.sandbox-billing-commitment-vectors.v1",
+  "$comment": "Run spec v5's billing.account is a salted commitment to the billed Chutes user id: 'c1:' + lowercase hex sha256(salt || user_id), salt = 32 random bytes per run (each batch run its own), user_id = the canonical lowercase UUID string as UTF-8 bytes; 67 characters, within the module's [\\x21-\\x7e]{1,128}. The signed spec never carries the id. The disclosure {salt, account_id} is served to the run's owner only, by GET /v1/runs/{run_id}/billing-disclosure, and is never in an export (every export is the stored export's bytes); the owner's client keeps it beside the export as <export file>.disclosure.json. A verifier with the disclosure recomputes and compares (a mismatch fails, named); without it the account is committed, not disclosed. Synthetic ids and salts only.",
+  "commitment": {
+    "prefix": "c1:",
+    "hash": "sha256",
+    "input": "salt (32 bytes) || user_id (UTF-8)",
+    "pattern": "^c1:[0-9a-f]{64}$",
+    "length": 67
+  },
+  "disclosure": {
+    "route": "GET /v1/runs/{run_id}/billing-disclosure",
+    "schema": "chutes.sandbox-billing-disclosure.v1",
+    "keys": [
+      "schema",
+      "run_id",
+      "salt",
+      "account_id"
+    ],
+    "form": "canonical JSON (sorted keys, compact, ASCII); salt 64 lowercase hex; run_id the run's; the route's body, served to the run's owner only (Cache-Control: no-store; any other reader and a run that is not billed: 404 run_not_found), never an export member; the client writes it byte for byte beside the export as <export file>.disclosure.json",
+    "example": {
+      "account_id": "0b6a0b4e-6f1e-4f0e-8a3e-1c2d3e4f5a6b",
+      "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+      "salt": "f01fcfb66beaf55b924b9ce8701714b943bc1cd2fc67395a3b67877194ae89c3",
+      "schema": "chutes.sandbox-billing-disclosure.v1"
+    }
+  },
+  "valid": [
+    {
+      "case": "user_a",
+      "salt": "f01fcfb66beaf55b924b9ce8701714b943bc1cd2fc67395a3b67877194ae89c3",
+      "account_id": "0b6a0b4e-6f1e-4f0e-8a3e-1c2d3e4f5a6b",
+      "account": "c1:f82db64e9a7c46c435e851311db3fdbcdd51b982d6bc6ead9c3c379f6612b1a7"
+    },
+    {
+      "case": "user_a_another_run",
+      "salt": "5df5cf5d90b38ec39cf00042e66e4e1cdb52c70e8527d32b5de071cf685b62f1",
+      "account_id": "0b6a0b4e-6f1e-4f0e-8a3e-1c2d3e4f5a6b",
+      "account": "c1:07150fe2985f13dbc95bf614ae103793782d919c8c876c3ae7ce7fe532c07979"
+    },
+    {
+      "case": "user_b",
+      "salt": "973899f57c1d53d5f311f29e7ea475d690348a3001dceedf81e394e1a426780f",
+      "account_id": "1c7b1c5f-7a2f-4a1f-9b4f-2d3e4f5a6b7c",
+      "account": "c1:0c9c70e21367366cbdeb4db65fb2dc93f0ae5de78153858e84cdaa6acd9697cf"
+    }
+  ],
+  "refused": [
+    {
+      "case": "wrong_salt",
+      "salt": "f145119ff8b7fcec211af4df4cfef03f813bb355e6a9d2990ca58a31fb8ed5e9",
+      "account_id": "0b6a0b4e-6f1e-4f0e-8a3e-1c2d3e4f5a6b",
+      "account": "c1:f82db64e9a7c46c435e851311db3fdbcdd51b982d6bc6ead9c3c379f6612b1a7",
+      "reason": "mismatch"
+    },
+    {
+      "case": "wrong_id",
+      "salt": "f01fcfb66beaf55b924b9ce8701714b943bc1cd2fc67395a3b67877194ae89c3",
+      "account_id": "1c7b1c5f-7a2f-4a1f-9b4f-2d3e4f5a6b7c",
+      "account": "c1:f82db64e9a7c46c435e851311db3fdbcdd51b982d6bc6ead9c3c379f6612b1a7",
+      "reason": "mismatch"
+    },
+    {
+      "case": "upper_case_hex",
+      "salt": "f01fcfb66beaf55b924b9ce8701714b943bc1cd2fc67395a3b67877194ae89c3",
+      "account_id": "0b6a0b4e-6f1e-4f0e-8a3e-1c2d3e4f5a6b",
+      "account": "c1:F82DB64E9A7C46C435E851311DB3FDBCDD51B982D6BC6EAD9C3C379F6612B1A7",
+      "reason": "form"
+    },
+    {
+      "case": "missing_prefix",
+      "salt": "f01fcfb66beaf55b924b9ce8701714b943bc1cd2fc67395a3b67877194ae89c3",
+      "account_id": "0b6a0b4e-6f1e-4f0e-8a3e-1c2d3e4f5a6b",
+      "account": "f82db64e9a7c46c435e851311db3fdbcdd51b982d6bc6ead9c3c379f6612b1a7",
+      "reason": "form"
+    },
+    {
+      "case": "upper_case_prefix",
+      "salt": "f01fcfb66beaf55b924b9ce8701714b943bc1cd2fc67395a3b67877194ae89c3",
+      "account_id": "0b6a0b4e-6f1e-4f0e-8a3e-1c2d3e4f5a6b",
+      "account": "C1:f82db64e9a7c46c435e851311db3fdbcdd51b982d6bc6ead9c3c379f6612b1a7",
+      "reason": "form"
+    },
+    {
+      "case": "hex_63",
+      "salt": "f01fcfb66beaf55b924b9ce8701714b943bc1cd2fc67395a3b67877194ae89c3",
+      "account_id": "0b6a0b4e-6f1e-4f0e-8a3e-1c2d3e4f5a6b",
+      "account": "c1:f82db64e9a7c46c435e851311db3fdbcdd51b982d6bc6ead9c3c379f6612b1a",
+      "reason": "form"
+    },
+    {
+      "case": "hex_65",
+      "salt": "f01fcfb66beaf55b924b9ce8701714b943bc1cd2fc67395a3b67877194ae89c3",
+      "account_id": "0b6a0b4e-6f1e-4f0e-8a3e-1c2d3e4f5a6b",
+      "account": "c1:f82db64e9a7c46c435e851311db3fdbcdd51b982d6bc6ead9c3c379f6612b1a70",
+      "reason": "form"
+    },
+    {
+      "case": "salt_upper_case",
+      "salt": "F01FCFB66BEAF55B924B9CE8701714B943BC1CD2FC67395A3B67877194AE89C3",
+      "account_id": "0b6a0b4e-6f1e-4f0e-8a3e-1c2d3e4f5a6b",
+      "account": "c1:f82db64e9a7c46c435e851311db3fdbcdd51b982d6bc6ead9c3c379f6612b1a7",
+      "reason": "form"
+    },
+    {
+      "case": "salt_31_bytes",
+      "salt": "f01fcfb66beaf55b924b9ce8701714b943bc1cd2fc67395a3b67877194ae89",
+      "account_id": "0b6a0b4e-6f1e-4f0e-8a3e-1c2d3e4f5a6b",
+      "account": "c1:f82db64e9a7c46c435e851311db3fdbcdd51b982d6bc6ead9c3c379f6612b1a7",
+      "reason": "form"
+    }
+  ]
+}

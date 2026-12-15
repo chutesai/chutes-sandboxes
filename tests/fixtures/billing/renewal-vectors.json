@@ -1,0 +1,283 @@
+{
+  "schema": "chutes.sandbox-credential-renewal-vectors.v2",
+  "$comment": "Renewal channel v2: a billed run's runner makes an X25519 key pair in memory and publishes the public key with PUT /internal/v1/runs/{run_id}/renewal-key {x25519, epoch} (its runner credential). Each newer token of the account is sealed to it as renewal n (1, 2, ... per epoch): a fresh ephemeral X25519 key; key = HKDF-SHA256(ikm = X25519(ephemeral, runner), salt = bytes.fromhex(run_spec_sha256), info = info || '|' || ephemeral public (32 bytes) || runner public (32 bytes), length 32); AES-256-GCM with the zero 12-byte nonce (each key seals once); AAD = run_id as ASCII || be64(epoch) || be64(n). The runner takes exactly held + 1 of its own epoch and run. The token sealed in begin (provider chutes, key_generation 1) is the token the runner holds before any renewal. Synthetic tokens and keys only.",
+  "hkdf": {
+    "hash": "sha256",
+    "length": 32,
+    "info": "chutes-sandbox credential renewal v2"
+  },
+  "aead": {
+    "cipher": "aes-256-gcm",
+    "nonce": "zero, 12 bytes",
+    "aad": "run_id || be64(epoch) || be64(n)"
+  },
+  "interface": {
+    "publish": "PUT /internal/v1/runs/{run_id}/renewal-key {x25519: 64 lowercase hex, epoch: int >= 0} with the run's runner credential (VPC listener): 204 held (the same epoch and key again: 204, a no-op); 400 invalid_request field epoch, reason renewal_epoch_stale, for an older epoch or the same epoch with another key; 400 invalid_request field x25519 for a key that is not one; 400 invalid_request reason run_not_active once the run ended; 404 run_not_found for a run not billed to a Chutes account. A new epoch starts its renewals at 1 and, when the API holds the account's newest token, seals it at once as renewal 1",
+    "read": "GET /internal/v1/runs/{run_id}/credential?after=<n> with the run's runner credential: 200 the renewal document of n + 1 of the epoch last published, 204 when none is newer, 409 renewal_key_unknown when the API holds no key for the run (a restart, or none published yet: publish a new key with epoch + 1), 400 invalid_request (field after) for an n never issued, 404 run_not_found for a run not billed. The API drops the renewals up to after.",
+    "renewal_keys": [
+      "schema",
+      "run_id",
+      "epoch",
+      "n",
+      "ephemeral_x25519",
+      "ciphertext"
+    ],
+    "renewal_schema": "chutes.sandbox-credential-renewal.v2",
+    "release": {
+      "provider": "chutes",
+      "key_generation": 1
+    },
+    "latch_messages": {
+      "credential_expired": "the model gate latched: credential_expired[; <detail>]",
+      "billing_refused": "the model gate latched: billing_refused[; <detail>]"
+    },
+    "latch_code": "model_provider_error",
+    "manifest_stopped": [],
+    "api_error_codes": {
+      "credential_expired": 401,
+      "chutes_balance_required": 402,
+      "chutes_scope_required": 403,
+      "billing_needs_spec_v5": 400,
+      "renewal_key_unknown": 409
+    },
+    "refusal_reasons": [
+      "form",
+      "other_run",
+      "other_epoch",
+      "replay",
+      "skipped",
+      "decrypt",
+      "token"
+    ]
+  },
+  "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+  "run_spec_sha256": "beba60238d39fe7364559ae33ddfb0419f15027385e2b06a3cf6b744f982d9f8",
+  "runner_keys": [
+    {
+      "epoch": 0,
+      "private_x25519": "44b8589d0a9dcc6020177f6968cd9e9e62d0fdaf46d3b69d6a8bcef7021b2bc8",
+      "public_x25519": "fed1471ebbaaa17d5a86464a1443b24fd46cd8b989077d3ee73c4d859f961135"
+    },
+    {
+      "epoch": 1,
+      "private_x25519": "c3e23482a9796a302aac0220750d54d62703f4ec5f9d1624d237ea6f79898301",
+      "public_x25519": "de0455f6c0fac1ef09153cf082476747d3ef02ff9081d85787cebe241be0b83c"
+    }
+  ],
+  "renewals": [
+    {
+      "epoch": 0,
+      "n": 1,
+      "token": "cak_00000000-0000-4000-8000-000000000001.SyntheticGeneration001xxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "ephemeral_private_x25519": "2b16b953381e31aab710303ae0024aea485886cfc1cc9f15724d29f20dee7626",
+      "renewal": {
+        "schema": "chutes.sandbox-credential-renewal.v2",
+        "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+        "epoch": 0,
+        "n": 1,
+        "ephemeral_x25519": "b6baab99a674be64b6ec64e7b5b7fc5d1a8c0cef6a2080af0a7d50f8eb2c462b",
+        "ciphertext": "Rmh6ac5SLn7znamn3NrF67lY02Nf6WFAj+jcBzHjW665A5/6Am/zNpZ84YzMH7m+ppndlQsdDVv/dBpCcRE1x1rsFifJput3WR/YgaIrh0//9Iy0wlj99i7NurCEHBgLpSPMiowCAmFs"
+      }
+    },
+    {
+      "epoch": 0,
+      "n": 2,
+      "token": "cak_00000000-0000-4000-8000-000000000002.SyntheticGeneration002xxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "ephemeral_private_x25519": "7f716ce3069e8169daa1cf5f361eb144273f36a434a6554457693c814761c89c",
+      "renewal": {
+        "schema": "chutes.sandbox-credential-renewal.v2",
+        "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+        "epoch": 0,
+        "n": 2,
+        "ephemeral_x25519": "549332802f6fad71cc79e3dfbe58202b96f5569109a779b74f3b20e806ffd278",
+        "ciphertext": "EDTWR0M+rFSRhnS9oLjxHI4uT4d7JoL8yfU+hG9dV7PCDS8YANZyiWsGneVhyvQwcD3AJLMUCFN7RLy9GHP5q8xurbo39iLUiwNJa8hoj8qBu7UYyh+5yuHxJ5DbkFQ1WLKuyPXeq7wT"
+      }
+    },
+    {
+      "epoch": 1,
+      "n": 1,
+      "token": "cak_00000000-0000-4000-8000-000000000003.SyntheticGeneration003xxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "ephemeral_private_x25519": "150cd4fa461c1794bb4117f7b27ecdcb120f01ccd72b76c7ec60a23058ce0a43",
+      "renewal": {
+        "schema": "chutes.sandbox-credential-renewal.v2",
+        "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+        "epoch": 1,
+        "n": 1,
+        "ephemeral_x25519": "c6a3adfc4ed8f7125ac9d1bc334c830b67492e1db6c3ac438a24f98c3a7ecd14",
+        "ciphertext": "sRVxxnps8TdbawKFaFrqp+akxMRKrd8y3hBDLVfkmUkBVCMLW/+jzJcQzL5XRU8UQD+D5LLPmTjECRSRFzlkxtdMMTxLhyvEiiRIAJTk3+e5oV9SmbPEb8+ppgdtSGcc3ldaLcBKRgpO"
+      }
+    }
+  ],
+  "refused": [
+    {
+      "case": "tampered",
+      "renewal": {
+        "schema": "chutes.sandbox-credential-renewal.v2",
+        "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+        "epoch": 0,
+        "n": 1,
+        "ephemeral_x25519": "b6baab99a674be64b6ec64e7b5b7fc5d1a8c0cef6a2080af0a7d50f8eb2c462b",
+        "ciphertext": "R2h6ac5SLn7znamn3NrF67lY02Nf6WFAj+jcBzHjW665A5/6Am/zNpZ84YzMH7m+ppndlQsdDVv/dBpCcRE1x1rsFifJput3WR/YgaIrh0//9Iy0wlj99i7NurCEHBgLpSPMiowCAmFs"
+      },
+      "open_with_runner_epoch_key": 0,
+      "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+      "run_spec_sha256": "beba60238d39fe7364559ae33ddfb0419f15027385e2b06a3cf6b744f982d9f8",
+      "epoch": 0,
+      "held": 0,
+      "reason": "decrypt"
+    },
+    {
+      "case": "replay",
+      "renewal": {
+        "schema": "chutes.sandbox-credential-renewal.v2",
+        "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+        "epoch": 0,
+        "n": 1,
+        "ephemeral_x25519": "b6baab99a674be64b6ec64e7b5b7fc5d1a8c0cef6a2080af0a7d50f8eb2c462b",
+        "ciphertext": "Rmh6ac5SLn7znamn3NrF67lY02Nf6WFAj+jcBzHjW665A5/6Am/zNpZ84YzMH7m+ppndlQsdDVv/dBpCcRE1x1rsFifJput3WR/YgaIrh0//9Iy0wlj99i7NurCEHBgLpSPMiowCAmFs"
+      },
+      "open_with_runner_epoch_key": 0,
+      "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+      "run_spec_sha256": "beba60238d39fe7364559ae33ddfb0419f15027385e2b06a3cf6b744f982d9f8",
+      "epoch": 0,
+      "held": 1,
+      "reason": "replay"
+    },
+    {
+      "case": "skipped",
+      "renewal": {
+        "schema": "chutes.sandbox-credential-renewal.v2",
+        "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+        "epoch": 0,
+        "n": 2,
+        "ephemeral_x25519": "549332802f6fad71cc79e3dfbe58202b96f5569109a779b74f3b20e806ffd278",
+        "ciphertext": "EDTWR0M+rFSRhnS9oLjxHI4uT4d7JoL8yfU+hG9dV7PCDS8YANZyiWsGneVhyvQwcD3AJLMUCFN7RLy9GHP5q8xurbo39iLUiwNJa8hoj8qBu7UYyh+5yuHxJ5DbkFQ1WLKuyPXeq7wT"
+      },
+      "open_with_runner_epoch_key": 0,
+      "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+      "run_spec_sha256": "beba60238d39fe7364559ae33ddfb0419f15027385e2b06a3cf6b744f982d9f8",
+      "epoch": 0,
+      "held": 0,
+      "reason": "skipped"
+    },
+    {
+      "case": "relabelled_n",
+      "renewal": {
+        "schema": "chutes.sandbox-credential-renewal.v2",
+        "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+        "epoch": 0,
+        "n": 1,
+        "ephemeral_x25519": "549332802f6fad71cc79e3dfbe58202b96f5569109a779b74f3b20e806ffd278",
+        "ciphertext": "EDTWR0M+rFSRhnS9oLjxHI4uT4d7JoL8yfU+hG9dV7PCDS8YANZyiWsGneVhyvQwcD3AJLMUCFN7RLy9GHP5q8xurbo39iLUiwNJa8hoj8qBu7UYyh+5yuHxJ5DbkFQ1WLKuyPXeq7wT"
+      },
+      "open_with_runner_epoch_key": 0,
+      "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+      "run_spec_sha256": "beba60238d39fe7364559ae33ddfb0419f15027385e2b06a3cf6b744f982d9f8",
+      "epoch": 0,
+      "held": 0,
+      "reason": "decrypt"
+    },
+    {
+      "case": "other_run",
+      "renewal": {
+        "schema": "chutes.sandbox-credential-renewal.v2",
+        "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+        "epoch": 0,
+        "n": 1,
+        "ephemeral_x25519": "b6baab99a674be64b6ec64e7b5b7fc5d1a8c0cef6a2080af0a7d50f8eb2c462b",
+        "ciphertext": "Rmh6ac5SLn7znamn3NrF67lY02Nf6WFAj+jcBzHjW665A5/6Am/zNpZ84YzMH7m+ppndlQsdDVv/dBpCcRE1x1rsFifJput3WR/YgaIrh0//9Iy0wlj99i7NurCEHBgLpSPMiowCAmFs"
+      },
+      "open_with_runner_epoch_key": 0,
+      "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5d",
+      "run_spec_sha256": "beba60238d39fe7364559ae33ddfb0419f15027385e2b06a3cf6b744f982d9f8",
+      "epoch": 0,
+      "held": 0,
+      "reason": "other_run"
+    },
+    {
+      "case": "other_run_relabelled",
+      "renewal": {
+        "schema": "chutes.sandbox-credential-renewal.v2",
+        "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5d",
+        "epoch": 0,
+        "n": 1,
+        "ephemeral_x25519": "b6baab99a674be64b6ec64e7b5b7fc5d1a8c0cef6a2080af0a7d50f8eb2c462b",
+        "ciphertext": "Rmh6ac5SLn7znamn3NrF67lY02Nf6WFAj+jcBzHjW665A5/6Am/zNpZ84YzMH7m+ppndlQsdDVv/dBpCcRE1x1rsFifJput3WR/YgaIrh0//9Iy0wlj99i7NurCEHBgLpSPMiowCAmFs"
+      },
+      "open_with_runner_epoch_key": 0,
+      "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5d",
+      "run_spec_sha256": "beba60238d39fe7364559ae33ddfb0419f15027385e2b06a3cf6b744f982d9f8",
+      "epoch": 0,
+      "held": 0,
+      "reason": "decrypt"
+    },
+    {
+      "case": "other_epoch",
+      "renewal": {
+        "schema": "chutes.sandbox-credential-renewal.v2",
+        "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+        "epoch": 0,
+        "n": 1,
+        "ephemeral_x25519": "b6baab99a674be64b6ec64e7b5b7fc5d1a8c0cef6a2080af0a7d50f8eb2c462b",
+        "ciphertext": "Rmh6ac5SLn7znamn3NrF67lY02Nf6WFAj+jcBzHjW665A5/6Am/zNpZ84YzMH7m+ppndlQsdDVv/dBpCcRE1x1rsFifJput3WR/YgaIrh0//9Iy0wlj99i7NurCEHBgLpSPMiowCAmFs"
+      },
+      "open_with_runner_epoch_key": 1,
+      "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+      "run_spec_sha256": "beba60238d39fe7364559ae33ddfb0419f15027385e2b06a3cf6b744f982d9f8",
+      "epoch": 1,
+      "held": 0,
+      "reason": "other_epoch"
+    },
+    {
+      "case": "other_epoch_relabelled",
+      "renewal": {
+        "schema": "chutes.sandbox-credential-renewal.v2",
+        "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+        "epoch": 1,
+        "n": 1,
+        "ephemeral_x25519": "b6baab99a674be64b6ec64e7b5b7fc5d1a8c0cef6a2080af0a7d50f8eb2c462b",
+        "ciphertext": "Rmh6ac5SLn7znamn3NrF67lY02Nf6WFAj+jcBzHjW665A5/6Am/zNpZ84YzMH7m+ppndlQsdDVv/dBpCcRE1x1rsFifJput3WR/YgaIrh0//9Iy0wlj99i7NurCEHBgLpSPMiowCAmFs"
+      },
+      "open_with_runner_epoch_key": 1,
+      "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+      "run_spec_sha256": "beba60238d39fe7364559ae33ddfb0419f15027385e2b06a3cf6b744f982d9f8",
+      "epoch": 1,
+      "held": 0,
+      "reason": "decrypt"
+    },
+    {
+      "case": "wrong_runner_key",
+      "renewal": {
+        "schema": "chutes.sandbox-credential-renewal.v2",
+        "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+        "epoch": 1,
+        "n": 1,
+        "ephemeral_x25519": "c6a3adfc4ed8f7125ac9d1bc334c830b67492e1db6c3ac438a24f98c3a7ecd14",
+        "ciphertext": "sRVxxnps8TdbawKFaFrqp+akxMRKrd8y3hBDLVfkmUkBVCMLW/+jzJcQzL5XRU8UQD+D5LLPmTjECRSRFzlkxtdMMTxLhyvEiiRIAJTk3+e5oV9SmbPEb8+ppgdtSGcc3ldaLcBKRgpO"
+      },
+      "open_with_runner_epoch_key": 0,
+      "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+      "run_spec_sha256": "beba60238d39fe7364559ae33ddfb0419f15027385e2b06a3cf6b744f982d9f8",
+      "epoch": 1,
+      "held": 0,
+      "reason": "decrypt"
+    },
+    {
+      "case": "other_run_spec",
+      "renewal": {
+        "schema": "chutes.sandbox-credential-renewal.v2",
+        "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+        "epoch": 0,
+        "n": 1,
+        "ephemeral_x25519": "b6baab99a674be64b6ec64e7b5b7fc5d1a8c0cef6a2080af0a7d50f8eb2c462b",
+        "ciphertext": "Rmh6ac5SLn7znamn3NrF67lY02Nf6WFAj+jcBzHjW665A5/6Am/zNpZ84YzMH7m+ppndlQsdDVv/dBpCcRE1x1rsFifJput3WR/YgaIrh0//9Iy0wlj99i7NurCEHBgLpSPMiowCAmFs"
+      },
+      "open_with_runner_epoch_key": 0,
+      "run_id": "5f0c2a8e-6b1d-4c3e-9a7f-0d1e2f3a4b5c",
+      "run_spec_sha256": "e52e27a3619f979fdd09caab33eed49486433b7034bd36f85a1c13c7b1804dc1",
+      "epoch": 0,
+      "held": 0,
+      "reason": "decrypt"
+    }
+  ]
+}

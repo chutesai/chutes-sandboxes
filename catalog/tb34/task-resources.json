@@ -1,0 +1,4390 @@
+{
+  "basis": "Written by catalog/tb34_data.py from the pinned Terminal-Bench 3.0, 4.0 and 4.1 trees and the 4.0 and 4.1 release assets prebuilt-images.json",
+  "schema": "chutes.sandbox-task-resources.v1",
+  "sets": [
+    {
+      "path": "tasks",
+      "pin": "2b0442c3c583b710ca8da14c8e601b99f2f1f244",
+      "repository": "https://github.com/harbor-framework/terminal-bench.git",
+      "set_id": "terminal-bench-3",
+      "tag": "v3.0.0",
+      "tasks": [
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 18000.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "atrx-vep-crispr",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 14400.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "batched-eval-parity",
+          "verifier_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 14400.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "biped-contact-dynamics",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 2640.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 1800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "bun-sourcemap-leak",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "cad-model",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 240.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 3600.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "cargo-flight-dispatch",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 2500.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "cli-2ph-simplex",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 14400.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "coq-block-bound",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 6144,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 18000.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "ctr-optimization",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 10800.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "cumulative-layout-shift",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 3600.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "data-anonymization",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 7200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 15000
+          },
+          "agent_timeout_sec": 18000.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "distributed-dedup",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "embedding-drift-monitor",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 3600.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "erp-procurement-planning",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [
+              "H100"
+            ],
+            "gpus": 1,
+            "memory_mb": 14336,
+            "storage_mb": 18432
+          },
+          "agent_timeout_sec": 14400.0,
+          "build_timeout_sec": 3600.0,
+          "class": "gpu_required",
+          "exceeds_standard": [
+            "cpus",
+            "gpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "exam-pdf-eval",
+          "verifier_environment": {
+            "cpus": 4,
+            "gpu_types": [
+              "H100"
+            ],
+            "gpus": 1,
+            "memory_mb": 14336,
+            "storage_mb": 18432
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 9000.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "fin-saccr-rwa",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "fix-uautomizer-soundness",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 4500.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 9000.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "foodstuff-beta-activity",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "formal-crypto",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 5400.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [
+              "H100"
+            ],
+            "gpus": 1,
+            "memory_mb": 16384,
+            "storage_mb": 30720
+          },
+          "agent_timeout_sec": 14400.0,
+          "build_timeout_sec": 18000.0,
+          "class": "gpu_required",
+          "exceeds_standard": [
+            "cpus",
+            "gpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "fp8-rmsnorm-gemm",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 18000.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 9000,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "freecad-impeller",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 9000,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "freecad-platform-drawing",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 9000,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "freecad-spring-clip",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200,
+          "build_timeout_sec": 1200,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "freight-dispatch-shift",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 9000.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "glycan-ms2-elucidation",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 18000.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "gpt2-codegolf",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 9000.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "gsea-proteomics",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200,
+          "build_timeout_sec": 1200,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "heat-pump-warranty",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 9000.0,
+          "build_timeout_sec": 2400.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "hof-topology-interpenetration",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 3600.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "html-js-filter",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 5400.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "ico-path-patch",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 14400.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "interleaved-vigenere",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 10800,
+          "build_timeout_sec": 1200,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "intrastat-meldung",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180
+        },
+        {
+          "agent_environment": {
+            "cpus": 16,
+            "gpu_types": [
+              "H100"
+            ],
+            "gpus": 1,
+            "memory_mb": 32768,
+            "storage_mb": 1024000
+          },
+          "agent_timeout_sec": 18000.0,
+          "build_timeout_sec": 7200.0,
+          "class": "gpu_required",
+          "exceeds_standard": [
+            "cpus",
+            "gpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "jax-speedrun-gpu",
+          "verifier_environment": {
+            "cpus": 16,
+            "gpu_types": [
+              "H100"
+            ],
+            "gpus": 1,
+            "memory_mb": 32768,
+            "storage_mb": 1024000
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 7200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 14400.0,
+          "build_timeout_sec": 300.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "ks-solver-cpp",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 3600.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "kv-live-surgery",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 10800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "lake-temp-glm",
+          "verifier_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 3600,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "layout-config-recreation",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 18000,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "layout-config-recreation2",
+          "verifier_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 14400.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "lean-midpoint-proof",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 5400,
+          "build_timeout_sec": 1200,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "legacy-utility-triage",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300
+        },
+        {
+          "agent_environment": {
+            "cpus": 16,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 1800.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "live-database-cutover",
+          "verifier_environment": {
+            "cpus": 16,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 40960
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 8,
+            "gpu_types": [
+              "H100"
+            ],
+            "gpus": 1,
+            "memory_mb": 16384,
+            "storage_mb": 30720
+          },
+          "agent_timeout_sec": 14400.0,
+          "build_timeout_sec": 3600.0,
+          "class": "gpu_required",
+          "exceeds_standard": [
+            "cpus",
+            "gpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "math-eval-grader",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 10240,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 5400,
+          "build_timeout_sec": 1200,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "medical-claims-processing",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 12288,
+            "storage_mb": 8192
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "memcached-backdoor",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 5120
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [],
+          "set_id": "terminal-bench-3",
+          "task_id": "mp-checkpoint-consolidation",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "music-harmony",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 60.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 14400.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "mvcc-lsm-compaction",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 15360
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 900.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "nextjs-performance",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 14400.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "ontology-kg-querying",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1500.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "payments-pipeline-fix",
+          "verifier_environment": {
+            "cpus": 6,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 12288,
+            "storage_mb": 10240
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 10800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "photonic-waveguide-routing",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 4096
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [],
+          "set_id": "terminal-bench-3",
+          "task_id": "pretrain-shard-corruption",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 3600.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "production-planning",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "protein-autointerp-disulfide",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "react-lead-form",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 14400.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "retro-console-soc",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "risk-scorer-replay",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 9000.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "roy-polymorph-cn",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 14400.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "rs-archive-clone",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "satb-audio-transcription",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "session-window-debug",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 6144,
+            "storage_mb": 18000
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "sglang-qwen-burst",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 420.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 300.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "shadow-relay",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 18000.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "sound-change-cascade",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 51200
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "takens-embedding-lean",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 9000.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "telecom-entity-resolution",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1500.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "uefi-bootkit",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 700.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 7200,
+          "build_timeout_sec": 1200,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "vba-userform-port",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "vf2-speedup-networkx",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "vllm-deepseek-streaming",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 15360
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "vpp-loss-divergence",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 7200.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "wal-recovery-ordering",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 18000.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-3",
+          "task_id": "wdm-design",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1200.0
+        }
+      ]
+    },
+    {
+      "path": "tasks",
+      "pin": "452bf305c6daa62fc59061d22133a7cbc7c1572e",
+      "repository": "https://github.com/harbor-framework/terminal-bench.git",
+      "set_id": "terminal-bench-4",
+      "tag": "v4.0.0",
+      "tasks": [
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "atrx-vep-crispr",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "batched-eval-parity",
+          "verifier_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "biped-contact-dynamics",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 2640.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "bun-sourcemap-leak",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "cad-model",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 240.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "cargo-flight-dispatch",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "coq-block-bound",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "ctr-optimization",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "cumulative-layout-shift",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "data-anonymization",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 7200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 8,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 15000
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "distributed-dedup",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "embedding-drift-monitor",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "fin-saccr-rwa",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "foodstuff-beta-activity",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 8,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "formal-crypto",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 5400.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [
+              "H100"
+            ],
+            "gpus": 1,
+            "memory_mb": 16384,
+            "storage_mb": 30720
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 18000.0,
+          "class": "gpu_required",
+          "exceeds_standard": [
+            "cpus",
+            "gpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "fp8-rmsnorm-gemm",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 18000.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "freecad-impeller",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "freecad-platform-drawing",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "freecad-spring-clip",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "freight-dispatch-shift",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "glycan-ms2-elucidation",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "gsea-proteomics",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "heat-pump-warranty",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 2400.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "hof-topology-interpenetration",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "html-js-filter",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "interleaved-vigenere",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "intrastat-meldung",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180
+        },
+        {
+          "agent_environment": {
+            "cpus": 16,
+            "gpu_types": [
+              "H100"
+            ],
+            "gpus": 1,
+            "memory_mb": 32768,
+            "storage_mb": 1024000
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 7200.0,
+          "class": "gpu_required",
+          "exceeds_standard": [
+            "cpus",
+            "gpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "jax-speedrun-gpu",
+          "verifier_environment": {
+            "cpus": 16,
+            "gpu_types": [
+              "H100"
+            ],
+            "gpus": 1,
+            "memory_mb": 32768,
+            "storage_mb": 1024000
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 7200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 300.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "ks-solver-cpp",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "kv-live-surgery",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 8,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "lake-temp-glm",
+          "verifier_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "layout-config-recreation",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "layout-config-recreation2",
+          "verifier_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "legacy-utility-triage",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300
+        },
+        {
+          "agent_environment": {
+            "cpus": 16,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "live-database-cutover",
+          "verifier_environment": {
+            "cpus": 16,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 40960
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 8,
+            "gpu_types": [
+              "H100"
+            ],
+            "gpus": 1,
+            "memory_mb": 16384,
+            "storage_mb": 30720
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 3600.0,
+          "class": "gpu_required",
+          "exceeds_standard": [
+            "cpus",
+            "gpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "math-eval-grader",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "medical-claims-processing",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 5120
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "mp-checkpoint-consolidation",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "music-harmony",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 60.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "mvcc-lsm-compaction",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 15360
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "nextjs-performance",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "ontology-kg-querying",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1500.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "payments-pipeline-fix",
+          "verifier_environment": {
+            "cpus": 6,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 12288,
+            "storage_mb": 10240
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "photonic-waveguide-routing",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 4096
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "pretrain-shard-corruption",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "production-planning",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "protein-autointerp-disulfide",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "react-lead-form",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "retro-console-soc",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "risk-scorer-replay",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "roy-polymorph-cn",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "rs-archive-clone",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "satb-audio-transcription",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "session-window-debug",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 18000
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "sglang-qwen-burst",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 420.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 8,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 300.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "shadow-relay",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "sound-change-cascade",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 51200
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "takens-embedding-lean",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "telecom-entity-resolution",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1500.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "uefi-bootkit",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 700.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "vba-userform-port",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "vf2-speedup-networkx",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "vllm-deepseek-streaming",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 15360
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "vpp-loss-divergence",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "wal-recovery-ordering",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 8,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4",
+          "task_id": "wdm-design",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1200.0
+        }
+      ]
+    },
+    {
+      "path": "tasks",
+      "pin": "4070d6cef56a7d20cb5dc98d5e10ada88a6b9440",
+      "repository": "https://github.com/harbor-framework/terminal-bench.git",
+      "set_id": "terminal-bench-4-1",
+      "tag": "v4.1.0",
+      "tasks": [
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "atrx-vep-crispr",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "batched-eval-parity",
+          "verifier_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "biped-contact-dynamics",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 2640.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "bun-sourcemap-leak",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "cad-model",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 240.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "cargo-flight-dispatch",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "coq-block-bound",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "ctr-optimization",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "cumulative-layout-shift",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "data-anonymization",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 7200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 8,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 15000
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "distributed-dedup",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 3900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "embedding-drift-monitor",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "fin-saccr-rwa",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "foodstuff-beta-activity",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 8,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "formal-crypto",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 5400.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [
+              "H100"
+            ],
+            "gpus": 1,
+            "memory_mb": 16384,
+            "storage_mb": 30720
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 18000.0,
+          "class": "gpu_required",
+          "exceeds_standard": [
+            "cpus",
+            "gpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "fp8-rmsnorm-gemm",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 18000.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "freecad-impeller",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "freecad-platform-drawing",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "freecad-spring-clip",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "freight-dispatch-shift",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "glycan-ms2-elucidation",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "gsea-proteomics",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "heat-pump-warranty",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 2400.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "hof-topology-interpenetration",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "html-js-filter",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "interleaved-vigenere",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "intrastat-meldung",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180
+        },
+        {
+          "agent_environment": {
+            "cpus": 16,
+            "gpu_types": [
+              "H100"
+            ],
+            "gpus": 1,
+            "memory_mb": 32768,
+            "storage_mb": 1024000
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 7200.0,
+          "class": "gpu_required",
+          "exceeds_standard": [
+            "cpus",
+            "gpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "jax-speedrun-gpu",
+          "verifier_environment": {
+            "cpus": 16,
+            "gpu_types": [
+              "H100"
+            ],
+            "gpus": 1,
+            "memory_mb": 32768,
+            "storage_mb": 1024000
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 7200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 300.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "ks-solver-cpp",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "kv-live-surgery",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 8,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "lake-temp-glm",
+          "verifier_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "layout-config-recreation",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "layout-config-recreation2",
+          "verifier_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "legacy-utility-triage",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300
+        },
+        {
+          "agent_environment": {
+            "cpus": 16,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "live-database-cutover",
+          "verifier_environment": {
+            "cpus": 16,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 40960
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 8,
+            "gpu_types": [
+              "H100"
+            ],
+            "gpus": 1,
+            "memory_mb": 16384,
+            "storage_mb": 30720
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 3600.0,
+          "class": "gpu_required",
+          "exceeds_standard": [
+            "cpus",
+            "gpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "math-eval-grader",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "medical-claims-processing",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 5120
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "mp-checkpoint-consolidation",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "music-harmony",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 60.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "mvcc-lsm-compaction",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 15360
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "nextjs-performance",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "ontology-kg-querying",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1500.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "payments-pipeline-fix",
+          "verifier_environment": {
+            "cpus": 8,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 10240
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "photonic-waveguide-routing",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 4096
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "pretrain-shard-corruption",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "production-planning",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "protein-autointerp-disulfide",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "react-lead-form",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "retro-console-soc",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "risk-scorer-replay",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "roy-polymorph-cn",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "rs-archive-clone",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "satb-audio-transcription",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "session-window-debug",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 18000
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "sglang-qwen-burst",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 420.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 8,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 300.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "shadow-relay",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "sound-change-cascade",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 51200
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "takens-embedding-lean",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "telecom-entity-resolution",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1500.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "uefi-bootkit",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 700.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "vba-userform-port",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "vf2-speedup-networkx",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "vllm-deepseek-streaming",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 15360
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "vpp-loss-divergence",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "wal-recovery-ordering",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 8,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "set_id": "terminal-bench-4-1",
+          "task_id": "wdm-design",
+          "verifier_environment": null,
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1200.0
+        }
+      ]
+    }
+  ],
+  "standard": {
+    "cpus": 3,
+    "gpus": 0,
+    "memory_mb": 10240,
+    "storage_mb": 8192
+  }
+}

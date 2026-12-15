@@ -1,0 +1,46 @@
+MIT License
+
+Copyright (c) 2026 Chutes Global Corp
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------------------------------------
+
+This license covers this repository except wheels/, which holds the chutes-attest wheel under
+the PolyForm Shield License 1.0.0 (its LICENSE and NOTICE are inside the wheel), and the
+third-party files that the repository's THIRD_PARTY_NOTICES lists, which are under their own
+licences. Of those, the client package holds copies of chutes-api files, the GPU appraisal in
+src/chutes_sandboxes/e2ee/nvattest/ and src/chutes_sandboxes/contracts/edge-retry-routes.json,
+under the MIT License (the text above) with the notice "Copyright (c) 2024 Jon Durbin", and
+src/chutes_sandboxes/e2ee/crypto.py, ported from chutes-e2ee-transport, which carries its own
+MIT License notice. The client package's src/chutes_sandboxes/qa/templates.py also holds prompt
+and grader templates from the HLE repository and from simple-evals, under the MIT License (the
+text above) with the notices "Copyright (c) 2025 centerforaisafety" and
+"Copyright (c) 2024 OpenAI".
+
+The following files are byte copies of files of chutesai/chutes-sandbox-runtime and are licensed,
+as that repository publishes them, under the PolyForm Shield License 1.0.0, whose text is in
+LICENSE-PolyForm-Shield-1.0.0, with its Required Notice "Copyright Chutes Global Corp
+(https://chutes.ai)":
+src/chutes_sandboxes/egress_plan.py, src/chutes_sandboxes/sandbox_session.py,
+src/chutes_sandboxes/shared_openshell_policy.py, runners/chutes_sandboxes_runner/sandbox_session.py,
+tests/fixtures/shared/sandbox_egress_plan_v1.json, tests/fixtures/shared/sandbox_member_v1.json,
+tests/fixtures/shared/sandbox_openshell_compiler_v1.json, tests/fixtures/shared/sandbox_gpu_spt_v1.json,
+tests/fixtures/shared/sandbox_runner_v1/, tests/fixtures/shared/sandbox_runner_v3/.
+The client package holds the first three, so its wheel carries both licence files.

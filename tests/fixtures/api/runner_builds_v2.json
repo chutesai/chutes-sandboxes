@@ -1,0 +1,3592 @@
+{
+ "generator": "python -m tests.sandbox_fakes.runner_records --vectors",
+ "invalid": [
+  {
+   "name": "unknown_top_level_field",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "extra": 1,
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "extra"
+  },
+  {
+   "name": "unknown_nested_field",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "tag": "latest",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "image.tag"
+  },
+  {
+   "name": "wrong_schema",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-build-record.v1",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "schema"
+  },
+  {
+   "name": "runner_record_under_sandbox_tasks",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/tasks/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "sandbox/runner/harbor"
+  },
+  {
+   "name": "repository_of_the_other_harness",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/qa",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "sandbox/runner/harbor"
+  },
+  {
+   "name": "run_overhead_2520",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2520,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "run_overhead_seconds is 2520"
+  },
+  {
+   "name": "other_phase_budget",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 240
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "teardown"
+  },
+  {
+   "name": "missing_phase_budget",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "phase_budgets"
+  },
+  {
+   "name": "failed_check",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": false,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "isolated_entry"
+  },
+  {
+   "name": "no_caches_without_probe",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": false,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "cache probe"
+  },
+  {
+   "name": "check_not_a_bool",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": 1,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "checks.approved_sets"
+  },
+  {
+   "name": "duplicate_task",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     }
+    ]
+   },
+   "refusal_contains": "repeats"
+  },
+  {
+   "name": "other_harness",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "other",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "harness"
+  },
+  {
+   "name": "record_v1",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v1",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "schema"
+  },
+  {
+   "name": "timeouts_without_harbor_keys",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "lifetime": 7200
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "tasks.0.timeouts"
+  },
+  {
+   "name": "qa_with_a_task",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "qa",
+    "image": {
+     "config_digest": "sha256:8c5effdb0f378c8949f518c1b2e361c44322b6e5664df05ed36c88e3aa5bf2f6",
+     "manifest_digest": "sha256:a7355f962dfc986e58d6855dfa6d74620e0c08a54ffa681024ca28ea6c836d99",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/qa",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "qa",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "e10245a58d5a62a763065d3c944bb1d1e4aa5b413764feef39ddee294bf39fde"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "57dc1539fae99b81699e791ccf6fce9def9781b6d594ff33fe3643063ba0d73b",
+      "path": "tasks/qa-set/t1",
+      "set_id": "qa-set",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "b9a70619e5f7489d4e464efa782637dec09aa07f705dd15ae6f77ab7c1c3d560"
+     }
+    ]
+   },
+   "refusal_contains": "tasks"
+  },
+  {
+   "name": "float_value",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2.0,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "canonical"
+  },
+  {
+   "name": "closure_count",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 3,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "file_count"
+  },
+  {
+   "name": "no_tasks",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": []
+   },
+   "refusal_contains": "tasks"
+  },
+  {
+   "name": "wrong_platform",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/arm64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   },
+   "refusal_contains": "image.platform"
+  }
+ ],
+ "rules": {
+  "build_record_sha256": "sha256 of the record's canonical JSON",
+  "checks": "every check true except cache_probe, which must be true when caches is none",
+  "file": "the record's canonical JSON, optionally followed by one LF, at most 16 MiB",
+  "harness": "harbor (at least one task) or qa (no task)",
+  "phase_budgets": "exactly the sandbox API's frozen values; run_overhead_seconds 2580",
+  "repository": "exactly sandbox/runner/<harness>"
+ },
+ "schema": "chutes.sandbox-runner-build-record-vectors.v1",
+ "valid": [
+  {
+   "build_record_sha256": "e3a6233be2f8a533e9cf2e75d11ee798ea2d8188840d75bff0ac5851ae4a3ac5",
+   "name": "harbor",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "harbor",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "harbor",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "a57227bdc46187369d207b1cab94ae3e1bb1c564bfa1b447cb148b9e8b2a4a4d"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "f23e5b0faa903eaa9f972fa7ca215b60ee52538e947b009c1adae2284c8666ef",
+      "path": "tasks/harbor-shared/t2",
+      "set_id": "harbor-shared",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "d583c052e1549eb0ae002d7ca5f258c1ba8e27c8804c6f6f32d6a5905e830012"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "7c519d4a1c98bb014f153bfa1b7f3750be268a8d6a3c610cd2864ba8e2e97ce5",
+      "path": "tasks/harbor-shared/t9-unlisted",
+      "set_id": "harbor-shared",
+      "task_id": "t9-unlisted",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "4d6c2cdbad6a64c8a92dec1a3aaeb0ab6675dc3016f14f2c528236de6449d17d"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "ce1292302a1cb8e215cb00e1ced9e5962657b90457192ffc42253b8678f33b0f",
+      "path": "tasks/swe-patch/t1",
+      "set_id": "swe-patch",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "c435f85146a5022c7d8a79e41f0d8cb24a6878c2ca5b08a4956bfcfcb0f624cd"
+     },
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "81b804c61d75e7304b38944090502a3f59e20af5babe27ed1831655ed4c204e1",
+      "path": "tasks/swe-patch/t2",
+      "set_id": "swe-patch",
+      "task_id": "t2",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "98e488c6bc5eebca27a1c5b2cd9a622157b8120a4fdfee268ef94fd0bff4fb3a"
+     }
+    ]
+   }
+  },
+  {
+   "build_record_sha256": "4c091a452ddd2d37b59f066c5bb5ebbf81ea4c7c3787be36eccf9973da970093",
+   "name": "qa",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "qa",
+    "image": {
+     "config_digest": "sha256:8c5effdb0f378c8949f518c1b2e361c44322b6e5664df05ed36c88e3aa5bf2f6",
+     "manifest_digest": "sha256:a7355f962dfc986e58d6855dfa6d74620e0c08a54ffa681024ca28ea6c836d99",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/qa",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [
+     {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "qa",
+      "redistribution": "unresolved",
+      "repository": "https://example.org/upstream",
+      "tree_sha256": "e10245a58d5a62a763065d3c944bb1d1e4aa5b413764feef39ddee294bf39fde"
+     }
+    ],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "uv.lock",
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+     }
+    ],
+    "payloads": [
+     {
+      "path": "payloads/oracle.sh",
+      "sha256": "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
+     }
+    ],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": []
+   }
+  }
+ ]
+}

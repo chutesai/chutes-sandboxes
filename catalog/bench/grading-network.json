@@ -1,0 +1,76 @@
+{
+  "schema": "chutes.sandbox-catalog-grading-network.v1",
+  "note": "Reviewed online-grading hosts, in the per-task grader network's form, for tasks excluded as grading_needs_network; an oracle run through these signed hosts can list them in a later catalog sequence. catalog/generate.py does not read this file.",
+  "entries": [
+    {
+      "set_id": "cwe-bench-2",
+      "task_id": "typescript-cwe306-43fe6624",
+      "label": "online_grading",
+      "hosts": [
+        {
+          "host": "registry.npmjs.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "fonts.googleapis.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "fonts.gstatic.com",
+          "ports": [
+            443
+          ]
+        }
+      ]
+    },
+    {
+      "set_id": "swebench-multilingual",
+      "task_id": "axios__axios-5085",
+      "label": "online_grading",
+      "hosts": [
+        {
+          "host": "postman-echo.com",
+          "ports": [
+            443
+          ]
+        }
+      ],
+      "reason": "A graded test (issues 4999, test/unit/regression/bugs.js) sends a request to postman-echo.com.",
+      "source": "reference-solution runs, offline and with the network"
+    },
+    {
+      "set_id": "swebench-multilingual",
+      "task_id": "tokio-rs__tokio-4898",
+      "label": "online_grading",
+      "hosts": [
+        {
+          "host": "google.com",
+          "ports": [
+            80
+          ]
+        }
+      ],
+      "reason": "Two graded runtime-metrics tests open a TCP connection to google.com on port 80.",
+      "source": "reference-solution runs, offline and with the network; the task's tests/config.json FAIL_TO_PASS and PASS_TO_PASS"
+    },
+    {
+      "set_id": "swebench-multilingual",
+      "task_id": "tokio-rs__tokio-6551",
+      "label": "online_grading",
+      "hosts": [
+        {
+          "host": "google.com",
+          "ports": [
+            80
+          ]
+        }
+      ],
+      "reason": "Two graded runtime-metrics tests open a TCP connection to google.com on port 80.",
+      "source": "reference-solution runs, offline and with the network; the task's tests/config.json PASS_TO_PASS"
+    }
+  ]
+}

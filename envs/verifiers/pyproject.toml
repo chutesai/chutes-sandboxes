@@ -1,0 +1,22 @@
+# The current-verifiers environment: CPython 3.12, verifiers 0.4.0 (which pins Harbor 0.24.0),
+# for ChutesRuntime's 0.4.0 runtime contract (tests/verifiers_current).
+[project]
+name = "chutes-sandboxes-env-verifiers"
+version = "0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "verifiers[harbor]==0.4.0",
+    "chutes-sandboxes",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==8.4.2",
+]
+
+[tool.uv]
+package = false
+default-groups = ["dev"]
+
+[tool.uv.sources]
+chutes-sandboxes = { path = "../..", editable = true }

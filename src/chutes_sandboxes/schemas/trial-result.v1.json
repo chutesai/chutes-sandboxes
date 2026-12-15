@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "chutes.sandbox-trial-result.v1",
+  "title": "Trial result (SL-05)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "run_id", "trial_id", "task_id", "set_id", "attempt", "harness", "grading",
+    "sandboxes", "class", "reward_micros", "rewards_micros", "verdict", "patch", "detail",
+    "model_calls", "started_at", "ended_at"
+  ],
+  "properties": {
+    "schema": {"const": "chutes.sandbox-trial-result.v1"},
+    "run_id": {"$ref": "#/$defs/id"},
+    "trial_id": {"$ref": "#/$defs/id"},
+    "task_id": {"type": "string", "minLength": 1, "maxLength": 512},
+    "set_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
+    "attempt": {"enum": [1, 2]},
+    "harness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": {"enum": ["harbor"]},
+        "version": {"type": "string", "minLength": 1, "maxLength": 64}
+      }
+    },
+    "grading": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "label"],
+      "properties": {
+        "mode": {"enum": ["shared", "patch_transfer"]},
+        "label": {"type": "string", "minLength": 1, "maxLength": 256}
+      }
+    },
+    "sandboxes": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sandbox_id", "role"],
+        "properties": {
+          "sandbox_id": {"$ref": "#/$defs/id"},
+          "role": {"enum": ["agent", "grader"]}
+        }
+      }
+    },
+    "class": {"enum": ["completed", "failed", "platform_fault", "cancelled"]},
+    "reward_micros": {"type": ["integer", "null"]},
+    "rewards_micros": {
+      "type": "object",
+      "maxProperties": 64,
+      "additionalProperties": {"type": "integer"}
+    },
+    "verdict": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "binding", "parser"],
+          "properties": {
+            "kind": {"enum": ["harbor_reward_file"]},
+            "binding": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["sandbox_id", "seq", "op", "path", "stream", "sha256", "bytes"],
+              "properties": {
+                "sandbox_id": {"$ref": "#/$defs/id"},
+                "seq": {"type": "integer", "minimum": 0},
+                "op": {"enum": ["file_get", "exec"]},
+                "path": {"type": ["string", "null"], "maxLength": 4096},
+                "stream": {"enum": ["stdout", null]},
+                "sha256": {"$ref": "#/$defs/sha256"},
+                "bytes": {"type": "integer", "minimum": 0}
+              },
+              "allOf": [
+                {
+                  "if": {"properties": {"op": {"const": "file_get"}}},
+                  "then": {"properties": {"path": {"type": "string"}, "stream": {"const": null}}}
+                },
+                {
+                  "if": {"properties": {"op": {"const": "exec"}}},
+                  "then": {"properties": {"path": {"const": null}, "stream": {"const": "stdout"}}}
+                }
+              ]
+            },
+            "parser": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_.]*:[A-Za-z_][A-Za-z0-9_]*@[A-Za-z0-9_.+-]+$"
+            }
+          }
+        }
+      ]
+    },
+    "patch": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["agent_exec_seq", "grader_file_put_seq", "sha256"],
+          "properties": {
+            "agent_exec_seq": {"type": "integer", "minimum": 0},
+            "grader_file_put_seq": {"type": "integer", "minimum": 0},
+            "sha256": {"$ref": "#/$defs/sha256"}
+          }
+        }
+      ]
+    },
+    "detail": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "code", "sandbox_id", "seq", "message"],
+        "properties": {
+          "source": {"enum": ["td", "runner", "api"]},
+          "code": {
+            "enum": [
+              "oom_kill", "pids_max", "enospc", "timed_out", "output_limit_exceeded",
+              "monitor_lost", "transcript_incomplete", "egress_fenced",
+              "model_provider_error", "model_budget_exceeded", "model_budget_unavailable",
+              "harness_error", "agent_error",
+              "runner_lost", "runner_restarted", "post_start", "verdict_unbound",
+              "runner_unbound", "api_refused", "run_deadline", "agent_timeout"
+            ]
+          },
+          "sandbox_id": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/id"}]},
+          "seq": {"type": ["integer", "null"], "minimum": 0},
+          "message": {"type": ["string", "null"], "maxLength": 1024}
+        }
+      }
+    },
+    "model_calls": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["provider", "model", "calls", "failed_calls", "prompt_tokens", "completion_tokens"],
+      "properties": {
+        "provider": {"enum": ["openrouter", "chutes", "none"]},
+        "model": {"type": "string", "maxLength": 256},
+        "calls": {"type": "integer", "minimum": 0},
+        "failed_calls": {"type": "integer", "minimum": 0},
+        "prompt_tokens": {"type": "integer", "minimum": 0},
+        "completion_tokens": {"type": "integer", "minimum": 0}
+      }
+    },
+    "started_at": {"$ref": "#/$defs/timestamp"},
+    "ended_at": {"$ref": "#/$defs/timestamp"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"class": {"const": "completed"}}, "required": ["class"]},
+      "then": {
+        "properties": {
+          "reward_micros": {"type": "integer"},
+          "verdict": {"type": "object"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"grading": {"properties": {"mode": {"const": "patch_transfer"}}}}},
+      "else": {"properties": {"patch": {"type": "null"}}}
+    }
+  ],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+# The QA environment: CPython 3.12 and the runner TD's own package only. A QA run sends
+# its items to the model through the gate and grades them in process (chutes_sandboxes.qa.graders),
+# so the image installs no agent harness: no Harbor, no verifiers. Never merged with envs/harbor.
+# The lock was taken from envs/harbor's (uv keeps a lock's versions), so every
+# package both install is at the Harbor environment's version.
+[project]
+name = "chutes-sandboxes-env-qa"
+version = "0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # The e2ee extra: the runner TD's in-TD verifiers (chutes-attest and dcap-qvl for I3, PyJWT
+    # for I7, pqcrypto for the envelope), as envs/harbor. chutes-attest
+    # comes from the reviewed wheel the root pyproject's tool.uv.sources names, by the sha256 this
+    # lock records.
+    "chutes-sandboxes[e2ee]",
+]
+
+# The QA run-path tests (scripts/check.sh "pytest qa env") run in this env, with no agent harness
+# installed; starlette serves the tests' fake API. The image's ``uv sync --no-dev`` leaves both
+# out.
+[dependency-groups]
+dev = [
+    "pytest==8.4.2",
+    "starlette==1.7.0",
+]
+
+[tool.uv]
+package = false
+default-groups = ["dev"]
+
+[tool.uv.sources]
+chutes-sandboxes = { path = "../..", editable = true }

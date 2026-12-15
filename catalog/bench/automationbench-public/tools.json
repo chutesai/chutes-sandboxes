@@ -1,0 +1,219 @@
+{
+  "schema": "chutes.automationbench-tools.v1",
+  "note": "The three API-mode tools as upstream's harness sends them: AutomationBenchEnv(toolset='api') at AutomationBench 6d210543b7a046f0f451c828cd2dadef774276eb, verifiers 0.2.1 (StatefulToolEnv.add_tool with args_to_skip=['world'], convert_func_to_tool_def over openai-agents 0.19.3's function_schema), converted by verifiers' own clients. Written by running that code in upstream's locked environment.",
+  "source": {
+    "verifiers": "0.2.1",
+    "openai-agents": "0.19.3",
+    "pydantic": "2.12.5",
+    "openai": "2.53.0",
+    "automationbench": "6d210543b7a046f0f451c828cd2dadef774276eb"
+  },
+  "openai_chat_completions": [
+    {
+      "type": "function",
+      "function": {
+        "name": "api_search",
+        "description": "Search available API endpoints by keyword.\n\nUse this to discover which endpoint to call before using api_fetch.\nRanks results using BM25 over endpoint descriptions and parameter text.\nReturns full endpoint details including the URL to pass to api_fetch.",
+        "parameters": {
+          "properties": {
+            "query": {
+              "description": "Space-separated keywords (e.g. \"inbox messages\", \"trash\", \"send label\").\n   Uses API-native terms: \"messages\" not \"emails\", \"trash\" not \"delete\".",
+              "title": "Query",
+              "type": "string"
+            },
+            "top_k": {
+              "default": 5,
+              "description": "Maximum number of results to return (default 5).",
+              "title": "Top K",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "query",
+            "top_k"
+          ],
+          "title": "api_search_args",
+          "type": "object",
+          "additionalProperties": false
+        },
+        "strict": true
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "api_fetch",
+        "description": "Call an API endpoint by its full URL, routing to the appropriate world state mutation.\n\nUse api_search first to discover the correct URL and parameters for an endpoint.",
+        "parameters": {
+          "properties": {
+            "method": {
+              "description": "HTTP method (GET, POST, PUT, PATCH, DELETE).",
+              "title": "Method",
+              "type": "string"
+            },
+            "url": {
+              "description": "Full API URL from api_search results (e.g., \"https://api.hubapi.com/crm/v3/objects/contacts\").",
+              "title": "Url",
+              "type": "string"
+            },
+            "params": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Query parameters as a JSON string (e.g., '{\"labelIds\": \"INBOX\"}').",
+              "title": "Params"
+            },
+            "body": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Request body as a JSON string (e.g., '{\"subject\": \"Hi\", \"body\": \"Hello\"}').",
+              "title": "Body"
+            }
+          },
+          "required": [
+            "method",
+            "url",
+            "params",
+            "body"
+          ],
+          "title": "api_fetch_args",
+          "type": "object",
+          "additionalProperties": false
+        },
+        "strict": true
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "base64_encode",
+        "description": "Encode text to base64url — the format Gmail API body fields require.\n\nThe Gmail messages.send / drafts endpoints accept the message body only in\nbase64url form: either ``raw`` (the full RFC 2822 message, base64url-encoded)\nor ``payload.body.data`` (the body text, base64url-encoded). Use this tool to\nproduce that encoding, then pass the result to api_fetch. This is a local\nhelper — it does not call any API endpoint.",
+        "parameters": {
+          "properties": {
+            "text": {
+              "description": "Plaintext to encode (an email body, or a full RFC 2822 message).",
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "title": "base64_encode_args",
+          "type": "object",
+          "additionalProperties": false
+        },
+        "strict": true
+      }
+    }
+  ],
+  "anthropic_messages": [
+    {
+      "name": "api_search",
+      "description": "Search available API endpoints by keyword.\n\nUse this to discover which endpoint to call before using api_fetch.\nRanks results using BM25 over endpoint descriptions and parameter text.\nReturns full endpoint details including the URL to pass to api_fetch.",
+      "input_schema": {
+        "properties": {
+          "query": {
+            "description": "Space-separated keywords (e.g. \"inbox messages\", \"trash\", \"send label\").\n   Uses API-native terms: \"messages\" not \"emails\", \"trash\" not \"delete\".",
+            "title": "Query",
+            "type": "string"
+          },
+          "top_k": {
+            "default": 5,
+            "description": "Maximum number of results to return (default 5).",
+            "title": "Top K",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query",
+          "top_k"
+        ],
+        "title": "api_search_args",
+        "type": "object",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "api_fetch",
+      "description": "Call an API endpoint by its full URL, routing to the appropriate world state mutation.\n\nUse api_search first to discover the correct URL and parameters for an endpoint.",
+      "input_schema": {
+        "properties": {
+          "method": {
+            "description": "HTTP method (GET, POST, PUT, PATCH, DELETE).",
+            "title": "Method",
+            "type": "string"
+          },
+          "url": {
+            "description": "Full API URL from api_search results (e.g., \"https://api.hubapi.com/crm/v3/objects/contacts\").",
+            "title": "Url",
+            "type": "string"
+          },
+          "params": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Query parameters as a JSON string (e.g., '{\"labelIds\": \"INBOX\"}').",
+            "title": "Params"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Request body as a JSON string (e.g., '{\"subject\": \"Hi\", \"body\": \"Hello\"}').",
+            "title": "Body"
+          }
+        },
+        "required": [
+          "method",
+          "url",
+          "params",
+          "body"
+        ],
+        "title": "api_fetch_args",
+        "type": "object",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "base64_encode",
+      "description": "Encode text to base64url — the format Gmail API body fields require.\n\nThe Gmail messages.send / drafts endpoints accept the message body only in\nbase64url form: either ``raw`` (the full RFC 2822 message, base64url-encoded)\nor ``payload.body.data`` (the body text, base64url-encoded). Use this tool to\nproduce that encoding, then pass the result to api_fetch. This is a local\nhelper — it does not call any API endpoint.",
+      "input_schema": {
+        "properties": {
+          "text": {
+            "description": "Plaintext to encode (an email body, or a full RFC 2822 message).",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "base64_encode_args",
+        "type": "object",
+        "additionalProperties": false
+      }
+    }
+  ]
+}

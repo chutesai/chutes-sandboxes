@@ -1,0 +1,1446 @@
+{
+  "made_by": "scratch/w2/live/AFF-W2-BENCH-ADD/nl2rw/tools/{wheels,pypi_check}.py (benflix, 2026-12-02): per task a throwaway container of the base's own recipe (its FROM and apt lines); the sdist by its lock hash; the reviewed build requirements installed --no-index --require-hashes; pip wheel --no-build-isolation with no network; built twice",
+  "schema": "chutes.nl2repo-wheels.v1",
+  "source_date_epoch": 1765756800,
+  "tasks": {
+    "arguably": {
+      "typing": {
+        "build": {
+          "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.40.0 --hash=sha256:d236b20e7cb522daf2390fa84c55eea81c5c30190f90f29ae2ca1ad8355bf247"
+          ]
+        },
+        "requirement": "typing==3.7.4.3",
+        "sdist": {
+          "file": "typing-3.7.4.3.tar.gz",
+          "sha256": "1187fb9c82fd670d10aa07bbb6cfcfe4bdda42d6fab8d5134f04e8c4d0b71cc9"
+        },
+        "wheel": {
+          "bytes": 26305,
+          "file": "typing-3.7.4.3-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "ac55933ce21dcd9130b60291cfc7f1bd3f7852b3270230b14a840ecf4e5d26ee"
+        }
+      }
+    },
+    "arxiv-mcp-server": {
+      "sgmllib3k": {
+        "build": {
+          "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 24.0",
+          "requirements": [
+            "setuptools==72.1.0 --hash=sha256:5a03e1860cf56bb6ef48ce186b0e557fdba433237481a9a625176c2831be15d1",
+            "wheel==0.43.0 --hash=sha256:55c570405f142630c6b9f72fe09d9b67cf1477fcf543ae5b8dcb1f5b7377da81"
+          ]
+        },
+        "requirement": "sgmllib3k==1.0.0",
+        "sdist": {
+          "file": "sgmllib3k-1.0.0.tar.gz",
+          "sha256": "7868fb1c8bfa764c1ac563d3cf369c381d1325d36124933a726f29fcdaa812e9"
+        },
+        "wheel": {
+          "bytes": 6047,
+          "file": "sgmllib3k-1.0.0-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "a0c859958a9210a12ff7b821cc98cb162f3e93d3b16bd237cf80f21e67f96c8e"
+        }
+      }
+    },
+    "autopep8": {
+      "pydiff": {
+        "build": {
+          "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.40.0 --hash=sha256:d236b20e7cb522daf2390fa84c55eea81c5c30190f90f29ae2ca1ad8355bf247"
+          ]
+        },
+        "requirement": "pydiff==0.2",
+        "sdist": {
+          "file": "pydiff-0.2.tar.gz",
+          "sha256": "847c7121625de8d5aa9eb2b079edad18a451e134cafa1b8958ea019ee0409aaa"
+        },
+        "wheel": {
+          "bytes": 4846,
+          "file": "pydiff-0.2-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "975bfba1d75249d9109ca6cf2abc3e5ad08e047bacfa1642b174f1c251a27502"
+        }
+      }
+    },
+    "binaryalert": {
+      "cbapi": {
+        "build": {
+          "base_image": "docker.io/library/python:3.7.9-slim-buster@sha256:6a8b802fa7091bd775d5045ef23672c96a594738fa3efe667c222bf2612e842f",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 21.0.1",
+          "requirements": [
+            "setuptools==53.0.0 --hash=sha256:0e86620d658c5ca87a71a283bd308fcaeb4c33e17792ef6f081aec17c171347f",
+            "wheel==0.36.2 --hash=sha256:78b5b185f0e5763c26ca1e324373aadd49182ca90e825f7853f4b2509215dc0e"
+          ]
+        },
+        "requirement": "cbapi==1.3.6",
+        "sdist": {
+          "file": "cbapi-1.3.6.tar.gz",
+          "sha256": "b324571c78435096ddfe1bf7b14cf4a47d7c7882e3b4398bb171718933a3f492"
+        },
+        "wheel": {
+          "bytes": 186258,
+          "file": "cbapi-1.3.6-py2.py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "2238bf2437964f680f611bc1e0c24555581227d90e6f65a1000eaae2cad5736a"
+        }
+      },
+      "docopt": {
+        "build": {
+          "base_image": "docker.io/library/python:3.7.9-slim-buster@sha256:6a8b802fa7091bd775d5045ef23672c96a594738fa3efe667c222bf2612e842f",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 21.0.1",
+          "requirements": [
+            "setuptools==53.0.0 --hash=sha256:0e86620d658c5ca87a71a283bd308fcaeb4c33e17792ef6f081aec17c171347f",
+            "wheel==0.36.2 --hash=sha256:78b5b185f0e5763c26ca1e324373aadd49182ca90e825f7853f4b2509215dc0e"
+          ]
+        },
+        "requirement": "docopt==0.6.2",
+        "sdist": {
+          "file": "docopt-0.6.2.tar.gz",
+          "sha256": "49b3a825280bd66b3aa83585ef59c4a8c82f2c8a522dbe754a8bc8d08c85c491"
+        },
+        "wheel": {
+          "bytes": 13705,
+          "file": "docopt-0.6.2-py2.py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "6fb3ee5bf8de144c803d09dd56d8ddd923e575906bbca858363ba08f98938d03"
+        }
+      },
+      "lazy-object-proxy": {
+        "build": {
+          "base_image": "docker.io/library/python:3.7.9-slim-buster@sha256:6a8b802fa7091bd775d5045ef23672c96a594738fa3efe667c222bf2612e842f",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 21.0.1",
+          "requirements": [
+            "setuptools==53.0.0 --hash=sha256:0e86620d658c5ca87a71a283bd308fcaeb4c33e17792ef6f081aec17c171347f",
+            "wheel==0.36.2 --hash=sha256:78b5b185f0e5763c26ca1e324373aadd49182ca90e825f7853f4b2509215dc0e"
+          ]
+        },
+        "requirement": "lazy-object-proxy==1.3.1",
+        "sdist": {
+          "file": "lazy-object-proxy-1.3.1.tar.gz",
+          "sha256": "eb91be369f945f10d3a49f5f9be8b3d0b93a4c2be8f8a5b83b0571b8123e0a7a"
+        },
+        "wheel": {
+          "bytes": 23738,
+          "file": "lazy_object_proxy-1.3.1-cp37-cp37m-linux_x86_64.whl",
+          "reproducible": true,
+          "sha256": "af78c78f91a077f3c5352dcecf67feb83643faee83159cb157a7a98f77bc41d2"
+        }
+      },
+      "ply": {
+        "build": {
+          "base_image": "docker.io/library/python:3.7.9-slim-buster@sha256:6a8b802fa7091bd775d5045ef23672c96a594738fa3efe667c222bf2612e842f",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 21.0.1",
+          "requirements": [
+            "setuptools==53.0.0 --hash=sha256:0e86620d658c5ca87a71a283bd308fcaeb4c33e17792ef6f081aec17c171347f",
+            "wheel==0.36.2 --hash=sha256:78b5b185f0e5763c26ca1e324373aadd49182ca90e825f7853f4b2509215dc0e"
+          ]
+        },
+        "requirement": "ply==3.10",
+        "sdist": {
+          "file": "ply-3.10.tar.gz",
+          "sha256": "96e94af7dd7031d8d6dd6e2a8e0de593b511c211a86e28a9c9621c275ac8bacb"
+        },
+        "wheel": {
+          "bytes": 48433,
+          "file": "ply-3.10-py2.py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "e5767d3d5e1af206bf7a6d1a20c44163bb999da14cc1b6f22fd1c8d0a0811818"
+        }
+      },
+      "pycparser": {
+        "build": {
+          "base_image": "docker.io/library/python:3.7.9-slim-buster@sha256:6a8b802fa7091bd775d5045ef23672c96a594738fa3efe667c222bf2612e842f",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 21.0.1",
+          "requirements": [
+            "setuptools==53.0.0 --hash=sha256:0e86620d658c5ca87a71a283bd308fcaeb4c33e17792ef6f081aec17c171347f",
+            "wheel==0.36.2 --hash=sha256:78b5b185f0e5763c26ca1e324373aadd49182ca90e825f7853f4b2509215dc0e"
+          ]
+        },
+        "requirement": "pycparser==2.19",
+        "sdist": {
+          "file": "pycparser-2.19.tar.gz",
+          "sha256": "a988718abfad80b6b157acce7bf130a30876d27603738ac39f140993246b25b3"
+        },
+        "wheel": {
+          "bytes": 111031,
+          "file": "pycparser-2.19-py2.py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "4391954cfea7de8fff92716ca84ae704c3ec4e7ca54341792ffd4941ba2704c4"
+        }
+      },
+      "pyhcl": {
+        "build": {
+          "base_image": "docker.io/library/python:3.7.9-slim-buster@sha256:6a8b802fa7091bd775d5045ef23672c96a594738fa3efe667c222bf2612e842f",
+          "mode": "isolated (PEP 517)",
+          "pip": "pip 21.0.1",
+          "requirements": [
+            "setuptools==68.0.0 --hash=sha256:11e52c67415a381d10d6b462ced9cfb97066179f0e871399e006c4ab101fc85f",
+            "wheel==0.42.0 --hash=sha256:177f9c9b0d45c47873b619f5b650346d632cdc35fb5e4d25058e09c9e581433d"
+          ]
+        },
+        "requirement": "pyhcl==0.4.0",
+        "sdist": {
+          "file": "pyhcl-0.4.0.tar.gz",
+          "sha256": "fb92fb54f090eafdcac21f7740e9cf8e86606339596e7a566534b1cb8e1f0ff5"
+        },
+        "wheel": {
+          "bytes": 64388,
+          "file": "pyhcl-0.4.0-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "6b2bb06c7127169ac0b91c778868fd3040f5be17454f0c09b825cda1d89efee9"
+        }
+      },
+      "pyyaml": {
+        "build": {
+          "base_image": "docker.io/library/python:3.7.9-slim-buster@sha256:6a8b802fa7091bd775d5045ef23672c96a594738fa3efe667c222bf2612e842f",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 21.0.1",
+          "requirements": [
+            "setuptools==53.0.0 --hash=sha256:0e86620d658c5ca87a71a283bd308fcaeb4c33e17792ef6f081aec17c171347f",
+            "wheel==0.36.2 --hash=sha256:78b5b185f0e5763c26ca1e324373aadd49182ca90e825f7853f4b2509215dc0e"
+          ]
+        },
+        "requirement": "PyYAML==3.13",
+        "sdist": {
+          "file": "PyYAML-3.13.tar.gz",
+          "sha256": "3ef3092145e9b70e3ddd2c7ad59bdd0252a94dfe3949721633e41344de00a6bf"
+        },
+        "wheel": {
+          "bytes": 43088,
+          "file": "PyYAML-3.13-cp37-cp37m-linux_x86_64.whl",
+          "reproducible": true,
+          "sha256": "198c9b63ccf191c586076e6d41446ffe59556f4dfe2a260c832ebc1ab5589a8a"
+        }
+      },
+      "wrapt": {
+        "build": {
+          "base_image": "docker.io/library/python:3.7.9-slim-buster@sha256:6a8b802fa7091bd775d5045ef23672c96a594738fa3efe667c222bf2612e842f",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 21.0.1",
+          "requirements": [
+            "setuptools==53.0.0 --hash=sha256:0e86620d658c5ca87a71a283bd308fcaeb4c33e17792ef6f081aec17c171347f",
+            "wheel==0.36.2 --hash=sha256:78b5b185f0e5763c26ca1e324373aadd49182ca90e825f7853f4b2509215dc0e"
+          ]
+        },
+        "requirement": "wrapt==1.11.1",
+        "sdist": {
+          "file": "wrapt-1.11.1.tar.gz",
+          "sha256": "4aea003270831cceb8a90ff27c4031da6ead7ec1886023b80ce0dfe0adf61533"
+        },
+        "wheel": {
+          "bytes": 33195,
+          "file": "wrapt-1.11.1-cp37-cp37m-linux_x86_64.whl",
+          "reproducible": true,
+          "sha256": "8c0f103bde68c3cd2748cb9fe3bffd170ea1b1d034268c1c8792c127f3e51039"
+        }
+      },
+      "yara-python": {
+        "build": {
+          "base_image": "docker.io/library/python:3.7.9-slim-buster@sha256:6a8b802fa7091bd775d5045ef23672c96a594738fa3efe667c222bf2612e842f",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 21.0.1",
+          "requirements": [
+            "setuptools==53.0.0 --hash=sha256:0e86620d658c5ca87a71a283bd308fcaeb4c33e17792ef6f081aec17c171347f",
+            "wheel==0.36.2 --hash=sha256:78b5b185f0e5763c26ca1e324373aadd49182ca90e825f7853f4b2509215dc0e"
+          ]
+        },
+        "requirement": "yara-python==4.5.4",
+        "sdist": {
+          "file": "yara_python-4.5.4.tar.gz",
+          "sha256": "4c682170f3d5cb3a73aa1bd0dc9ab1c0957437b937b7a83ff6d7ffd366415b9c"
+        },
+        "wheel": {
+          "bytes": 243734,
+          "file": "yara_python-4.5.4-cp37-cp37m-linux_x86_64.whl",
+          "reproducible": true,
+          "sha256": "d471c20f452c4c3d4f37d317fe2b798940205a5a55a8c923e8a9189c24ba2207"
+        }
+      }
+    },
+    "coverage_shield": {
+      "subprocess-run": {
+        "build": {
+          "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 24.0",
+          "requirements": [
+            "setuptools==72.1.0 --hash=sha256:5a03e1860cf56bb6ef48ce186b0e557fdba433237481a9a625176c2831be15d1",
+            "wheel==0.43.0 --hash=sha256:55c570405f142630c6b9f72fe09d9b67cf1477fcf543ae5b8dcb1f5b7377da81"
+          ]
+        },
+        "requirement": "subprocess.run==0.0.8",
+        "sdist": {
+          "file": "subprocess.run-0.0.8.tar.gz",
+          "sha256": "5760270139acc4cc4058184e539f5b613dbe0073d84ee43247c2e0fc5c04db4e"
+        },
+        "wheel": {
+          "bytes": 5362,
+          "file": "subprocess.run-0.0.8-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "724acf07246b616ba4c0bfa0adb8b4cfbae64bfbb485b517eee4b4f1d6a8416f"
+        }
+      }
+    },
+    "databases": {
+      "autoflake": {
+        "build": {
+          "base_image": "docker.io/library/python:3.11.4-slim-bookworm@sha256:17d62d681d9ecef20aae6c6605e9cf83b0ba3dc247013e2f43e1b5a045ad4901",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.1.2",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.41.1 --hash=sha256:473219bd4cbedc62cea0cb309089b593e47c15c4a2531015f94e4e3b9a0f6981"
+          ]
+        },
+        "requirement": "autoflake==1.4",
+        "sdist": {
+          "file": "autoflake-1.4.tar.gz",
+          "sha256": "61a353012cff6ab94ca062823d1fb2f692c4acda51c76ff83a8d77915fba51ea"
+        },
+        "wheel": {
+          "bytes": 14699,
+          "file": "autoflake-1.4-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "e0c5b7aced22eb991e6f2076379ae8278b158af3e3b7cb489a0c80b3ca5d616a"
+        }
+      },
+      "mkautodoc": {
+        "build": {
+          "base_image": "docker.io/library/python:3.11.4-slim-bookworm@sha256:17d62d681d9ecef20aae6c6605e9cf83b0ba3dc247013e2f43e1b5a045ad4901",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.1.2",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.41.1 --hash=sha256:473219bd4cbedc62cea0cb309089b593e47c15c4a2531015f94e4e3b9a0f6981"
+          ]
+        },
+        "requirement": "mkautodoc==0.1.0",
+        "sdist": {
+          "file": "mkautodoc-0.1.0.tar.gz",
+          "sha256": "7c2595f40276b356e576ce7e343338f8b4fa1e02ea904edf33fadf82b68ca67c"
+        },
+        "wheel": {
+          "bytes": 4264,
+          "file": "mkautodoc-0.1.0-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "7f193a1581dadc5b961128659a818a8cb8b74786fc5dc40b109f170867a8e391"
+        }
+      }
+    },
+    "dbutils": {
+      "pygresql": {
+        "build": {
+          "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+          "mode": "isolated (PEP 517)",
+          "pip": "pip 24.0",
+          "requirements": [
+            "packaging==26.4 --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+            "setuptools==84.2.1 --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2",
+            "wheel==0.48.0 --hash=sha256:3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab"
+          ]
+        },
+        "requirement": "PyGreSQL==6.1.0",
+        "sdist": {
+          "file": "pygresql-6.1.0.tar.gz",
+          "sha256": "d5ae8e68bf33c0ba0566a6d708ff68296fddda7d2f7dd6cce7bfd5cc6fd5b2f8"
+        },
+        "wheel": {
+          "bytes": 216779,
+          "file": "pygresql-6.1.0-cp312-cp312-linux_x86_64.whl",
+          "reproducible": true,
+          "sha256": "d031c96f47643e98cf09a25a437cc08eed5b290cbbe753fedbbee6550940cfaa"
+        }
+      }
+    },
+    "flasky": {
+      "alembic": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "alembic==0.9.3",
+        "sdist": {
+          "file": "alembic-0.9.3.tar.gz",
+          "sha256": "57f2ede554c0b18f1cf811cfbb3b02c586a5422df94922e3821883ba0b8c616c"
+        },
+        "wheel": {
+          "bytes": 152577,
+          "file": "alembic-0.9.3-py2.py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "5c86ce9487fff190d4650c7b2e82da85058c85ca1bbe839f04d8a94f069c7fe4"
+        }
+      },
+      "blinker": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "blinker==1.4",
+        "sdist": {
+          "file": "blinker-1.4.tar.gz",
+          "sha256": "471aee25f3992bd325afa3772f1063dbdbbca947a041b8b89466dc00d606f8b6"
+        },
+        "wheel": {
+          "bytes": 13479,
+          "file": "blinker-1.4-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "690e0060106ae8ee848d0e8526c4686b347426231162197585d85bd8d06e7192"
+        }
+      },
+      "coverage": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "coverage==4.4.1",
+        "sdist": {
+          "file": "coverage-4.4.1.tar.gz",
+          "sha256": "7a9c44400ee0f3b4546066e0710e1250fd75831adc02ab99dda176ad8726f424"
+        },
+        "wheel": {
+          "bytes": 166637,
+          "file": "coverage-4.4.1-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "76383c539ef08df2b3faa78d78bb27ee81ac5b4f0db22c1b7ef928d8ef15e3bc"
+        }
+      },
+      "dominate": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "dominate==2.3.1",
+        "sdist": {
+          "file": "dominate-2.3.1.tar.gz",
+          "sha256": "4b8ce6f33633c9dd9175b228d21c00c801b6bd0327747cd5e17fc2da934c3a69"
+        },
+        "wheel": {
+          "bytes": 25368,
+          "file": "dominate-2.3.1-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "2c8fb63709ee53c104c3ce1ac19a3d49d2f2e50dd5bc039458dd7b79dfaa0c0e"
+        }
+      },
+      "flask-bootstrap": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "Flask-Bootstrap==3.3.7.1",
+        "sdist": {
+          "file": "Flask-Bootstrap-3.3.7.1.tar.gz",
+          "sha256": "cb08ed940183f6343a64e465e83b3a3f13c53e1baabb8d72b5da4545ef123ac8"
+        },
+        "wheel": {
+          "bytes": 460120,
+          "file": "Flask_Bootstrap-3.3.7.1-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "334bed8ac361b89418e36656a3da09019286e64032eefd20b8a30bb17a11e331"
+        }
+      },
+      "flask-mail": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "Flask-Mail==0.9.1",
+        "sdist": {
+          "file": "Flask-Mail-0.9.1.tar.gz",
+          "sha256": "22e5eb9a940bf407bcf30410ecc3708f3c56cc44b29c34e1726fe85006935f41"
+        },
+        "wheel": {
+          "bytes": 7580,
+          "file": "Flask_Mail-0.9.1-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "d46838681075cd82efcb955bc261b03dbc4073d8c1bbe2e217c20edf78c25331"
+        }
+      },
+      "flask-migrate": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "Flask-Migrate==2.0.4",
+        "sdist": {
+          "file": "Flask-Migrate-2.0.4.tar.gz",
+          "sha256": "1e6dc83bed93aef9a4791d5daaa03b186c8ef5d96c99c7d88166da683c86e42d"
+        },
+        "wheel": {
+          "bytes": 13200,
+          "file": "Flask_Migrate-2.0.4-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "cb730d530635c7ae1a193d6ab1634f37d97edd1f1c64c199d389dc23b5a842d9"
+        }
+      },
+      "flask-moment": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "Flask-Moment==0.5.1",
+        "sdist": {
+          "file": "Flask-Moment-0.5.1.tar.gz",
+          "sha256": "4e36dbf5f496522f497a8f1572a33ad9101e34ecfb063e481a5fac29716af48c"
+        },
+        "wheel": {
+          "bytes": 3468,
+          "file": "Flask_Moment-0.5.1-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "f03e25857d78010bd37b15b5b50e8f60cfc56f4d4915322521c3f96717f938a5"
+        }
+      },
+      "flask-script": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "Flask-Script==2.0.6",
+        "sdist": {
+          "file": "Flask-Script-2.0.6.tar.gz",
+          "sha256": "6425963d91054cfcc185807141c7314a9c5ad46325911bd24dcb489bd0161c65"
+        },
+        "wheel": {
+          "bytes": 14030,
+          "file": "Flask_Script-2.0.6-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "5cf292e5beda9e264848cdad6c35c441f5c9b7a9c3212fd4fe67592d20da1cc8"
+        }
+      },
+      "itsdangerous": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "itsdangerous==0.24",
+        "sdist": {
+          "file": "itsdangerous-0.24.tar.gz",
+          "sha256": "cbb3fcf8d3e33df861709ecaf89d9e6629cff0a217bc2848f1b41cd30d360519"
+        },
+        "wheel": {
+          "bytes": 10636,
+          "file": "itsdangerous-0.24-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "3101e307f123ac299a0ba15e9aaec3934e68784b128cfb11d35c915824af3cb9"
+        }
+      },
+      "mako": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "Mako==1.0.7",
+        "sdist": {
+          "file": "Mako-1.0.7.tar.gz",
+          "sha256": "4e02fde57bd4abb5ec400181e4c314f56ac3e49ba4fb8b0d50bba18cb27d25ae"
+        },
+        "wheel": {
+          "bytes": 76599,
+          "file": "Mako-1.0.7-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "6198512fc923dca07e23831534b22260da63a977f48e713e0cf8b0dc46ecd954"
+        }
+      },
+      "markdown": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "Markdown==2.6.8",
+        "sdist": {
+          "file": "Markdown-2.6.8.tar.gz",
+          "sha256": "0ac8a81e658167da95d063a9279c9c1b2699f37c7c4153256a458b3a43860e33"
+        },
+        "wheel": {
+          "bytes": 76489,
+          "file": "Markdown-2.6.8-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "9f4b8d01874efe94c80cce3116b32573c6c9300f0e6efaebf87b925d729be936"
+        }
+      },
+      "python-editor": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "python-editor==1.0.3",
+        "sdist": {
+          "file": "python-editor-1.0.3.tar.gz",
+          "sha256": "a3c066acee22a1c94f63938341d4fb374e3fdd69366ed6603d7b24bed1efc565"
+        },
+        "wheel": {
+          "bytes": 6702,
+          "file": "python_editor-1.0.3-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "98dc7741116daf90a8cc3a5e7621bea916864dbf4b7548b26f59466fea827456"
+        }
+      },
+      "visitor": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "visitor==0.1.3",
+        "sdist": {
+          "file": "visitor-0.1.3.tar.gz",
+          "sha256": "2c737903b2b6864ebc6167eef7cf3b997126f1aa94bdf590f90f1436d23e480a"
+        },
+        "wheel": {
+          "bytes": 3942,
+          "file": "visitor-0.1.3-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "334d3bb2a1edc7efcd9a371e372750928ca4fbb28a7e6fbde37bfc8255059257"
+        }
+      },
+      "wtforms": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "WTForms==2.1",
+        "sdist": {
+          "file": "WTForms-2.1.zip",
+          "sha256": "ffdf10bd1fa565b8233380cb77a304cd36fd55c73023e91d4b803c96bc11d46f"
+        },
+        "wheel": {
+          "bytes": 140866,
+          "file": "WTForms-2.1-py2.py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "319108c73cb108d3712efdc6f36ac83ac1caaaab5957e231e8b08f87b730dd80"
+        }
+      }
+    },
+    "markdownify": {
+      "restructuredtext-lint": {
+        "build": {
+          "base_image": "docker.io/library/python:3.13.5-slim-bookworm@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419",
+          "mode": "isolated (PEP 517)",
+          "pip": "pip 25.1.1",
+          "requirements": [
+            "setuptools==84.2.1 --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2"
+          ]
+        },
+        "requirement": "restructuredtext_lint==1.4.0",
+        "sdist": {
+          "file": "restructuredtext_lint-1.4.0.tar.gz",
+          "sha256": "1b235c0c922341ab6c530390892eb9e92f90b9b75046063e047cacfb0f050c45"
+        },
+        "wheel": {
+          "bytes": 13830,
+          "file": "restructuredtext_lint-1.4.0-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "f6a77cf81fa9edc0a5bbd748d1bf53f72b7f4cc2b65b4e4e8242bd9bb129b3e0"
+        }
+      }
+    },
+    "mechanicalsoup": {
+      "flasgger": {
+        "build": {
+          "base_image": "docker.io/library/python:3.10.18-slim-bookworm@sha256:445b9efb2c047a7ccdb30d293fd6b1aa0f62a55062dc2b69051df91e10848749",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "flasgger==0.9.7.1",
+        "sdist": {
+          "file": "flasgger-0.9.7.1.tar.gz",
+          "sha256": "ca098e10bfbb12f047acc6299cc70a33851943a746e550d86e65e60d4df245fb"
+        },
+        "wheel": {
+          "bytes": 3865184,
+          "file": "flasgger-0.9.7.1-py2.py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "00d5b3e86ad163e781d47be16dc4134595368dfd7ad8ff82ccca8567ef2ded31"
+        }
+      }
+    },
+    "pdfplumber-stable": {
+      "nbexec": {
+        "build": {
+          "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 24.0",
+          "requirements": [
+            "setuptools==72.1.0 --hash=sha256:5a03e1860cf56bb6ef48ce186b0e557fdba433237481a9a625176c2831be15d1",
+            "wheel==0.43.0 --hash=sha256:55c570405f142630c6b9f72fe09d9b67cf1477fcf543ae5b8dcb1f5b7377da81"
+          ]
+        },
+        "requirement": "nbexec==0.2.0",
+        "sdist": {
+          "file": "nbexec-0.2.0.tar.gz",
+          "sha256": "b0875f618ef3eda7c84d7d4810c4039e2b8bf4b90889593fd80270395cb4a4ac"
+        },
+        "wheel": {
+          "bytes": 5050,
+          "file": "nbexec-0.2.0-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "9facad0cfa67a68740c150a73704a1a319cac0302bcc442df8a5d307b0d7a8ac"
+        }
+      }
+    },
+    "pyautogui": {
+      "mouseinfo": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "MouseInfo==0.1.3",
+        "sdist": {
+          "file": "MouseInfo-0.1.3.tar.gz",
+          "sha256": "2c62fb8885062b8e520a3cce0a297c657adcc08c60952eb05bc8256ef6f7f6e7"
+        },
+        "wheel": {
+          "bytes": 10903,
+          "file": "MouseInfo-0.1.3-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "6a3a3ea127bccce33af9f549fca94d1b3269bc881781492488e5a0a4620ac088"
+        }
+      },
+      "pygetwindow": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "PyGetWindow==0.0.9",
+        "sdist": {
+          "file": "PyGetWindow-0.0.9.tar.gz",
+          "sha256": "17894355e7d2b305cd832d717708384017c1698a90ce24f6f7fbf0242dd0a688"
+        },
+        "wheel": {
+          "bytes": 11080,
+          "file": "PyGetWindow-0.0.9-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "573d8fbbf845e3440740b9f6f2fbc69416b3f90cce14cb4481a3e622a576998a"
+        }
+      },
+      "pymsgbox": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "isolated (PEP 517)",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "packaging==26.3 --hash=sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c",
+            "setuptools==82.0.1 --hash=sha256:a59e362652f08dcd477c78bb6e7bd9d80a7995bc73ce773050228a348ce2e5bb",
+            "wheel==0.48.0 --hash=sha256:3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab"
+          ]
+        },
+        "requirement": "PyMsgBox==1.0.9",
+        "sdist": {
+          "file": "PyMsgBox-1.0.9.tar.gz",
+          "sha256": "2194227de8bff7a3d6da541848705a155dcbb2a06ee120d9f280a1d7f51263ff"
+        },
+        "wheel": {
+          "bytes": 7452,
+          "file": "pymsgbox-1.0.9-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "041a84211065bd09ca35fe1261dfd09415a89c5489c58c3bd1f62eeead7c5ff5"
+        }
+      },
+      "pyperclip": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "pyperclip==1.9.0",
+        "sdist": {
+          "file": "pyperclip-1.9.0.tar.gz",
+          "sha256": "b7de0142ddc81bfc5c7507eea19da920b92252b548b96186caf94a5e2527d310"
+        },
+        "wheel": {
+          "bytes": 11014,
+          "file": "pyperclip-1.9.0-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "32dea6014166f7f070d48c2060fb5df6fee54385b80039a0d1ad703a7d184795"
+        }
+      },
+      "pyrect": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "PyRect==0.2.0",
+        "sdist": {
+          "file": "PyRect-0.2.0.tar.gz",
+          "sha256": "f65155f6df9b929b67caffbd57c0947c5ae5449d3b580d178074bffb47a09b78"
+        },
+        "wheel": {
+          "bytes": 11196,
+          "file": "PyRect-0.2.0-py2.py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "78198fc343828dc69d9fe5a187a75c0ca778d7dd82f7ed6035ac73236114e138"
+        }
+      },
+      "pyscreeze": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "isolated (PEP 517)",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "packaging==26.3 --hash=sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c",
+            "setuptools==82.0.1 --hash=sha256:a59e362652f08dcd477c78bb6e7bd9d80a7995bc73ce773050228a348ce2e5bb",
+            "wheel==0.48.0 --hash=sha256:3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab"
+          ]
+        },
+        "requirement": "PyScreeze==1.0.1",
+        "sdist": {
+          "file": "pyscreeze-1.0.1.tar.gz",
+          "sha256": "cf1662710f1b46aa5ff229ee23f367da9e20af4a78e6e365bee973cad0ead4be"
+        },
+        "wheel": {
+          "bytes": 14457,
+          "file": "pyscreeze-1.0.1-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "a1d7c585759ddb188a8152dbf67fbc61f96191c8376969c0c940ddc549eaa6b2"
+        }
+      },
+      "python3-xlib": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "python3-xlib==0.15",
+        "sdist": {
+          "file": "python3-xlib-0.15.tar.gz",
+          "sha256": "dc4245f3ae4aa5949c1d112ee4723901ade37a96721ba9645f2bfa56e5b383f8"
+        },
+        "wheel": {
+          "bytes": 109515,
+          "file": "python3_xlib-0.15-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "57a1304194e5ac670823e30377b4966a830e6761b163b6a706d1421ff089325e"
+        }
+      },
+      "pytweening": {
+        "build": {
+          "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==58.1.0 --hash=sha256:7324fd4b66efa05cdfc9c89174573a4410acc7848f318cc0565c7fb659dfdc81",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "pytweening==1.2.0",
+        "sdist": {
+          "file": "pytweening-1.2.0.tar.gz",
+          "sha256": "243318b7736698066c5f362ec5c2b6434ecf4297c3c8e7caa8abfe6af4cac71b"
+        },
+        "wheel": {
+          "bytes": 8026,
+          "file": "pytweening-1.2.0-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "f05a96ef930489f2afaf1064248c9d7bbf29ab1da74336858193b3de5e82e1d9"
+        }
+      }
+    },
+    "pyjwt": {
+      "coverage": {
+        "build": {
+          "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.40.0 --hash=sha256:d236b20e7cb522daf2390fa84c55eea81c5c30190f90f29ae2ca1ad8355bf247"
+          ]
+        },
+        "requirement": "coverage==5.0.4",
+        "sdist": {
+          "file": "coverage-5.0.4.tar.gz",
+          "sha256": "1b60a95fc995649464e0cd48cecc8288bac5f4198f21d04b8229dc4097d76823"
+        },
+        "wheel": {
+          "bytes": 195513,
+          "file": "coverage-5.0.4-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "c6ef779b5e7b257a2406e2414899ec79e0e2434fd4868b1bc20fb587755da390"
+        }
+      }
+    },
+    "records": {
+      "docopt": {
+        "build": {
+          "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 24.0",
+          "requirements": [
+            "setuptools==72.1.0 --hash=sha256:5a03e1860cf56bb6ef48ce186b0e557fdba433237481a9a625176c2831be15d1",
+            "wheel==0.43.0 --hash=sha256:55c570405f142630c6b9f72fe09d9b67cf1477fcf543ae5b8dcb1f5b7377da81"
+          ]
+        },
+        "requirement": "docopt==0.6.2",
+        "sdist": {
+          "file": "docopt-0.6.2.tar.gz",
+          "sha256": "49b3a825280bd66b3aa83585ef59c4a8c82f2c8a522dbe754a8bc8d08c85c491"
+        },
+        "wheel": {
+          "bytes": 13705,
+          "file": "docopt-0.6.2-py2.py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "0e78f663b7b7aa615be0efbe3cbd482b3c8facf224d0009d43929db418c8112f"
+        }
+      }
+    },
+    "requests-html": {
+      "websockets": {
+        "build": {
+          "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 24.0",
+          "requirements": [
+            "setuptools==72.1.0 --hash=sha256:5a03e1860cf56bb6ef48ce186b0e557fdba433237481a9a625176c2831be15d1",
+            "wheel==0.43.0 --hash=sha256:55c570405f142630c6b9f72fe09d9b67cf1477fcf543ae5b8dcb1f5b7377da81"
+          ]
+        },
+        "requirement": "websockets==10.4",
+        "sdist": {
+          "file": "websockets-10.4.tar.gz",
+          "sha256": "eef610b23933c54d5d921c92578ae5f89813438fded840c2e9809d378dc765d3"
+        },
+        "wheel": {
+          "bytes": 95015,
+          "file": "websockets-10.4-cp312-cp312-linux_x86_64.whl",
+          "reproducible": true,
+          "sha256": "d1fdfd9a77f4ad97eba8348ac332b7fcb556e3a0086f04c5f1e4392a1e90d214"
+        }
+      }
+    },
+    "schedule-master": {
+      "black": {
+        "build": {
+          "base_image": "docker.io/library/python:3.12.3-slim-bookworm@sha256:afc139a0a640942491ec481ad8dda10f2c5b753f5c969393b12480155fe15a63",
+          "mode": "isolated (PEP 517)",
+          "pip": "pip 24.0",
+          "requirements": [
+            "packaging==26.4 --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+            "setuptools-scm==10.3.4 --hash=sha256:82f34c3e3084fc2b57d397200637cc13f2338004052d2fee47baa5f0e902464e",
+            "setuptools==84.2.1 --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2",
+            "vcs-versioning==2.6.0 --hash=sha256:f8bebd1302ebc12e67ceb30fc7dd698ec969414b6fa43b30c3f14ac9b1e72c41",
+            "wheel==0.48.0 --hash=sha256:3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab"
+          ]
+        },
+        "requirement": "black==20.8b1",
+        "sdist": {
+          "file": "black-20.8b1.tar.gz",
+          "sha256": "1c02557aa099101b9d21496f8a914e9ed2222ef70336404eeeac8edba836fbea"
+        },
+        "wheel": {
+          "bytes": 124272,
+          "file": "black-20.8b1-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "e810406041e84b040119591f2f6488d6a9412d36d91a51a404e95d7dd3f7e475"
+        }
+      },
+      "typed-ast": {
+        "build": {
+          "base_image": "docker.io/library/python:3.12.3-slim-bookworm@sha256:afc139a0a640942491ec481ad8dda10f2c5b753f5c969393b12480155fe15a63",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 24.0",
+          "requirements": [
+            "setuptools==69.5.1 --hash=sha256:c636ac361bc47580504644275c9ad802c50415c7522212252c033bd15f301f32",
+            "wheel==0.43.0 --hash=sha256:55c570405f142630c6b9f72fe09d9b67cf1477fcf543ae5b8dcb1f5b7377da81"
+          ]
+        },
+        "requirement": "typed_ast==1.5.5",
+        "sdist": {
+          "file": "typed_ast-1.5.5.tar.gz",
+          "sha256": "94282f7a354f36ef5dbce0ef3467ebf6a258e370ab33d5b40c249fa996e590dd"
+        },
+        "wheel": {
+          "bytes": 849675,
+          "file": "typed_ast-1.5.5-cp312-cp312-linux_x86_64.whl",
+          "reproducible": true,
+          "sha256": "11cf6c3e4921c5fd3bd574bee854d24391a375eec981ecf24dbe43ba760fd75f"
+        }
+      }
+    },
+    "sortedcontainers": {
+      "bintrees": {
+        "build": {
+          "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.40.0 --hash=sha256:d236b20e7cb522daf2390fa84c55eea81c5c30190f90f29ae2ca1ad8355bf247"
+          ]
+        },
+        "requirement": "bintrees==2.2.0",
+        "sdist": {
+          "file": "bintrees-2.2.0.zip",
+          "sha256": "e180658d90789855dcb0e7d1eb2bfebc452d60c5b48e74de16b502d61a8352d1"
+        },
+        "wheel": {
+          "bytes": 23816,
+          "file": "bintrees-2.2.0-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "e2882435008b8fdf2e6231d543d2c49e9c15c66096256f2857df8ddfc821dced"
+        }
+      },
+      "restructuredtext-lint": {
+        "build": {
+          "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.40.0 --hash=sha256:d236b20e7cb522daf2390fa84c55eea81c5c30190f90f29ae2ca1ad8355bf247"
+          ]
+        },
+        "requirement": "restructuredtext-lint==1.4.0",
+        "sdist": {
+          "file": "restructuredtext_lint-1.4.0.tar.gz",
+          "sha256": "1b235c0c922341ab6c530390892eb9e92f90b9b75046063e047cacfb0f050c45"
+        },
+        "wheel": {
+          "bytes": 13775,
+          "file": "restructuredtext_lint-1.4.0-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "56a8e3bf8bea12c36071c574bba259d08ad89e3e1a471a0614b6998854c808d3"
+        }
+      },
+      "treap": {
+        "build": {
+          "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.40.0 --hash=sha256:d236b20e7cb522daf2390fa84c55eea81c5c30190f90f29ae2ca1ad8355bf247"
+          ]
+        },
+        "requirement": "treap==2.0.10",
+        "sdist": {
+          "file": "treap-2.0.10.tar.gz",
+          "sha256": "88fe8b9fea23a6c9662bb566cb37ad6eda30a31293b3f2a939d61611d45f1ab7"
+        },
+        "wheel": {
+          "bytes": 8228,
+          "file": "treap-2.0.10-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "6222e2236a7a1a898ee8f298edcf3782b684b7ba62ac2a18e1141e202aa60bb8"
+        }
+      },
+      "wrapt": {
+        "build": {
+          "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.40.0 --hash=sha256:d236b20e7cb522daf2390fa84c55eea81c5c30190f90f29ae2ca1ad8355bf247"
+          ]
+        },
+        "requirement": "wrapt==1.12.1",
+        "sdist": {
+          "file": "wrapt-1.12.1.tar.gz",
+          "sha256": "b62ffa81fb85f4332a4f609cab4ac40709470da05643a082ec1eb88e6d9b97d7"
+        },
+        "wheel": {
+          "bytes": 19554,
+          "file": "wrapt-1.12.1-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "cde9d5e68bf55d52eb07d499e8719cbae34381acfcbe647bddc0516bda1a1aa3"
+        }
+      }
+    },
+    "tablib": {
+      "odfpy": {
+        "build": {
+          "base_image": "docker.io/library/python:3.13.5-slim-bookworm@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419",
+          "mode": "isolated (PEP 517)",
+          "pip": "pip 25.1.1",
+          "requirements": [
+            "setuptools==84.2.1 --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2"
+          ]
+        },
+        "requirement": "odfpy==1.4.1",
+        "sdist": {
+          "file": "odfpy-1.4.1.tar.gz",
+          "sha256": "db766a6e59c5103212f3cc92ec8dd50a0f3a02790233ed0b52148b70d3c438ec"
+        },
+        "wheel": {
+          "bytes": 160717,
+          "file": "odfpy-1.4.1-py2.py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "b0b12fe1027d8ee3784ab24c43f1eb5fe04c11918ba4598530fc84aa92c4d2e2"
+        }
+      }
+    },
+    "tinydb": {
+      "pytest-pycodestyle": {
+        "build": {
+          "base_image": "docker.io/library/python:3.11.4-slim-bookworm@sha256:17d62d681d9ecef20aae6c6605e9cf83b0ba3dc247013e2f43e1b5a045ad4901",
+          "mode": "isolated (PEP 517)",
+          "pip": "pip 23.1.2",
+          "requirements": [
+            "packaging==26.4 --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+            "setuptools==84.2.1 --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2",
+            "wheel==0.48.0 --hash=sha256:3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab"
+          ]
+        },
+        "requirement": "pytest-pycodestyle==2.5.0",
+        "sdist": {
+          "file": "pytest_pycodestyle-2.5.0.tar.gz",
+          "sha256": "dd0060039e12a59b521da8e57e17133c965566dd8d17631e589e7545238829ac"
+        },
+        "wheel": {
+          "bytes": 4554,
+          "file": "pytest_pycodestyle-2.5.0-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "60ca035ba49191e9bea42471efaa588fa65aa666ecf7d2dd5ad52e89ee57a9b9"
+        }
+      }
+    },
+    "trimming": {
+      "random-csv-generator": {
+        "build": {
+          "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "random-csv-generator==1.0.2",
+        "sdist": {
+          "file": "random_csv_generator-1.0.2.tar.gz",
+          "sha256": "5d61b320e8d180f1c5dd083354b23f70c6cff148e1be9c98bf573201c140f360"
+        },
+        "wheel": {
+          "bytes": 5295,
+          "file": "random_csv_generator-1.0.2-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "d93c893df3a996f93a6fc0e7faed67220931acc2ed695d597525b0679f038fc7"
+        }
+      },
+      "random-italian-person": {
+        "build": {
+          "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "random-italian-person==1.0.6",
+        "sdist": {
+          "file": "random_italian_person-1.0.6.tar.gz",
+          "sha256": "97f8d00b2a75839364a3bfccc87e843ae986bdf78c5e1a1f817ca96afd8869d5"
+        },
+        "wheel": {
+          "bytes": 455159,
+          "file": "random_italian_person-1.0.6-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "eff031599b24b1fa311d835bbbf91cfebc89f86796c4183f77cefb4a4feed4fc"
+        }
+      },
+      "ugly-csv-generator": {
+        "build": {
+          "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "ugly-csv-generator==1.1.4",
+        "sdist": {
+          "file": "ugly_csv_generator-1.1.4.tar.gz",
+          "sha256": "6e5f0530e05bd6cd18e364f443faaa0d2110c3fa137e2835fd2fc1cfb62cc02d"
+        },
+        "wheel": {
+          "bytes": 18895,
+          "file": "ugly_csv_generator-1.1.4-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "0819c0009311262a3c0b682c0f13062986f823a7ab91d7a682fae9e010b971d4"
+        }
+      },
+      "validate-version-code": {
+        "build": {
+          "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.0.1",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "validate-version-code==1.0.5",
+        "sdist": {
+          "file": "validate_version_code-1.0.5.tar.gz",
+          "sha256": "70b1ec0474b7280339da3de2214ba8804c39a6d0290cd00905c8348796fa6dd5"
+        },
+        "wheel": {
+          "bytes": 3724,
+          "file": "validate_version_code-1.0.5-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "f0cd9e61ca78435e828a237f2effb7e705fc43969d6877a603d6407b45c82877"
+        }
+      }
+    },
+    "uiautomator": {
+      "tox": {
+        "build": {
+          "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 24.0",
+          "requirements": [
+            "setuptools==72.1.0 --hash=sha256:5a03e1860cf56bb6ef48ce186b0e557fdba433237481a9a625176c2831be15d1",
+            "wheel==0.43.0 --hash=sha256:55c570405f142630c6b9f72fe09d9b67cf1477fcf543ae5b8dcb1f5b7377da81"
+          ]
+        },
+        "requirement": "tox==1.6.0",
+        "sdist": {
+          "file": "tox-1.6.0.tar.gz",
+          "sha256": "b147b3dc93d4c1ecfd1e33d6094c5af57769c97ce995fab1ba9d8cdc14f2bc08"
+        },
+        "wheel": {
+          "bytes": 83402,
+          "file": "tox-1.6.0-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "a7fe4a60110b9881de99704bc290d0b8a372d4abb98ca6c209c73e2e7d2c7706"
+        }
+      }
+    },
+    "verifiers": {
+      "chess": {
+        "build": {
+          "base_image": "docker.io/library/python:3.11.14-slim-trixie@sha256:c8271b1f627d0068857dce5b53e14a9558603b527e46f1f901722f935b786a39",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 24.0",
+          "requirements": [
+            "setuptools==79.0.1 --hash=sha256:e147c0549f27767ba362f9da434eab9c5dc0045d5304feb602a0af001089fc51",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "chess==1.11.2",
+        "sdist": {
+          "file": "chess-1.11.2.tar.gz",
+          "sha256": "a8b43e5678fdb3000695bdaa573117ad683761e5ca38e591c4826eba6d25bb39"
+        },
+        "wheel": {
+          "bytes": 147880,
+          "file": "chess-1.11.2-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "2f615368314a054d0c9f11597bc8ade97aa52b7a28b67936397026c2b26eef14"
+        }
+      }
+    },
+    "wifiphisher": {
+      "pbkdf2": {
+        "build": {
+          "base_image": "docker.io/library/python:3.11.13-slim-trixie@sha256:9bffe4353b925a1656688797ebc68f9c525e79b1d377a764d232182a519eeec4",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 24.0",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "pbkdf2==1.3",
+        "sdist": {
+          "file": "pbkdf2-1.3.tar.gz",
+          "sha256": "ac6397369f128212c43064a2b4878038dab78dab41875364554aaf2a684e6979"
+        },
+        "wheel": {
+          "bytes": 5083,
+          "file": "pbkdf2-1.3-py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "9220414dacf8a6cc97a40afc77fa79cda2e22c0bc4f962c67fe70d5a085d13b4"
+        }
+      },
+      "pyric": {
+        "build": {
+          "base_image": "docker.io/library/python:3.11.13-slim-trixie@sha256:9bffe4353b925a1656688797ebc68f9c525e79b1d377a764d232182a519eeec4",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 24.0",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "PyRIC @ http://github.com/sophron/pyric/tarball/master#sha256=4ad8215489f407451b0a189c82b094cdae6c35d60f40a7f68e74703c7e050f33",
+        "sdist": {
+          "file": "master",
+          "sha256": "4ad8215489f407451b0a189c82b094cdae6c35d60f40a7f68e74703c7e050f33"
+        },
+        "wheel": {
+          "bytes": 359948,
+          "file": "PyRIC-0.1.6.4-py2.py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "4f9eea9ae00ce5ed2aedccfdf93e6c4e8ff1c75a1302b7cc656bd32848009d63"
+        }
+      },
+      "roguehostapd": {
+        "build": {
+          "base_image": "docker.io/library/python:3.11.13-slim-trixie@sha256:9bffe4353b925a1656688797ebc68f9c525e79b1d377a764d232182a519eeec4",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 24.0",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+          ]
+        },
+        "requirement": "roguehostapd @ http://github.com/wifiphisher/roguehostapd/tarball/master#sha256=c0acdcf0c6be6e5e060feead4d0501047be409d68c51bebba94dcd9c93ad5398",
+        "sdist": {
+          "file": "master",
+          "sha256": "c0acdcf0c6be6e5e060feead4d0501047be409d68c51bebba94dcd9c93ad5398"
+        },
+        "wheel": {
+          "bytes": 2150670,
+          "file": "roguehostapd-1.1.2-cp311-cp311-linux_x86_64.whl",
+          "reproducible": true,
+          "sha256": "f5cfd121b52f3c7ba29a0c23a0795204103fd7b120dd23d4bfb88ddbccde1fdc"
+        }
+      }
+    },
+    "ydata-profiling": {
+      "pyspark": {
+        "build": {
+          "base_image": "docker.io/library/python:3.11.7-slim-bookworm@sha256:53d6284a40eae6b625f22870f5faba6c54f2a28db9027408f4dee111f1e885a2",
+          "mode": "legacy setup.py in the image's environment",
+          "pip": "pip 23.2.1",
+          "requirements": [
+            "setuptools==65.5.1 --hash=sha256:d0b9a8433464d5800cbe05094acf5c6d52a91bfac9b52bcfc4d41382be5d5d31",
+            "wheel==0.42.0 --hash=sha256:177f9c9b0d45c47873b619f5b650346d632cdc35fb5e4d25058e09c9e581433d"
+          ]
+        },
+        "requirement": "pyspark==4.0.1",
+        "sdist": {
+          "file": "pyspark-4.0.1.tar.gz",
+          "sha256": "9d1f22d994f60369228397e3479003ffe2dd736ba79165003246ff7bd48e2c73"
+        },
+        "wheel": {
+          "bytes": 434813792,
+          "file": "pyspark-4.0.1-py2.py3-none-any.whl",
+          "reproducible": true,
+          "sha256": "9444e65c9d973fa9d9a2b34a1933affd20c94da4731c4cdd9a97c3d88b71ea4f"
+        }
+      }
+    }
+  }
+}

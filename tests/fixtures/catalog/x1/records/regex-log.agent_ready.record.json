@@ -1,0 +1,28 @@
+{
+  "builder": {
+    "chutes_sandboxes_commit": "cb1a77c7cf21c00c76a360b84bd7c4ad5d4cb62f",
+    "ended_at": "2026-10-13T00:10:00Z",
+    "started_at": "2026-10-13T00:00:00Z",
+    "vm": "aff-sbx-tb-1"
+  },
+  "image": {
+    "config_digest": "sha256:516839dd1c0c1a48dd10ed0be23e9461791cec1499a66c8896198b7b9fe9d0a4",
+    "manifest_digest": "sha256:c1f7636ffe365df7611f14e499f0e17aed28fede590c751a59918b5902aee6be",
+    "mirror": "10.80.0.10:5002",
+    "platform": "linux/amd64",
+    "repository": "sandbox/tasks/terminal-bench-2/regex-log/agent_ready",
+    "uncompressed_bytes": 1073741824
+  },
+  "recipe_sha256": "1e74a197e663ac1093ecf3f18edfe2af3d05a9e3ecd7ce934ef770031169592b",
+  "schema": "chutes.sandbox-build-record.v1",
+  "set_id": "terminal-bench-2",
+  "source": {
+    "commit": "69671fbaac6d67a7ef0dfec016cc38a64ef7a77c",
+    "path": "regex-log",
+    "repository": "https://github.com/laude-institute/terminal-bench-2.git",
+    "tree_sha256": "d2f7e6f52d0a550ef1712dd403aa6988468203fda151499244db2743d930606e"
+  },
+  "task_id": "regex-log",
+  "tests_included": false,
+  "variant": "agent_ready"
+}

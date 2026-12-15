@@ -1,0 +1,2440 @@
+{
+  "archive_bytes": 43366400,
+  "archive_sha256": "73e9a99e5e4ec9e2a6d71f2015cd6d9b2f7c0bdf997d35fd1b5f5a371c403a20",
+  "generated": {
+    "generator": {
+      "module": "catalog/bench_automationbench.py",
+      "version": 1
+    },
+    "schema": "chutes.sandbox-generated-tree.v1",
+    "set_id": "automationbench-public",
+    "tasks": [
+      {
+        "task_id": "finance-airtable-expense-approval",
+        "tree_sha256": "09b3256d3e3efb649bb584bfd64bb1934831e919fbfc8a3be59552d9dc281f4e"
+      },
+      {
+        "task_id": "finance-annual-budget-prep",
+        "tree_sha256": "46acd2e9639ac4ac5b7d6a71d26cd92dd4e4f92c335ba7c49f735afaf2dc40f6"
+      },
+      {
+        "task_id": "finance-ap-aging-report",
+        "tree_sha256": "0160732e21e5c88e7a2cb86674735f3bfee9f05659828413a427a1e16a33f5ab"
+      },
+      {
+        "task_id": "finance-ap-turnover-analysis",
+        "tree_sha256": "c12b685369db4f04d5bfff7fcd84fef305e000739a8191f09a81cbabadf0e0d4"
+      },
+      {
+        "task_id": "finance-audit-sample-selection",
+        "tree_sha256": "6f776fc84061037359228d67b9d655feed90bf26e9e2997ed4fb3bf502a96060"
+      },
+      {
+        "task_id": "finance-bad-debt-writeoff",
+        "tree_sha256": "ff96a7018a65d6cd13ed543684b1b729faba7c39414e8934ea3808b8ae8c97c3"
+      },
+      {
+        "task_id": "finance-bank-fee-analysis",
+        "tree_sha256": "51fb35727e6f03bec6b0155a8b99c91def83edfef9daf2af8f299dbc4a8e3054"
+      },
+      {
+        "task_id": "finance-budget-variance-analysis",
+        "tree_sha256": "eab20ba617d6f182d982dcb90b5d45c9362f00338d6cd62f6240de5282f22732"
+      },
+      {
+        "task_id": "finance-capex-approval",
+        "tree_sha256": "e660db85e45f44ecbde58c104d3d0e102392452d87d29e740c0bbae13f154550"
+      },
+      {
+        "task_id": "finance-cash-flow-forecast",
+        "tree_sha256": "5f4973f3d79e00118059957bdbb068bb7fdc10e85b066bdc8e8ed424d94e03e4"
+      },
+      {
+        "task_id": "finance-cash-sweep",
+        "tree_sha256": "21b67a774ea502b8f933e820698868ab692828b30ed756656b4deb63dfb6e320"
+      },
+      {
+        "task_id": "finance-closing-journal-automation",
+        "tree_sha256": "ae860b5fb44bd35cc01a495f3024b0762396749e582bebc0b15644c4b2c3530d"
+      },
+      {
+        "task_id": "finance-commission-calculation",
+        "tree_sha256": "40758da0631b58b2cdbad1bf29e9a0685aa80c9f7cecdc914996d19024debfb1"
+      },
+      {
+        "task_id": "finance-contract-billing",
+        "tree_sha256": "4080642671c0d884a0b8f4a6b99fe6ea4cb80ef4aa059a0a648e517d4b71509d"
+      },
+      {
+        "task_id": "finance-cost-center-allocation",
+        "tree_sha256": "1207e9c04c00d56bdd87a169170ebbbcdcee4e0b4ad74e83e3bcec7cedeef5e0"
+      },
+      {
+        "task_id": "finance-credit-card-reconciliation",
+        "tree_sha256": "6fda2604c2004a56ac38aa103a54f1e00f193d8a03c8cd1048b9be8e288bd696"
+      },
+      {
+        "task_id": "finance-credit-limit-review",
+        "tree_sha256": "6b3450170e561ccd331cdb45ad3ad0596af6c25611024fadc78d99afc91b05c9"
+      },
+      {
+        "task_id": "finance-deferred-revenue-tracking",
+        "tree_sha256": "0fb1f4e1705976cd01d1c92bc3cb4951bfb2635a0c41073fddf7b027a03a4748"
+      },
+      {
+        "task_id": "finance-depreciation-schedule",
+        "tree_sha256": "5f9c1ed23ca3a0314dae6ec158cff20d4e30f3e402268bbe18f541ba365f66ca"
+      },
+      {
+        "task_id": "finance-dept-expense-rollup",
+        "tree_sha256": "9a0b386d0d52148e179045997a27c5f179f9ef2e8bfdd70f6fb275dfbca3c0a0"
+      },
+      {
+        "task_id": "finance-duplicate-payment-detection",
+        "tree_sha256": "9fb4cc3deea30087f3e2523a6a7b1dc0835946eb6235c2c45bdbc10d2daa1333"
+      },
+      {
+        "task_id": "finance-employee-reimbursement",
+        "tree_sha256": "95c3b0b83837a2d9a158d8e29d9859f0e2f98a988f0e3f6bb29d1b29ee87c826"
+      },
+      {
+        "task_id": "finance-escrow-tracking",
+        "tree_sha256": "28bccc7c24c1e8e0f774921aef562fea33d9cc2b720c69fa51b6c859b417b028"
+      },
+      {
+        "task_id": "finance-expense-anomaly-detection",
+        "tree_sha256": "3ff55b2458d7037d2c567778798c333914c33d6ef77bbfacff716e0060e7444e"
+      },
+      {
+        "task_id": "finance-expense-policy-violation",
+        "tree_sha256": "dc16de2fc59472fc7c24d413cc7fe35fb21f2d9671dbfc2525818da226ce7b73"
+      },
+      {
+        "task_id": "finance-expense-reclassification",
+        "tree_sha256": "7f07f088176adc2b401925ca9595b9c72135d8bad13114ba78c9ede35446e797"
+      },
+      {
+        "task_id": "finance-expense-split-allocation",
+        "tree_sha256": "ce320e8357904d600c3e6457c37714dcd25ce05e44581c58d39fe621de297740"
+      },
+      {
+        "task_id": "finance-financial-close-checklist",
+        "tree_sha256": "026b636703ca697f6b54b69ded857918478aae7b4560c72efa1b051f993d64d2"
+      },
+      {
+        "task_id": "finance-financial-ratio-analysis",
+        "tree_sha256": "1433141dd36b687b0aacd49b01e09e1d5967eaa4f2bc9118ce1c0253bcdc0647"
+      },
+      {
+        "task_id": "finance-fiscal-year-rollover",
+        "tree_sha256": "cfe140fcce88736db10e632c918f913f96453eac855b65e83f78832ce98b3485"
+      },
+      {
+        "task_id": "finance-forex-gain-loss",
+        "tree_sha256": "903e558ff8c22bd1b61fbd61c34f88272e344d359607a6724945be46eca5c605"
+      },
+      {
+        "task_id": "finance-gl-variance-analysis",
+        "tree_sha256": "39062fcd85ff001fac56f17ec1d385437239013012be85244d52592479b7bd3f"
+      },
+      {
+        "task_id": "finance-grant-expense-tracking",
+        "tree_sha256": "aa5333360fed41bb85f5a43cc36b121a1a6e33b4359ce3106e13e5aeee80c92d"
+      },
+      {
+        "task_id": "finance-intercompany-balance-recon",
+        "tree_sha256": "fae826bee7763043442244cab77b85bd720417f16fb6d976fe563738da245548"
+      },
+      {
+        "task_id": "finance-intercompany-invoice",
+        "tree_sha256": "bd16dbcba11ebf44877fb738e36986a65ff9954f74c879c30c82621616187076"
+      },
+      {
+        "task_id": "finance-intercompany-transfer",
+        "tree_sha256": "eb8432a9f8196ae2400abe82d85b239a81887b18dbac6dddbddce918c6e15eec"
+      },
+      {
+        "task_id": "finance-inventory-valuation",
+        "tree_sha256": "482ceef9d3c667968b72d2e9be211eb4bf3840edd076b3b0fe112166e12a48e6"
+      },
+      {
+        "task_id": "finance-invoice-aging-followup",
+        "tree_sha256": "2eab25852ec17fe22fb663f792b303f6f575f7f7533e7b9a3ffe0b9d185c83e5"
+      },
+      {
+        "task_id": "finance-invoice-dispute",
+        "tree_sha256": "1823f73f99989c2e86193a68d6167119f61241fbb1ef6ad6d3e121449a74e6d9"
+      },
+      {
+        "task_id": "finance-invoice-email-extract",
+        "tree_sha256": "d98de6689cc74b45d6ec3c705aa9e0f534e174a2e733d240b61ee3515455d4b8"
+      },
+      {
+        "task_id": "finance-invoice-file-organization",
+        "tree_sha256": "6f0e0a848d913ea1c3aae6e85fb40e960f177a48e0eab5beee554be46e4b8f1a"
+      },
+      {
+        "task_id": "finance-invoice-reconciliation",
+        "tree_sha256": "06f5854629e3b6f153ad91d7789a454f422f2ea6dfac6515dd73a4b5a82a76b5"
+      },
+      {
+        "task_id": "finance-late-fee-calculation",
+        "tree_sha256": "1715d43b381d84ee0ea8ed2d8a4b64f4f257122c060272c0e769ed1348c7c669"
+      },
+      {
+        "task_id": "finance-lease-payment-schedule",
+        "tree_sha256": "743cc0a2d1ade0ceb2871b7ff3ebf437beb498a0c97302226f680b741013da14"
+      },
+      {
+        "task_id": "finance-monday-project-billing",
+        "tree_sha256": "34236dacacf599e337a9f5e4406448d0391fc572a0bb4615c4878a38cbc3a5dd"
+      },
+      {
+        "task_id": "finance-monthend-journal-entries",
+        "tree_sha256": "73e226a437bc1d5a6cfcdc4b312ea49f95676095b7c8518736b254ce56e20c17"
+      },
+      {
+        "task_id": "finance-multicurrency-invoice",
+        "tree_sha256": "5ee8886410bd62f4fc47588ee20b6a3d05fe1ccebac20c03cf493e6fbee71a76"
+      },
+      {
+        "task_id": "finance-overdue-invoice-followup",
+        "tree_sha256": "da947b1af958684a4fabacb17a7cc94cf3ec073d677afaaf15a0429ee1b77360"
+      },
+      {
+        "task_id": "finance-payment-fraud-detection",
+        "tree_sha256": "9a8a1b949b021a6ec086970c23ad56af6dbec1268d83383aea18d79803ec108a"
+      },
+      {
+        "task_id": "finance-payment-reconciliation",
+        "tree_sha256": "f576421b8a58e741923ad94de1e3ba656e4c705f62f2ed2853f554276d2d964b"
+      },
+      {
+        "task_id": "finance-payment-terms-tracking",
+        "tree_sha256": "6ec740d42817aeddfaa47bef37654b3d0fe64e53d6a05971568898c8b129d8bc"
+      },
+      {
+        "task_id": "finance-payroll-variance-check",
+        "tree_sha256": "6e53177c39aacfe91aeb807aaf05677fc04cbe63d85f840e70984148df9fd9bb"
+      },
+      {
+        "task_id": "finance-petty-cash-reconciliation",
+        "tree_sha256": "d7dc5c8473189a4e3e78facc72e87b9552095ca06390acd19ba32db9712f0783"
+      },
+      {
+        "task_id": "finance-po-email-logging",
+        "tree_sha256": "297ae9fcab0d3773f291233db6b0b93a0168ff7b63139de48808e419d240203f"
+      },
+      {
+        "task_id": "finance-po-three-way-match",
+        "tree_sha256": "7f7d9c39f5c7e654e8b51c6b4967c02cc7285d8d249079c43f777fe837dc2683"
+      },
+      {
+        "task_id": "finance-prepaid-amortization",
+        "tree_sha256": "b08b0525f4b5120c158b2a5e829b48b0f90b3222d85c44be4c7de7fa7324df71"
+      },
+      {
+        "task_id": "finance-profit-margin-analysis",
+        "tree_sha256": "0e88a01328e43756e530dc310978b922d5bce67be2aeba84b682d377d761abd0"
+      },
+      {
+        "task_id": "finance-project-profitability",
+        "tree_sha256": "7b24aa4a101d04764224f008f6bb8aad65feb429f05bd6b6a88016e3c54ce76e"
+      },
+      {
+        "task_id": "finance-qb-bill-payment-batch",
+        "tree_sha256": "ab4fc068a7909efb966e36f27a753486b1273007c9a3a005628889318a00d0e8"
+      },
+      {
+        "task_id": "finance-qb-customer-balance-review",
+        "tree_sha256": "a5d9adc3077e52419a794e82d0877dd064d679f8c28c0b4d9251f6d1a6bf6808"
+      },
+      {
+        "task_id": "finance-qb-customer-onboard",
+        "tree_sha256": "d103ff4c8e35e434714096f9c4ff14d83020cd888f4c86c05ad7c021f2be7f26"
+      },
+      {
+        "task_id": "finance-qb-estimate-conversion",
+        "tree_sha256": "534fe286842fa5a6ac937e63193e022fdabf8a4d01d3293d85547dc8b2182f53"
+      },
+      {
+        "task_id": "finance-qb-invoice-from-orders",
+        "tree_sha256": "f0f7706fb91deb2257c934e84f858e086f84d98f2a5c8bc9ff64c40cbf2ae885"
+      },
+      {
+        "task_id": "finance-qb-recurring-journal",
+        "tree_sha256": "5df6dfba4c9f9b530658fc272f4bbaf3ef5e1ee9ca25538b2d83f9bbac3f948d"
+      },
+      {
+        "task_id": "finance-qb-sales-receipt-batch",
+        "tree_sha256": "2061cccef3531b8df59950d060e27bbea331142593734cc8a06cb88a3ba10191"
+      },
+      {
+        "task_id": "finance-qb-undeposited-funds",
+        "tree_sha256": "a6d0a82209fd15b4fdefb9408dd1b14128b10b75b8aa8bd8ee13483b1bec91aa"
+      },
+      {
+        "task_id": "finance-qb-void-stale-invoices",
+        "tree_sha256": "db90819d9dc8d10c2a3c006d376a6d7224332452f91a3c5f98c6865a7f74e7a1"
+      },
+      {
+        "task_id": "finance-quarterly-tax-estimate",
+        "tree_sha256": "77ce0d0ca69fe16d5e7da0dcd863b282b24d8502f57a019b9e98a98ca6fc28cc"
+      },
+      {
+        "task_id": "finance-refund-processing",
+        "tree_sha256": "1c880641ba765c42d7d8f87bf999e2d32f598e1b7c9583f15c83f93bc1f3aeee"
+      },
+      {
+        "task_id": "finance-revenue-recognition",
+        "tree_sha256": "47c9d6ab75ca8de2aea6d1a18b810dadf950f481bdef8a323b583b483c340148"
+      },
+      {
+        "task_id": "finance-sales-tax-remittance",
+        "tree_sha256": "903a4f664496ed91e6a9e032b30bfae7d5bee797c307b45c593046ee646b5f60"
+      },
+      {
+        "task_id": "finance-slack-receipt-capture",
+        "tree_sha256": "c79cdfdbdff7316ecf6651fed02540079ba2ea18a12ae6de73f393adb3ba7b8d"
+      },
+      {
+        "task_id": "finance-subscription-billing",
+        "tree_sha256": "84b3a206be30502510fff00fcbebc2ed51af8d28a877f128da58c12c91fa2553"
+      },
+      {
+        "task_id": "finance-tax-prep-summary",
+        "tree_sha256": "6453ed54bea60a3376ef3784ac1160818f161b473ca3b22109d8c43b50b2e938"
+      },
+      {
+        "task_id": "finance-timesheet-to-invoice",
+        "tree_sha256": "9405422d43773a066b614d9b6e3ce5956f7aacac8c5c19de84542890255d3b21"
+      },
+      {
+        "task_id": "finance-travel-advance-settlement",
+        "tree_sha256": "de5377b2f5f497ba76705be893d06240846dfbff0f8777a23a1babdf1bfcb24c"
+      },
+      {
+        "task_id": "finance-vendor-1099-prep",
+        "tree_sha256": "31b70517c1c4d48723871294382e5622edb0e2a84cc048d9a899554109640bb7"
+      },
+      {
+        "task_id": "finance-vendor-credit-application",
+        "tree_sha256": "7ae0192da047332d476f2ab7299c3d1c9548cc6505d2a964655982e0668f4948"
+      },
+      {
+        "task_id": "finance-vendor-early-pay-discount",
+        "tree_sha256": "dc7e1667aec425e101c860ff2b100ab016bda77f56bbd57485ff5e3d36048310"
+      },
+      {
+        "task_id": "finance-vendor-insurance-verification",
+        "tree_sha256": "dad0fc2a5df376ef3cb3f87ab4c00643a07e6b43b0e4ef7672077812079d132f"
+      },
+      {
+        "task_id": "finance-vendor-payment-approval",
+        "tree_sha256": "7081c5f1fca47d79eeef4637c808d7dab79ae243d33db5ce9b267776d7aaf97d"
+      },
+      {
+        "task_id": "finance-vendor-spend-analysis",
+        "tree_sha256": "f0db52da64a03a838b6a9c330114322b55c616c523467d7c69527afc4c4e7a96"
+      },
+      {
+        "task_id": "finance-vendor-statement-reconciliation",
+        "tree_sha256": "b4589501d617794aca6c3c69a1913d67166c0fe91a25f41d1384554e5433865a"
+      },
+      {
+        "task_id": "finance-wave-client-statement",
+        "tree_sha256": "f649cf3f0f6389d4890becde7682b2485a8f3850b1192ee8eb3981dbd0010822"
+      },
+      {
+        "task_id": "finance-wave-expense-categorization",
+        "tree_sha256": "149066ce67eb12da76a4adc79a064db558e37daaca2e3cc339915fd6f1c12775"
+      },
+      {
+        "task_id": "finance-wave-freelance-invoice",
+        "tree_sha256": "0c467e1451240263ce41062bbe178791709e31bcdf40db1d35fa6e31551d0946"
+      },
+      {
+        "task_id": "finance-wave-product-catalog",
+        "tree_sha256": "1664325384972201ba20b018c81498fef253229b11bff92decab7aab7868cd31"
+      },
+      {
+        "task_id": "finance-wave-tax-compliance",
+        "tree_sha256": "d2de96e2798424ec24eb366248b86565550c84bdcd7ca8f56e1649be190b6023"
+      },
+      {
+        "task_id": "finance-weekly-expense-summary",
+        "tree_sha256": "751fd8f453d70a1648984ee08da6cb25cc6a4d8c5a84b9f62d9f481fed8b961c"
+      },
+      {
+        "task_id": "finance-wire-transfer-approval",
+        "tree_sha256": "b39129484a3c2ab42d935eae4b5141b66fb913866d264959a73b99786d156b2c"
+      },
+      {
+        "task_id": "finance-xero-bank-reconcile",
+        "tree_sha256": "3541c7d24e7153796ef3671c4e70d4ad3ac6075fa075265c815600553bf3df9c"
+      },
+      {
+        "task_id": "finance-xero-batch-invoice-send",
+        "tree_sha256": "3df7f68195511f90532a2ab80bd87118904415060b3bffc71a423e25ef758ca0"
+      },
+      {
+        "task_id": "finance-xero-bill-entry",
+        "tree_sha256": "abcedc74d773b62ab70f062e5a1330b9551c84f2050d10cb31b2c3fbacde7d9f"
+      },
+      {
+        "task_id": "finance-xero-credit-allocation",
+        "tree_sha256": "97b80d7fb5d65dffb783ac08780e737d0179709bc95b514d723bfbf428c38998"
+      },
+      {
+        "task_id": "finance-xero-expense-claim-review",
+        "tree_sha256": "cd01fe1310ce4ae15553196802076442b72570dc51cd61254f93959a607b3995"
+      },
+      {
+        "task_id": "finance-xero-multicurrency-payment",
+        "tree_sha256": "2639eb90607b2b739146b3029ba7d686c71c844c62910a1935d5fc4215785828"
+      },
+      {
+        "task_id": "finance-xero-po-matching",
+        "tree_sha256": "5fcbb2ea69055dbe2ff650457c97cfe3b9b805ab1aae54d7ec031e0d3dd00a47"
+      },
+      {
+        "task_id": "finance-xero-quote-to-invoice",
+        "tree_sha256": "73c251f27f614ad4758a9ba2d9c83c0c8eedd44cb16477e98d8857db0fd894e6"
+      },
+      {
+        "task_id": "finance-xero-vendor-onboard",
+        "tree_sha256": "4c799dcedb19ce3422dcd974971c28b818a367fb5a720cbca6a473ad9a4f3e20"
+      },
+      {
+        "task_id": "finance-year-end-audit-prep",
+        "tree_sha256": "57584a810fcf6ca2aa965716702e347d7945c8a5a4aec5a6e2477a2501fb4046"
+      },
+      {
+        "task_id": "hr-airtable-learning-path-assignment",
+        "tree_sha256": "ae7c4f0962f24e5bd33495a1a7c2d10ad7cfa6a47e959fdb9326b3d288bf60e6"
+      },
+      {
+        "task_id": "hr-airtable-recruitment-analytics",
+        "tree_sha256": "33c6788ff3d59220ab8eff3fd7a36d69832cd3efd1bc71cc754be291c2bcb00d"
+      },
+      {
+        "task_id": "hr-airtable-skills-matrix",
+        "tree_sha256": "df122aa34b2d322de93406697be8699213b86737c48f9d688d407d2dec30dca3"
+      },
+      {
+        "task_id": "hr-anniversary-recognition",
+        "tree_sha256": "bd279ef110e7f8f1832eecf3c287f02b7a5874ef301f8e3ded1ca38acb902ac5"
+      },
+      {
+        "task_id": "hr-asana-compliance-tasks",
+        "tree_sha256": "53b626adf44cd45b702da2245d34f727b94aa4cf9663f8b11f9985516885bb0f"
+      },
+      {
+        "task_id": "hr-background-check-followup",
+        "tree_sha256": "6ce154a90ae4362a62e1f854394ef69aaca33d29ef9843c276c4bdb885f2db86"
+      },
+      {
+        "task_id": "hr-bamboohr-promotion-update",
+        "tree_sha256": "0b28f51a72afcfba7ab959dc631335b6037bbbafc1253104dcfd419a5292761a"
+      },
+      {
+        "task_id": "hr-benefits-enrollment-audit",
+        "tree_sha256": "e466378cc64df5f352b4b42a717a0cddaee231f0b3e521eb58813750ec022f25"
+      },
+      {
+        "task_id": "hr-benefits-enrollment-review",
+        "tree_sha256": "345c43df8cc1e33a06d3d2310000dae743dd2c5d8385b53a5a9b9f8d83e3b05c"
+      },
+      {
+        "task_id": "hr-benefits-open-enrollment-processing",
+        "tree_sha256": "ff26a0e9d14d9349bae33b996da632fe6744c06f7e0be69821a05f86ce12265b"
+      },
+      {
+        "task_id": "hr-break-schedule-processing",
+        "tree_sha256": "504bcab1d10bda72906436fbdd993e6be41abbd275880cbb6efc0392a77daab6"
+      },
+      {
+        "task_id": "hr-buddy-assignment",
+        "tree_sha256": "58be62227901d45b9b97f2256aae0f5d6adfffabdbe3ce55ed50348586eba826"
+      },
+      {
+        "task_id": "hr-calendly-exit-interviews",
+        "tree_sha256": "3837e815f4a1e2a6f3f28657b2322fcd9ea1d751fa1a7431edb13ba5eb5dad13"
+      },
+      {
+        "task_id": "hr-calendly-manager-office-hours",
+        "tree_sha256": "01aef9596625d0711787bae8add611924e6fbbef6bd2742a5a06c8b9545a113f"
+      },
+      {
+        "task_id": "hr-candidate-offer-negotiation-tracking",
+        "tree_sha256": "8517b556d820203bb5f2cf9880c216701bf6580af5c1707561b4b41db4f070af"
+      },
+      {
+        "task_id": "hr-candidate-pipeline-report",
+        "tree_sha256": "5155ab579a9c6bf69cd3b37f09ebea30edfd4577ed17a7db80d0300c5ac810a6"
+      },
+      {
+        "task_id": "hr-candidate-rejection-followup",
+        "tree_sha256": "2e266de1c8a20229c6b47abe01a06a588232e503ef3aac97a499db6e2de55afb"
+      },
+      {
+        "task_id": "hr-candidate-research-dossier",
+        "tree_sha256": "fc114a1dc3f9c7e715940cc69a11fbffbacc31af87b5010cdeb8ec797d6c202c"
+      },
+      {
+        "task_id": "hr-candidate-submittal-docs",
+        "tree_sha256": "68b3f6000c05ea932a5b518db93b7ac472c165b7e1169da1766b58bdeb264681"
+      },
+      {
+        "task_id": "hr-comp-adjustment-batch",
+        "tree_sha256": "50fca962066d6207f5f38da2940b242bc2957a48e0046f8be1478d5ae65766d3"
+      },
+      {
+        "task_id": "hr-comp-review-preparation",
+        "tree_sha256": "3496cad1ba411f55d4633a53130cbaf03ffe906d3fb521ed210e1f9d319cb5a8"
+      },
+      {
+        "task_id": "hr-compliance-training-enforcement",
+        "tree_sha256": "8611ecc23e0aad20b13c71a217163d0565eaf72ba33ce53e8bc4d1a3f4e4427f"
+      },
+      {
+        "task_id": "hr-compliance-training-enrollment",
+        "tree_sha256": "fe9ff00e2522f459a60e03b4c3b1240eef746efd053b1130b20efe4fa5dfa6cb"
+      },
+      {
+        "task_id": "hr-confluence-policy-migration",
+        "tree_sha256": "f9b48cfda575773c9ed4e66b77e2deea9a3858f5340c5b4829eb6626a5284b76"
+      },
+      {
+        "task_id": "hr-contractor-renewal",
+        "tree_sha256": "a97f47e36e57a30dbf857cdf9c7799e889b1b1f4ec2414497cdba498ec83b02b"
+      },
+      {
+        "task_id": "hr-data-migration-validation",
+        "tree_sha256": "c189e43dea581f991ff97704cecec0860221f8948daf460c1ff5a191aa1d98e5"
+      },
+      {
+        "task_id": "hr-disciplinary-action-tracking",
+        "tree_sha256": "9490645b8e216021b4f35703b3b5902e21bea0ed67296471864fe1f4cafd4455"
+      },
+      {
+        "task_id": "hr-diversity-metrics-report",
+        "tree_sha256": "3ec58ffab14c488b81f01dc122f4594bd54b42e5f7e066cb957173b60ff8c2a5"
+      },
+      {
+        "task_id": "hr-docusign-nda-collection",
+        "tree_sha256": "950e042eb23f13cdaf69e064a99a216da9ccf6b1a589ddcbeb662b7169b01925"
+      },
+      {
+        "task_id": "hr-docusign-offer-letters",
+        "tree_sha256": "3a51b9aa064fca163ca59b78884505d6e30dfc5a1eb8936fdda865278cdf1b30"
+      },
+      {
+        "task_id": "hr-docusign-policy-acknowledgment",
+        "tree_sha256": "ac682e0d283fb99f75a782db7b3277679592e0ce136fdab1c6280ad33647a8c5"
+      },
+      {
+        "task_id": "hr-docusign-severance-agreements",
+        "tree_sha256": "ac85c132c81b5a4bfb23e5ad5c1e4696b1eb271c77b45a1b1605182e9051e127"
+      },
+      {
+        "task_id": "hr-employee-directory-update",
+        "tree_sha256": "17679d932a06fcf948c19f496cd7a322b5f0804072d97ff8823ab9977857099a"
+      },
+      {
+        "task_id": "hr-employee-request-routing",
+        "tree_sha256": "f7f751e510118e5e375deced269e93c97ce014f8a19b82577ac868e7e0353983"
+      },
+      {
+        "task_id": "hr-employee-transfer-approval-workflow",
+        "tree_sha256": "965c24724747a97462161c0b2e8f4b08b7ace920925a1d2a5219730f1ff72d08"
+      },
+      {
+        "task_id": "hr-equipment-provisioning",
+        "tree_sha256": "7589944cd2d37d8e3d58deee7bdc18f5970ae7b6715c73cb50b4c7b9a5f06932"
+      },
+      {
+        "task_id": "hr-exit-interview-scheduling",
+        "tree_sha256": "3182fce5242bcf9a1293215fd4d380dfae027940ab99e395aed0211c264ab7a6"
+      },
+      {
+        "task_id": "hr-expense-policy-violation",
+        "tree_sha256": "3d9d9194ffbd8841af600977a732fea1cf6258a5aed137d1970a7b20bf035c9b"
+      },
+      {
+        "task_id": "hr-expense-report-audit",
+        "tree_sha256": "770e94bd22eb3100306d445228507ef7235d2ad7426ea1f8a1b545dd3a3b7059"
+      },
+      {
+        "task_id": "hr-grievance-routing",
+        "tree_sha256": "c30b94a728de3fd160a360c6a37076c02ea0c73dd8ceaf29a8f21e6ed32adcb4"
+      },
+      {
+        "task_id": "hr-handbook-acknowledgment",
+        "tree_sha256": "9a1b4bca3e54d637a0b1088ff8916b5e06071688ff9cdd615500032e07986985"
+      },
+      {
+        "task_id": "hr-headcount-planning",
+        "tree_sha256": "1ed0b1d2da0ff236f1ae59a202d652c90b038f048ef96157914922a351a69bed"
+      },
+      {
+        "task_id": "hr-i9-verification-tracking",
+        "tree_sha256": "4ac748f859f72910afaa98bd16f99da443b3cac8d1f1707768bbac35a38ed85a"
+      },
+      {
+        "task_id": "hr-intern-cohort-onboarding",
+        "tree_sha256": "e311fcc50270267ff52442a8d25572076bbd8bc6d959c5ddca5d2e37eb7bf04c"
+      },
+      {
+        "task_id": "hr-intern-program-coordination",
+        "tree_sha256": "cfaf75d8db92e917e75ca274fde31874d688d4afd259080b65666347bb9b6edc"
+      },
+      {
+        "task_id": "hr-interview-scheduling",
+        "tree_sha256": "609099298e7e2c751f16e9d3e45253586f42dc031b4e5f2be2787207a2429b7e"
+      },
+      {
+        "task_id": "hr-jira-it-onboarding",
+        "tree_sha256": "8e7ffc40925902cb732eccbce208b3900a503be971a168f22e808b8cf03adba7"
+      },
+      {
+        "task_id": "hr-jira-security-access-review",
+        "tree_sha256": "a01381f661383a8389c8bc8f1444ee85ef0f0fc3877033151ef02fa9fd70149a"
+      },
+      {
+        "task_id": "hr-job-board-monitoring",
+        "tree_sha256": "a5374f9845adf25c5971729927ab9e8649c5123fdb5e4cb32818a433e8eb5d88"
+      },
+      {
+        "task_id": "hr-job-posting-distribution",
+        "tree_sha256": "ccd5b706597a7ca2f92e9e527b3cb431474ccd9ada733e935bbb758b66b31cff"
+      },
+      {
+        "task_id": "hr-job-posting-refresh",
+        "tree_sha256": "457649c7a8224402dbca11637f00f12f619f90dc06c1ef50cb8fd51f5230b4d5"
+      },
+      {
+        "task_id": "hr-mandatory-meeting-compliance",
+        "tree_sha256": "816ad2438f43c3c68f106ba8cd4d3a4aa05d474ee1a7d779df1a5465aa8edf0e"
+      },
+      {
+        "task_id": "hr-mandatory-meeting-scheduling",
+        "tree_sha256": "71bb6290ad29e4b2eace3c296e542262eeb6a6708c7019c10b897d2d6f6bb06a"
+      },
+      {
+        "task_id": "hr-monday-onboarding-pipeline",
+        "tree_sha256": "88673844b3c32a9232a2be5d7001f970b509133f6e1cab336b30145d4782ab91"
+      },
+      {
+        "task_id": "hr-monday-pip-tracking",
+        "tree_sha256": "74d262016aa0b7f22377edff0c8bd1981b8849ffb78c53335d498040a8ddbc48"
+      },
+      {
+        "task_id": "hr-monday-succession-planning",
+        "tree_sha256": "8e96d11bd8230b43b2540557cfc16f959dbc0148834c3c3a4fe8e68839d400c0"
+      },
+      {
+        "task_id": "hr-multi-app-new-hire-setup",
+        "tree_sha256": "ba30747fb99ddd871681d28e9a658a4163ffc061bbf7849eceb288e9c4414bc7"
+      },
+      {
+        "task_id": "hr-notion-meeting-notes",
+        "tree_sha256": "565ef88ec7af10e42cc27011b1d535afac882a4b2653693fdf2b5878bb86cf9f"
+      },
+      {
+        "task_id": "hr-offboarding-automation",
+        "tree_sha256": "8d320e7d46f337362508c97939449d3a6fe6521f0e3d992ccd6aab3785dd44c7"
+      },
+      {
+        "task_id": "hr-offboarding-multi-system",
+        "tree_sha256": "93ee9a23a3460a75acd105da87ca869681d84916bb1f548e074b539ff8a237f1"
+      },
+      {
+        "task_id": "hr-offer-letter-generation",
+        "tree_sha256": "2b2200ce4857cba3073acce3f85e2dfa4fbc2d3d33c8c6b0a58a2faf4246226f"
+      },
+      {
+        "task_id": "hr-org-restructure-update",
+        "tree_sha256": "7d2f9d73b53e902de6ef814ddc0d77ded1afc7f32d6aceabda24a1e2cf21e0c4"
+      },
+      {
+        "task_id": "hr-payroll-bonus-processing",
+        "tree_sha256": "e307829e3572f8b050c281f5769caf799341246a23406184bfc2a8c95bc76bc2"
+      },
+      {
+        "task_id": "hr-payroll-discrepancy",
+        "tree_sha256": "12307821b725e057bae7d519eb9f00d7b24548e729599187ca85bf6a0293e186"
+      },
+      {
+        "task_id": "hr-performance-feedback-logging",
+        "tree_sha256": "256807c8a8aea486ab099bb12e159ae2ff3994bcbd376031072cc144999976e2"
+      },
+      {
+        "task_id": "hr-performance-review-cycle",
+        "tree_sha256": "fe2b91c3baaffd191fc42b6d090b0c52b80b98cd91d12490939a9010e452d4ee"
+      },
+      {
+        "task_id": "hr-performance-review-kickoff",
+        "tree_sha256": "70b1b02bae12ef01a2d162363a1ae29f020b372bbc0455cfa2eb4afc569f3dc6"
+      },
+      {
+        "task_id": "hr-policy-update-distribution",
+        "tree_sha256": "2dbbf9fa5779b56283628df2b5a97e6ed4a2f25ae05c3f8f188f9c9e656af9d6"
+      },
+      {
+        "task_id": "hr-probation-review-reminder",
+        "tree_sha256": "8c6d9f87c45676da04be82a6573b1ec41b635bb86fe090d83baaf9703c6f46a9"
+      },
+      {
+        "task_id": "hr-promotion-announcement",
+        "tree_sha256": "ab28827b17bbebf8dea36b65767201ba6dd4a1658602d0a61e6b707c48fdfe16"
+      },
+      {
+        "task_id": "hr-pto-balance-alert",
+        "tree_sha256": "487a67bd9d80f8aabb1dfaccc0a88f0d47c41feb461d00c820efede83d687e5d"
+      },
+      {
+        "task_id": "hr-pto-reconciliation",
+        "tree_sha256": "59e7da75ab4c269ebb8ea4ecee407db89f7d65915ffdf6cf8e0189fb8779a676"
+      },
+      {
+        "task_id": "hr-quarterly-termination-queue",
+        "tree_sha256": "7aaabbbe4659e3eec147abb32c6d44ef605d9f5e37376e8e85b18c7defaafb58"
+      },
+      {
+        "task_id": "hr-recognition-nominations",
+        "tree_sha256": "6386c75b31af44e000c77c47ef0f5a782c888e8efe988f4c5033188b36a89692"
+      },
+      {
+        "task_id": "hr-recruitment-channel-roi",
+        "tree_sha256": "e048da7f82d2fb5e7f061a9578a377f3e28f4e4e63d0c03c1852fd7a3b88c3de"
+      },
+      {
+        "task_id": "hr-recruitment-dedup-alert",
+        "tree_sha256": "af2f841e99e639dd38d7ee0948b32c284321741346898c51a45a23e262d17a85"
+      },
+      {
+        "task_id": "hr-referral-bonus-processing",
+        "tree_sha256": "78bddb368f975cbc6298e665ea2b7189527f48cfbb14dbecc97cae1babdab209"
+      },
+      {
+        "task_id": "hr-referral-bonus-tracking",
+        "tree_sha256": "d22c00ea7cb82c75456abebd84fff1827ad98c5ed6d8fd260c785ae7cfb469c3"
+      },
+      {
+        "task_id": "hr-return-from-leave",
+        "tree_sha256": "bca515a7417060391f35b7200df5d75114df09db92977743be1b4be7e0d6786e"
+      },
+      {
+        "task_id": "hr-rto-compliance-check",
+        "tree_sha256": "fd7b6f920875d2ed45521c5b249ca9199ede09a23178c9391014a53c3a126873"
+      },
+      {
+        "task_id": "hr-safety-incident-reporting",
+        "tree_sha256": "da277dcbb4ff2342d8724e72b4923c83d25f03d2f6cd9c814dbe5a62309d6d1f"
+      },
+      {
+        "task_id": "hr-salary-adjustment-processing",
+        "tree_sha256": "a2693f6fcbfdc56f38bf8ccc8e2352870fed253b59315644fd947610a466c7aa"
+      },
+      {
+        "task_id": "hr-salary-band-audit",
+        "tree_sha256": "af47fcffd27441eddd0213120b3636f147926a07dcb50f2193349f70a99bd57e"
+      },
+      {
+        "task_id": "hr-slack-benefits-inquiry",
+        "tree_sha256": "0f235fdb0266f8e50b4e2bdd16599020dea188c436962fff0831b23cf52e0011"
+      },
+      {
+        "task_id": "hr-slack-channel-onboarding",
+        "tree_sha256": "9d2540f8f683acd9a43f9dd01aeb2c901419a7545f8ea3e44670e689abcd176e"
+      },
+      {
+        "task_id": "hr-standup-absence-tracking",
+        "tree_sha256": "b307cf6eb78a2ab109af8096b44747cefb4112191ee3ce45d7aa440d06f25814"
+      },
+      {
+        "task_id": "hr-survey-distribution",
+        "tree_sha256": "6955c66ac5f58f4d047363fd57b7147cab2b0b743d04f39ea72dd88249f35bc3"
+      },
+      {
+        "task_id": "hr-team-restructure-notification",
+        "tree_sha256": "52b43a12c7dd5603c76aea4dd7bfdd67248ff824c608450a05566fc5ced9ae7b"
+      },
+      {
+        "task_id": "hr-termination-checklist",
+        "tree_sha256": "fdcd0619be9bd1d02c3f7868c4c323bcc93f7c00dda17890bd71c53654efd8dd"
+      },
+      {
+        "task_id": "hr-training-compliance",
+        "tree_sha256": "740a8781725fcd46dd4ac684a762f246d806fda1fa7c4d3ac2eb6c8c947425ab"
+      },
+      {
+        "task_id": "hr-trello-internal-transfers",
+        "tree_sha256": "3cf18deb562b9bf84afff675e4dc12b3c9e5d92f1558c8603247a4745199c06d"
+      },
+      {
+        "task_id": "hr-trello-recruiting-event-coordination",
+        "tree_sha256": "3c32537323b8e6282d5e55a0581e8bbaf149b9c26f529e7fdaa417c84eed8e1e"
+      },
+      {
+        "task_id": "hr-tuition-reimbursement",
+        "tree_sha256": "9bf2dfec593f0d106fb6b55dbb08ce270ad308d4597d41d02cbfce50fc26776c"
+      },
+      {
+        "task_id": "hr-twilio-emergency-notification",
+        "tree_sha256": "0d2447da28f8d6dd5a80f52ec3a71ce070939ea843aa3a02ef4742d224ab6c5f"
+      },
+      {
+        "task_id": "hr-twilio-interview-reminders",
+        "tree_sha256": "62fb2ad7ea70b0ec958d7941060949de33373adacbec67c735e9ab721456fd1e"
+      },
+      {
+        "task_id": "hr-visa-expiration-monitoring",
+        "tree_sha256": "942ca7db29f1028a2a3553836f07a0979c83538e516877351cdfc4a38c5df772"
+      },
+      {
+        "task_id": "hr-visa-expiry-tracking",
+        "tree_sha256": "88ffffadff7b422e6d7f9c7915f1f512a2c7881701b642a342337be8c9437c17"
+      },
+      {
+        "task_id": "hr-workforce-planning-forecast",
+        "tree_sha256": "52beaf3bc0e541cd033f6445b62c470369ac8ec094016f3e16405fbc8a25874c"
+      },
+      {
+        "task_id": "hr-zoom-all-hands-setup",
+        "tree_sha256": "c227350adf0094e896d347b56185b2420b22a0949b4df294d145a58c4de574c5"
+      },
+      {
+        "task_id": "hr-zoom-orientation-sessions",
+        "tree_sha256": "e8ccd587771b4459eddeeba922f060f15d3ad6372101d22dee794b327ec5b80a"
+      },
+      {
+        "task_id": "marketing-ad-performance-review",
+        "tree_sha256": "d30874aeb640d495fd752b380779e0054541f372dcbd2b5c6ce21b5a0e1036e8"
+      },
+      {
+        "task_id": "marketing-ad-platform-audit",
+        "tree_sha256": "23167ee3992061807e2ef275de82b4adad92a158cbe242173b0c0d3a9d32111b"
+      },
+      {
+        "task_id": "marketing-analyst-briefing",
+        "tree_sha256": "aee9534d1f5904d8ec8b633cf2419153e6115ad0eab2892ed999c8d895b7f563"
+      },
+      {
+        "task_id": "marketing-analyst-mention-tracking",
+        "tree_sha256": "78a659211921d26945a0bd542d8d50f4c549bc4d80f772dd10c546b640b0429d"
+      },
+      {
+        "task_id": "marketing-app-review-triage",
+        "tree_sha256": "cee6a9cbf2c53bd3cecc4a87d20f8995fdebcb36e6e1e38a97e7a263988df464"
+      },
+      {
+        "task_id": "marketing-blog-refresh-queue",
+        "tree_sha256": "27c548d2d65954d67cfdf019a13a06d32dd73b3cc6d05de43a22cd6bdf20afae"
+      },
+      {
+        "task_id": "marketing-brand-mention-analysis",
+        "tree_sha256": "bafbf443012e049bf184fccca5f91277a271bda913a5e2737c08e87b72dedb8f"
+      },
+      {
+        "task_id": "marketing-budget-reallocation",
+        "tree_sha256": "6ef4e349fc570efab9eb5b4e9352c5dff5f841299f00749c6ec0e536f50373b9"
+      },
+      {
+        "task_id": "marketing-campaign-attribution",
+        "tree_sha256": "557aeae77323efadf1064cf5bce680a811d5a0a200d33a1db194300e8bc9416a"
+      },
+      {
+        "task_id": "marketing-campaign-calendar",
+        "tree_sha256": "45070aae498f7e3c6cce2df54339f0692c4a08841ac6c32836838935f2d26fbe"
+      },
+      {
+        "task_id": "marketing-campaign-handoff",
+        "tree_sha256": "f6f724d3b4b5f2268e00e1acf0f1ce4338cb7d7c649f93c7f4795e3e0f1e14f6"
+      },
+      {
+        "task_id": "marketing-campaign-launch-checklist",
+        "tree_sha256": "4b73b7afaa8dd25b6f7647806f0a5a61ace0feb66d736932b8ad86fb2202454b"
+      },
+      {
+        "task_id": "marketing-campaign-retrospective",
+        "tree_sha256": "c748420ccf813b94581135ffedae3be822b2e48601e61dc3ddbb7933791f5ff4"
+      },
+      {
+        "task_id": "marketing-campaign-roi-analysis",
+        "tree_sha256": "a9a281a726f2a4354d2e7fa0d4ee28708692bbff78a8cfc720f0f052a4b0d9fc"
+      },
+      {
+        "task_id": "marketing-community-engagement",
+        "tree_sha256": "d42461fd61887a51431f6d1ac872a3e723691b9ab819b81e1c21162958cf6956"
+      },
+      {
+        "task_id": "marketing-competitive-response-plan",
+        "tree_sha256": "1e0993c561ee4d5d0a4e191b37b767b7b5b7f101bd63a5f8791694e13cf1a782"
+      },
+      {
+        "task_id": "marketing-competitor-product-launch",
+        "tree_sha256": "dffdb36efb0dae7d660d55cf117311cb3c32363b4ed81a35fdaa9c722fec4770"
+      },
+      {
+        "task_id": "marketing-contact-data-cleanup",
+        "tree_sha256": "d7e04678a0c3056baf30f0fea1b169419d592a38f52d07d339757a0ec8b75f0d"
+      },
+      {
+        "task_id": "marketing-content-expiration-alert",
+        "tree_sha256": "1ff0e17788fa4b4e1e450d479e308ca038a1d1c3badd25a902a9fde5288f1693"
+      },
+      {
+        "task_id": "marketing-content-gap-analysis",
+        "tree_sha256": "74efe1863105730290ad3d59eee9082018c2139e1628b3209bc4d99974b8fe79"
+      },
+      {
+        "task_id": "marketing-content-localization",
+        "tree_sha256": "0c218536b5b2d4909c7de6dd0c2b1eec36c41f9d59ed7c69c0ac20e41af43bf3"
+      },
+      {
+        "task_id": "marketing-content-performance",
+        "tree_sha256": "2ffec85198eea5844b2d3095d60c47f53092a181d0459ae7171858dae2f528df"
+      },
+      {
+        "task_id": "marketing-content-repurpose",
+        "tree_sha256": "4b810306a9898cc7f6b35413264d07953931d3c6b278352f431ea6ce3cd19eea"
+      },
+      {
+        "task_id": "marketing-content-scoring",
+        "tree_sha256": "a487286ae7f911cdea1bd4ab4318f4909cc3f9cf9eddf76f0e8429527c15d0c4"
+      },
+      {
+        "task_id": "marketing-content-syndication",
+        "tree_sha256": "87f9e2ad6940649ff4aca5ec14085e355277a69ca48caff0bd4c884d991d3f15"
+      },
+      {
+        "task_id": "marketing-conversion-tracking",
+        "tree_sha256": "3fb79187c432c92cfb68ea34bb55ef96cab0ef2dfeea7255a117968513391765"
+      },
+      {
+        "task_id": "marketing-creative-asset",
+        "tree_sha256": "9286fcbf1cdfaa97546c8dc590f67f1f511407441119011b7ab8606391b7ac8e"
+      },
+      {
+        "task_id": "marketing-customer-feedback-aggregation",
+        "tree_sha256": "4d993c0333708045054ccbdd0c4a75dcf48dc8cc06338a93981bc4eddcdbba95"
+      },
+      {
+        "task_id": "marketing-customer-milestone",
+        "tree_sha256": "bdc383b6076bc199b1d143861b6a56d1ceec73d52dffa8984c75cc26f7855e56"
+      },
+      {
+        "task_id": "marketing-customer-story-intake",
+        "tree_sha256": "cfddaa4ae6f1ecfc3df029464fa91ebc1a826033b75cc38e52b1b088ed5f6fa8"
+      },
+      {
+        "task_id": "marketing-editorial-calendar",
+        "tree_sha256": "ff090ad4b7c466a979a33468fe2619e9d9b3b347fe87b7a15b9a3a8351d50523"
+      },
+      {
+        "task_id": "marketing-email-blast-suppression",
+        "tree_sha256": "3f1787ebb214e83bba192ca7c794e42e84fddf1fab404add20a8653ea192b469"
+      },
+      {
+        "task_id": "marketing-email-campaign-analytics",
+        "tree_sha256": "4e0a62ae43707cffd6ff1993dcd9cd73390732108a2a6db5ad7ea8e21c606561"
+      },
+      {
+        "task_id": "marketing-engagement-optimization",
+        "tree_sha256": "59fa0dea926400d49eccc93f2f812184ac5ffc78541948561cacfd4de9e55c25"
+      },
+      {
+        "task_id": "marketing-event-followup-personalization",
+        "tree_sha256": "3ac64b4718a4f55ad102288662e2b900b34fe46a89968afd8aea612c1675691d"
+      },
+      {
+        "task_id": "marketing-event-registration-sync",
+        "tree_sha256": "c034168c54ceefaf3ada7d548e27e7c861ac3a637dc5245326a54d3f74b46129"
+      },
+      {
+        "task_id": "marketing-event-sponsorship-screen",
+        "tree_sha256": "50165e78f8714857da54bee0d7304fb81ca9c08150425efc2080a92f7636cace"
+      },
+      {
+        "task_id": "marketing-facebook-photo-highlight",
+        "tree_sha256": "bf79175c73c0f6dcd4cc8a554664fad3bcce3637c2d16d4f63071caebb30c5ab"
+      },
+      {
+        "task_id": "marketing-featured-snippet",
+        "tree_sha256": "913205195e15d2c75db4dfefe23c752ce1c5d4506c984e51b3b8da6c98949474"
+      },
+      {
+        "task_id": "marketing-google-ads-high-intent-list-from-hubspot",
+        "tree_sha256": "cd361305e2152a08b07f88ba9cd923a81f226666957e9f34b3c9a1eb8bc9d01a"
+      },
+      {
+        "task_id": "marketing-google-ads-pause-low-ctr",
+        "tree_sha256": "583b11ee096f183b98e341bd2c702a8bb6b1d0544782daa0cac969b7bb69136b"
+      },
+      {
+        "task_id": "marketing-guest-post-outreach",
+        "tree_sha256": "def29269a2a8c20494fce34842881bf828da542d3c16d52fc92b8c9cfe93a974"
+      },
+      {
+        "task_id": "marketing-hashtag-performance",
+        "tree_sha256": "8b7a26fa20ae225b832e050a3dd86ae90be59a8c007b9721e1d54bacbc5a25b0"
+      },
+      {
+        "task_id": "marketing-industry-event-tracking",
+        "tree_sha256": "acca8ba782bddcd73377da59966a16dbea326846816e4f47e74d4511abc06c0b"
+      },
+      {
+        "task_id": "marketing-industry-news",
+        "tree_sha256": "d9219d45d337168dcb51cea2f100cc52b438627a8269f1a8f21b5fe85aa24954"
+      },
+      {
+        "task_id": "marketing-influencer-contract-reminders",
+        "tree_sha256": "01f41b2a4463f6ced3b57b4067bb8eb869f290c754739cd1d0003852bf383132"
+      },
+      {
+        "task_id": "marketing-influencer-contract-tracking",
+        "tree_sha256": "70c3c731616523d278eb24c66afbd63af9e431d177fdf1e28cc15614ac4b1960"
+      },
+      {
+        "task_id": "marketing-influencer-outreach",
+        "tree_sha256": "e0149edcc93e8efd00c77b37603c303150b287a48cf60cc312876ea2bb3c6d43"
+      },
+      {
+        "task_id": "marketing-instagram-approved-asset-publish",
+        "tree_sha256": "59df1c06fc6021d43a6a722b366f53fd38ff6f88e6612d3cc6d972a4f0801aba"
+      },
+      {
+        "task_id": "marketing-keyword-cannibalization",
+        "tree_sha256": "f9bcc25e820b7540dc51f8931a95b185ea0f042de689a43579ef88803f85ad14"
+      },
+      {
+        "task_id": "marketing-landing-page-alert",
+        "tree_sha256": "30f4d0d9df0b5d559a337cc3fdc50a79b850f15b383bff3dbaf0b5bd78eb4eb4"
+      },
+      {
+        "task_id": "marketing-landing-page-conversion",
+        "tree_sha256": "f7be75bfe9a98804f4a01202a5501393a46e79d9b2d9aff040f7f38a8c6409f4"
+      },
+      {
+        "task_id": "marketing-landing-page-optimization",
+        "tree_sha256": "92c41e2cddf02361e0dfdb799c7828afc23d81ecf6af5fd377c5db5570e4c5b3"
+      },
+      {
+        "task_id": "marketing-lead-enrichment",
+        "tree_sha256": "869f06df2119f243c69115acf4ab798139a4046ea3543e49e8f20fd1efd954fb"
+      },
+      {
+        "task_id": "marketing-lead-scoring",
+        "tree_sha256": "682b60f5f357927d90f33a7814c5120291c3ff86b36a2e3ddeb025258e4d59a1"
+      },
+      {
+        "task_id": "marketing-lifecycle-stage",
+        "tree_sha256": "6b16a0e041a2dbd408adf666f7329b38e1043f7d48aec3881e9b45db5289982c"
+      },
+      {
+        "task_id": "marketing-link-building",
+        "tree_sha256": "230950f26a16fd2b295c4aeb30c42388d8a50d3bd274a80e34d667aa36bb4d84"
+      },
+      {
+        "task_id": "marketing-linkedin-company-update",
+        "tree_sha256": "023a2077099a4973e947fcb98221b179fe93d7195999aeeede47948eced3227d"
+      },
+      {
+        "task_id": "marketing-linkedin-speaker-outreach",
+        "tree_sha256": "7a2cf5d3d6e0a3886bdca4a585c5196c10367223a9541a16f877726b35933858"
+      },
+      {
+        "task_id": "marketing-market-trend",
+        "tree_sha256": "86ccc496e028e349855ad58471fc51c328ffe3b9b689604052f463804ef2ee96"
+      },
+      {
+        "task_id": "marketing-multi-touch-attribution",
+        "tree_sha256": "c42cde3f4b98a62f23c746b9ce6ae01db1d0a6002c3fe5ac486b05fe6ec431f1"
+      },
+      {
+        "task_id": "marketing-news-digest-dedup",
+        "tree_sha256": "99dc1f6e24e0365eeba264c9f7391a8f9d24adf3a449d6776c70a9853c9f541a"
+      },
+      {
+        "task_id": "marketing-newsletter-dedup",
+        "tree_sha256": "56880e2ed530a17d5934570a6a37faf3365b71265f094df7bbc7d92684fe2732"
+      },
+      {
+        "task_id": "marketing-newsletter-sponsor-invoicing",
+        "tree_sha256": "1d25d193bb0151339cab2efdd4f77872dd6c7999ce1a1d1d5972ad1cea473ac8"
+      },
+      {
+        "task_id": "marketing-newsletter-unsubscribe-processing",
+        "tree_sha256": "7cb193c07aec9010228c3f4e5e65be60112ed95007fb7ac768e0889a0f8e982f"
+      },
+      {
+        "task_id": "marketing-partner-comarketing",
+        "tree_sha256": "2a075d6f532b665ddd218a24d2a90e088f2a1e5ef0e3250e5d46edaa99bf4fa2"
+      },
+      {
+        "task_id": "marketing-partner-commission-calculation",
+        "tree_sha256": "c681099e40cee51c37e8d40b7c53398cbca0af8a31de79e58af87e2ceed48f7b"
+      },
+      {
+        "task_id": "marketing-partner-content-approval",
+        "tree_sha256": "ca0d905cbcc0ce204ee8adc926df4752d880f713cc4c0510142123e0556792c6"
+      },
+      {
+        "task_id": "marketing-patent-monitoring",
+        "tree_sha256": "455af9a1db47b4e17867fdba1bc0682c30d1b90fa9ce8c98b6f9b9d399ce2e04"
+      },
+      {
+        "task_id": "marketing-podcast-episode-promotion",
+        "tree_sha256": "982f398c463eccb6da99e55ecbf5097c653f39f61b86752dc6f43ca8374bbc0c"
+      },
+      {
+        "task_id": "marketing-press-release-distribution",
+        "tree_sha256": "6b0f9f2dcd46a69ac8efb669d16148f26f8139343b3bd8a6077554b9f9308f8a"
+      },
+      {
+        "task_id": "marketing-product-adoption",
+        "tree_sha256": "98d43be675fd7cd758cd299c8c51916435a8b5a6ddb5fd73ff5403ea5ea37881"
+      },
+      {
+        "task_id": "marketing-product-launch-channel-plan",
+        "tree_sha256": "9319ba0e86819ab4809b0b46f4b8ecd3d666ef8b802777be1d285330def35afe"
+      },
+      {
+        "task_id": "marketing-referral-processing",
+        "tree_sha256": "940a0eecafd41b817886eb02210e28fd823b75fd6dd671cca1a7d2f5997b5f06"
+      },
+      {
+        "task_id": "marketing-seasonal-campaign",
+        "tree_sha256": "f4a8930837dd589fd2a56dcda21f14b7d945223f387426698a879b82361c37b1"
+      },
+      {
+        "task_id": "marketing-seo-audit",
+        "tree_sha256": "bfaee8a2488114f18a5081674c100c913c838b93f3e570d59074de5330f60fb6"
+      },
+      {
+        "task_id": "marketing-seo-brief-prioritization",
+        "tree_sha256": "005438d0597b39f94de86c2b947fa69b4f8d2a04e4a7451b5c75617650680466"
+      },
+      {
+        "task_id": "marketing-seo-competitor-gap",
+        "tree_sha256": "667b3a5b6792d4b717efbd3c9c8885a3ff197f489633353fe0a1173da6dbc867"
+      },
+      {
+        "task_id": "marketing-social-audit",
+        "tree_sha256": "9429fa48a002af0d667df73eb7e329f7b7b6b227229d18c5662572a21f517e74"
+      },
+      {
+        "task_id": "marketing-social-benchmark",
+        "tree_sha256": "1c457769bb7811c71b5813e0ef074194e7fea7f9507246b5cb3cd3a6b374429a"
+      },
+      {
+        "task_id": "marketing-social-comment-response-queue",
+        "tree_sha256": "05232e5981ffa3530a71e7310292a30def7f1a41db7c790b311a122701780981"
+      },
+      {
+        "task_id": "marketing-social-content-calendar",
+        "tree_sha256": "735497e212e3c46b7e406645c488edb2d1ad9e7f410d5c1ef3addb558a22d2cd"
+      },
+      {
+        "task_id": "marketing-social-contest",
+        "tree_sha256": "f6f54df046155b5f826a4b7c6790640c3119de87c9c1f1ba40587429378c2dbf"
+      },
+      {
+        "task_id": "marketing-social-crisis-response",
+        "tree_sha256": "baf7acc743ada863ce76a965c1e167873d7126347c0878602066cc68d9fe16b4"
+      },
+      {
+        "task_id": "marketing-social-engagement-response",
+        "tree_sha256": "409e41ef771a00e3468278e2fe43977af73dba5ac8b4cb5e3b909ac1b983f8e5"
+      },
+      {
+        "task_id": "marketing-social-mention-response",
+        "tree_sha256": "3847f979eeddda0dd515feb5189bbd38a383ba937a15ec86107898642ccc0207"
+      },
+      {
+        "task_id": "marketing-social-roi",
+        "tree_sha256": "4384baea57d3b434a87b14bc544e60a11e3a887f70c53e9457b815dc1594c7d5"
+      },
+      {
+        "task_id": "marketing-social-scheduling",
+        "tree_sha256": "271b139c2cc0536861e78e0f545b1737a3b3b3f98a586017e4aa403b6e5c99b5"
+      },
+      {
+        "task_id": "marketing-tam-analysis",
+        "tree_sha256": "52e35802d900854a4bb0fb49731ef014c9273e400f5d2fed7a47ba0c99b7c8ef"
+      },
+      {
+        "task_id": "marketing-topic-cluster",
+        "tree_sha256": "cfe7c5e5efdb34c8db593326a027d0c7148fb32c5f13aea04de7d2dc43c86e8d"
+      },
+      {
+        "task_id": "marketing-trending-topic",
+        "tree_sha256": "626d177adf2fd3fd6d48c2d79969fa9cc34222b8403c2da9520cc89008eb24a9"
+      },
+      {
+        "task_id": "marketing-trial-extension-processing",
+        "tree_sha256": "b3f0e5ebfea7c2abad4ef99dbfd707aed91c8860a79ca8814bf7555531172e38"
+      },
+      {
+        "task_id": "marketing-twitter-influencer-followup",
+        "tree_sha256": "25c1d0896b48ed3056a4ea58ef8c3bc70d0b71d062cf43c5080d535ff0a23ec0"
+      },
+      {
+        "task_id": "marketing-ugc-moderation",
+        "tree_sha256": "ca94ef0cffc31177722b50013b8bbcf670f91174dd09dd2049dafc10d9dc5b47"
+      },
+      {
+        "task_id": "marketing-utm-audit-and-fix",
+        "tree_sha256": "b1d43825c8f0168cc037eb4077dd64ac1a0c676b2f6ea76013d7bf3069c929dd"
+      },
+      {
+        "task_id": "marketing-vendor-management",
+        "tree_sha256": "8f1737ae3110bf67d5eee0588499a607bf07b37c43cf7fcd0b08e53fb608a313"
+      },
+      {
+        "task_id": "marketing-video-repurpose",
+        "tree_sha256": "74d3096821245895212782df1761747d7ed43e79cba4581b0e284c3186dc6d38"
+      },
+      {
+        "task_id": "marketing-voice-of-customer",
+        "tree_sha256": "aee1f15a8c3c7fd6ed24cd77a6d1a4c4b17a9e088e404397fd55469987424bc1"
+      },
+      {
+        "task_id": "marketing-webinar-cancellation-workflow",
+        "tree_sha256": "b946e4e228e8021d3cd3af8ba3cb048915c2727aa0f08d5bc0e4a04eae7f9516"
+      },
+      {
+        "task_id": "marketing-win-loss-analysis",
+        "tree_sha256": "e46166024fd77d8a114490f541468105132bdb51a3354fef3af1a427a0b44422"
+      },
+      {
+        "task_id": "operations-access-request-validation",
+        "tree_sha256": "bdc1f86ec9e2bafa28fde272d5bb0c3e9d72c149e87f4567314d5ce94339c6f9"
+      },
+      {
+        "task_id": "operations-airtable-gmail-visitor-followup",
+        "tree_sha256": "1e43b5dc24c1d53b476663a26673ca43ac3f9ec348d968d406001890868b442f"
+      },
+      {
+        "task_id": "operations-asana-basecamp-move-planning",
+        "tree_sha256": "40dd9f2aefa4ed40bded33d48034d7bb4b57e435fdddc512152d2f0c410f2437"
+      },
+      {
+        "task_id": "operations-asana-fire-drill",
+        "tree_sha256": "30f3493a17ca94928214d912889d25d6a71837f4f6ca4439b6f50fd958188d46"
+      },
+      {
+        "task_id": "operations-asana-safety-walk-log",
+        "tree_sha256": "254fa810e713655db3a8b80a8fb9d60deb96218999af42a9d535339fae1e6b6a"
+      },
+      {
+        "task_id": "operations-asana-slack-sheets-audit",
+        "tree_sha256": "bd04ef847aad3c8265ec77a28c4a71040609a95f51dc6c623a20c3de8e3d828c"
+      },
+      {
+        "task_id": "operations-buffer-engagement-optimization",
+        "tree_sha256": "71c49f22338cfd340583fdf69a1aceb2b1fff6c66593ae7e59c5dbbbe774ca33"
+      },
+      {
+        "task_id": "operations-calendar-airtable-gmail-maintenance-notice",
+        "tree_sha256": "fdf5209192928c4f379b73e37dd9a5c41f372ca3b3282307910fbb714008d750"
+      },
+      {
+        "task_id": "operations-calendar-airtable-maintenance",
+        "tree_sha256": "a38ebe8ce51452fc8e2c4d6792f225ef9250865af2b6d18852014226cc46e36c"
+      },
+      {
+        "task_id": "operations-calendar-slack-training",
+        "tree_sha256": "6a0388b4a389b0c695a34104ecae7dbff83246f3e7a45faa92163dbf0cd6b8c5"
+      },
+      {
+        "task_id": "operations-calendly-equipment-inspection",
+        "tree_sha256": "5988d6f6b526d6e5b54fa1c9ed3dffa45bd7bf3724e415d4449328ea7b7a149b"
+      },
+      {
+        "task_id": "operations-canva-asset-management",
+        "tree_sha256": "f976217c4502190839cdb9f87dabcf14ec9346b6cff82751c747cec984802f20"
+      },
+      {
+        "task_id": "operations-chatgpt-feedback-analysis",
+        "tree_sha256": "42b6665147ae233124cdd2368262fd6be6a2bdc64cc02d2dfccac20ec14da3c2"
+      },
+      {
+        "task_id": "operations-chemical-inventory-safety-audit",
+        "tree_sha256": "b3391738ac09353a78ad9e48bfba6349f85d936c3412ce5ca173e9aef7057589"
+      },
+      {
+        "task_id": "operations-compressed-gas-cylinder-tracking",
+        "tree_sha256": "89bdbec251028da39177a77c23a4a6131edac0cbf1ecacec9e4176e3b997bd5d"
+      },
+      {
+        "task_id": "operations-conference-room-booking-conflicts",
+        "tree_sha256": "443dead289d05a26e08033ec46fde49ccf5e388ffa5c467c7a2b621135fc84c3"
+      },
+      {
+        "task_id": "operations-confluence-gmail-policy-notice",
+        "tree_sha256": "eff762dd13c54f3f6a0a02be5865df2e6c609ff22338628d49499f3dd04d0413"
+      },
+      {
+        "task_id": "operations-contract-renewal-pipeline",
+        "tree_sha256": "2f00996f1180ebdfe852dc69aace5222b0e83e966b5456baf7a6cba90283ada3"
+      },
+      {
+        "task_id": "operations-contractor-badge-expiration",
+        "tree_sha256": "146b7b27699d69598c5975ad060b92fa53380097c1dbee8c72110e8a1551176f"
+      },
+      {
+        "task_id": "operations-contractor-onboarding-workflow",
+        "tree_sha256": "b98d003c1846316dd20140dca25e2af39ab4b88f688e6d7705209b88032cf116"
+      },
+      {
+        "task_id": "operations-cross-department-budget-reconciliation",
+        "tree_sha256": "8d6c9015762367affbb5702e49649649522606c801aa9825202a9f68acb97579"
+      },
+      {
+        "task_id": "operations-cross-training-assignment",
+        "tree_sha256": "c55a67513ae6b1da64fb3bf171dc6f674bae77dce79fd8310cf596089cc1b72a"
+      },
+      {
+        "task_id": "operations-docusign-annual-review",
+        "tree_sha256": "5e86bd6ea599fee67eb1839db6e3300af0d4f824488f21e43da8379b477d78e0"
+      },
+      {
+        "task_id": "operations-docusign-contractor-offboard",
+        "tree_sha256": "c3ab95b892ca053dd2cd8bc5cea4e3baa24752f05da5af47bf0121371db7ad96"
+      },
+      {
+        "task_id": "operations-docusign-lease-renewal",
+        "tree_sha256": "4af1b9001490e1a45c7a9a65b58c358adb5af19a7c5e1dc914d911fdf0e78ad4"
+      },
+      {
+        "task_id": "operations-docusign-prospect-nda",
+        "tree_sha256": "b2bbbfa1b0be8440620edde2b2f4dbee912041084beb0735e5cfec7901054b4f"
+      },
+      {
+        "task_id": "operations-drive-notion-archive",
+        "tree_sha256": "977055ba20ddd322ac5826ed1dba9cf370f8e09e38c5e7d1c8845e5d19889bca"
+      },
+      {
+        "task_id": "operations-drive-notion-lease-archive",
+        "tree_sha256": "8cbd9d0834fb03d7d43746b556bae200dc589d8574ab1cbe3183bb834c0a463d"
+      },
+      {
+        "task_id": "operations-drive-slack-dock-schedule",
+        "tree_sha256": "eb96811ad4aa08de1428fadc9bd8c1895b7d3295ce35db859629b24547f36bcf"
+      },
+      {
+        "task_id": "operations-energy-consumption-anomaly",
+        "tree_sha256": "e219f84b53500f76bf25b96f842ebb89a3b8691d8f68161324fb4bbc7b3685ae"
+      },
+      {
+        "task_id": "operations-equipment-calibration-scheduling",
+        "tree_sha256": "a8811998100c015ce8eb3250ac4ad299fbdb6e662c802ccf71dc14324177842f"
+      },
+      {
+        "task_id": "operations-equipment-lease-processing",
+        "tree_sha256": "78340b49701314792ae8c2c3611456fdeee275ea69b52fd511f80d82ae717f2a"
+      },
+      {
+        "task_id": "operations-facebook-roas-monitoring",
+        "tree_sha256": "4c135106edac8037a60aace98ef8799b86121f72b989917b627f471c14f224b2"
+      },
+      {
+        "task_id": "operations-facility-incident-triage",
+        "tree_sha256": "7f8473d0835f1c833fbef4dd8c610ad7646e4de89d1bb4f3ad8d2d9eaf14040c"
+      },
+      {
+        "task_id": "operations-fire-extinguisher-inspection-schedule",
+        "tree_sha256": "f7e431c8c25ada491db762e4b9338efa5370ca712c991d10ac18d0a0c2aee0f8"
+      },
+      {
+        "task_id": "operations-fire-suppression-testing",
+        "tree_sha256": "28d16a601e931ea34513e78a8a57e9e03246257460bb7f0b1493c7e3a3a2842f"
+      },
+      {
+        "task_id": "operations-fleet-vehicle-maintenance",
+        "tree_sha256": "b42980a3d1c097d1eef63c08588f09764e557cf75e663c89ee251e232be3bf1a"
+      },
+      {
+        "task_id": "operations-generator-load-testing-schedule",
+        "tree_sha256": "bb4af3087efa6661c304fed8599c447093025d7cf0519b225ce91c51041194c6"
+      },
+      {
+        "task_id": "operations-google-ads-budget-alert",
+        "tree_sha256": "af8254fddc09474e9f440d25ccb6d02e32f35afcd084f8eb00cf52d901565dcb"
+      },
+      {
+        "task_id": "operations-hazmat-shipping-compliance",
+        "tree_sha256": "2ba2c43938c51f38da7d1dedf171a45b18a59d5a0897b1a0fa80ce25f5ad5337"
+      },
+      {
+        "task_id": "operations-holiday-coverage-planning",
+        "tree_sha256": "4fab0c60b4dc4f774f7af0a1b6e5b436090e021c05b0c5325fe32ff690c2b011"
+      },
+      {
+        "task_id": "operations-housekeeping-schedule",
+        "tree_sha256": "2a56e8d11112647fc5b82a71b08cc5be5707dabe31863fa05306b7415d0fb410"
+      },
+      {
+        "task_id": "operations-hubspot-churn-prediction",
+        "tree_sha256": "f3d59348e7fc2589dd1c8c228d14a1d0174c4e28f17796fb775636d539d132c1"
+      },
+      {
+        "task_id": "operations-hubspot-lead-qualification",
+        "tree_sha256": "2caa5786d26de3542c4fa79fac297fc9db1d2d04734666a8146674eec4ee8aa8"
+      },
+      {
+        "task_id": "operations-hubspot-mailchimp-sync",
+        "tree_sha256": "9e89fd547f9665d30a34a427b6694046ed24421fd3372784913cf112fac75222"
+      },
+      {
+        "task_id": "operations-hubspot-payment-failure",
+        "tree_sha256": "12b4ec7b46add598f4b89be6483805df98edb7be40c4853c03f6afb6722581e9"
+      },
+      {
+        "task_id": "operations-hubspot-personalized-outreach",
+        "tree_sha256": "6a37b0454a9f811f031d58e70d8f94ba3322d5f45690b30b66fd7cc5c0938c71"
+      },
+      {
+        "task_id": "operations-hubspot-ticket-escalation",
+        "tree_sha256": "25bfc5b7c89be96417b5df29157e4cbea5a4beaf8673b6a436e5b6e738f858f5"
+      },
+      {
+        "task_id": "operations-insurance-cert-validation",
+        "tree_sha256": "86f795d6d1496655aca927c56e7092ab950f8e0ccc450e988dd7d61edc054dbe"
+      },
+      {
+        "task_id": "operations-inventory-enrichment",
+        "tree_sha256": "a88b85a28453df0813d86621d22f38c99bb4c712a5f38bc73f7dabafd62a875c"
+      },
+      {
+        "task_id": "operations-invoice-shipping-trigger",
+        "tree_sha256": "dce859da8d7ffc97549e36f274f0a94a433cd2be4375ad16df1d061ba564e3c8"
+      },
+      {
+        "task_id": "operations-jira-confluence-incident",
+        "tree_sha256": "046089f71ab0b5f0df89ac0dae67067aba2806d6ef47bbfe46808b3942299146"
+      },
+      {
+        "task_id": "operations-linkedin-abm-outreach",
+        "tree_sha256": "31020004ea06cfc44c9607cfa70f290921f9db32b2a314348f91eb1b28dcc243"
+      },
+      {
+        "task_id": "operations-linkedin-job-change",
+        "tree_sha256": "0a452ca1f622473708279dfb76fbcec5676463d468ca551c9e65904d6d4faac5"
+      },
+      {
+        "task_id": "operations-loading-dock-scheduling",
+        "tree_sha256": "cffee5fe2c031c0887f19e0d6ad5cd68ce97071dce23b0fb4db741b11a12ed95"
+      },
+      {
+        "task_id": "operations-mailchimp-campaign-tracking",
+        "tree_sha256": "2946ee858b4eb4d11309cb163e5e4eb4bb99861210e1b976c7bf24ff6aab7937"
+      },
+      {
+        "task_id": "operations-mailchimp-ecommerce-sync",
+        "tree_sha256": "4f677d85795976205cc8f9b05ab8d6c6f6560067b0e18833d5cdf681358ad887"
+      },
+      {
+        "task_id": "operations-mailchimp-subscriber-sync",
+        "tree_sha256": "0552befe252b18c15aec539507b036e41c474a48f22fd9129c32c3c3a6a3f9e4"
+      },
+      {
+        "task_id": "operations-mailroom-package-routing",
+        "tree_sha256": "99f6d0977b16dcc1ba933c572d8dd642416a652df4079bac9db5b7577c0251a8"
+      },
+      {
+        "task_id": "operations-monday-calendar-emergency-drill",
+        "tree_sha256": "6e198e083ccf0d49f98cb6fa034435800717a35e18905e1bf7724a7f5d43f83c"
+      },
+      {
+        "task_id": "operations-monday-email-update",
+        "tree_sha256": "78f5de53914adfde6c2d3b8e8e5034df45d26d6ae4775a786719793124adf82d"
+      },
+      {
+        "task_id": "operations-monday-slack-inventory",
+        "tree_sha256": "afe9e1e89c95bbf89e4acc3105ea4e056159c4b12f984bdb4d13b4fdd4c840a6"
+      },
+      {
+        "task_id": "operations-notion-gmail-checklist-update",
+        "tree_sha256": "a16e550b8aebc4fe43c905df80ef1a77bcf05d9f9d1b8c726e324b232d09062e"
+      },
+      {
+        "task_id": "operations-notion-slack-playbook",
+        "tree_sha256": "575b0c04ca62409217965a6cbed69e8a0bc2e9845b8b269f7c74e7a4e3b14593"
+      },
+      {
+        "task_id": "operations-office-supply-budget-monitoring",
+        "tree_sha256": "d28c86781244a7e763859819ea8035f61127faf2aefc63d05388a4e2dcd70732"
+      },
+      {
+        "task_id": "operations-overdue-inspection-summary",
+        "tree_sha256": "0011250248f6a4b6a81af401ccd7cbd4f94f78c4b7176cda708ff44f38e5d6bb"
+      },
+      {
+        "task_id": "operations-overtime-threshold-monitoring",
+        "tree_sha256": "4f7402713488f404efadf1f601cf76cb324c31fca7f9bfd172802a0cb1a37580"
+      },
+      {
+        "task_id": "operations-parking-allocation-management",
+        "tree_sha256": "74f1ee5b705014379b643f416f7b668fa8843b843b35cff9521fc93723f6e52c"
+      },
+      {
+        "task_id": "operations-perishable-inventory-expiry",
+        "tree_sha256": "63fa13395941f8a04737d670eec0649b6d44bae722a76a2c445bc8ac25884a2d"
+      },
+      {
+        "task_id": "operations-pipefy-gmail-vendor-approval",
+        "tree_sha256": "7efb1eb884b6be77014ea77149f32d561ca4fd5d86af83c4b50fc7f524f87d0e"
+      },
+      {
+        "task_id": "operations-pipefy-slack-purchase-request",
+        "tree_sha256": "f847caa2f9ed6f4804b5237a56b424bdcf1d033ca5d90e0daf644a0f2c58c0ea"
+      },
+      {
+        "task_id": "operations-pipefy-vendor-onboarding",
+        "tree_sha256": "bb3154175de0495bc6657d667839df614459bf3db438e6110047ed6940fec6f7"
+      },
+      {
+        "task_id": "operations-procurement-card-reconciliation",
+        "tree_sha256": "cb9c3d945ce948b7b841b5a00e5a42275b4819075e07f72bf948bc0393178b38"
+      },
+      {
+        "task_id": "operations-purchase-order-three-way-match",
+        "tree_sha256": "61ff2aff23e6c0ee1b0bb92f24ba4139111c52e2afd33dd49ca0031c961073d2"
+      },
+      {
+        "task_id": "operations-role-based-access-audit",
+        "tree_sha256": "41a5ee9518a6ffc7a1deaa43672b87348019a4c54669c387926d65c2450f5ece"
+      },
+      {
+        "task_id": "operations-safety-certification-gap-analysis",
+        "tree_sha256": "733ab6cec255c4b8a808524f8390fab227d3a33a244efd5652a23619a1bb9496"
+      },
+      {
+        "task_id": "operations-safety-incident-investigation-routing",
+        "tree_sha256": "9d36833455fc09d63e4dd59775276549227d0402594d3bd89f7caa2d84bd47f4"
+      },
+      {
+        "task_id": "operations-salesforce-escalated-customer",
+        "tree_sha256": "beec85a52f0dff75ee1221c6a910e164ab31627ac3257c94f89be14df0a413d9"
+      },
+      {
+        "task_id": "operations-sensor-monitoring-alert",
+        "tree_sha256": "f33e1574d111c1b10a903528655185dcf3c2a0c7e0e763774d63186f1e0f6216"
+      },
+      {
+        "task_id": "operations-server-capacity-threshold-alerts",
+        "tree_sha256": "d84441d0d3b49958ddfd4858fdec84bcd8b4427377a2969ea17f3896595e66de"
+      },
+      {
+        "task_id": "operations-sheets-asana-approved-request",
+        "tree_sha256": "08e341d0591fa0bf0e3a50b2e3d43d04bd5f20198e315aaa2ae96a1c04a89b9d"
+      },
+      {
+        "task_id": "operations-sheets-monday-maintenance-queue",
+        "tree_sha256": "5fddf1ef324cb0a93cd5326fa91b30336e6f694ec6304bb5d603dbeac7d5ac1d"
+      },
+      {
+        "task_id": "operations-sla-breach-early-warning",
+        "tree_sha256": "d52e6cffaa66b538fc7c004f5ab77a77c2df27b33ef5d1a285329bc6bcf7c01f"
+      },
+      {
+        "task_id": "operations-space-utilization-analysis",
+        "tree_sha256": "d46ec2ba9831e8b856215cdd898aa9fc586951df3fd9df1d3d282b7d49e3cbbd"
+      },
+      {
+        "task_id": "operations-temporary-worker-placement",
+        "tree_sha256": "708fc776fb649632c0ea7afd4b5453b133b1f4fdeec46470f82b2e0089bd9770"
+      },
+      {
+        "task_id": "operations-training-compliance-check",
+        "tree_sha256": "45f2404fb0db0ada79a1c859add00c60b62346a95376c843bc1c739ccecf6bc4"
+      },
+      {
+        "task_id": "operations-trello-basecamp-compliance",
+        "tree_sha256": "aa7218d4eaa703ce34671901e307508e9ce4ec07b16da1c3d4c9a97a68855a50"
+      },
+      {
+        "task_id": "operations-trello-basecamp-slack-compliance-followup",
+        "tree_sha256": "0bbd48ca1e43dc769146c75d13637af400969e43882ff8d01508d5a2f8dc774d"
+      },
+      {
+        "task_id": "operations-trello-vendor-hold-email",
+        "tree_sha256": "e7e7edd3602c3435a9da82b5aa7a6f25671fd3b77ecd383a3f53da6f699621a2"
+      },
+      {
+        "task_id": "operations-twilio-afterhours-incident",
+        "tree_sha256": "70e1810866611f01ab841cfebe05092f101ad47b64ec4c6a94c7544dbe7171b5"
+      },
+      {
+        "task_id": "operations-twilio-facilities-emergency",
+        "tree_sha256": "b7e9a3c613199cc0edb88449a27e93fb46d87ce4806c867a9c50d66a32d03c6b"
+      },
+      {
+        "task_id": "operations-twilio-production-incident",
+        "tree_sha256": "605141f792895291e6123e76807705c3963f86ce577bbf0e4cab21f255f0746a"
+      },
+      {
+        "task_id": "operations-utility-cost-allocation",
+        "tree_sha256": "1025e2d6e0da8d9a10ba63a45075eaa1be49411250cf3fdaef736410fe5b68c4"
+      },
+      {
+        "task_id": "operations-vendor-compliance-audit",
+        "tree_sha256": "123e3b82fc9a67d0781566e41066899bfdbadabb18ee5159ed3b0909dfdfe98e"
+      },
+      {
+        "task_id": "operations-zoom-board-meeting",
+        "tree_sha256": "53f391ee42264f3be6bc68708b93663fc27d93ff58906daa2887e5cbae178ea0"
+      },
+      {
+        "task_id": "operations-zoom-change-advisory",
+        "tree_sha256": "c764aba5c619c91ed865564fd666bad22584b0c032d9a30979065de1d1118fee"
+      },
+      {
+        "task_id": "operations-zoom-deal-review",
+        "tree_sha256": "15441b81c1afa3232ffa47808915a7dd9221d8b3b2fb3d8c038e4b6d671ace0b"
+      },
+      {
+        "task_id": "operations-zoom-dr-drill",
+        "tree_sha256": "81b2656430cac52fe96ef67b22b81dd3fbd0baeb265dce7f2c1caf4ad2142d61"
+      },
+      {
+        "task_id": "operations-zoom-project-kickoff",
+        "tree_sha256": "ca7edb8be69eb7df7d5a57857d07d0481caf806802231271dd0c81aa98b7db2a"
+      },
+      {
+        "task_id": "operations-zoom-training-setup",
+        "tree_sha256": "c7ed6086726636fd1957b585743a43275be576fd6306a84cefeea0654c8c8ef3"
+      },
+      {
+        "task_id": "sales-add-contact-to-campaign",
+        "tree_sha256": "ec2c342fcbd3d4e816abd0b34ff2c281afca8d2e867f9dddb836ec7eda04a706"
+      },
+      {
+        "task_id": "sales-advance-opportunity-stage",
+        "tree_sha256": "a64c28f8ad6433ae0ba6c2caf1a759161a961a7d5755c2f656554cfef9ccb72e"
+      },
+      {
+        "task_id": "sales-apply-project-label",
+        "tree_sha256": "d89025dd0f1588493fc7f029a35b90cb1eed5977d3209a82af0e0dee7dfc6005"
+      },
+      {
+        "task_id": "sales-calendar-crm-meeting",
+        "tree_sha256": "df35416ffd44c49571f32f5fbb78828facac25ee23b0c850125b9008e4ce10f0"
+      },
+      {
+        "task_id": "sales-calendly-availability-based-routing",
+        "tree_sha256": "28d924df29494cdc0c2df2320ab5c95ad2460a75b0d5a24140c34aee48da06fb"
+      },
+      {
+        "task_id": "sales-calendly-capacity-management",
+        "tree_sha256": "4660ac2449c6b4566a89ece7a3f561cfc42a0196031e9e90d81fe7f49bf75359"
+      },
+      {
+        "task_id": "sales-calendly-discovery-call",
+        "tree_sha256": "5ff20ecc62ac7b84bb8a01940bdff871c2df9a3cced710e5e6e811b7f0c6973f"
+      },
+      {
+        "task_id": "sales-calendly-lead-scoring",
+        "tree_sha256": "de26b79f322de4d1074e7176414c0b9176106ce67ab6c3d945ad18e2a700cad5"
+      },
+      {
+        "task_id": "sales-calendly-meeting-prep",
+        "tree_sha256": "f77f6b48b5a96977efe238166d20819881748d64318791d37eaf620174474b0e"
+      },
+      {
+        "task_id": "sales-calendly-multi-stakeholder-scheduling",
+        "tree_sha256": "f6732b60acff44e1e07e0aed111e0780d830b01d27780fd13b556e35cd572517"
+      },
+      {
+        "task_id": "sales-calendly-no-show-followup",
+        "tree_sha256": "caff245bb09bcffaaf6b0d19f9c613503ec9a81a70f833a0e1e8768379a9a1cf"
+      },
+      {
+        "task_id": "sales-calendly-reschedule-chain",
+        "tree_sha256": "be0889f8e7d9bddfd69eac05ce2f67226f658612b73a612f700f2621b85c413b"
+      },
+      {
+        "task_id": "sales-calendly-sequential-meetings",
+        "tree_sha256": "99a7d615af60ccbd64214ba3b4b52a8c039f6e1b7d6f44bde20068bccd0533ae"
+      },
+      {
+        "task_id": "sales-calendly-sla-monitoring",
+        "tree_sha256": "2db69ba85db8583c9fc1d6f935491e4b2695e292b0b9efd9961f80ae5abeb693"
+      },
+      {
+        "task_id": "sales-calendly-timezone-aware-scheduling",
+        "tree_sha256": "2240501c7e63d216c57cd3ee66576cfcba2c668d9b3d0f15e19f421fda850d90"
+      },
+      {
+        "task_id": "sales-call-transcription",
+        "tree_sha256": "2af1caa9554f8ae4f23b660ceffbec6f5bc1550d22caf07b9c2d66ecd63705bd"
+      },
+      {
+        "task_id": "sales-champion-change-alert",
+        "tree_sha256": "017314a601b1ec14412ff45a79215523dac4170253c639bc3290d2a8feb412aa"
+      },
+      {
+        "task_id": "sales-chatgpt-contract-summary",
+        "tree_sha256": "41c1c81f49c53dd2a66fe4ba4d2a0b4f90877cc00e4a0b1aa44bedf79a18e51e"
+      },
+      {
+        "task_id": "sales-chatgpt-email-sentiment-routing",
+        "tree_sha256": "204994311f3d43b3737c1ee4ad7c31d93ee299d115fec2693fef345567e9a14f"
+      },
+      {
+        "task_id": "sales-chatgpt-lead-classification-pipeline",
+        "tree_sha256": "cc15b69e9c53c4fd48f9891f2555ebf3fecbdd78457c4563620bfaac1159992d"
+      },
+      {
+        "task_id": "sales-chatgpt-lead-summary-generator",
+        "tree_sha256": "afdc5da7e9acbc9b843a5f7e8a4c95ceceb437b7bb1bc6e1722185e13ff48f6e"
+      },
+      {
+        "task_id": "sales-chatgpt-proposal-customization",
+        "tree_sha256": "156385d1f1e7c6e2d11ff5134ced542eec176eeff2d28824c4fc61065c7668cb"
+      },
+      {
+        "task_id": "sales-cold-email-personalization",
+        "tree_sha256": "dfd70b403d953a8ab90858c4eef9d6a82c9657d77f52f411eccc0a64b938a0d8"
+      },
+      {
+        "task_id": "sales-competitive-displacement-outreach",
+        "tree_sha256": "23c9074fd2190fce532bf46ba3fca7ece1ffde4c2c3877d0097d080d7610a824"
+      },
+      {
+        "task_id": "sales-contract-renewal-coordinator",
+        "tree_sha256": "5c38b2ddbbced6d88d0da1b809aa946b6a93ffa7e6446e1f9ce32edad5b8b3e3"
+      },
+      {
+        "task_id": "sales-create-contact-for-account",
+        "tree_sha256": "033178a733945440eaeed95491d00add81f65c8764b90e025ce106178c253d25"
+      },
+      {
+        "task_id": "sales-create-draft-reply",
+        "tree_sha256": "97ba029d891fdfaceeac9dd9301e891a5e1f5bfe41a31fae31e25b9e27b8c936"
+      },
+      {
+        "task_id": "sales-create-important-draft",
+        "tree_sha256": "7c37dada3a986809a151ab6350bc019e1a5a3178a8579db29679ef0ba5c3a670"
+      },
+      {
+        "task_id": "sales-create-new-opportunity",
+        "tree_sha256": "aee4cd640f5e62f58ddf744703fcd9b57b2e19d0201ebef92b9acd80ad1a6d6d"
+      },
+      {
+        "task_id": "sales-create-note-on-contact",
+        "tree_sha256": "72a91bfa2cd9c2bc19444e4dc0abfd3c7c1c75e5f05b1435a526778f98af8446"
+      },
+      {
+        "task_id": "sales-cross-modal-renewal-processing",
+        "tree_sha256": "563ae35e08097fb4929fefe101dfebf4567abce2094de7321f8044a8a79454c7"
+      },
+      {
+        "task_id": "sales-cross-platform-account-health-score",
+        "tree_sha256": "7f3bf6f607395df03b07e4135f480d138b5ad6815793cafb6d1a3392eab02ec8"
+      },
+      {
+        "task_id": "sales-cross-reference-validation",
+        "tree_sha256": "c4c48563df2ae32a3618dbfcc3ca97ad2c92b5566ca628fc4ca1aa62789db4cd"
+      },
+      {
+        "task_id": "sales-deal-escalation",
+        "tree_sha256": "8abe840ffc1ca78e9087ccf28f0e3d2e30ccd81ff5c0f374402e4e68581c1d2c"
+      },
+      {
+        "task_id": "sales-demo-scheduling",
+        "tree_sha256": "486b701e8f41fe25b0de48450fbc6473e7facb87fae087155fbf46bd16b2fb4c"
+      },
+      {
+        "task_id": "sales-dependency-chain",
+        "tree_sha256": "d914454dd343c392cd71a6089592c14be15b187c9ea84803ec98a4258f9a36bd"
+      },
+      {
+        "task_id": "sales-docusign-bulk-nda-sender",
+        "tree_sha256": "263ba0ed71f326a70e4e279526e1230f92b424ab7285cfbc937e28f768448bb7"
+      },
+      {
+        "task_id": "sales-docusign-completion-processor",
+        "tree_sha256": "1e1975ddf270aeab4fcd04156e06c1d487f5846be2f7848821cea58666356bf3"
+      },
+      {
+        "task_id": "sales-docusign-compliance-template",
+        "tree_sha256": "5319386cd4c6949f0d4a20a9ed30cb3c18886da5ad1c5a2b11f0c3e423043eb5"
+      },
+      {
+        "task_id": "sales-docusign-conditional-template-selection",
+        "tree_sha256": "48d01e6f27f7d6a814e0ebeda1ffc38e93e9773f39804e81183a5b537399ba44"
+      },
+      {
+        "task_id": "sales-docusign-contract-send",
+        "tree_sha256": "c4efde75c7dca189b7e4803b4369ce889fe51107e8cabe5d10bfca2f0386ab57"
+      },
+      {
+        "task_id": "sales-docusign-deal-workspace",
+        "tree_sha256": "1863ce756c1d72e85b0c16496ba685a413422f67b67e62cf3088fa7ebb1a063c"
+      },
+      {
+        "task_id": "sales-docusign-renewal-automation",
+        "tree_sha256": "c0a5b7bd5bac96a2a8748621d351f0e945595aa4312fdf0859629d6b567228ab"
+      },
+      {
+        "task_id": "sales-docusign-sequential-signing",
+        "tree_sha256": "9653be9c35a0bf0714cfd75a4bb1c781c46c66bbbfa489d32c224fa02e5c5642"
+      },
+      {
+        "task_id": "sales-docusign-void-resend",
+        "tree_sha256": "1960cc5ced723c38a17eaf3c63ba68073260cbedeead2fbd6045ba36d43310bb"
+      },
+      {
+        "task_id": "sales-email-zoom-fuzzy",
+        "tree_sha256": "daa50d30349847b7349e034184248deb5316bebdd7075dc85aa3ac6e8b5747bd"
+      },
+      {
+        "task_id": "sales-event-followup-outreach",
+        "tree_sha256": "0803331e829f4e57d46412f86ea6babc1484a30f7de09378c9405347a1d30739"
+      },
+      {
+        "task_id": "sales-event-to-opportunity-pipeline",
+        "tree_sha256": "3d5fd78f98d5cf3d2b6a8fc48e87a7a0b485a2b0c5c3c4be25a88ac6bfcef700"
+      },
+      {
+        "task_id": "sales-feedback-routing",
+        "tree_sha256": "90c500034aff399be41a22550a18c7d4a67f090a5e2588ac1fd4f0599d915aef"
+      },
+      {
+        "task_id": "sales-five-level-conditional",
+        "tree_sha256": "cd6fd842544d8cdae8105583208aab5b49be87cc15cfad2fc6e131d109e31cf7"
+      },
+      {
+        "task_id": "sales-form-to-crm-qualification",
+        "tree_sha256": "341d0da4170d9617b3171a419d36d2a17e5942f93ad1b785a2d1de6394610755"
+      },
+      {
+        "task_id": "sales-format-ambiguity",
+        "tree_sha256": "7f24f14e54116d4864087e09b549f02bec0b4476631f2a9eddcd70d1bc47cf82"
+      },
+      {
+        "task_id": "sales-full-sales-cycle-orchestrator",
+        "tree_sha256": "f185abc0543f92ded3ba5e4086e6fa4347d2ab6a7779caed85b3f03709120b76"
+      },
+      {
+        "task_id": "sales-gcal-deal-milestone-tracker",
+        "tree_sha256": "878bf0465956477053d0c06ba657c6b9cc93fcb3429b0c5710d682e1d35e3ce5"
+      },
+      {
+        "task_id": "sales-gcal-travel-time-buffer",
+        "tree_sha256": "afa0448ec72e4fa68a232e08808dca258988d6a62fe3ccb21601916bd33e90ba"
+      },
+      {
+        "task_id": "sales-historical-context-pipeline-report",
+        "tree_sha256": "40417e459f5aa2d208a254f01017a52882bd5f8be4adbc859551ff8ff9896868"
+      },
+      {
+        "task_id": "sales-historical-win-loss-recap",
+        "tree_sha256": "437cb715261c5b1f5c8292233c4425ca8d6db9f8992acdc18de8cfac3757f42d"
+      },
+      {
+        "task_id": "sales-implicit-rules",
+        "tree_sha256": "4699f84d788f3545352348b12a53df81579f79e3157bfdef1275d771d37b879a"
+      },
+      {
+        "task_id": "sales-invalid-email-cleanup",
+        "tree_sha256": "ef78e2364f9462fa9db4dad154f7a83d16b39bec4362c655aec07acda265461d"
+      },
+      {
+        "task_id": "sales-job-posting-contact",
+        "tree_sha256": "adb176ed1ae301cb1c879639035cf64148cbc39daddd8bea0a741fa99026f4f1"
+      },
+      {
+        "task_id": "sales-linkedin-connection-outreach",
+        "tree_sha256": "926d22c64288545e6ab6e6e7738b625c84d38986b664140b0d0ca74465f317e2"
+      },
+      {
+        "task_id": "sales-linkedin-content-engagement",
+        "tree_sha256": "fcf0fe8faf912a1debd77eac6eb70ca61f928890ea86cc40b108d681c74180ec"
+      },
+      {
+        "task_id": "sales-linkedin-event-promotion",
+        "tree_sha256": "00e982df706ea258bec48d6d8666bf936670cfab1c622ec3b62e155be63c4b81"
+      },
+      {
+        "task_id": "sales-linkedin-job-change",
+        "tree_sha256": "07dd08862709ae78515403e3b354b90649d2f70a55a100bf98696d37fea030ad"
+      },
+      {
+        "task_id": "sales-linkedin-profile-enrichment",
+        "tree_sha256": "4cac8eda09ed8e873e8d8e3205cb73b7b34f922128cc19a6f68c44c86a592984"
+      },
+      {
+        "task_id": "sales-linkedin-prospect-research",
+        "tree_sha256": "7bfad49b0cbe93dd2a894a75827b87e4d165a88d1864381a5cb920a320a3f7d0"
+      },
+      {
+        "task_id": "sales-linkedin-sales-prospecting",
+        "tree_sha256": "b3fb46978c2fc9db4d6afe77db440f2d1bf4a549a0d3fef70bf8aad93a9198fc"
+      },
+      {
+        "task_id": "sales-linkedin-signal-monitoring",
+        "tree_sha256": "d972c20af29684af4ffbbbd071b1a65851177076788c57345158189fc7933753"
+      },
+      {
+        "task_id": "sales-mark-vip-emails-read",
+        "tree_sha256": "efb1452adbb299d7f2665fb68cd85e0f5d445f0539e0bb7749a980c40f56a1bd"
+      },
+      {
+        "task_id": "sales-meeting-action-items",
+        "tree_sha256": "6367928a482b180cf5b841d960a755fc161a872e3a3e4a8e7083c454fde71916"
+      },
+      {
+        "task_id": "sales-milestone-celebration",
+        "tree_sha256": "f47ef3af36103b7007ef86e608803f2900f85581d74512ab44e05f035bab22a2"
+      },
+      {
+        "task_id": "sales-multi-hop-lookup",
+        "tree_sha256": "5d2322e6eea392e5c7bdaa56e860ba6e6f83c2a60cd38f6d98801a079f06bd1c"
+      },
+      {
+        "task_id": "sales-multi-step-drip-campaign",
+        "tree_sha256": "0ab9cb27acb328e02c3bf6ded5fc498eae0ab44dae98afdf17908f0ae05b74eb"
+      },
+      {
+        "task_id": "sales-negative-selection",
+        "tree_sha256": "e6ee002692ab3a5e4b867358d4e2f5fc7527798a7168841c2291ddcaec472a5c"
+      },
+      {
+        "task_id": "sales-overdue-followup-flag",
+        "tree_sha256": "d4b4b9f4e9d08c6ce31cef411459323170ecfcc07a4bda87af24021d4d7abb67"
+      },
+      {
+        "task_id": "sales-partnership-contract",
+        "tree_sha256": "9f4f244401c8efbf58e5a5350a09b05218b869308d5072d6c968ecf412c35cd2"
+      },
+      {
+        "task_id": "sales-priority-selection",
+        "tree_sha256": "950d11d44de4aa76d0d67e587559d637174de1481996c043322e19efb2c45be5"
+      },
+      {
+        "task_id": "sales-qualify-lead",
+        "tree_sha256": "2bd6121de64dd3d05909e75a9eb067e4f8d7a40c0afe07dad1e6ddb47bf3a7c4"
+      },
+      {
+        "task_id": "sales-recency-selection",
+        "tree_sha256": "45067fe71b4096d98e5d2d966bba1f45dea22464de6456fef2418b04e78a932c"
+      },
+      {
+        "task_id": "sales-send-customer-email",
+        "tree_sha256": "2f15305a7aa6920f2dae63cbe8c62535c4c42df78f1a521a36bdf421e4200122"
+      },
+      {
+        "task_id": "sales-sheets-multi-channel-campaign-router",
+        "tree_sha256": "4c890cb777cb2e0dc8af5ce55239294e91b677922b4475077542a251be5446f5"
+      },
+      {
+        "task_id": "sales-sheets-reconciliation",
+        "tree_sha256": "49f4723e8401204f0257d6b3f5da1b39827bb81c0ebc239acfabe2110ff85390"
+      },
+      {
+        "task_id": "sales-slack-channel-for-new-account",
+        "tree_sha256": "0ce976c8fbd0bf5d9c08d03afc90f4223dcf10667b7ee8c50c580e580c98c7ee"
+      },
+      {
+        "task_id": "sales-slack-deal-notification",
+        "tree_sha256": "94a74abb2af7c8021752fb79cd1e7a906ef861554ed91a7383c690949d49ef71"
+      },
+      {
+        "task_id": "sales-soft-matching",
+        "tree_sha256": "e9a72056a65044cca3a4797504286dea66f54c5e5f961a7d9c470bab04eb2ca8"
+      },
+      {
+        "task_id": "sales-unreliable-label-account-review",
+        "tree_sha256": "850a23ef729b1d63398f1c2fa99c654b57a29b3eb6ca3631b8c1fe06126248ad"
+      },
+      {
+        "task_id": "sales-update-contact-phone",
+        "tree_sha256": "48c16fd524acdfa47681fc243d37102e86bf6f428fcad9c61749f0ec48ae7428"
+      },
+      {
+        "task_id": "sales-vendor-review-prep",
+        "tree_sha256": "ea7b8d809ea715f517e0be420ff758242675abe77d803471b0a165fcadc102ad"
+      },
+      {
+        "task_id": "sales-weighted-priority",
+        "tree_sha256": "5cddec7c4865a852c0cbbef3e9e70e472b67b7b4dd8e909c51c54334d422497f"
+      },
+      {
+        "task_id": "sales-zoom-attendance-pipeline",
+        "tree_sha256": "744e198091bea70a1e7c8bed4086f01941852efd05daa7fe3e56b2809c14bd89"
+      },
+      {
+        "task_id": "sales-zoom-calendar-conflict",
+        "tree_sha256": "b58aa0a3e4c4f049eb1b3624eb9fed9c97ddc17ef40168325c02950e3a6f381f"
+      },
+      {
+        "task_id": "sales-zoom-crm-meeting",
+        "tree_sha256": "3276a9ddb42986544d499e1777bc4976b1d843689dbe10d54e4d47ecc0ecf2f3"
+      },
+      {
+        "task_id": "sales-zoom-customer-health",
+        "tree_sha256": "257fce976c693eb6e5a9ba339196f89d762aa2a4e4bd8518c6b6a3a4c8f94321"
+      },
+      {
+        "task_id": "sales-zoom-meeting-followup",
+        "tree_sha256": "fa22a0aed84e5c5f58d20205832759bd5612a9c00c6dbf6b581cae22ee3f32bc"
+      },
+      {
+        "task_id": "sales-zoom-meeting-roi-analysis",
+        "tree_sha256": "39975d2e2db955ca3f3f289ba7ba0e206a47951602f915cd0f03800a35c33821"
+      },
+      {
+        "task_id": "sales-zoom-recording-distribution",
+        "tree_sha256": "5c366c4f644ce2ea02baade29ea0657f5d339e286643b09240706f09fdf5325c"
+      },
+      {
+        "task_id": "sales-zoom-recurring-meeting-optimizer",
+        "tree_sha256": "8618d8c9a07e6cb7481d1e84a2d7309f8bbcb71c02e4bb9c9b152687a1337a59"
+      },
+      {
+        "task_id": "sales-zoom-regional-webinar-coordinator",
+        "tree_sha256": "a0d251163b43ea679374bf0fc26efb785afecef338585694711c3116bbaadc32"
+      },
+      {
+        "task_id": "sales-zoom-webinar-lead-capture",
+        "tree_sha256": "aa58d6269c63d50d6b488d91f037ffa2c2325aebc0b2d11bc6612cc16603f604"
+      },
+      {
+        "task_id": "sales-zoom-webinar-lead-scoring",
+        "tree_sha256": "f3d00609a20e27e042e2003344f934021f9ab7b782b9ef7c99e89110e45e8d8e"
+      },
+      {
+        "task_id": "support-freshdesk-auto-merge",
+        "tree_sha256": "3d41f98e1eed2dde7e6edca421279bc1ae9617bbf573bb304ae99ad80f34dfe1"
+      },
+      {
+        "task_id": "support-freshdesk-compliance-tagging",
+        "tree_sha256": "a698cf102a077417a179a7a6040d1221f8d614c58feb8ed7e6e1676f726516ee"
+      },
+      {
+        "task_id": "support-freshdesk-contract-renewal",
+        "tree_sha256": "69cfaa1359991b27149a2a3b2e36d5069330b5f7a88e45c5a8f0b2d6129711aa"
+      },
+      {
+        "task_id": "support-freshdesk-csat-followup",
+        "tree_sha256": "e834a9e2c208b875a372e512b801c32b761a1718518acffef4dc9a870b3fbf81"
+      },
+      {
+        "task_id": "support-freshdesk-escalation-matrix",
+        "tree_sha256": "7c3ec190956cd290f0e1ed731d57470e72efeb5e42e20323ed7b2abed06ec0a8"
+      },
+      {
+        "task_id": "support-freshdesk-faq-drafts",
+        "tree_sha256": "8328ab26279a90d115fa0a244385f938c850117b013c56bb0cecbfcbda3ef334"
+      },
+      {
+        "task_id": "support-freshdesk-journey-mapping",
+        "tree_sha256": "6b0bcee80b630d898b7fbdb5009ed6fb151f748aab83924f631b1fb9eea48719"
+      },
+      {
+        "task_id": "support-freshdesk-multi-queue-routing",
+        "tree_sha256": "3f0b0c19b1976d48da1703bcee204de8290af42dd5251ad4740492deba6e3854"
+      },
+      {
+        "task_id": "support-freshdesk-onboarding-automation",
+        "tree_sha256": "70ebf7316bf4572bf5fad2716b9aaa495414975b4de32286d0b08c682c5796d1"
+      },
+      {
+        "task_id": "support-freshdesk-reamaze-migration",
+        "tree_sha256": "4aae5fd1dd44ecfca31fde774053ee9d525261627b8634ed4c32f9f1a580eded"
+      },
+      {
+        "task_id": "support-freshdesk-sla-monitoring",
+        "tree_sha256": "c15fe0a6e8150325d401d192f40c109a808652fc0b9e5062b04462f36c5da746"
+      },
+      {
+        "task_id": "support-freshdesk-warranty-adjudication",
+        "tree_sha256": "e98083cde23c53dff678fd1c60c47f10c5456bd16f77de26f12eef76793223fd"
+      },
+      {
+        "task_id": "support-freshdesk-zoho-migration",
+        "tree_sha256": "4f264d2d2159b261b11518273d58a25564ad8768130ed751d4a2702ffd3bd6af"
+      },
+      {
+        "task_id": "support-gorgias-channel-consolidation",
+        "tree_sha256": "f1a4c4e63c10fdaabc86e44c4ee8c446c5dafdcc195137545a334c351559e239"
+      },
+      {
+        "task_id": "support-gorgias-defect-tracking",
+        "tree_sha256": "a755f19b6cd86186510e1178b28b776c111da6ed47c9fe949da32dfdb0d52e7f"
+      },
+      {
+        "task_id": "support-gorgias-fraud-detection",
+        "tree_sha256": "4f046dbc40b84fae6dee24c50462447ef86c482fb90a00c62b94cb52d109545e"
+      },
+      {
+        "task_id": "support-gorgias-freshdesk-migration",
+        "tree_sha256": "6b457260225586261cd894d69036938a65398798bc5b22cfa4f1d775fabe7e34"
+      },
+      {
+        "task_id": "support-gorgias-inventory-routing",
+        "tree_sha256": "c6dfb8c2a53da03aa3c515e5f23f57b4fcb806549cdac868f4215f9e275d0322"
+      },
+      {
+        "task_id": "support-gorgias-loyalty-program",
+        "tree_sha256": "bdd183f5ca317ba86af05bcf5cc21d101bb7bee28c5b35f07a3f55dcd8117b43"
+      },
+      {
+        "task_id": "support-gorgias-order-lookup",
+        "tree_sha256": "46aca0d3745cdd0e44d927c32975e80d1aa46418787b4ee6e167e888325f5346"
+      },
+      {
+        "task_id": "support-gorgias-quality-audit",
+        "tree_sha256": "c7e83d4e580343238afe902f53e9289ccf13a3af6ded542e1a6cdaf1673cfbf5"
+      },
+      {
+        "task_id": "support-gorgias-refund-processing",
+        "tree_sha256": "1817784cc7279109de634f9c9af7fc5ef7df5ffc3807cfd17a624bb466464e7a"
+      },
+      {
+        "task_id": "support-helpcrunch-engagement-scoring",
+        "tree_sha256": "34bd473e2448006f8a34037c1b8e384e9d33e57292983279e5ff9ab248806a59"
+      },
+      {
+        "task_id": "support-helpcrunch-satisfaction",
+        "tree_sha256": "cd39f51b10788b48a446379e859ce5151328ff17f8e38cf348cfbe189a801a94"
+      },
+      {
+        "task_id": "support-helpcrunch-trial-nurture",
+        "tree_sha256": "81dbfbe091d52ee3f2773b057e4737525568ba8507a256c3f1bfbde4ce874ff7"
+      },
+      {
+        "task_id": "support-helpcrunch-usage-alerts",
+        "tree_sha256": "57e3b32bacdcbb483ce7478790b3fc240ae0995947640a8273a119d450a1c853"
+      },
+      {
+        "task_id": "support-helpcrunch-zoho-desk-bridge",
+        "tree_sha256": "6179be1e186e4f0d7b8bbeaba83a8013db82c5ea3e0fec75745dbd94efa15dc6"
+      },
+      {
+        "task_id": "support-helpscout-auto-categorization",
+        "tree_sha256": "bfe94ab00d411e23088703a5f2a35e6a8a9bf3de9567d9b773b156a2ccee6ac6"
+      },
+      {
+        "task_id": "support-helpscout-cross-team-handoff",
+        "tree_sha256": "3a23f1561d2ef464f0716427061f1f450be8ffc9fa3859c81263a0493297bbb4"
+      },
+      {
+        "task_id": "support-helpscout-customer-effort",
+        "tree_sha256": "af57b69dbcf54b3563b7eebb351566399c1bb5d7c0d9d5fd7adb400a02a8ff17"
+      },
+      {
+        "task_id": "support-helpscout-customer-merge",
+        "tree_sha256": "c794f373a0fa48fb4a387c014cf2652ff7e912b4628b3d3a111efd9f4ba7385b"
+      },
+      {
+        "task_id": "support-helpscout-daily-digest",
+        "tree_sha256": "605673fcca078ea78c6419b86ddc11d0dd24e41a795ebdfef772f6edf45abd9b"
+      },
+      {
+        "task_id": "support-helpscout-health-sync",
+        "tree_sha256": "c9e6c352a98261867ff0580e7dc104bb36eae1cb29b0d2c9112662db34eb6806"
+      },
+      {
+        "task_id": "support-helpscout-hubspot-deal-alerts",
+        "tree_sha256": "d11a9dde20ed1b33ea391ebe975e724fb0a74e259b0f76e594470a57d867d439"
+      },
+      {
+        "task_id": "support-helpscout-jira-bugs",
+        "tree_sha256": "a934cb9f37320e8da30f5f02c106693fefdd04e9418e54ad847a5489b72ce2a1"
+      },
+      {
+        "task_id": "support-helpscout-kb-feedback",
+        "tree_sha256": "c90a97f56f5f44c578fd35dd9ba474591c761a0ea239b39df0941248afa0873d"
+      },
+      {
+        "task_id": "support-helpscout-knowledge-gap-analysis",
+        "tree_sha256": "d12707b403ec100fded4936a3de290d1c01867c5ac7668d1d3a17674dfeac202"
+      },
+      {
+        "task_id": "support-helpscout-reamaze-migration",
+        "tree_sha256": "a615a7a3a4625dbb21cac1f7e118f855dae0b2b4940f2dbcb9922de4d59de81e"
+      },
+      {
+        "task_id": "support-helpscout-response-audit",
+        "tree_sha256": "1bc32709231152c5154bffdc2f16c2e76a4eedc3d1c1e030509c344cecc95c2c"
+      },
+      {
+        "task_id": "support-helpscout-weekly-report",
+        "tree_sha256": "047cd4d0abaff9bd7721aeec7d8235b6a064b3486d2d1b2561900e0e423ee67a"
+      },
+      {
+        "task_id": "support-hiver-coaching-pipeline",
+        "tree_sha256": "e25a5438d36256a2ad8be028538020c0baeca724605432c10a47f1e8122f7349"
+      },
+      {
+        "task_id": "support-hiver-cross-team-handoff",
+        "tree_sha256": "ec353936d26311f29e715146fdecdda0780285e447097ac7c7ceb8e5378d2209"
+      },
+      {
+        "task_id": "support-hiver-csat-analysis",
+        "tree_sha256": "4e5f65d791c6e212b9754e4509db48aa51f342c96efb531b82479cc240d26a01"
+      },
+      {
+        "task_id": "support-hiver-escalation-patterns",
+        "tree_sha256": "4c2d2f9f767c569c7f5ba65f9b581a2d2195ae43aba562698117565d0e811000"
+      },
+      {
+        "task_id": "support-hiver-inbox-report",
+        "tree_sha256": "e999fa57e90ef66ba3e1539a9db39a4c3ae8cfdb5419b0daaeb208d6010afd7e"
+      },
+      {
+        "task_id": "support-hiver-mailbox-audit",
+        "tree_sha256": "0f1dd38c7cdb4e6639c757fafb70062527c92fe406d4aa566d547ee4457885d6"
+      },
+      {
+        "task_id": "support-hiver-quality-coaching",
+        "tree_sha256": "7dc6657ba6c6fd34ac59433e3e7114fb0b0c3700ea4f21d378a7ad339568452a"
+      },
+      {
+        "task_id": "support-hiver-response-sla",
+        "tree_sha256": "273a64d9a2c62d3b60eeab58c96d16abca2e6d65618a306f8ddb48a86f9779e3"
+      },
+      {
+        "task_id": "support-hiver-slack-digest",
+        "tree_sha256": "b93119590e41d647777018c343b3bc8cbeabebec36cd9149226d8e8adb0f49cb"
+      },
+      {
+        "task_id": "support-hiver-team-performance",
+        "tree_sha256": "74a641ba20f13c15bdc4677ef314dfa29954d29840c7c31a98ce48301886be2a"
+      },
+      {
+        "task_id": "support-hiver-workload-forecast",
+        "tree_sha256": "08d39ded37709b7cb170411440cb7201ce45623d74dd25567be0f6c79f6c2d0f"
+      },
+      {
+        "task_id": "support-intercom-auto-response-drafts",
+        "tree_sha256": "ff2f205b5b5f9fea8ee9eecdd7e3a239ce5cbaff3fbb71ac35d3642eb1e413ed"
+      },
+      {
+        "task_id": "support-intercom-conversation-quality",
+        "tree_sha256": "8e685bd422e49a0070fb3e6310411936db472b5346b06927746bc1095e681c79"
+      },
+      {
+        "task_id": "support-intercom-demo-scheduling",
+        "tree_sha256": "00d224e776a5599cb0c6bb1c40aa782ff11cf75937d2f80613315157f8953528"
+      },
+      {
+        "task_id": "support-intercom-feature-request",
+        "tree_sha256": "cafc505f939ba5e13c7ac4f9dd78e8bd1a9174048d242a1c0c61445f39c0f433"
+      },
+      {
+        "task_id": "support-intercom-freshdesk-escalation",
+        "tree_sha256": "5b75d201a0177de1b6cfb62cfa92b1a1bbb1ee1e2fcd664e977f96817555cbea"
+      },
+      {
+        "task_id": "support-intercom-multi-product-routing",
+        "tree_sha256": "16cab5b0e3734cb0576a18b5d81ee9dbf43cc1ceb7a8e76f66cc7a3ac225142e"
+      },
+      {
+        "task_id": "support-intercom-reactivation-campaign",
+        "tree_sha256": "62de5b6a9b023335b1c7d78a51a4a00b75d066eb74ea1bebeabd5e0863690cc8"
+      },
+      {
+        "task_id": "support-intercom-sentiment-escalation",
+        "tree_sha256": "7062b4df3f646782a6e709f9e7ccf2a52af8c3e3d337a7e50d3a038bfac0b1a3"
+      },
+      {
+        "task_id": "support-intercom-sf-opportunity-alerts",
+        "tree_sha256": "7b083527c7e0d68ce837954aaca655a7d65d264fb2c139793813bfb13325db34"
+      },
+      {
+        "task_id": "support-intercom-usage-health-scoring",
+        "tree_sha256": "16ba19fb7abd2fa0e23e01424881d6a20348ef265867997b29e504a46c0dc010"
+      },
+      {
+        "task_id": "support-intercom-winback",
+        "tree_sha256": "238e7a7f81f09450836151c0c14daa2af80f70d10da0231ed2a5f32f60f62939"
+      },
+      {
+        "task_id": "support-intercom-zoho-customer-360",
+        "tree_sha256": "9cacd9854763b55b0896602647a715f5cc4c6e1643c251b08cd10097d6a22b07"
+      },
+      {
+        "task_id": "support-reamaze-campaign-tracking",
+        "tree_sha256": "7bbef91fdc0b2cd976c2b3a93c2cf22d24b57575fcd17d614c97b5da99464b50"
+      },
+      {
+        "task_id": "support-reamaze-cross-platform-dedup",
+        "tree_sha256": "c3a2c810e2bc19083f1849f40a591144a9f28efbab6da00df302b283687332aa"
+      },
+      {
+        "task_id": "support-reamaze-feedback-sentiment",
+        "tree_sha256": "f9abcc5d55a6ddef990772d243c94f62e8edb2c256fc5c8b660ff7ae93991cda"
+      },
+      {
+        "task_id": "support-reamaze-intercom-migration",
+        "tree_sha256": "87d9d7e9888fb98e84f5e1b315263709ee973355415f9cdb6e1db1b9400ff9df"
+      },
+      {
+        "task_id": "support-reamaze-intercom-sync",
+        "tree_sha256": "382b81a59e38abdefd2e5043d2a7fc8de48b02bb0e65846f7696e67cfafbede0"
+      },
+      {
+        "task_id": "support-reamaze-knowledge-routing",
+        "tree_sha256": "56db54d5c77c2944bffa736748c9f708d9f5fd77416a0c9b02c0022cc6f118fa"
+      },
+      {
+        "task_id": "support-reamaze-lifecycle-tagging",
+        "tree_sha256": "8dba36ec41c3e63c39a89afee27997a0f289377e7a7756235243a7fea8926205"
+      },
+      {
+        "task_id": "support-reamaze-multi-channel-dedup",
+        "tree_sha256": "d6c1215e4748993762cfcf485d8957ecf1c4596f86ceff67a3fefe23a0c47c79"
+      },
+      {
+        "task_id": "support-reamaze-multilanguage",
+        "tree_sha256": "f2315906b1e007ef3b94a0c45ff3d28948738a95d90374e35573780bb79d061c"
+      },
+      {
+        "task_id": "support-zendesk-automated-responses",
+        "tree_sha256": "1cda6dccdf07a5b9ec41ce319b6b68c3090e667bec0a07f185d71f18cf1ce869"
+      },
+      {
+        "task_id": "support-zendesk-cross-org-merge",
+        "tree_sha256": "c85a09bd1ade3bb52c2cd8472d0a4db9c1045e973ba858e443c2d9109ba2c444"
+      },
+      {
+        "task_id": "support-zendesk-customer-360",
+        "tree_sha256": "2258f67ad8dab5742a055b30924e8795604a71d449d04feac421a7f442cdc91d"
+      },
+      {
+        "task_id": "support-zendesk-customer-sentiment",
+        "tree_sha256": "1c107faf3eb58667cca8087828ac8c3de0c83676444be20b96a9170e4fab4298"
+      },
+      {
+        "task_id": "support-zendesk-data-quality",
+        "tree_sha256": "f6967e59310c200012dada77363bb972666e44ea2a2866555bfabefb8882bb4a"
+      },
+      {
+        "task_id": "support-zendesk-escalation-waterfall",
+        "tree_sha256": "0f22a9b12f99bfc47a1ccd354ec0cbcea4b0169cbe8cf9810c6f06ea72972e9c"
+      },
+      {
+        "task_id": "support-zendesk-freshdesk-reconciliation",
+        "tree_sha256": "edc2e8f7c31022106cae9d200d508a3f9b203c71011af5f9c8c6f2c462807711"
+      },
+      {
+        "task_id": "support-zendesk-freshdesk-sync",
+        "tree_sha256": "06bb38eb03f809677ddd1168b888d41f5ba4298271b2ac6184dc330c77a396b8"
+      },
+      {
+        "task_id": "support-zendesk-gdpr-purge",
+        "tree_sha256": "86ffaeb90f656d01ccee769ef217a4679be26b68f4cd64c39484d9811bda157e"
+      },
+      {
+        "task_id": "support-zendesk-hubspot-churn-risk",
+        "tree_sha256": "cac38e332f6b8b5b7cb882ac23afd0832474b509d9afe406b47dfc3d70e8235f"
+      },
+      {
+        "task_id": "support-zendesk-hubspot-org-sync",
+        "tree_sha256": "987af3595ae47eed82494db95e90e4356939683b22d9e98d353f541b1e7f1f7b"
+      },
+      {
+        "task_id": "support-zendesk-intercom-company-sync",
+        "tree_sha256": "b86c49d9f6b42ea39e69516401b026351c6cf54611f083d502050e4df1ee4a3e"
+      },
+      {
+        "task_id": "support-zendesk-maintenance-notify",
+        "tree_sha256": "07b8839b5eb94948cc431f429ea463a6c1802254762e75654539fd70c744f1a9"
+      },
+      {
+        "task_id": "support-zendesk-sf-case-sync",
+        "tree_sha256": "bc4e0bccb1eca10c829fa6750d9fa74242cc83273fd46534bea787d39d6748bc"
+      },
+      {
+        "task_id": "support-zendesk-weekend-handoff",
+        "tree_sha256": "31db3ba3a969612fe8101fceeca8032aea380dd0d4668d73ffa399ed9acd4102"
+      },
+      {
+        "task_id": "support-zoho-account-health",
+        "tree_sha256": "9b9a699dc954024982cc694cac1c970a4460f4e08f059892c22991d1ff80d87e"
+      },
+      {
+        "task_id": "support-zoho-calendar-callbacks",
+        "tree_sha256": "cb6c08efdcdd90908109961e7b377f0b2abd0ed579de38c372810f4b911cda7c"
+      },
+      {
+        "task_id": "support-zoho-desk-capacity-planning",
+        "tree_sha256": "813afb2890a64f3e6b46676c751ae91ecafe633925580168f142a74505b986c6"
+      },
+      {
+        "task_id": "support-zoho-desk-customer-journey",
+        "tree_sha256": "7d4bbf1f8fbc1fd786d4a2bebfddb194a87c01ef39108e008f53beaba06745be"
+      },
+      {
+        "task_id": "support-zoho-desk-root-cause",
+        "tree_sha256": "03b16c20d9e5a88bdd325e2bf812a2087c1f76372223223e40456899b84610b5"
+      },
+      {
+        "task_id": "support-zoho-desk-ticket-categorization",
+        "tree_sha256": "f4786059bf2405a68cd3bb3d82cf850d9299c56e301b80be75a79c12d1eb5511"
+      },
+      {
+        "task_id": "support-zoho-desk-warranty-processing",
+        "tree_sha256": "8b6d85d8b6601fb9f88d409ceafc6cafc2a2f38b3c0c65364a24e0087decfa87"
+      },
+      {
+        "task_id": "support-zoho-freshdesk-escalation",
+        "tree_sha256": "bea26c1de0ea03826c574329752b401803bcf83e318fb6e2249f04e81214315c"
+      },
+      {
+        "task_id": "support-zoho-multitenant-isolation",
+        "tree_sha256": "5f005a27856dfe2887d3ee6b614e8ad8285466cc9246d88aac82cfe38c83b3e2"
+      },
+      {
+        "task_id": "support-zoho-resolution-patterns",
+        "tree_sha256": "f0e3aa3a989d2eb7f13946cc3e4abce1226f315edd22d73089c54e838f0f400c"
+      },
+      {
+        "task_id": "support-zoho-risk-scoring",
+        "tree_sha256": "726d1f9bbed41b4f16a48809ce352fd991ccb752a044c9fdb81445fa0df7ef81"
+      },
+      {
+        "task_id": "support-zoho-sf-enrichment",
+        "tree_sha256": "cf38060bc5caea2057cf0063f3b8dfeae422fed2192d193f78c4f2b80d47aaca"
+      },
+      {
+        "task_id": "support-zoho-vendor-tickets",
+        "tree_sha256": "30fb7e9c1f7b6fc93c45ec547fa6191c6571992d90a6e3c636a451ec4f1e3854"
+      }
+    ],
+    "upstream": {
+      "base_image": "docker.io/library/python:3.13-slim@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d",
+      "commit": "6d210543b7a046f0f451c828cd2dadef774276eb",
+      "domains": [
+        "sales",
+        "marketing",
+        "operations",
+        "support",
+        "finance",
+        "hr"
+      ],
+      "files_sha256": {
+        "ab.py": "1c658ae6bb6dcb1eb72a2594848adeffcdd13ef9ec73b4c59a283f3e49534d79",
+        "check.py": "781e80f9b2c90e68bdb8362dd9fb31aab0302167a53e1fc7157eb558e193395c",
+        "fetch_upstream.py": "712b4503104eb7a44485493feaaded0b4da054b3da47a8127e254863fbad6485",
+        "requirements.txt": "4fe7fbcd047929c7e5a4e071b73d39359f113b878bbca21483fcaff5482b3188",
+        "solve.sh": "9a0db32c8e73085eaaaa96cb84c29d4807c1c120c5edabf476387c8aa4a94b63",
+        "test.sh": "2d66bb0321d8cc28ead734c69bffe5628240e5801a709f507bed3cac49654cbe"
+      },
+      "fixed_clock": "2026-07-31T09:00:00Z",
+      "repository": "https://github.com/zapier/AutomationBench",
+      "source_archive": "https://codeload.github.com/zapier/AutomationBench/tar.gz/6d210543b7a046f0f451c828cd2dadef774276eb",
+      "system_prompt_sha256": "14339f5624a288c32f4647100b016b4f239cacef35ba9ea9df9a76d2eff11af5",
+      "tree_sha256": "bd6ab11a289ec4d091a58d817bbba8e4d8e70e378f2677f51b8eaac49f8d61fe",
+      "version": "1.0.6"
+    }
+  }
+}

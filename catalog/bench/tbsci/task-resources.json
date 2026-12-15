@@ -1,0 +1,1949 @@
+{
+  "basis": "Written by catalog/bench_tbsci.py from the pinned Terminal-Bench-Science tree, in the forms of catalog/tb34_data.py",
+  "schema": "chutes.sandbox-task-resources.v1",
+  "sets": [
+    {
+      "path": "tasks",
+      "pin": "f81afac4f11048e77a15dfc8fb1dbfb897fea0ce",
+      "repository": "https://github.com/harbor-framework/terminal-bench-science.git",
+      "set_id": "terminal-bench-science",
+      "tag": "v0.1.0",
+      "tasks": [
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "path": "tasks/physical-sciences/astronomy/3x2pt-inference",
+          "set_id": "terminal-bench-science",
+          "task_id": "3x2pt-inference",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 12288,
+            "storage_mb": 12288
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 2400.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/biology/ambient-rna-correction",
+          "set_id": "terminal-bench-science",
+          "task_id": "ambient-rna-correction",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 16384
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "path": "tasks/mathematical-sciences/applied-mathematics/amr-poisson-optimize",
+          "set_id": "terminal-bench-science",
+          "task_id": "amr-poisson-optimize",
+          "verifier_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 12288,
+            "storage_mb": 16384
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 3600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 32768
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 7200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/ecology/animal-reid",
+          "set_id": "terminal-bench-science",
+          "task_id": "animal-reid",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/medicine/ankle-mri-findings",
+          "set_id": "terminal-bench-science",
+          "task_id": "ankle-mri-findings",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 4096
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [],
+          "path": "tasks/engineering-sciences/mechanical-engineering/baseline-free-localization",
+          "set_id": "terminal-bench-science",
+          "task_id": "baseline-free-localization",
+          "verifier_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/biology/betalactam-multimodal-transfer",
+          "set_id": "terminal-bench-science",
+          "task_id": "betalactam-multimodal-transfer",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 2400.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/biology/cell-lineage-reconstruction",
+          "set_id": "terminal-bench-science",
+          "task_id": "cell-lineage-reconstruction",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/mathematical-sciences/operations-research/certified-sparse-regression",
+          "set_id": "terminal-bench-science",
+          "task_id": "certified-sparse-regression",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 3600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 16384
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/biology/cilia-segmentation",
+          "set_id": "terminal-bench-science",
+          "task_id": "cilia-segmentation",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/medicine/clinical-metadata-recovery",
+          "set_id": "terminal-bench-science",
+          "task_id": "clinical-metadata-recovery",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 16384
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 3600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "path": "tasks/physical-sciences/astronomy/cmb-cross-inference",
+          "set_id": "terminal-bench-science",
+          "task_id": "cmb-cross-inference",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/medicine/dapi-he-alignment",
+          "set_id": "terminal-bench-science",
+          "task_id": "dapi-he-alignment",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/biology/diag-chipseq",
+          "set_id": "terminal-bench-science",
+          "task_id": "diag-chipseq",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/mathematical-sciences/applied-mathematics/dna-storage-codec",
+          "set_id": "terminal-bench-science",
+          "task_id": "dna-storage-codec",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 420.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1000.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/earth-sciences/geosciences/duan-thesis",
+          "set_id": "terminal-bench-science",
+          "task_id": "duan-thesis",
+          "verifier_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 500.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/neuroscience/eeg-erp-recovery",
+          "set_id": "terminal-bench-science",
+          "task_id": "eeg-erp-recovery",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 240.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "path": "tasks/mathematical-sciences/operations-research/energy-routing",
+          "set_id": "terminal-bench-science",
+          "task_id": "energy-routing",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/mathematical-sciences/formal-mathematics/finite-free-stam",
+          "set_id": "terminal-bench-science",
+          "task_id": "finite-free-stam",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/neuroscience/foraging-cognitive-model",
+          "set_id": "terminal-bench-science",
+          "task_id": "foraging-cognitive-model",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/physical-sciences/physics/frustrated-heisenberg-nqs",
+          "set_id": "terminal-bench-science",
+          "task_id": "frustrated-heisenberg-nqs",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 900.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 32768
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 3600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/mathematical-sciences/formal-mathematics/gen-turan-paths",
+          "set_id": "terminal-bench-science",
+          "task_id": "gen-turan-paths",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 2048
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [],
+          "path": "tasks/life-sciences/biology/genomic-model-ranking",
+          "set_id": "terminal-bench-science",
+          "task_id": "genomic-model-ranking",
+          "verifier_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 2048
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/physical-sciences/chemistry/geometric-pharmacophore-alignment",
+          "set_id": "terminal-bench-science",
+          "task_id": "geometric-pharmacophore-alignment",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/engineering-sciences/mechanical-engineering/guided-wave-localization",
+          "set_id": "terminal-bench-science",
+          "task_id": "guided-wave-localization",
+          "verifier_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1000.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/earth-sciences/geosciences/hbv-calibration-1",
+          "set_id": "terminal-bench-science",
+          "task_id": "hbv-calibration-1",
+          "verifier_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 7200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/mathematical-sciences/statistics/highdim-mediation-debiasing",
+          "set_id": "terminal-bench-science",
+          "task_id": "highdim-mediation-debiasing",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 4800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/earth-sciences/environmental-sciences/hysteretic-aquifer-control",
+          "set_id": "terminal-bench-science",
+          "task_id": "hysteretic-aquifer-control",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/engineering-sciences/mechanical-engineering/inelastic-constitutive-discovery",
+          "set_id": "terminal-bench-science",
+          "task_id": "inelastic-constitutive-discovery",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/physical-sciences/physics/inverse-lithography",
+          "set_id": "terminal-bench-science",
+          "task_id": "inverse-lithography",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/physical-sciences/physics/inverse-waveguide-shape",
+          "set_id": "terminal-bench-science",
+          "task_id": "inverse-waveguide-shape",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 3600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 12288,
+            "storage_mb": 4096
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb"
+          ],
+          "path": "tasks/mathematical-sciences/applied-mathematics/koopman-mfg-id",
+          "set_id": "terminal-bench-science",
+          "task_id": "koopman-mfg-id",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 15360,
+            "storage_mb": 20480
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "path": "tasks/physical-sciences/physics/leaky-bloch-meep",
+          "set_id": "terminal-bench-science",
+          "task_id": "leaky-bloch-meep",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 10800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 4096
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus"
+          ],
+          "path": "tasks/mathematical-sciences/operations-research/linked-cell-suppression",
+          "set_id": "terminal-bench-science",
+          "task_id": "linked-cell-suppression",
+          "verifier_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 4096
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 12000.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "path": "tasks/mathematical-sciences/applied-mathematics/localized-sspd-solver",
+          "set_id": "terminal-bench-science",
+          "task_id": "localized-sspd-solver",
+          "verifier_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 10240
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 3600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/medicine/longitudinal-clinical-agent",
+          "set_id": "terminal-bench-science",
+          "task_id": "longitudinal-clinical-agent",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 180.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/earth-sciences/ocean-sciences/masked-spherical-remap",
+          "set_id": "terminal-bench-science",
+          "task_id": "masked-spherical-remap",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/earth-sciences/geosciences/mendota-ice-phenology",
+          "set_id": "terminal-bench-science",
+          "task_id": "mendota-ice-phenology",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/engineering-sciences/electrical-engineering/microarch-modeling",
+          "set_id": "terminal-bench-science",
+          "task_id": "microarch-modeling",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 4096
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [],
+          "path": "tasks/life-sciences/neuroscience/mri-harmonization",
+          "set_id": "terminal-bench-science",
+          "task_id": "mri-harmonization",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/physical-sciences/materials-science/nanoindentation-property-extraction",
+          "set_id": "terminal-bench-science",
+          "task_id": "nanoindentation-property-extraction",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 4096
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 300.0,
+          "class": "ok",
+          "exceeds_standard": [],
+          "path": "tasks/engineering-sciences/electrical-engineering/navigation-sensor-calibration",
+          "set_id": "terminal-bench-science",
+          "task_id": "navigation-sensor-calibration",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 700.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 5120
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [],
+          "path": "tasks/physical-sciences/astronomy/neo-orbit-determination",
+          "set_id": "terminal-bench-science",
+          "task_id": "neo-orbit-determination",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/mathematical-sciences/operations-research/noisy-blackbox-optimization",
+          "set_id": "terminal-bench-science",
+          "task_id": "noisy-blackbox-optimization",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 3600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/mathematical-sciences/applied-mathematics/ode-law-discovery",
+          "set_id": "terminal-bench-science",
+          "task_id": "ode-law-discovery",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 51200
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "path": "tasks/mathematical-sciences/formal-mathematics/onsager-ising-lean",
+          "set_id": "terminal-bench-science",
+          "task_id": "onsager-ising-lean",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 4200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/biology/ont-tn-qc",
+          "set_id": "terminal-bench-science",
+          "task_id": "ont-tn-qc",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/biology/protein-active-learning",
+          "set_id": "terminal-bench-science",
+          "task_id": "protein-active-learning",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 6000.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/neuroscience/qsm-reconstruction",
+          "set_id": "terminal-bench-science",
+          "task_id": "qsm-reconstruction",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 6000.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 5120
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus"
+          ],
+          "path": "tasks/physical-sciences/chemistry/rdkit-ic-constraints",
+          "set_id": "terminal-bench-science",
+          "task_id": "rdkit-ic-constraints",
+          "verifier_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 5120
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 5400.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 4096
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [],
+          "path": "tasks/engineering-sciences/chemical-engineering/reactor-safety-control",
+          "set_id": "terminal-bench-science",
+          "task_id": "reactor-safety-control",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 2400.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/mathematical-sciences/operations-research/regularized-game-proof",
+          "set_id": "terminal-bench-science",
+          "task_id": "regularized-game-proof",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 3600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/engineering-sciences/civil-engineering/rolling-shutter-oma",
+          "set_id": "terminal-bench-science",
+          "task_id": "rolling-shutter-oma",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/physical-sciences/astronomy/rv-astrometry-fitting",
+          "set_id": "terminal-bench-science",
+          "task_id": "rv-astrometry-fitting",
+          "verifier_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 360.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1200.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/physical-sciences/materials-science/si-fracture-fbc",
+          "set_id": "terminal-bench-science",
+          "task_id": "si-fracture-fbc",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/mathematical-sciences/statistics/small-area-equivalence",
+          "set_id": "terminal-bench-science",
+          "task_id": "small-area-equivalence",
+          "verifier_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 7200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/earth-sciences/atmospheric-sciences/sparse-network-assimilation",
+          "set_id": "terminal-bench-science",
+          "task_id": "sparse-network-assimilation",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 15360
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 6000.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/medicine/spatial-cell-annotation",
+          "set_id": "terminal-bench-science",
+          "task_id": "spatial-cell-annotation",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/physical-sciences/physics/spin-glass-groundstate",
+          "set_id": "terminal-bench-science",
+          "task_id": "spin-glass-groundstate",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/physical-sciences/materials-science/stacking-disorder-diffraction",
+          "set_id": "terminal-bench-science",
+          "task_id": "stacking-disorder-diffraction",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 2400.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 30720
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 3600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "path": "tasks/earth-sciences/geosciences/stereo-dem-icesat2",
+          "set_id": "terminal-bench-science",
+          "task_id": "stereo-dem-icesat2",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 6144
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 3600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus"
+          ],
+          "path": "tasks/earth-sciences/geosciences/supraglacial-lake-classification",
+          "set_id": "terminal-bench-science",
+          "task_id": "supraglacial-lake-classification",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 1,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/mathematical-sciences/statistics/symbolic-regression",
+          "set_id": "terminal-bench-science",
+          "task_id": "symbolic-regression",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 16384,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "multi_container",
+          "exceeds_standard": [
+            "cpus",
+            "memory_mb",
+            "storage_mb"
+          ],
+          "path": "tasks/engineering-sciences/mechanical-engineering/tamp-skill-planning",
+          "set_id": "terminal-bench-science",
+          "task_id": "tamp-skill-planning",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 5400.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 900.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/physical-sciences/astronomy/tess-transit-vetting",
+          "set_id": "terminal-bench-science",
+          "task_id": "tess-transit-vetting",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1200.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/mathematical-sciences/applied-mathematics/traffic-flux-inversion",
+          "set_id": "terminal-bench-science",
+          "task_id": "traffic-flux-inversion",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 1800.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 3000.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/life-sciences/medicine/tumor-immune-interface",
+          "set_id": "terminal-bench-science",
+          "task_id": "tumor-immune-interface",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 2048,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "storage_mb"
+          ],
+          "path": "tasks/physical-sciences/astronomy/variable-star-vetting",
+          "set_id": "terminal-bench-science",
+          "task_id": "variable-star-vetting",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 120.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": 4096
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 600.0,
+          "class": "ok",
+          "exceeds_standard": [],
+          "path": "tasks/engineering-sciences/mechanical-engineering/virtual-baseline-localization",
+          "set_id": "terminal-bench-science",
+          "task_id": "virtual-baseline-localization",
+          "verifier_environment": {
+            "cpus": 2,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 4096,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 600.0
+        },
+        {
+          "agent_environment": {
+            "cpus": 4,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": 8192,
+            "storage_mb": 10240
+          },
+          "agent_timeout_sec": 28800.0,
+          "build_timeout_sec": 1800.0,
+          "class": "ok",
+          "exceeds_standard": [
+            "cpus",
+            "storage_mb"
+          ],
+          "path": "tasks/physical-sciences/materials-science/xrd-multiphase-qpa",
+          "set_id": "terminal-bench-science",
+          "task_id": "xrd-multiphase-qpa",
+          "verifier_environment": {
+            "cpus": null,
+            "gpu_types": [],
+            "gpus": 0,
+            "memory_mb": null,
+            "storage_mb": null
+          },
+          "verifier_mode": "separate",
+          "verifier_timeout_sec": 300.0
+        }
+      ]
+    }
+  ],
+  "standard": {
+    "cpus": 3,
+    "gpus": 0,
+    "memory_mb": 10240,
+    "storage_mb": 8192
+  }
+}

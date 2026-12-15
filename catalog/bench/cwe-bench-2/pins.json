@@ -1,0 +1,31 @@
+{
+ "compose_template_sha256": "aee31944a023ba6c8551c38f1731b3a45f5ca4437ea3b1a9605d17d09f29cdb3",
+ "files_count": 1439,
+ "files_sha256": "1697b3024f775d68448ad2ef71c802d9957159740986ea66eb584539b172e00e",
+ "images": {
+  "ghcr.io/collinear-ai/cybersec-base-public:v0.0.3": "sha256:7897fd3295e52674c9ab30c3afab78c73a542f2708921e7120233b1f115e135a",
+  "public.ecr.aws/docker/library/eclipse-temurin:17-jdk": "sha256:78036a6fbab65d4ec169ffc1f410f377be309e548e8fbda9152823fdac73955e",
+  "public.ecr.aws/docker/library/golang:1.24-bookworm": "sha256:1a6d4452c65dea36aac2e2d606b01b4a029ec90cc1ae53890540ce6173ea77ac",
+  "public.ecr.aws/docker/library/golang:1.25-bookworm": "sha256:3b4a11519ad929d1e1d261a12cff056f0c85b735253d7d861346b9c6f8b36437",
+  "public.ecr.aws/docker/library/golang:1.26-bookworm": "sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52",
+  "public.ecr.aws/docker/library/golang:1.27-bookworm": "sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34",
+  "public.ecr.aws/docker/library/maven:3.9-eclipse-temurin-17": "sha256:1a352420f7aba21f5ad08df31bab55f74c013fb491f1ae8ab1dd7ff9ed698584",
+  "public.ecr.aws/docker/library/python:3.12-slim-bookworm": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64"
+ },
+ "images_resolved_at": "2026-12-02T00:50:00Z",
+ "license_sha256": "c95bae1d1ce0235ecccd3560b772ec1efb97f348a79f0fbe0a634f0c2ccefe2c",
+ "notice_sha256": "828e20c81cc922dd1f42fbfd66073800d1a4fc48c8544993f0a234b1bb828555",
+ "reviewed": [
+  "environment/docker-compose.yaml is left out: one template in all 100 tasks (compose_template_sha256, task id as {task_id}): service main built from environment/ with pull_policy build and command sh -c 'sleep infinity' (Harbor's docker-compose-build.yaml), an image tag cwe-<task>:local and working_dir /app (each Dockerfile's last WORKDIR); a reference run graded a sample both ways",
+  "environment/Dockerfile: FROM and COPY --from image references pinned to the digests below (anonymous registry HEAD, the four manifest media types, Docker-Content-Digest; resolved at images_resolved_at)"
+ ],
+ "schema": "chutes.cwebench-pins.v1",
+ "upstream": {
+  "license": "Apache-2.0",
+  "repo_id": "collinear-ai/cwe-bench",
+  "repo_type": "dataset",
+  "repository": "https://huggingface.co/datasets/collinear-ai/cwe-bench",
+  "revision": "d80ebe1014b49a147e77a09d67fd0a4101333ad6",
+  "version": "2.0.1"
+ }
+}

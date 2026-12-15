@@ -1,0 +1,74 @@
+{
+  "claim": {
+    "attempt": 1,
+    "class": "completed",
+    "detail": [],
+    "ended_at": "2026-10-08T12:05:00Z",
+    "grading": {
+      "label": "graded in the agent's sandbox",
+      "mode": "shared"
+    },
+    "harness": {
+      "name": "harbor",
+      "version": "0.24.0"
+    },
+    "model_calls": {
+      "calls": 7,
+      "completion_tokens": 2048,
+      "failed_calls": 0,
+      "model": "qwen/qwen3-coder",
+      "prompt_tokens": 51234,
+      "provider": "openrouter"
+    },
+    "patch": null,
+    "reward_micros": 1000000,
+    "rewards_micros": {
+      "reward": 1000000
+    },
+    "run_id": "run-0001",
+    "sandboxes": [
+      {
+        "role": "agent",
+        "sandbox_id": "sbx-agent-0001"
+      }
+    ],
+    "schema": "chutes.sandbox-trial-result.v1",
+    "set_id": "terminal-bench-2",
+    "started_at": "2026-10-08T12:00:00Z",
+    "task_id": "hello-world",
+    "trial_id": "trial-0001",
+    "verdict": {
+      "binding": {
+        "bytes": 2,
+        "op": "file_get",
+        "path": "/logs/verifier/reward.txt",
+        "sandbox_id": "sbx-agent-0001",
+        "seq": 41,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "stream": null
+      },
+      "kind": "harbor_reward_file",
+      "parser": "chutes_sandboxes.rewards:harbor_reward_file@1"
+    }
+  },
+  "expected_summary": {
+    "n_cancelled": 0,
+    "n_completed": 0,
+    "n_failed": 1,
+    "n_passed": 0,
+    "n_platform_fault": 0,
+    "n_scored": 1,
+    "n_tasks": 1,
+    "pass_rate_ppm": 0,
+    "score_micros": 0
+  },
+  "name": "downgraded_positive",
+  "note": "A completed claim with reward_micros 1,000,000 that the sandbox API downgrades to failed; it must count as no pass (SL-06 n_passed counts completed final attempts only).",
+  "pass_threshold_micros": 1000000,
+  "schema": "chutes.sandbox-trial-result-vector.v1",
+  "validated": {
+    "class": "failed",
+    "downgraded_from": "completed",
+    "reason": "transcript_incomplete"
+  }
+}

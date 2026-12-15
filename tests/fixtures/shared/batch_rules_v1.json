@@ -1,0 +1,7799 @@
+{
+ "allowlists": [
+  {
+   "allow": [
+    {
+     "host": "pypi.org"
+    }
+   ],
+   "expect": "1779447a312002820d3788fbb70802135467c4b27302b8d02571a9fc02937893"
+  },
+  {
+   "allow": [
+    {
+     "host": "pypi.org",
+     "ports": [
+      443
+     ]
+    }
+   ],
+   "expect": "1779447a312002820d3788fbb70802135467c4b27302b8d02571a9fc02937893"
+  },
+  {
+   "allow": [
+    {
+     "host": "github.com",
+     "ports": [
+      443,
+      22
+     ]
+    },
+    {
+     "host": "*.pythonhosted.org"
+    }
+   ],
+   "expect": "6b8eb810e75070a9c95ca37aecf01f7725bc5458968e05cbd8f8885f5cc55a69"
+  },
+  {
+   "allow": [],
+   "expect": "80c9860a313d2f681d209a3c71b680722f6bebda3bd661a7e715a9a43bdde82d"
+  }
+ ],
+ "appearances": [
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    }
+   ],
+   "expect": null,
+   "name": "first only",
+   "rule": "one_rerun_v1"
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "rerun_ok": true,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    },
+    {
+     "index": 5,
+     "kind": "rerun",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    }
+   ],
+   "expect": null,
+   "name": "first then a qualifying re-run",
+   "rule": "one_rerun_v1"
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "rerun_ok": true,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    },
+    {
+     "index": 5,
+     "kind": "rerun",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    }
+   ],
+   "expect": null,
+   "name": "first then a qualifying re-run under one_rerun_v2",
+   "rule": "one_rerun_v2"
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "rerun_ok": true,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    },
+    {
+     "index": 5,
+     "kind": "rerun",
+     "rerun_ok": true,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    },
+    {
+     "index": 6,
+     "kind": "rerun",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    }
+   ],
+   "expect": "child 6 re-runs the task a second time",
+   "name": "two re-runs under one_rerun_v2",
+   "rule": "one_rerun_v2"
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    },
+    {
+     "index": 5,
+     "kind": "rerun",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    }
+   ],
+   "expect": "child 5 re-runs a task whose trial in child 0 the rule does not re-run",
+   "name": "a re-run the rule does not allow",
+   "rule": "one_rerun_v1"
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "rerun_ok": true,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    },
+    {
+     "index": 5,
+     "kind": "rerun",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    }
+   ],
+   "expect": "child 5 re-runs a task under strict one-shot",
+   "name": "a re-run under strict one-shot",
+   "rule": "none"
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "rerun_ok": true,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    },
+    {
+     "index": 5,
+     "kind": "rerun",
+     "rerun_ok": true,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    },
+    {
+     "index": 6,
+     "kind": "rerun",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    }
+   ],
+   "expect": "child 6 re-runs the task a second time",
+   "name": "two re-runs",
+   "rule": "one_rerun_v1"
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "rerun_ok": false,
+     "trial": null
+    },
+    {
+     "index": 4,
+     "kind": "resubmit",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    }
+   ],
+   "expect": null,
+   "name": "a resubmit of a task that never started",
+   "rule": "one_rerun_v1"
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    },
+    {
+     "index": 4,
+     "kind": "resubmit",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    }
+   ],
+   "expect": "child 4 resubmits a task that started in child 0",
+   "name": "a resubmit of a task that started",
+   "rule": "one_rerun_v1"
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "rerun_ok": false,
+     "trial": null
+    },
+    {
+     "index": 4,
+     "kind": "first",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    }
+   ],
+   "expect": "the task is in two first children (0, 4)",
+   "name": "two first children",
+   "rule": "one_rerun_v1"
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "rerun_ok": false,
+     "trial": null
+    },
+    {
+     "index": 4,
+     "kind": "rerun",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    }
+   ],
+   "expect": "child 4 re-runs a task that never started",
+   "name": "a re-run of a task that never started",
+   "rule": "one_rerun_v1"
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "rerun_ok": false,
+     "started": true,
+     "trial": null
+    },
+    {
+     "index": 4,
+     "kind": "resubmit",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    }
+   ],
+   "expect": "child 4 resubmits a task that started in child 0",
+   "name": "a resubmit after a signed opening with no result",
+   "rule": "one_rerun_v1"
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "rerun_ok": true,
+     "started": true,
+     "trial": null
+    },
+    {
+     "index": 4,
+     "kind": "rerun",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    }
+   ],
+   "expect": null,
+   "name": "a re-run after a runner loss",
+   "rule": "one_rerun_v1"
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "rerun_ok": false,
+     "started": false,
+     "trial": null
+    },
+    {
+     "index": 4,
+     "kind": "resubmit",
+     "rerun_ok": false,
+     "trial": {
+      "result": {
+       "class": "failed"
+      }
+     }
+    }
+   ],
+   "expect": null,
+   "name": "a resubmit when the first run never opened the task",
+   "rule": "one_rerun_v1"
+  }
+ ],
+ "descriptors": [
+  {
+   "expect": {
+    "child_nonces": {
+     "0": "496ef47f9408f056962054638941fc75c16b7762e6c58fd4e5739805590945c8",
+     "1": "8948a895b27b44a7c16a99c23923f32b436014382f83b31a16e00e2e9235ed4f",
+     "2": "fba0120f0990c2f6df5c2f6329f79ddb38397af92e3c3d70c21d3cc4c8e32b94",
+     "36": "aac90e7a94b23c12aadcd1d8baac3931e71395623ea4ddac6fe55ff7a57df66d"
+    },
+    "descriptor": {
+     "batch_id": "6f1c2d3e-4b5a-4c6d-8e7f-001122334455",
+     "catalog_statement_sha256": "b111c6e1d318f203063e5c16bab43c108326af0aa2f7b65760c95547a43dbe52",
+     "client_nonce": null,
+     "created_at": "2026-11-22T12:00:00.000000Z",
+     "n_tasks": 2,
+     "rerun_rule": "one_rerun_v1",
+     "schema": "chutes.sandbox-batch.v1",
+     "selection": {
+      "catalog": {
+       "sequence": 4,
+       "task_list_sha256": "652f55016243bf1b9f1bbea46d5749ef892dbe394e46de9d66ab1aacf0b4af57"
+      },
+      "select": {
+       "kind": "sample",
+       "n": 2,
+       "seed": "5eed5eed5eed5eed5eed5eed5eed5eed",
+       "within": null
+      },
+      "set_id": "terminal-bench-2"
+     },
+     "settings": {
+      "agent": "terminus-2",
+      "boundary": {
+       "mode": "isolated"
+      },
+      "candidate_catalog_sha256": null,
+      "egress_allow_sha256": "1779447a312002820d3788fbb70802135467c4b27302b8d02571a9fc02937893",
+      "model": {
+       "name": "moonshotai/Kimi-K3-TEE",
+       "provider": "chutes"
+      },
+      "sandbox_variant": "standard",
+      "tee_requested": "any"
+     },
+     "tasks_sha256": "36a405857dcd78edcc814f207c80d952659dd272ef635c80c064eac3fea074d4"
+    },
+    "descriptor_sha256": "b1520bc1c63ee4bb1558aeae08aaeb4de7882d4f0b55d41f7083a0d9bede2e69"
+   },
+   "inputs": {
+    "batch_id": "6f1c2d3e-4b5a-4c6d-8e7f-001122334455",
+    "catalog_statement_sha256": "b111c6e1d318f203063e5c16bab43c108326af0aa2f7b65760c95547a43dbe52",
+    "client_nonce": null,
+    "created_at": "2026-11-22T12:00:00.000000Z",
+    "rerun_rule": "one_rerun_v1",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "652f55016243bf1b9f1bbea46d5749ef892dbe394e46de9d66ab1aacf0b4af57"
+     },
+     "select": {
+      "kind": "sample",
+      "n": 2,
+      "seed": "5eed5eed5eed5eed5eed5eed5eed5eed",
+      "within": null
+     },
+     "set_id": "terminal-bench-2"
+    },
+    "settings": {
+     "agent": "terminus-2",
+     "boundary": {
+      "mode": "isolated"
+     },
+     "candidate_catalog_sha256": null,
+     "egress_allow_sha256": "1779447a312002820d3788fbb70802135467c4b27302b8d02571a9fc02937893",
+     "model": {
+      "name": "moonshotai/Kimi-K3-TEE",
+      "provider": "chutes"
+     },
+     "sandbox_variant": "standard",
+     "tee_requested": "any"
+    },
+    "tasks": [
+     "log-summary-date-ranges",
+     "regex-log"
+    ]
+   },
+   "name": "a model batch"
+  },
+  {
+   "expect": {
+    "child_nonces": {
+     "0": "97373f2fc90650dbf2e6414b129025da368cad49cd47c1b6d7cf9f0a4ba7501e",
+     "1": "f4259a4226403ebfecbb54002d123b0e6c91dca8319af18e413e7bd1712a1878",
+     "2": "a9de7a99c70dfd2607291c2086a429dfb133e9ec66428e579987e30ac3db35f9",
+     "36": "d6bd00545fc451351547cbace57021c5bbc00b2e8feb687dd094c24cb7a40cc0"
+    },
+    "descriptor": {
+     "batch_id": "6f1c2d3e-4b5a-4c6d-8e7f-001122334455",
+     "catalog_statement_sha256": "b111c6e1d318f203063e5c16bab43c108326af0aa2f7b65760c95547a43dbe52",
+     "client_nonce": "abababababababababababababababab",
+     "created_at": "2026-11-22T12:00:00.000000Z",
+     "n_tasks": 2,
+     "rerun_rule": "none",
+     "schema": "chutes.sandbox-batch.v1",
+     "selection": {
+      "catalog": {
+       "sequence": 4,
+       "task_list_sha256": "652f55016243bf1b9f1bbea46d5749ef892dbe394e46de9d66ab1aacf0b4af57"
+      },
+      "select": {
+       "kind": "sample",
+       "n": 2,
+       "seed": "5eed5eed5eed5eed5eed5eed5eed5eed",
+       "within": null
+      },
+      "set_id": "terminal-bench-2"
+     },
+     "settings": {
+      "agent": "oracle",
+      "boundary": {
+       "mode": "isolated"
+      },
+      "candidate_catalog_sha256": "dda18a0e21ae47c53b4309434cbc02ae8bf764fa83a6defbb719431242722aa7",
+      "egress_allow_sha256": "c6f18bcba584bd2c95d00888f853f4a9217ba325ac80824795124dffa3c5266a",
+      "model": null,
+      "sandbox_variant": "standard",
+      "tee_requested": "tdx"
+     },
+     "tasks_sha256": "36a405857dcd78edcc814f207c80d952659dd272ef635c80c064eac3fea074d4"
+    },
+    "descriptor_sha256": "ae0f74fa691d75af737c08ee931d5dad89a9f63918685e4fbfbdc079830f4e8a"
+   },
+   "inputs": {
+    "batch_id": "6f1c2d3e-4b5a-4c6d-8e7f-001122334455",
+    "catalog_statement_sha256": "b111c6e1d318f203063e5c16bab43c108326af0aa2f7b65760c95547a43dbe52",
+    "client_nonce": "abababababababababababababababab",
+    "created_at": "2026-11-22T12:00:00.000000Z",
+    "rerun_rule": "none",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "652f55016243bf1b9f1bbea46d5749ef892dbe394e46de9d66ab1aacf0b4af57"
+     },
+     "select": {
+      "kind": "sample",
+      "n": 2,
+      "seed": "5eed5eed5eed5eed5eed5eed5eed5eed",
+      "within": null
+     },
+     "set_id": "terminal-bench-2"
+    },
+    "settings": {
+     "agent": "oracle",
+     "boundary": {
+      "mode": "isolated"
+     },
+     "candidate_catalog_sha256": "dda18a0e21ae47c53b4309434cbc02ae8bf764fa83a6defbb719431242722aa7",
+     "egress_allow_sha256": "c6f18bcba584bd2c95d00888f853f4a9217ba325ac80824795124dffa3c5266a",
+     "model": null,
+     "sandbox_variant": "standard",
+     "tee_requested": "tdx"
+    },
+    "tasks": [
+     "log-summary-date-ranges",
+     "regex-log"
+    ]
+   },
+   "name": "an oracle batch with the caller's nonce, strict one-shot"
+  },
+  {
+   "expect": {
+    "child_nonces": {
+     "0": "41473f086941abcf4f33fd5949aabdc2ddb8171936b72de6f70ac4c8128af3bb",
+     "1": "a889642f22957a6e6f699f247abce6fa8fd9176085ec024b53a0fc4c7c70ead9",
+     "2": "5bea3b155fa8441c97a1198eeb7eebfebb767db1222a4ba76f030fd1ba0862de",
+     "36": "bf207beb14e753578d4e3f26d396c23a256dae439a9703febc4e4afff76ab688"
+    },
+    "descriptor": {
+     "batch_id": "6f1c2d3e-4b5a-4c6d-8e7f-001122334455",
+     "catalog_statement_sha256": "b111c6e1d318f203063e5c16bab43c108326af0aa2f7b65760c95547a43dbe52",
+     "client_nonce": null,
+     "created_at": "2026-11-22T12:00:00.000000Z",
+     "n_tasks": 2,
+     "rerun_rule": "one_rerun_v2",
+     "schema": "chutes.sandbox-batch.v1",
+     "selection": {
+      "catalog": {
+       "sequence": 4,
+       "task_list_sha256": "652f55016243bf1b9f1bbea46d5749ef892dbe394e46de9d66ab1aacf0b4af57"
+      },
+      "select": {
+       "kind": "sample",
+       "n": 2,
+       "seed": "5eed5eed5eed5eed5eed5eed5eed5eed",
+       "within": null
+      },
+      "set_id": "terminal-bench-2"
+     },
+     "settings": {
+      "agent": "terminus-2",
+      "boundary": {
+       "mode": "isolated"
+      },
+      "candidate_catalog_sha256": null,
+      "egress_allow_sha256": "1779447a312002820d3788fbb70802135467c4b27302b8d02571a9fc02937893",
+      "model": {
+       "name": "moonshotai/Kimi-K3-TEE",
+       "provider": "chutes"
+      },
+      "sandbox_variant": "standard",
+      "tee_requested": "any"
+     },
+     "tasks_sha256": "36a405857dcd78edcc814f207c80d952659dd272ef635c80c064eac3fea074d4"
+    },
+    "descriptor_sha256": "bba6ad5600688f61af0888f99ba77149313be30bc4917d1931c0953e5de79f17"
+   },
+   "inputs": {
+    "batch_id": "6f1c2d3e-4b5a-4c6d-8e7f-001122334455",
+    "catalog_statement_sha256": "b111c6e1d318f203063e5c16bab43c108326af0aa2f7b65760c95547a43dbe52",
+    "client_nonce": null,
+    "created_at": "2026-11-22T12:00:00.000000Z",
+    "rerun_rule": "one_rerun_v2",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "652f55016243bf1b9f1bbea46d5749ef892dbe394e46de9d66ab1aacf0b4af57"
+     },
+     "select": {
+      "kind": "sample",
+      "n": 2,
+      "seed": "5eed5eed5eed5eed5eed5eed5eed5eed",
+      "within": null
+     },
+     "set_id": "terminal-bench-2"
+    },
+    "settings": {
+     "agent": "terminus-2",
+     "boundary": {
+      "mode": "isolated"
+     },
+     "candidate_catalog_sha256": null,
+     "egress_allow_sha256": "1779447a312002820d3788fbb70802135467c4b27302b8d02571a9fc02937893",
+     "model": {
+      "name": "moonshotai/Kimi-K3-TEE",
+      "provider": "chutes"
+     },
+     "sandbox_variant": "standard",
+     "tee_requested": "any"
+    },
+    "tasks": [
+     "log-summary-date-ranges",
+     "regex-log"
+    ]
+   },
+   "name": "a model batch under one_rerun_v2"
+  },
+  {
+   "expect": {
+    "child_nonces": {
+     "0": "ffeec7b1e85d33fc9479888057f783cec3459a4f50597e0f34d2ea24e7bbb2de",
+     "1": "b2880c8695e494c02b216761d8c7bed81eb8c74a008a7f0bd5fd32437e906185",
+     "2": "f517b2e98582a8f03e94e137d00bf339bee9b673a95bc58efec1c774caf4c9f6",
+     "36": "0d842b40e2723093868fca3e6243c002057cd97902eaa63d7fe048fc6df6bea4"
+    },
+    "descriptor": {
+     "batch_id": "6f1c2d3e-4b5a-4c6d-8e7f-001122334455",
+     "catalog_statement_sha256": "b111c6e1d318f203063e5c16bab43c108326af0aa2f7b65760c95547a43dbe52",
+     "client_nonce": null,
+     "created_at": "2026-11-22T12:00:00.000000Z",
+     "n_tasks": 2,
+     "rerun_rule": "one_rerun_v2",
+     "schema": "chutes.sandbox-batch.v1",
+     "selection": {
+      "catalog": {
+       "sequence": 4,
+       "task_list_sha256": "652f55016243bf1b9f1bbea46d5749ef892dbe394e46de9d66ab1aacf0b4af57"
+      },
+      "select": {
+       "kind": "sample",
+       "n": 2,
+       "seed": "5eed5eed5eed5eed5eed5eed5eed5eed",
+       "within": null
+      },
+      "set_id": "terminal-bench-2"
+     },
+     "settings": {
+      "agent": "automationbench-api",
+      "boundary": {
+       "mode": "isolated"
+      },
+      "candidate_catalog_sha256": null,
+      "egress_allow_sha256": "1779447a312002820d3788fbb70802135467c4b27302b8d02571a9fc02937893",
+      "model": {
+       "name": "moonshotai/Kimi-K3-TEE",
+       "provider": "chutes"
+      },
+      "sandbox_variant": "standard",
+      "tee_requested": "any"
+     },
+     "tasks_sha256": "36a405857dcd78edcc814f207c80d952659dd272ef635c80c064eac3fea074d4"
+    },
+    "descriptor_sha256": "aa6d4985ca04bed381d08c905b6e1970c6752e2429346b3d43dfb16f9395cf87"
+   },
+   "inputs": {
+    "batch_id": "6f1c2d3e-4b5a-4c6d-8e7f-001122334455",
+    "catalog_statement_sha256": "b111c6e1d318f203063e5c16bab43c108326af0aa2f7b65760c95547a43dbe52",
+    "client_nonce": null,
+    "created_at": "2026-11-22T12:00:00.000000Z",
+    "rerun_rule": "one_rerun_v2",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "652f55016243bf1b9f1bbea46d5749ef892dbe394e46de9d66ab1aacf0b4af57"
+     },
+     "select": {
+      "kind": "sample",
+      "n": 2,
+      "seed": "5eed5eed5eed5eed5eed5eed5eed5eed",
+      "within": null
+     },
+     "set_id": "terminal-bench-2"
+    },
+    "settings": {
+     "agent": "automationbench-api",
+     "boundary": {
+      "mode": "isolated"
+     },
+     "candidate_catalog_sha256": null,
+     "egress_allow_sha256": "1779447a312002820d3788fbb70802135467c4b27302b8d02571a9fc02937893",
+     "model": {
+      "name": "moonshotai/Kimi-K3-TEE",
+      "provider": "chutes"
+     },
+     "sandbox_variant": "standard",
+     "tee_requested": "any"
+    },
+    "tasks": [
+     "log-summary-date-ranges",
+     "regex-log"
+    ]
+   },
+   "name": "an AutomationBench batch on automationbench-api"
+  },
+  {
+   "expect": {
+    "child_nonces": {
+     "0": "7f7d7f1b41aeb09a4ec0a615dbfc9d381b1bacfc41652d5ec381850d99e73837",
+     "1": "8cf1ad7827ce5f9aa2a0cd77e8356e5b75d306eca96eb3b5ef04f8eab8dd9893",
+     "2": "d0a55489f96d95c3b4878caf10929e71e627cb3e34670f53de9ade88aa40bbad",
+     "36": "df8c4ca0b84fdb8b221eb8fb489e08f3991904f94e08c48e2d13b6bd6eb287fa"
+    },
+    "descriptor": {
+     "batch_id": "6f1c2d3e-4b5a-4c6d-8e7f-001122334455",
+     "catalog_statement_sha256": "b111c6e1d318f203063e5c16bab43c108326af0aa2f7b65760c95547a43dbe52",
+     "client_nonce": null,
+     "created_at": "2026-11-22T12:00:00.000000Z",
+     "n_tasks": 2,
+     "rerun_rule": "one_rerun_v2",
+     "schema": "chutes.sandbox-batch.v1",
+     "selection": {
+      "catalog": {
+       "sequence": 4,
+       "task_list_sha256": "652f55016243bf1b9f1bbea46d5749ef892dbe394e46de9d66ab1aacf0b4af57"
+      },
+      "select": {
+       "kind": "sample",
+       "n": 2,
+       "seed": "5eed5eed5eed5eed5eed5eed5eed5eed",
+       "within": null
+      },
+      "set_id": "terminal-bench-2"
+     },
+     "settings": {
+      "agent": "direct",
+      "boundary": {
+       "mode": "isolated"
+      },
+      "candidate_catalog_sha256": null,
+      "egress_allow_sha256": "1779447a312002820d3788fbb70802135467c4b27302b8d02571a9fc02937893",
+      "model": {
+       "name": "moonshotai/Kimi-K3-TEE",
+       "provider": "chutes"
+      },
+      "sandbox_variant": "standard",
+      "tee_requested": "any"
+     },
+     "tasks_sha256": "36a405857dcd78edcc814f207c80d952659dd272ef635c80c064eac3fea074d4"
+    },
+    "descriptor_sha256": "402617bf35a62e401374befa60530732a7b908b5dfea17365260bfbf6be4f5e7"
+   },
+   "inputs": {
+    "batch_id": "6f1c2d3e-4b5a-4c6d-8e7f-001122334455",
+    "catalog_statement_sha256": "b111c6e1d318f203063e5c16bab43c108326af0aa2f7b65760c95547a43dbe52",
+    "client_nonce": null,
+    "created_at": "2026-11-22T12:00:00.000000Z",
+    "rerun_rule": "one_rerun_v2",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "652f55016243bf1b9f1bbea46d5749ef892dbe394e46de9d66ab1aacf0b4af57"
+     },
+     "select": {
+      "kind": "sample",
+      "n": 2,
+      "seed": "5eed5eed5eed5eed5eed5eed5eed5eed",
+      "within": null
+     },
+     "set_id": "terminal-bench-2"
+    },
+    "settings": {
+     "agent": "direct",
+     "boundary": {
+      "mode": "isolated"
+     },
+     "candidate_catalog_sha256": null,
+     "egress_allow_sha256": "1779447a312002820d3788fbb70802135467c4b27302b8d02571a9fc02937893",
+     "model": {
+      "name": "moonshotai/Kimi-K3-TEE",
+      "provider": "chutes"
+     },
+     "sandbox_variant": "standard",
+     "tee_requested": "any"
+    },
+    "tasks": [
+     "log-summary-date-ranges",
+     "regex-log"
+    ]
+   },
+   "name": "a QA batch on the direct agent"
+  }
+ ],
+ "module_sha256": "11fa61aa6cb13f4a71e70f1799df65440499a71dfd933e7f624c31ee47a8f22c",
+ "outcomes": [
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "trial": {
+      "id": "a",
+      "result": {
+       "class": "completed",
+       "detail": [],
+       "reward_micros": 1000000
+      },
+      "sandboxes": [],
+      "state": "finished"
+     }
+    }
+   ],
+   "expect": {
+    "cause": "resolved",
+    "class": "completed",
+    "index": 0,
+    "resolved": true,
+    "reward_micros": 1000000,
+    "trial_id": "a"
+   },
+   "name": "resolved first time",
+   "threshold_micros": 1000000
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "trial": {
+      "id": "a",
+      "result": {
+       "class": "completed",
+       "detail": [],
+       "reward_micros": 500000
+      },
+      "sandboxes": [],
+      "state": "finished"
+     }
+    }
+   ],
+   "expect": {
+    "cause": "failed",
+    "class": "completed",
+    "index": 0,
+    "resolved": false,
+    "reward_micros": 500000,
+    "trial_id": "a"
+   },
+   "name": "completed below the threshold",
+   "threshold_micros": 1000000
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "trial": {
+      "id": "a",
+      "result": {
+       "class": "failed",
+       "detail": []
+      },
+      "sandboxes": [],
+      "state": "finished"
+     }
+    }
+   ],
+   "expect": {
+    "cause": "failed",
+    "class": "failed",
+    "index": 0,
+    "resolved": false,
+    "reward_micros": null,
+    "trial_id": "a"
+   },
+   "name": "failed",
+   "threshold_micros": 1000000
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "trial": {
+      "id": "a",
+      "result": {
+       "class": "platform_fault",
+       "detail": []
+      },
+      "sandboxes": [],
+      "state": "finished"
+     }
+    },
+    {
+     "index": 9,
+     "kind": "rerun",
+     "trial": {
+      "id": "b",
+      "result": {
+       "class": "completed",
+       "detail": [],
+       "reward_micros": 1000000
+      },
+      "sandboxes": [],
+      "state": "finished"
+     }
+    }
+   ],
+   "expect": {
+    "cause": "resolved",
+    "class": "completed",
+    "index": 9,
+    "resolved": true,
+    "reward_micros": 1000000,
+    "trial_id": "b"
+   },
+   "name": "platform fault, then resolved on its re-run",
+   "threshold_micros": 1000000
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "trial": {
+      "id": "a",
+      "result": {
+       "class": "platform_fault",
+       "detail": []
+      },
+      "sandboxes": [],
+      "state": "finished"
+     }
+    },
+    {
+     "index": 9,
+     "kind": "rerun",
+     "trial": {
+      "id": "b",
+      "result": {
+       "class": "platform_fault",
+       "detail": []
+      },
+      "sandboxes": [],
+      "state": "finished"
+     }
+    }
+   ],
+   "expect": {
+    "cause": "platform_fault",
+    "class": "platform_fault",
+    "index": 9,
+    "resolved": false,
+    "reward_micros": null,
+    "trial_id": "b"
+   },
+   "name": "twice faulted",
+   "threshold_micros": 1000000
+  },
+  {
+   "appearances": [
+    {
+     "index": 1,
+     "kind": "first",
+     "trial": null
+    },
+    {
+     "index": 7,
+     "kind": "resubmit",
+     "trial": {
+      "id": "c",
+      "result": {
+       "class": "failed",
+       "detail": []
+      },
+      "sandboxes": [],
+      "state": "finished"
+     }
+    }
+   ],
+   "expect": {
+    "cause": "failed",
+    "class": "failed",
+    "index": 7,
+    "resolved": false,
+    "reward_micros": null,
+    "trial_id": "c"
+   },
+   "name": "never started, then resubmitted and failed",
+   "threshold_micros": 1000000
+  },
+  {
+   "appearances": [
+    {
+     "index": 1,
+     "kind": "first",
+     "trial": null
+    }
+   ],
+   "expect": {
+    "cause": "not_run",
+    "class": null,
+    "index": null,
+    "resolved": false,
+    "reward_micros": null,
+    "trial_id": null
+   },
+   "name": "never started anywhere",
+   "threshold_micros": 1000000
+  },
+  {
+   "appearances": [
+    {
+     "index": 0,
+     "kind": "first",
+     "trial": {
+      "attempt": 1,
+      "id": "a",
+      "result": {
+       "class": "failed",
+       "detail": [
+        {
+         "code": "runner_lost",
+         "source": "runner_chain"
+        }
+       ],
+       "reward_micros": null
+      },
+      "sandboxes": [],
+      "state": "finished"
+     }
+    }
+   ],
+   "expect": {
+    "cause": "platform_fault",
+    "class": "failed",
+    "index": 0,
+    "resolved": false,
+    "reward_micros": null,
+    "trial_id": "a"
+   },
+   "name": "a runner loss is a platform fault",
+   "threshold_micros": 1000000
+  },
+  {
+   "appearances": [
+    {
+     "index": 2,
+     "kind": "first",
+     "trial": {
+      "id": "d",
+      "result": {
+       "class": "cancelled",
+       "detail": []
+      },
+      "sandboxes": [],
+      "state": "finished"
+     }
+    }
+   ],
+   "expect": {
+    "cause": "cancelled",
+    "class": "cancelled",
+    "index": 2,
+    "resolved": false,
+    "reward_micros": null,
+    "trial_id": "d"
+   },
+   "name": "cancelled",
+   "threshold_micros": 1000000
+  }
+ ],
+ "reruns": [
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "529",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "529 after N",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 529 after 9",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "529",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "529, deadline before the send",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 529 after 1; the deadline passed before the send",
+       "source": "runner"
+      },
+      {
+       "code": "harness_error",
+       "message": "no verdict binding",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "529 retry wait ended by the trial",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 529; the trial ended during the retry wait",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "529",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "529 E2EE deadline before an instance",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 529 after 7; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "529",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "529 E2EE listing 529",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 529 after 2; the instance listing could not be refreshed: upstream 529",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "529 E2EE listing 503",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 529 after 2; the instance listing could not be refreshed: upstream 503",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": "model_attestation_failed"
+   },
+   "name": "attestation failed latch",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_failed; upstream 529 after 2; no listed instance is attested with an unused nonce",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "503 after N (not named)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 503 after 4",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "bare latch",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "529 after 0",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 529 after 0",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": null,
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "completed with a 529 latch",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "completed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 529 after 9",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "platform",
+    "kind": "platform_fault",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "platform fault",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "platform_fault",
+     "detail": []
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "platform",
+    "kind": null,
+    "rerun": false,
+    "stop": "model_attestation_failed"
+   },
+   "name": "platform fault with an attestation failure latch",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "platform_fault",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_failed; upstream 400",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "platform",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "platform fault, strict one-shot",
+   "records": null,
+   "rule": "none",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "platform_fault",
+     "detail": []
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "529, strict one-shot",
+   "records": null,
+   "rule": "none",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 529 after 9",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "still running",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 529 after 9",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "running"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": "e2ee_stop"
+   },
+   "name": "runner_unbound stop",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 529 after 9",
+       "source": "runner"
+      },
+      {
+       "code": "runner_unbound",
+       "message": "J13",
+       "source": "api"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "platform",
+    "kind": null,
+    "rerun": false,
+    "stop": "e2ee_stop"
+   },
+   "name": "model_unattested platform fault",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "platform_fault",
+     "detail": [
+      {
+       "code": "model_unattested",
+       "message": "x",
+       "source": "api"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": null,
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "failed with no latch (a wrong answer)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": []
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "instance failure, no reply",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: no reply by the call's deadline",
+       "source": "runner"
+      },
+      {
+       "code": "harness_error",
+       "message": "no verdict binding",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "instance failure 500",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: upstream 500 after 1",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "instance failure 507",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: upstream 507 after 7",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "instance failure 520, deadline before the send",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: upstream 520 after 2; the deadline passed before the send",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "instance failure, no other instance",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: upstream 500 after 1; no other attested instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "instance failure E2EE",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; instance failure: upstream 500 after 1; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "instance failure E2EE listing 404",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; instance failure: upstream 500 after 1; the instance listing could not be refreshed: upstream 404",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "instance failure 502 is not one",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: upstream 502 after 1",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "instance failure 529 is not one",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: upstream 529 after 1",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "instance failure 600 is not one",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: upstream 600 after 1",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "retry_status",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "429 at the deadline, listing 529",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 429 after 3; the instance listing could not be refreshed: upstream 529",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "retry_status",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "504 at the deadline, listing 529",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 504 after 1; the instance listing could not be refreshed: upstream 529",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "platform",
+    "kind": "runner_lost",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "runner lost (the API's finalization)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "runner_lost",
+       "message": "x",
+       "source": "api"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "platform",
+    "kind": "runner_lost",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "runner restarted (the API's finalization)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "runner_restarted",
+       "message": "x",
+       "source": "api"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "platform",
+    "kind": "runner_lost",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "runner lost (a signed open without a signed result)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "attempt": 1,
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "runner_lost",
+       "source": "runner_chain"
+      }
+     ],
+     "reward_micros": null
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "platform",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "runner lost under strict one-shot",
+   "records": null,
+   "rule": "none",
+   "trial": {
+    "attempt": 1,
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "runner_lost",
+       "source": "runner_chain"
+      }
+     ],
+     "reward_micros": null
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": null,
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "post_start is not a runner loss",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "post_start",
+       "message": "x",
+       "source": "api"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": null,
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a runner_lost code from the runner is not one",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "runner_lost",
+       "message": "x",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "r1_2",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "R1-2: a 500 resent, the agent timeout with a call in flight",
+   "records": [
+    {
+     "data": {
+      "call_id": "c1",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 2,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c1",
+      "http_status": 500,
+      "status": "failed"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 3,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 2
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 4,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "http_status": 200,
+      "status": "completed"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 5,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "logical_call_id": "L2",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 6,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "s7",
+      "op": "egress_advance",
+      "params": {
+       "from": "agent",
+       "to": "grading"
+      },
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "trial_id": "11111111-1111-4111-8111-111111111111"
+     },
+     "observer": "runner",
+     "op": "sandbox_call",
+     "seq": 7,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "http_status": null,
+      "status": "outcome_unknown"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 8,
+     "stage": "outcome"
+    }
+   ],
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched",
+       "source": "runner"
+      }
+     ],
+     "harness": {
+      "name": "harbor",
+      "version": "0.25.0"
+     },
+     "verdict": {
+      "kind": "harbor_reward_file"
+     }
+    },
+    "sandboxes": [
+     {
+      "role": "agent",
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "state": "closed"
+     }
+    ],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not R1-2: only a 503 resent",
+   "records": [
+    {
+     "data": {
+      "call_id": "c1",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 2,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c1",
+      "http_status": 503,
+      "status": "failed"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 3,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 2
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 4,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "http_status": 200,
+      "status": "completed"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 5,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "logical_call_id": "L2",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 6,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "s7",
+      "op": "egress_advance",
+      "params": {
+       "from": "agent",
+       "to": "grading"
+      },
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "trial_id": "11111111-1111-4111-8111-111111111111"
+     },
+     "observer": "runner",
+     "op": "sandbox_call",
+     "seq": 7,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "http_status": null,
+      "status": "outcome_unknown"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 8,
+     "stage": "outcome"
+    }
+   ],
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched",
+       "source": "runner"
+      }
+     ],
+     "harness": {
+      "name": "harbor",
+      "version": "0.25.0"
+     },
+     "verdict": {
+      "kind": "harbor_reward_file"
+     }
+    },
+    "sandboxes": [
+     {
+      "role": "agent",
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "state": "closed"
+     }
+    ],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not R1-2: a trial_latch record",
+   "records": [
+    {
+     "data": {
+      "call_id": "c1",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 2,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c1",
+      "http_status": 500,
+      "status": "failed"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 3,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 2
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 4,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "http_status": 200,
+      "status": "completed"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 5,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "logical_call_id": "L2",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 6,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "s7",
+      "op": "egress_advance",
+      "params": {
+       "from": "agent",
+       "to": "grading"
+      },
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "trial_id": "11111111-1111-4111-8111-111111111111"
+     },
+     "observer": "runner",
+     "op": "sandbox_call",
+     "seq": 7,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "http_status": null,
+      "status": "outcome_unknown"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 8,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "reason": "budget",
+      "trial_id": "11111111-1111-4111-8111-111111111111"
+     },
+     "observer": "runner",
+     "op": "trial_latch",
+     "seq": 9,
+     "stage": "event"
+    }
+   ],
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched",
+       "source": "runner"
+      }
+     ],
+     "harness": {
+      "name": "harbor",
+      "version": "0.25.0"
+     },
+     "verdict": {
+      "kind": "harbor_reward_file"
+     }
+    },
+    "sandboxes": [
+     {
+      "role": "agent",
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "state": "closed"
+     }
+    ],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "R1-2 not evaluated without records",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched",
+       "source": "runner"
+      }
+     ],
+     "harness": {
+      "name": "harbor",
+      "version": "0.25.0"
+     },
+     "verdict": {
+      "kind": "harbor_reward_file"
+     }
+    },
+    "sandboxes": [
+     {
+      "role": "agent",
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "state": "closed"
+     }
+    ],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "529",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "529 after N (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 529 after 9",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "529",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "529, deadline before the send (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 529 after 1; the deadline passed before the send",
+       "source": "runner"
+      },
+      {
+       "code": "harness_error",
+       "message": "no verdict binding",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "529 retry wait ended by the trial (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 529; the trial ended during the retry wait",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "529",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "529 E2EE deadline before an instance (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 529 after 7; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "529",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "529 E2EE listing 529 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 529 after 2; the instance listing could not be refreshed: upstream 529",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "529 E2EE listing 503 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 529 after 2; the instance listing could not be refreshed: upstream 503",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": "model_attestation_failed"
+   },
+   "name": "attestation failed latch (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_failed; upstream 529 after 2; no listed instance is attested with an unused nonce",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "retry_status",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "503 after N (not named) (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 503 after 4",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "bare latch (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "529 after 0 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 529 after 0",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": null,
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "completed with a 529 latch (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "completed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 529 after 9",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "platform",
+    "kind": "platform_fault",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "platform fault (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "platform_fault",
+     "detail": []
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "platform",
+    "kind": null,
+    "rerun": false,
+    "stop": "model_attestation_failed"
+   },
+   "name": "platform fault with an attestation failure latch (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "platform_fault",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_failed; upstream 400",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "still running (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 529 after 9",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "running"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": "e2ee_stop"
+   },
+   "name": "runner_unbound stop (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 529 after 9",
+       "source": "runner"
+      },
+      {
+       "code": "runner_unbound",
+       "message": "J13",
+       "source": "api"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "platform",
+    "kind": null,
+    "rerun": false,
+    "stop": "e2ee_stop"
+   },
+   "name": "model_unattested platform fault (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "platform_fault",
+     "detail": [
+      {
+       "code": "model_unattested",
+       "message": "x",
+       "source": "api"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": null,
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "failed with no latch (a wrong answer) (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": []
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "instance failure, no reply (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: no reply by the call's deadline",
+       "source": "runner"
+      },
+      {
+       "code": "harness_error",
+       "message": "no verdict binding",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "instance failure 500 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: upstream 500 after 1",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "instance failure 507 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: upstream 507 after 7",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "instance failure 520, deadline before the send (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: upstream 520 after 2; the deadline passed before the send",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "instance failure, no other instance (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: upstream 500 after 1; no other attested instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "instance failure E2EE (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; instance failure: upstream 500 after 1; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "instance failure E2EE listing 404 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; instance failure: upstream 500 after 1; the instance listing could not be refreshed: upstream 404",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "instance failure 502 is not one (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: upstream 502 after 1",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "instance failure 529 is not one (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: upstream 529 after 1",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "instance failure 600 is not one (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: upstream 600 after 1",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "retry_status",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "429 at the deadline, listing 529 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 429 after 3; the instance listing could not be refreshed: upstream 529",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "retry_status",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "504 at the deadline, listing 529 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 504 after 1; the instance listing could not be refreshed: upstream 529",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "platform",
+    "kind": "runner_lost",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "runner lost (the API's finalization) (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "runner_lost",
+       "message": "x",
+       "source": "api"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "platform",
+    "kind": "runner_lost",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "runner restarted (the API's finalization) (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "runner_restarted",
+       "message": "x",
+       "source": "api"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "platform",
+    "kind": "runner_lost",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "runner lost (a signed open without a signed result) (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "attempt": 1,
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "runner_lost",
+       "source": "runner_chain"
+      }
+     ],
+     "reward_micros": null
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": null,
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "post_start is not a runner loss (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "post_start",
+       "message": "x",
+       "source": "api"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": null,
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a runner_lost code from the runner is not one (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "runner_lost",
+       "message": "x",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "r1_2",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "R1-2: a 500 resent, the agent timeout with a call in flight (v2)",
+   "records": [
+    {
+     "data": {
+      "call_id": "c1",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 2,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c1",
+      "http_status": 500,
+      "status": "failed"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 3,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 2
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 4,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "http_status": 200,
+      "status": "completed"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 5,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "logical_call_id": "L2",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 6,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "s7",
+      "op": "egress_advance",
+      "params": {
+       "from": "agent",
+       "to": "grading"
+      },
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "trial_id": "11111111-1111-4111-8111-111111111111"
+     },
+     "observer": "runner",
+     "op": "sandbox_call",
+     "seq": 7,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "http_status": null,
+      "status": "outcome_unknown"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 8,
+     "stage": "outcome"
+    }
+   ],
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched",
+       "source": "runner"
+      }
+     ],
+     "harness": {
+      "name": "harbor",
+      "version": "0.25.0"
+     },
+     "verdict": {
+      "kind": "harbor_reward_file"
+     }
+    },
+    "sandboxes": [
+     {
+      "role": "agent",
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "state": "closed"
+     }
+    ],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not R1-2: only a 503 resent (v2)",
+   "records": [
+    {
+     "data": {
+      "call_id": "c1",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 2,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c1",
+      "http_status": 503,
+      "status": "failed"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 3,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 2
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 4,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "http_status": 200,
+      "status": "completed"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 5,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "logical_call_id": "L2",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 6,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "s7",
+      "op": "egress_advance",
+      "params": {
+       "from": "agent",
+       "to": "grading"
+      },
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "trial_id": "11111111-1111-4111-8111-111111111111"
+     },
+     "observer": "runner",
+     "op": "sandbox_call",
+     "seq": 7,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "http_status": null,
+      "status": "outcome_unknown"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 8,
+     "stage": "outcome"
+    }
+   ],
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched",
+       "source": "runner"
+      }
+     ],
+     "harness": {
+      "name": "harbor",
+      "version": "0.25.0"
+     },
+     "verdict": {
+      "kind": "harbor_reward_file"
+     }
+    },
+    "sandboxes": [
+     {
+      "role": "agent",
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "state": "closed"
+     }
+    ],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not R1-2: a trial_latch record (v2)",
+   "records": [
+    {
+     "data": {
+      "call_id": "c1",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 2,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c1",
+      "http_status": 500,
+      "status": "failed"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 3,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 2
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 4,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "http_status": 200,
+      "status": "completed"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 5,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "logical_call_id": "L2",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 6,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "s7",
+      "op": "egress_advance",
+      "params": {
+       "from": "agent",
+       "to": "grading"
+      },
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "trial_id": "11111111-1111-4111-8111-111111111111"
+     },
+     "observer": "runner",
+     "op": "sandbox_call",
+     "seq": 7,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "http_status": null,
+      "status": "outcome_unknown"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 8,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "reason": "budget",
+      "trial_id": "11111111-1111-4111-8111-111111111111"
+     },
+     "observer": "runner",
+     "op": "trial_latch",
+     "seq": 9,
+     "stage": "event"
+    }
+   ],
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched",
+       "source": "runner"
+      }
+     ],
+     "harness": {
+      "name": "harbor",
+      "version": "0.25.0"
+     },
+     "verdict": {
+      "kind": "harbor_reward_file"
+     }
+    },
+    "sandboxes": [
+     {
+      "role": "agent",
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "state": "closed"
+     }
+    ],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "R1-2 not evaluated without records (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched",
+       "source": "runner"
+      }
+     ],
+     "harness": {
+      "name": "harbor",
+      "version": "0.25.0"
+     },
+     "verdict": {
+      "kind": "harbor_reward_file"
+     }
+    },
+    "sandboxes": [
+     {
+      "role": "agent",
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "state": "closed"
+     }
+    ],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "429 after N (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 429 after 6",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "retry_status",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "429 after N (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 429 after 6",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "502 after N (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 502 after 3",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "retry_status",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "502 after N (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 502 after 3",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "503 after N (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 503 after 12",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "retry_status",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "503 after N (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 503 after 12",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "504 after N (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 504 after 1",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "retry_status",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "504 after N (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 504 after 1",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "503, deadline before the send (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 503 after 2; the deadline passed before the send",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "retry_status",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "503, deadline before the send (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 503 after 2; the deadline passed before the send",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "429 E2EE deadline before an instance (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 429 after 7; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "retry_status",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "429 E2EE deadline before an instance (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 429 after 7; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "instance failure, the connection ended (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: the connection ended before a reply",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "instance failure, the connection ended (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: the connection ended before a reply",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "503 retry wait ended by the trial (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 503; the trial ended during the retry wait",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "503 retry wait ended by the trial (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 503; the trial ended during the retry wait",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "listing 503 at its own bound (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; the instance listing could not be refreshed: upstream 503",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "listing 503 at its own bound (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; the instance listing could not be refreshed: upstream 503",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "502 E2EE listing 404 (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 502 after 2; the instance listing could not be refreshed: upstream 404",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "502 E2EE listing 404 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 502 after 2; the instance listing could not be refreshed: upstream 404",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "429 E2EE, no attested instance (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 429 after 2; no listed instance is attested with an unused nonce",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "429 E2EE, no attested instance (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 429 after 2; no listed instance is attested with an unused nonce",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": "model_attestation_failed"
+   },
+   "name": "attestation failed while on a 503 (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_failed; upstream 503 after 2; no listed instance is attested with an unused nonce",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": "model_attestation_failed"
+   },
+   "name": "attestation failed while on a 503 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_failed; upstream 503 after 2; no listed instance is attested with an unused nonce",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a refused nonce, then the listing 503 (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 403: the invocation nonce was refused after 2; the instance listing could not be refreshed: upstream 503",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a refused nonce, then the listing 503 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 403: the invocation nonce was refused after 2; the instance listing could not be refreshed: upstream 503",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "503 after 0 (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 503 after 0",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "503 after 0 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 503 after 0",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a plaintext 505 after N (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 505 after 3",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "a plaintext 505 after N (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 505 after 3",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a plaintext 500 after N (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 500 after 7",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "a plaintext 500 after N (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 500 after 7",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a plaintext 599 after N (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 599 after 2",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "a plaintext 599 after N (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 599 after 2",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not sent after N (plaintext) (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: the request could not be sent after 7",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "not sent after N (plaintext) (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: the request could not be sent after 7",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not sent, deadline before the send (E2EE) (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: the request could not be sent after 2; the deadline passed before the send",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "not sent, deadline before the send (E2EE) (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: the request could not be sent after 2; the deadline passed before the send",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not sent, E2EE deadline before an instance (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; the request could not be sent after 1; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "not sent, E2EE deadline before an instance (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; the request could not be sent after 1; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not sent, E2EE listing 529 (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; the request could not be sent after 3; the instance listing could not be refreshed: upstream 529",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "instance_failure",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "not sent, E2EE listing 529 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; the request could not be sent after 3; the instance listing could not be refreshed: upstream 529",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not sent, E2EE listing 404 (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; the request could not be sent after 1; the instance listing could not be refreshed: upstream 404",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not sent, E2EE listing 404 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; the request could not be sent after 1; the instance listing could not be refreshed: upstream 404",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": "model_attestation_failed"
+   },
+   "name": "attestation failed while not sent (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_failed; the request could not be sent after 1; no listed instance is attested with an unused nonce",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": "model_attestation_failed"
+   },
+   "name": "attestation failed while not sent (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_failed; the request could not be sent after 1; no listed instance is attested with an unused nonce",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "an instance-failure not-sent form is not one (review F2) (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: the request could not be sent after 1; no other attested instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "an instance-failure not-sent form is not one (review F2) (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: the request could not be sent after 1; no other attested instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not sent, trailing text (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: the request could not be sent after 2; x",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not sent, trailing text (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: the request could not be sent after 2; x",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a plaintext 500, trailing text (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 500 after 3; x",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a plaintext 500, trailing text (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 500 after 3; x",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a plaintext 500 after 0 (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 500 after 0",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a plaintext 500 after 0 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 500 after 0",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not sent, retry wait ended by the trial (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: the request could not be sent; the trial ended during the retry wait",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not sent, retry wait ended by the trial (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: the request could not be sent; the trial ended during the retry wait",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a plaintext 500, retry wait ended by the trial (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 500; the trial ended during the retry wait",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a plaintext 500, retry wait ended by the trial (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 500; the trial ended during the retry wait",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not sent after 0 (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: the request could not be sent after 0",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not sent after 0 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: the request could not be sent after 0",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "upstream 600 after N is not one (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 600 after 2",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "upstream 600 after N is not one (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 600 after 2",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a plaintext 500 (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 500",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a plaintext 500 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: upstream 500",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a connection ended, not named (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: RemoteProtocolError",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a connection ended, not named (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: RemoteProtocolError",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "the connection ended, with more after it (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: the connection ended before a reply; x",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "the connection ended, with more after it (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: instance failure: the connection ended before a reply; x",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "attestation budget exhausted (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; attestation_budget_exhausted: 24 evidence requests",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "attestation_exhausted",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "attestation budget exhausted (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; attestation_budget_exhausted: 24 evidence requests",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "the deadline before an instance, bare (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "attestation_exhausted",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "the deadline before an instance, bare (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "budget exhausted after an instance failure (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; instance failure: upstream 500 after 1; attestation_budget_exhausted: 24 evidence requests",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "attestation_exhausted",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "budget exhausted after an instance failure (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; instance failure: upstream 500 after 1; attestation_budget_exhausted: 24 evidence requests",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "budget exhausted after a 529 (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 529 after 2; attestation_budget_exhausted: 24 evidence requests",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "attestation_exhausted",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "budget exhausted after a 529 (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 529 after 2; attestation_budget_exhausted: 24 evidence requests",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "budget exhausted after a request not sent (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; the request could not be sent after 1; attestation_budget_exhausted: 24 evidence requests",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "attestation_exhausted",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "budget exhausted after a request not sent (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; the request could not be sent after 1; attestation_budget_exhausted: 24 evidence requests",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "the deadline after a refused nonce (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 403: the invocation nonce was refused after 2; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "attestation_exhausted",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "the deadline after a refused nonce (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 403: the invocation nonce was refused after 2; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "the deadline after an instance gone (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 410: the instance is gone after 1; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "attestation_exhausted",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "the deadline after an instance gone (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 410: the instance is gone after 1; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": "model_attestation_failed"
+   },
+   "name": "attestation failed with the budget exhausted (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_failed; attestation_budget_exhausted: 24 evidence requests",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": "model_attestation_failed"
+   },
+   "name": "attestation failed with the budget exhausted (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_failed; attestation_budget_exhausted: 24 evidence requests",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "budget exhausted after 0 requests (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; attestation_budget_exhausted: 0 evidence requests",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "budget exhausted after 0 requests (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; attestation_budget_exhausted: 0 evidence requests",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "budget exhausted, trailing text (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; attestation_budget_exhausted: 24 evidence requests; x",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "budget exhausted, trailing text (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; attestation_budget_exhausted: 24 evidence requests; x",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "budget exhausted without the note (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: attestation_budget_exhausted: 24 evidence requests",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "budget exhausted without the note (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: attestation_budget_exhausted: 24 evidence requests",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "no listed instance attested, now named (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; no listed instance is attested with an unused nonce",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "no listed instance attested, now named (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; no listed instance is attested with an unused nonce",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a listing refused, now named (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; the instance listing could not be refreshed: refused (listing_malformed)",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "a listing refused, now named (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; the instance listing could not be refreshed: refused (listing_malformed)",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "the deadline after a 400 is not one (v1)",
+   "records": null,
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 400 after 1; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "the deadline after a 400 is not one (v2)",
+   "records": null,
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "t1",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched: model_attestation_unavailable; upstream 400 after 1; the call's deadline passed before an instance",
+       "source": "runner"
+      }
+     ]
+    },
+    "sandboxes": [],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "R1-2: a request not sent, resent, then the agent timeout (v1)",
+   "records": [
+    {
+     "data": {
+      "call_id": "c1",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 2,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c1",
+      "error_code": "request_not_sent",
+      "http_status": null,
+      "status": "outcome_unknown"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 3,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 2
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 4,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "http_status": 200,
+      "status": "completed"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 5,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "logical_call_id": "L2",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 6,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "s7",
+      "op": "egress_advance",
+      "params": {
+       "from": "agent",
+       "to": "grading"
+      },
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "trial_id": "11111111-1111-4111-8111-111111111111"
+     },
+     "observer": "runner",
+     "op": "sandbox_call",
+     "seq": 7,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "http_status": null,
+      "status": "outcome_unknown"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 8,
+     "stage": "outcome"
+    }
+   ],
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched",
+       "source": "runner"
+      }
+     ],
+     "harness": {
+      "name": "harbor",
+      "version": "0.25.0"
+     },
+     "verdict": {
+      "kind": "harbor_reward_file"
+     }
+    },
+    "sandboxes": [
+     {
+      "role": "agent",
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "state": "closed"
+     }
+    ],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": "r1_2",
+    "rerun": true,
+    "stop": null
+   },
+   "name": "R1-2: a request not sent, resent, then the agent timeout (v2)",
+   "records": [
+    {
+     "data": {
+      "call_id": "c1",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 2,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c1",
+      "error_code": "request_not_sent",
+      "http_status": null,
+      "status": "outcome_unknown"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 3,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 2
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 4,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c2",
+      "http_status": 200,
+      "status": "completed"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 5,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "logical_call_id": "L2",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 6,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "s7",
+      "op": "egress_advance",
+      "params": {
+       "from": "agent",
+       "to": "grading"
+      },
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "trial_id": "11111111-1111-4111-8111-111111111111"
+     },
+     "observer": "runner",
+     "op": "sandbox_call",
+     "seq": 7,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "http_status": null,
+      "status": "outcome_unknown"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 8,
+     "stage": "outcome"
+    }
+   ],
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched",
+       "source": "runner"
+      }
+     ],
+     "harness": {
+      "name": "harbor",
+      "version": "0.25.0"
+     },
+     "verdict": {
+      "kind": "harbor_reward_file"
+     }
+    },
+    "sandboxes": [
+     {
+      "role": "agent",
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "state": "closed"
+     }
+    ],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not R1-2: a request not sent and never sent again (v1)",
+   "records": [
+    {
+     "data": {
+      "call_id": "c1",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 2,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c1",
+      "error_code": "request_not_sent",
+      "http_status": null,
+      "status": "outcome_unknown"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 3,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "logical_call_id": "L2",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 6,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "s7",
+      "op": "egress_advance",
+      "params": {
+       "from": "agent",
+       "to": "grading"
+      },
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "trial_id": "11111111-1111-4111-8111-111111111111"
+     },
+     "observer": "runner",
+     "op": "sandbox_call",
+     "seq": 7,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "http_status": null,
+      "status": "outcome_unknown"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 8,
+     "stage": "outcome"
+    }
+   ],
+   "rule": "one_rerun_v1",
+   "trial": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched",
+       "source": "runner"
+      }
+     ],
+     "harness": {
+      "name": "harbor",
+      "version": "0.25.0"
+     },
+     "verdict": {
+      "kind": "harbor_reward_file"
+     }
+    },
+    "sandboxes": [
+     {
+      "role": "agent",
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "state": "closed"
+     }
+    ],
+    "state": "finished"
+   }
+  },
+  {
+   "expect": {
+    "fault": "provider",
+    "kind": null,
+    "rerun": false,
+    "stop": null
+   },
+   "name": "not R1-2: a request not sent and never sent again (v2)",
+   "records": [
+    {
+     "data": {
+      "call_id": "c1",
+      "logical_call_id": "L1",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 2,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c1",
+      "error_code": "request_not_sent",
+      "http_status": null,
+      "status": "outcome_unknown"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 3,
+     "stage": "outcome"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "logical_call_id": "L2",
+      "purpose": "chat",
+      "trial_id": "11111111-1111-4111-8111-111111111111",
+      "wire_attempt": 1
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 6,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "s7",
+      "op": "egress_advance",
+      "params": {
+       "from": "agent",
+       "to": "grading"
+      },
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "trial_id": "11111111-1111-4111-8111-111111111111"
+     },
+     "observer": "runner",
+     "op": "sandbox_call",
+     "seq": 7,
+     "stage": "accept"
+    },
+    {
+     "data": {
+      "call_id": "c3",
+      "http_status": null,
+      "status": "outcome_unknown"
+     },
+     "observer": "runner",
+     "op": "model_call",
+     "seq": 8,
+     "stage": "outcome"
+    }
+   ],
+   "rule": "one_rerun_v2",
+   "trial": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "result": {
+     "class": "failed",
+     "detail": [
+      {
+       "code": "model_provider_error",
+       "message": "the model gate latched",
+       "source": "runner"
+      }
+     ],
+     "harness": {
+      "name": "harbor",
+      "version": "0.25.0"
+     },
+     "verdict": {
+      "kind": "harbor_reward_file"
+     }
+    },
+    "sandboxes": [
+     {
+      "role": "agent",
+      "sandbox_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "state": "closed"
+     }
+    ],
+    "state": "finished"
+   }
+  }
+ ],
+ "resolve": [
+  {
+   "expect": {
+    "tasks": [
+     "astropy__astropy-12907",
+     "django__django-11099",
+     "django__django-11133",
+     "pytest-dev__pytest-6202",
+     "pytest-dev__pytest-7205",
+     "scikit-learn__scikit-learn-10297",
+     "sphinx-doc__sphinx-8265",
+     "psf__requests-1142"
+    ]
+   },
+   "name": "all",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "all"
+    },
+    "set_id": "swebench-verified"
+   }
+  },
+  {
+   "expect": {
+    "tasks": [
+     "django__django-11099",
+     "django__django-11133",
+     "pytest-dev__pytest-6202",
+     "pytest-dev__pytest-7205"
+    ]
+   },
+   "name": "filter repos",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "filter",
+     "repos": [
+      "pytest-dev/pytest",
+      "django/django"
+     ]
+    },
+    "set_id": "swebench-verified"
+   }
+  },
+  {
+   "expect": {
+    "tasks": [
+     "instance_NodeBB__NodeBB-76c6e30282906ac664f2c9278fc90999b27b1f48-vd59a5728dfc977f44533186ace531248c2917516",
+     "instance_tutao__tutanota-f373ac3808deefce8183dad8d16729839cc330c1-v2939aa9f4356f0dc9f523ee5ce19d09e08ab979b"
+    ]
+   },
+   "name": "filter repos on Pro ids",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "filter",
+     "repos": [
+      "NodeBB/NodeBB",
+      "tutao/tutanota"
+     ]
+    },
+    "set_id": "swebench-pro"
+   }
+  },
+  {
+   "expect": {
+    "error": "filter_unanswerable"
+   },
+   "name": "filter repos a TB set cannot answer",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "filter",
+     "repos": [
+      "x/y"
+     ]
+    },
+    "set_id": "terminal-bench-2"
+   }
+  },
+  {
+   "expect": {
+    "tasks": [
+     "log-summary-date-ranges",
+     "regex-log"
+    ]
+   },
+   "name": "filter categories from meta",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "categories": [
+      "data-processing"
+     ],
+     "kind": "filter"
+    },
+    "set_id": "terminal-bench-2"
+   }
+  },
+  {
+   "expect": {
+    "tasks": [
+     "log-summary-date-ranges",
+     "sqlite-db-truncate"
+    ]
+   },
+   "name": "filter categories and difficulties",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "categories": [
+      "data-processing",
+      "debugging"
+     ],
+     "difficulties": [
+      "medium"
+     ],
+     "kind": "filter"
+    },
+    "set_id": "terminal-bench-2"
+   }
+  },
+  {
+   "expect": {
+    "error": "filter_unanswerable"
+   },
+   "name": "filter categories without meta",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "categories": [
+      "security"
+     ],
+     "kind": "filter"
+    },
+    "set_id": "terminal-bench-plain"
+   }
+  },
+  {
+   "expect": {
+    "error": "selection_empty"
+   },
+   "name": "filter matching nothing",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "filter",
+     "repos": [
+      "nobody/nothing"
+     ]
+    },
+    "set_id": "swebench-verified"
+   }
+  },
+  {
+   "expect": {
+    "tasks": [
+     "pytest-dev__pytest-7205",
+     "scikit-learn__scikit-learn-10297",
+     "psf__requests-1142"
+    ]
+   },
+   "name": "sample 3",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "sample",
+     "n": 3,
+     "seed": "5eed5eed5eed5eed5eed5eed5eed5eed"
+    },
+    "set_id": "swebench-verified"
+   }
+  },
+  {
+   "expect": {
+    "tasks": [
+     "scikit-learn__scikit-learn-10297",
+     "sphinx-doc__sphinx-8265",
+     "psf__requests-1142"
+    ]
+   },
+   "name": "sample 3, another seed",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "sample",
+     "n": 3,
+     "seed": "abababababababababababababababab"
+    },
+    "set_id": "swebench-verified"
+   }
+  },
+  {
+   "expect": {
+    "tasks": [
+     "astropy__astropy-12907",
+     "django__django-11099",
+     "django__django-11133",
+     "pytest-dev__pytest-6202",
+     "pytest-dev__pytest-7205",
+     "scikit-learn__scikit-learn-10297",
+     "sphinx-doc__sphinx-8265",
+     "psf__requests-1142"
+    ]
+   },
+   "name": "sample all",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "sample",
+     "n": 8,
+     "seed": "5eed5eed5eed5eed5eed5eed5eed5eed"
+    },
+    "set_id": "swebench-verified"
+   }
+  },
+  {
+   "expect": {
+    "tasks": [
+     "pytest-dev__pytest-6202",
+     "pytest-dev__pytest-7205"
+    ]
+   },
+   "name": "sample within a repo filter",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "sample",
+     "n": 2,
+     "seed": "5eed5eed5eed5eed5eed5eed5eed5eed",
+     "within": {
+      "repos": [
+       "django/django",
+       "pytest-dev/pytest"
+      ]
+     }
+    },
+    "set_id": "swebench-verified"
+   }
+  },
+  {
+   "expect": {
+    "error": "sample_too_large"
+   },
+   "name": "sample too large",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "sample",
+     "n": 9,
+     "seed": "5eed5eed5eed5eed5eed5eed5eed5eed"
+    },
+    "set_id": "swebench-verified"
+   }
+  },
+  {
+   "expect": {
+    "error": "selection_invalid"
+   },
+   "name": "sample without a seed",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "sample",
+     "n": 2
+    },
+    "set_id": "swebench-verified"
+   }
+  },
+  {
+   "expect": {
+    "error": "selection_invalid"
+   },
+   "name": "sample with an odd seed",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "sample",
+     "n": 2,
+     "seed": "abcabcabcabcabcabcabcabcabcabcabc"
+    },
+    "set_id": "swebench-verified"
+   }
+  },
+  {
+   "expect": {
+    "tasks": [
+     "regex-log",
+     "fix-git",
+     "log-summary-date-ranges"
+    ]
+   },
+   "name": "list in paste order",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "list",
+     "tasks": [
+      "regex-log",
+      "fix-git",
+      "log-summary-date-ranges"
+     ]
+    },
+    "set_id": "terminal-bench-2"
+   }
+  },
+  {
+   "expect": {
+    "error": "task_not_listed"
+   },
+   "name": "list with an unknown id",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "list",
+     "tasks": [
+      "regex-log",
+      "no-such-task"
+     ]
+    },
+    "set_id": "terminal-bench-2"
+   }
+  },
+  {
+   "expect": {
+    "error": "task_repeated"
+   },
+   "name": "list with a repeated id",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "list",
+     "tasks": [
+      "regex-log",
+      "regex-log"
+     ]
+    },
+    "set_id": "terminal-bench-2"
+   }
+  },
+  {
+   "expect": {
+    "error": "catalog_changed"
+   },
+   "name": "the catalog changed",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "select": {
+     "kind": "all"
+    },
+    "set_id": "swebench-verified"
+   }
+  },
+  {
+   "expect": {
+    "error": "set_not_listed"
+   },
+   "name": "a set not listed",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "all"
+    },
+    "set_id": "swebench-lite"
+   }
+  },
+  {
+   "expect": {
+    "error": "selection_invalid"
+   },
+   "name": "an unknown key",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "extra": 1,
+    "select": {
+     "kind": "all"
+    },
+    "set_id": "swebench-verified"
+   }
+  },
+  {
+   "expect": {
+    "error": "selection_invalid"
+   },
+   "name": "an unknown kind",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "every"
+    },
+    "set_id": "swebench-verified"
+   }
+  },
+  {
+   "expect": {
+    "error": "selection_invalid"
+   },
+   "name": "an empty filter",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "filter"
+    },
+    "set_id": "swebench-verified"
+   }
+  },
+  {
+   "expect": {
+    "error": "selection_invalid"
+   },
+   "name": "sample n 0",
+   "selection": {
+    "catalog": {
+     "sequence": 4,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "sample",
+     "n": 0,
+     "seed": "5eed5eed5eed5eed5eed5eed5eed5eed"
+    },
+    "set_id": "swebench-verified"
+   }
+  },
+  {
+   "expect": {
+    "error": "selection_invalid"
+   },
+   "name": "sequence 0",
+   "selection": {
+    "catalog": {
+     "sequence": 0,
+     "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+    },
+    "select": {
+     "kind": "all"
+    },
+    "set_id": "swebench-verified"
+   }
+  }
+ ],
+ "rules": "chutes.sandbox-batch-rules.v1",
+ "schema": "chutes.sandbox-batch-rules-vectors.v1",
+ "scores": [
+  {
+   "expect": {
+    "by_cause": {
+     "cancelled": 0,
+     "failed": 1,
+     "not_run": 2,
+     "platform_fault": 1,
+     "resolved": 1
+    },
+    "finished_score_ppm": 500000,
+    "n_finished": 2,
+    "n_resolved": 1,
+    "n_tasks": 5,
+    "score_ppm": 200000
+   },
+   "outcomes": {
+    "a": {
+     "cause": "resolved"
+    },
+    "b": {
+     "cause": "failed"
+    },
+    "c": {
+     "cause": "platform_fault"
+    },
+    "d": {
+     "cause": "not_run"
+    }
+   },
+   "tasks": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ]
+  },
+  {
+   "expect": {
+    "by_cause": {
+     "cancelled": 0,
+     "failed": 0,
+     "not_run": 1,
+     "platform_fault": 0,
+     "resolved": 0
+    },
+    "finished_score_ppm": null,
+    "n_finished": 0,
+    "n_resolved": 0,
+    "n_tasks": 1,
+    "score_ppm": 0
+   },
+   "outcomes": {},
+   "tasks": [
+    "a"
+   ]
+  }
+ ],
+ "site_picker": {
+  "resolve": [
+   {
+    "expect": {
+     "tasks": [
+      "django__django-11000",
+      "django__django-11001",
+      "django__django-11002",
+      "django__django-11003",
+      "django__django-11004",
+      "django__django-11005",
+      "django__django-11006",
+      "django__django-11007",
+      "django__django-11008",
+      "django__django-11009",
+      "django__django-11010",
+      "django__django-11011",
+      "django__django-11012",
+      "django__django-11013",
+      "django__django-11014",
+      "psf__requests-2000",
+      "psf__requests-2001",
+      "sympy__sympy-20000",
+      "sympy__sympy-20001",
+      "sympy__sympy-20002",
+      "sympy__sympy-20003",
+      "sympy__sympy-20004",
+      "sympy__sympy-20005",
+      "sympy__sympy-20006",
+      "sympy__sympy-20007",
+      "sympy__sympy-20008",
+      "sympy__sympy-20009"
+     ]
+    },
+    "name": "all",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "all"
+     },
+     "set_id": "swebench-verified"
+    }
+   },
+   {
+    "expect": {
+     "tasks": [
+      "psf__requests-2000",
+      "psf__requests-2001",
+      "sympy__sympy-20000",
+      "sympy__sympy-20001",
+      "sympy__sympy-20002",
+      "sympy__sympy-20003",
+      "sympy__sympy-20004",
+      "sympy__sympy-20005",
+      "sympy__sympy-20006",
+      "sympy__sympy-20007",
+      "sympy__sympy-20008",
+      "sympy__sympy-20009"
+     ]
+    },
+    "name": "filter sympy and requests",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "filter",
+      "repos": [
+       "sympy/sympy",
+       "psf/requests"
+      ]
+     },
+     "set_id": "swebench-verified"
+    }
+   },
+   {
+    "expect": {
+     "tasks": [
+      "django__django-11001",
+      "django__django-11005",
+      "django__django-11010",
+      "sympy__sympy-20007",
+      "sympy__sympy-20008"
+     ]
+    },
+    "name": "sample 5",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "sample",
+      "n": 5,
+      "seed": "00112233445566778899aabbccddeeff"
+     },
+     "set_id": "swebench-verified"
+    }
+   },
+   {
+    "expect": {
+     "tasks": [
+      "django__django-11000",
+      "django__django-11001",
+      "django__django-11003",
+      "django__django-11004",
+      "django__django-11005",
+      "django__django-11006",
+      "django__django-11008",
+      "django__django-11009",
+      "django__django-11010",
+      "django__django-11013",
+      "django__django-11014",
+      "psf__requests-2000",
+      "psf__requests-2001",
+      "sympy__sympy-20000",
+      "sympy__sympy-20003",
+      "sympy__sympy-20004",
+      "sympy__sympy-20005",
+      "sympy__sympy-20007",
+      "sympy__sympy-20008",
+      "sympy__sympy-20009"
+     ]
+    },
+    "name": "sample 20 holds sample 5",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "sample",
+      "n": 20,
+      "seed": "00112233445566778899aabbccddeeff"
+     },
+     "set_id": "swebench-verified"
+    }
+   },
+   {
+    "expect": {
+     "tasks": [
+      "sympy__sympy-20004",
+      "sympy__sympy-20007",
+      "sympy__sympy-20008"
+     ]
+    },
+    "name": "sample 3 within sympy",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "sample",
+      "n": 3,
+      "seed": "00112233445566778899aabbccddeeff",
+      "within": {
+       "repos": [
+        "sympy/sympy"
+       ]
+      }
+     },
+     "set_id": "swebench-verified"
+    }
+   },
+   {
+    "expect": {
+     "tasks": [
+      "psf__requests-2001",
+      "django__django-11002"
+     ]
+    },
+    "name": "a pasted list in its own order",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "list",
+      "tasks": [
+       "psf__requests-2001",
+       "django__django-11002"
+      ]
+     },
+     "set_id": "swebench-verified"
+    }
+   },
+   {
+    "expect": {
+     "error": "selection_invalid"
+    },
+    "name": "no repository ticked",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "filter",
+      "repos": []
+     },
+     "set_id": "swebench-verified"
+    }
+   },
+   {
+    "expect": {
+     "error": "selection_invalid"
+    },
+    "name": "sample size 0",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "sample",
+      "n": 0,
+      "seed": "00112233445566778899aabbccddeeff"
+     },
+     "set_id": "swebench-verified"
+    }
+   },
+   {
+    "expect": {
+     "error": "sample_too_large"
+    },
+    "name": "sample size 28 of 27",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "sample",
+      "n": 28,
+      "seed": "00112233445566778899aabbccddeeff"
+     },
+     "set_id": "swebench-verified"
+    }
+   },
+   {
+    "expect": {
+     "error": "sample_too_large"
+    },
+    "name": "sample size 11 of sympy's 10",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "sample",
+      "n": 11,
+      "seed": "00112233445566778899aabbccddeeff",
+      "within": {
+       "repos": [
+        "sympy/sympy"
+       ]
+      }
+     },
+     "set_id": "swebench-verified"
+    }
+   },
+   {
+    "expect": {
+     "error": "selection_invalid"
+    },
+    "name": "a short seed",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "sample",
+      "n": 5,
+      "seed": "abc"
+     },
+     "set_id": "swebench-verified"
+    }
+   },
+   {
+    "expect": {
+     "error": "task_not_listed"
+    },
+    "name": "unknown ids",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "list",
+      "tasks": [
+       "a",
+       "b",
+       "c",
+       "d",
+       "django__django-11000"
+      ]
+     },
+     "set_id": "swebench-verified"
+    }
+   },
+   {
+    "expect": {
+     "error": "task_repeated"
+    },
+    "name": "a repeated id",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "list",
+      "tasks": [
+       "django__django-11000",
+       "django__django-11000"
+      ]
+     },
+     "set_id": "swebench-verified"
+    }
+   },
+   {
+    "expect": {
+     "error": "filter_unanswerable"
+    },
+    "name": "no repo filter for TB",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "filter",
+      "repos": [
+       "fix/git"
+      ]
+     },
+     "set_id": "terminal-bench-2"
+    }
+   },
+   {
+    "expect": {
+     "error": "filter_unanswerable"
+    },
+    "name": "no repo filter for a mixed set",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "filter",
+      "repos": [
+       "django/django"
+      ]
+     },
+     "set_id": "mixed"
+    }
+   },
+   {
+    "expect": {
+     "error": "filter_unanswerable"
+    },
+    "name": "no repo filter for one repo",
+    "selection": {
+     "catalog": {
+      "sequence": 4,
+      "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e"
+     },
+     "select": {
+      "kind": "filter",
+      "repos": [
+       "django/django"
+      ]
+     },
+     "set_id": "one-repo"
+    }
+   }
+  ],
+  "set_repos": {
+   "mixed": null,
+   "one-repo": null,
+   "swebench-verified": [
+    {
+     "count": 15,
+     "repo": "django/django"
+    },
+    {
+     "count": 2,
+     "repo": "psf/requests"
+    },
+    {
+     "count": 10,
+     "repo": "sympy/sympy"
+    }
+   ],
+   "terminal-bench-2": null
+  },
+  "source": "the site picker's own test vectors",
+  "task_list": "{\n \"schema\": \"chutes.sandbox-task-list.v1\",\n \"sets\": [\n  {\n   \"set_id\": \"swebench-verified\",\n   \"tasks\": [\n    {\n     \"task_id\": \"django__django-11000\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11001\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11002\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11003\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11004\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11005\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11006\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11007\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11008\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11009\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11010\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11011\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11012\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11013\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11014\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"psf__requests-2000\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"psf__requests-2001\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"sympy__sympy-20000\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"sympy__sympy-20001\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"sympy__sympy-20002\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"sympy__sympy-20003\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"sympy__sympy-20004\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"sympy__sympy-20005\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"sympy__sympy-20006\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"sympy__sympy-20007\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"sympy__sympy-20008\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"sympy__sympy-20009\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    }\n   ]\n  },\n  {\n   \"set_id\": \"terminal-bench-2\",\n   \"tasks\": [\n    {\n     \"task_id\": \"adaptive-rejection-sampler\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"bn-fit-modify\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"build-pov-ray\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"fix-git\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    }\n   ]\n  },\n  {\n   \"set_id\": \"mixed\",\n   \"tasks\": [\n    {\n     \"task_id\": \"django__django-1\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"fix-git\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    }\n   ]\n  },\n  {\n   \"set_id\": \"one-repo\",\n   \"tasks\": [\n    {\n     \"task_id\": \"django__django-1\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-2\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    }\n   ]\n  }\n ]\n}\n",
+  "task_list_sha256": "012ad21de818e29e066c1153a621b304874c08b92392ddd0018635b598b5a02e",
+  "task_repo": {
+   "": null,
+   "a__b": null,
+   "build-pov-ray": null,
+   "django__django-11099": "django/django",
+   "fix-git": null,
+   "instance_NodeBB__NodeBB-00c70ce7b0541cfc94afe567921d7668cdc8f4ac-vnan": "NodeBB/NodeBB",
+   "instance_element-hq__element-web-33e8edb3d508d6eefb354819ca693b7accc695e7-vnan": "element-hq/element-web",
+   "instance_tutao__tutanota-de49d486feef842101506adf040a0f00ded59519-v10a26bfb45a064b93f4fc044a0254925037b88f1": "tutao/tutanota",
+   "py-oauthlib__oauthlib.1fd52536.combine_file__09vlzwgc": null,
+   "pylint-dev__pylint-4551": "pylint-dev/pylint",
+   "scikit-learn__scikit-learn-10297": "scikit-learn/scikit-learn"
+  }
+ },
+ "task_list": "{\n \"schema\": \"chutes.sandbox-task-list.v1\",\n \"sets\": [\n  {\n   \"set_id\": \"swebench-verified\",\n   \"tasks\": [\n    {\n     \"task_id\": \"astropy__astropy-12907\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11099\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"django__django-11133\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"pytest-dev__pytest-6202\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"pytest-dev__pytest-7205\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"scikit-learn__scikit-learn-10297\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"sphinx-doc__sphinx-8265\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"psf__requests-1142\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    }\n   ]\n  },\n  {\n   \"set_id\": \"swebench-pro\",\n   \"tasks\": [\n    {\n     \"task_id\": \"instance_NodeBB__NodeBB-76c6e30282906ac664f2c9278fc90999b27b1f48-vd59a5728dfc977f44533186ace531248c2917516\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"instance_flipt-io__flipt-5aef5a14890aa145c22d864a834694bae3a6f112\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"instance_internetarchive__openlibrary-3f7db6bbbcc7c418b3db72d157c6aed1d45b2ccf-vnan\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"instance_tutao__tutanota-f373ac3808deefce8183dad8d16729839cc330c1-v2939aa9f4356f0dc9f523ee5ce19d09e08ab979b\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    }\n   ]\n  },\n  {\n   \"set_id\": \"terminal-bench-2\",\n   \"tasks\": [\n    {\n     \"task_id\": \"log-summary-date-ranges\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null,\n     \"meta\": {\n      \"category\": \"data-processing\",\n      \"difficulty\": \"medium\"\n     }\n    },\n    {\n     \"task_id\": \"openssl-selfsigned-cert\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null,\n     \"meta\": {\n      \"category\": \"security\",\n      \"difficulty\": \"easy\"\n     }\n    },\n    {\n     \"task_id\": \"regex-log\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null,\n     \"meta\": {\n      \"category\": \"data-processing\",\n      \"difficulty\": \"hard\"\n     }\n    },\n    {\n     \"task_id\": \"sqlite-db-truncate\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null,\n     \"meta\": {\n      \"category\": \"debugging\",\n      \"difficulty\": \"medium\"\n     }\n    },\n    {\n     \"task_id\": \"fix-git\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null,\n     \"meta\": {\n      \"category\": \"software-engineering\",\n      \"difficulty\": \"easy\"\n     }\n    }\n   ]\n  },\n  {\n   \"set_id\": \"terminal-bench-plain\",\n   \"tasks\": [\n    {\n     \"task_id\": \"log-summary-date-ranges\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"openssl-selfsigned-cert\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"regex-log\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"sqlite-db-truncate\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    },\n    {\n     \"task_id\": \"fix-git\",\n     \"image\": null,\n     \"grader_image\": null,\n     \"evidence\": null\n    }\n   ]\n  }\n ]\n}\n",
+ "task_list_sha256": "a13399cdda73d6286b4ac6a5b3c2ed48b5832bffbe3dc02e3840a055c981f661"
+}

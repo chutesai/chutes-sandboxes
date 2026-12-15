@@ -1,0 +1,602 @@
+{
+  "codes": [
+    {
+      "error_code": "invalid_request",
+      "http_status": 400,
+      "meaning": "Malformed request, unknown field (named), or a sandboxd if_session_sha256 mismatch; details reasons worst_case_exceeds_lifetime (field tasks), parallel_trials_out_of_range (field parallel_trials: above the run's task count, details max_parallel_trials), run_deadline_passed (field run_id), run_deadline_not_reached and run_deadline_class (field detail); details {field: model, reason: model_not_enabled} when no SANDBOX_MODEL_LIMITS entry matches the run's harness, set, model and provider, {field: model, reason: model_not_supported} for an OpenRouter model under a * entry that OpenRouter's model list does not give with tool calls and a context length; an oracle run's model, model_key, missing candidate or egress, or candidate entries other than the run's tasks; a run's client_nonce other than 32 to 128 lowercase hex characters, an even count (problems field client_nonce); a malformed X-Chutes-Sandbox-Account, an import reference outside docker.io and ghcr.io (reason registry_not_supported), an upload part out of range or of the wrong length (reason part_length), a completed upload (reason upload_completed), missing parts (reason parts_missing) or an archive sha256 other than the session's (reason digest_mismatch); a model run, a batch or an estimate with an agent the set's agents do not name (field agent, reason agent_not_allowed); a batch selection the shared resolve refuses (field selection, reason selection_invalid, set_not_listed, filter_unanswerable, selection_empty, sample_too_large, task_not_listed or task_repeated), a task the runner image does not bake or that alone exceeds one run's bound (field selection), or a malformed X-Chutes-Sandbox-Account-Class; a patch-transfer run whose tasks have different grader networks (field tasks, reason grading_network_mixed), an OpenShell variant run with a task graded online (field tasks, reason grading_network_variant); a run's or a batch's allowlist (an oracle run's included) not within its set's recommended_allow, or naming * when the set's does not (field egress, reason egress_outside_set, path egress.allow[i] of the first such rule; a batch's field run.egress, path run.egress.allow[i]); a separate-verifier run while the stack does not sign run spec v6 (field set_id, reason grading_mode_unsupported) or as an OpenShell variant run (field set_id, reason variant_separate_verifier); a run, a batch or an estimate whose run needs more sandboxes (limits.max_sandbox_members) than the stack member cap of every TEE it may use (field parallel_trials, reason exceeds_stack_capacity, details members, cap and max_parallel_trials, the largest parallel_trials that fits, 0 when none); a background process start on an OpenShell variant sandbox before its grade handoff (reason not_offered: such a sandbox takes exec); an OpenShell variant run of a task the served list names without an openshell_ready image (field tasks, reason variant_not_available, details task_id: the first such task)",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "chutes_account_invalid",
+      "http_status": 400,
+      "meaning": "A run or batch billed to a Chutes account whose user id (the account header's chutes:<id>) is not the canonical lowercase UUID, the only form the billed account's commitment is made over",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "chutes_credential_required",
+      "http_status": 400,
+      "meaning": "A run, batch or estimate on a Chutes model without model_credential, the signed-in user's Chutes credential its model calls bill, or the owner's resume of a batch paused chutes_credential_required while the account holds no credential (details {field: model_credential})",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "billing_needs_spec_v5",
+      "http_status": 400,
+      "meaning": "A Chutes credential (model_credential) for a run or batch that is not signed as run spec v6 (v5 before), the one that names the billed account: an OpenShell variant run, or while the stack signs run spec v8",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "image_not_allowed",
+      "http_status": 400,
+      "meaning": "image is neither an image import nor sandbox/<repo>@sha256 of one; a run-owned create whose image is not the run spec's identity for its task and role; a task image whose build is not the runner image's tree; a build whose record holds its tests (a separate verifier's grader_ready) in an agent role, in a console create of an account other than the operator, or as a run image other than a separate-verifier set's grader; an OpenShell variant run's agent image that is not a build record of the variant openshell_ready",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "image_build_required",
+      "http_status": 400,
+      "meaning": "A listed Dockerfile-defined task has no registered build record",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "egress_policy_invalid",
+      "http_status": 400,
+      "meaning": "The egress plan is invalid or not within the run's allowlist; details {reason, path}; an oracle run's allowlist with a * rule (not_hostname) or unequal to candidate.recommended_allow (candidate_mismatch)",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "task_not_listed",
+      "http_status": 400,
+      "meaning": "The set or task is absent from the served task list, or not baked in the runner image",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "tee_not_offered",
+      "http_status": 400,
+      "meaning": "A create or run names a tee (tdx or sev-snp) this stack does not offer: not in SANDBOX_TEES or without a release in the pin set; details {field: tee}",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "boundary_not_offered",
+      "http_status": 400,
+      "meaning": "A shared_vm create, run or trust domain on a TEE for which this stack offers no shared pool: SANDBOX_BOUNDARIES offers isolated only, or the TEE's release in the pin set pins no shared shape; details {field: boundary (a create or run) or tee (a trust domain), tee}",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "boundary_refused",
+      "http_status": 400,
+      "meaning": "An unsafe or meaningless boundary, refused before any effect; details {reason, field}, reason one of trust_domain_required, trust_domain_without_shared, tee_differs_from_domain, slot_class_not_offered, lifetime_exceeds_domain, set_by_run, run_scope_needs_oracle, nothing_to_share, agent_grader_needs_opt_in, image_exceeds_slot_class (the writable reserve, and the image's size where the release in force declares the per_slot_copy lower-layer mode for the shared shape) and image_too_many_files (that mode only)",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "runtime_not_offered",
+      "http_status": 400,
+      "meaning": "This stack offers no gVisor runtime for the trust domain's TEE: SANDBOX_GVISOR_ENABLED is off, or the TEE's release in force lists no gvisor in its shared pin's oci_runtimes; details {field: container_runtime (a trust domain create) or trust_domain (a create into a gVisor domain), tee}",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "openshell_policy_invalid",
+      "http_status": 400,
+      "meaning": "The OpenShell policy or a provider profile fails the structural compiler; details {reason, path}, reason one of yaml, schema, version, identity_required, identity_root, tls_skip_with_credentials, host_pattern_unsupported, ip_literal, hostless, allowed_ips_fixed, port, too_many_hosts, middleware_not_offered, provider_refresh_not_offered, provider_reserved_rule, static_section_changed (a revision), enforcement_conflict, credential_env_name_not_allowed (a profile credential's env_vars name outside the provider credential names), td_refused (the TD recorded the revision failed: path empty), identity_reserved (a create whose policy's process names the sandbox user or group); path a JSON pointer into the policy or /providers/<i>/profile",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "openshell_outside_fence",
+      "http_status": 400,
+      "meaning": "A rule derived from the policy outside the explicit egress (a create) or the session's fence (a revision), a platform endpoint or an NVIDIA telemetry name; details {reason: outside | platform_endpoint | telemetry_endpoint, path, host, ports}, or {reason: td_refused, path} when the TD recorded the revision failed for it",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "variant_isolated_only",
+      "http_status": 400,
+      "meaning": "sandbox_variant \"openshell\" with boundary shared_vm (a create or a run); details {field: \"boundary\"}",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "variant_not_offered",
+      "http_status": 400,
+      "meaning": "The OpenShell variant is off (details {field: \"sandbox_variant\"}), or has no release for the TEE (details {field: \"tee\", tee})",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "credential_release_refused",
+      "http_status": 400,
+      "meaning": "The TD refused a sealed credential envelope; details {reason} from CREDENTIALS.md (variant, malformed, sandbox, session_sha256, recipient, providers, installed, decrypt, plaintext, install)",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "unauthorized",
+      "http_status": 401,
+      "meaning": "Missing or wrong credential (generic, no detail): includes a runner credential on the public listener, revoked, or off its run's finish route once the manifest is stored",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "forbidden",
+      "http_status": 403,
+      "meaning": "A runner credential on a console sandbox or another run's resource; any sandbox operation route on a runner-role row, whoever calls; sandboxd's role_refused; a runner credential on the image routes (it has no account); a Chutes credential of another account than the caller's (details {reason: account_mismatch}), or a credential PUT for another account than the caller's (reason account_not_caller); a request that would bill Chutes models (a run, batch or estimate carrying model_credential, the resume or model key of a billed batch, the credential PUT) from a caller the site says may not (details {field: model_credential or credential, reason: chutes_billing_not_granted})",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "credential_expired",
+      "http_status": 401,
+      "meaning": "The Chutes credential of a run or batch billed to the signed-in user is not active (expired or revoked): sign in again to continue",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "chutes_balance_required",
+      "http_status": 402,
+      "meaning": "The Chutes account billed for a hosted run or batch on a Chutes model has no balance and no invocation quota",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "chutes_scope_required",
+      "http_status": 403,
+      "meaning": "The Chutes credential does not allow hosted runs to bill the account (no chutes:invoke): sign in again and accept",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "run_owned_sandbox",
+      "http_status": 403,
+      "meaning": "The password on a run-owned sandbox's owner route",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "bundle_secret_hit",
+      "http_status": 500,
+      "meaning": "The evidence bundle's export guard tripped; the log names only the member path",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "sandbox_not_found",
+      "http_status": 404,
+      "meaning": "No such sandbox, or a private-image sandbox of another account",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "run_not_found",
+      "http_status": 404,
+      "meaning": "No such run",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "trial_not_found",
+      "http_status": 404,
+      "meaning": "No such trial",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "trust_domain_not_found",
+      "http_status": 404,
+      "meaning": "No trust domain of that name for the caller's account; a domain of another account answers exactly the same",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "file_not_found",
+      "http_status": 404,
+      "meaning": "sandboxd: no such file",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "process_not_found",
+      "http_status": 404,
+      "meaning": "sandboxd: no such process",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "output_not_found",
+      "http_status": 404,
+      "meaning": "No stored output with that sha256",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "batch_not_found",
+      "http_status": 404,
+      "meaning": "No such batch for the caller's account; a batch of another account answers exactly the same",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "sandbox_not_running",
+      "http_status": 409,
+      "meaning": "The sandbox is in bootstrap, fenced or closed",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "idempotency_key_reused",
+      "http_status": 409,
+      "meaning": "The key was used with a different request (also sandboxd request_id_reused)",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "exec_id_reused",
+      "http_status": 409,
+      "meaning": "The exec_id was used with a different request",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "egress_transition_refused",
+      "http_status": 409,
+      "meaning": "Backwards or not in the plan",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "egress_revision_conflict",
+      "http_status": 409,
+      "meaning": "if_revision is stale",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "transcript_full",
+      "http_status": 409,
+      "meaning": "The sandbox's transcript is full: sandboxd refused the operation before any record, so it did not run. Transcript room is never freed, so the same request is refused again; the sandbox's close is still recorded",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "openshell_revision_conflict",
+      "http_status": 409,
+      "meaning": "An OpenShell policy revision whose if_revision is not the current revision, or one sent while another is in flight; details {current}",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "runner_busy",
+      "http_status": 409,
+      "meaning": "A run is queued or running",
+      "retryable": true,
+      "source": "api"
+    },
+    {
+      "error_code": "renewal_key_unknown",
+      "http_status": 409,
+      "meaning": "A billed run's runner read a renewal while sandbox-api holds no renewal key for the run (a restart, or none published): publish a new key (the next epoch) first",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "trust_domain_closed",
+      "http_status": 409,
+      "meaning": "The trust domain is closing or closed, or has expired: it takes no new sandbox. Its name is free: POST /v1/trust-domains with it makes a new domain",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "trust_domain_exists",
+      "http_status": 409,
+      "meaning": "A trust domain of that name is open for the caller's account with other parameters",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "retry_not_allowed",
+      "http_status": 409,
+      "meaning": "Attempt 2 without a validated platform_fault attempt 1; under a run spec's in-run re-run rule (trial_rerun_rule), an attempt 2 to 5 the rule does not allow over the task's earlier results, or one whose earlier attempts are not all finished",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "evidence_not_final",
+      "http_status": 409,
+      "meaning": "GET /v1/sandboxes/{id}/evidence on a sandbox that is not final (not closed or failed, its close and final sync not done, or an operation in flight): nothing is built; the export exists once the sandbox is final",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "catalog_changed",
+      "http_status": 409,
+      "meaning": "A batch's catalog pin is not the catalog in force: details {sequence, task_list_sha256} of the catalog in force (pin it and send again); nothing is created",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "confirmation_required",
+      "http_status": 409,
+      "meaning": "A batch above the confirmation threshold (more than SANDBOX_BATCH_CONFIRM_TASKS tasks, or an expected VM use above the configured line) without confirm.estimate_sha256 naming a current estimate of the same request, or a resume after the over_estimate guard without one: details {estimate} (a fresh estimate to confirm); nothing is created",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "account_limit",
+      "http_status": 409,
+      "meaning": "The account's batch limit: details {cap: active_batches, limit, used} or {cap: vm_30d}; the 30-day VM cap applies to beta accounts, staff and the operator are exempt",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "batch_conflict",
+      "http_status": 409,
+      "meaning": "The batch's state does not allow the action (a resume of a batch not paused, a stop of an ended batch, a model key for a batch that takes none): details {state, pause_reason}",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "payload_too_large",
+      "http_status": 413,
+      "meaning": "A request body over 64 MiB, or a files/tar result over 64 MiB; an upload session over its archive limit (reason too_large)",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "sandbox_quota_exceeded",
+      "http_status": 429,
+      "meaning": "The member cap, a role limit, or the run's limits.max_sandbox_members is reached; an account's image quota (reason quota_exceeded: 2 active jobs, 20 private images, or its staged upload bytes)",
+      "retryable": true,
+      "source": "api"
+    },
+    {
+      "error_code": "trust_domain_full",
+      "http_status": 429,
+      "meaning": "The trust domain holds max_members members and none of them fits the slot class",
+      "retryable": true,
+      "source": "api"
+    },
+    {
+      "error_code": "too_many_operations",
+      "http_status": 429,
+      "meaning": "A 17th in-flight operation on one sandbox (not forwarded); or a background process start the TD refused before any record, while 32 background processes are live on it or 16 operations are in flight on it (an exec answered 202 counts there until it ends), the message naming which; no record; or an operation that met a transient database failure in sandbox-api (no pool connection within the pool's wait, a lost or invalidated connection, a timeout) before the operation's row (not forwarded; send it again, an exec with the same exec_id; once a row exists, the operation's disposition (details.operation) decides the code)",
+      "retryable": true,
+      "source": "api"
+    },
+    {
+      "error_code": "rate_limited",
+      "http_status": 429,
+      "meaning": "The account's request rate limit for the route's class (create, exec, files, runs, imports or exports), or the global ceiling, is reached; Retry-After names the whole seconds until the request fits; details {rate_class, scope: account | global}; not forwarded, no record, nothing created. A runner credential is never refused this way",
+      "retryable": true,
+      "source": "api"
+    },
+    {
+      "error_code": "transcript_unavailable",
+      "http_status": 502,
+      "meaning": "sandboxd could not record the operation, or a transfer was interrupted (also in SandboxView.error); the dispositions td_unknown and unverified; an operation the TD settled outcome_unknown (td_status outcome_unknown), such as a background process start whose log_path copier it could not identify in time (nothing it started is left running); a background process view the TD's answer contradicts",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "image_pull_failed",
+      "http_status": 502,
+      "meaning": "SandboxView.error: the TD could not pull or verify the image",
+      "retryable": false,
+      "source": "view"
+    },
+    {
+      "error_code": "attestation_failed",
+      "http_status": 502,
+      "meaning": "SandboxView.error: an attestation check failed; closed by the service, member deleted, no begin",
+      "retryable": false,
+      "source": "view"
+    },
+    {
+      "error_code": "start_timeout",
+      "http_status": 502,
+      "meaning": "SandboxView.error: no start ack, attestation or begin within its deadline",
+      "retryable": false,
+      "source": "view"
+    },
+    {
+      "error_code": "sandbox_start_failed",
+      "http_status": 502,
+      "meaning": "SandboxView.error: any other start failure the TD acknowledged; details.td_code carries the TD's code",
+      "retryable": false,
+      "source": "view"
+    },
+    {
+      "error_code": "capacity_unavailable",
+      "http_status": 503,
+      "meaning": "No eligible member was bound within the create deadline (25 s); Retry-After names the whole seconds before sending the create again (10, with the same Idempotency-Key; nothing was created and no key row was written); a hosted run whose sandboxes do not fit the service's capacity now (details.reason stack_members, with tee, members, held and cap; Retry-After 10, nothing was created)",
+      "retryable": true,
+      "source": "api"
+    },
+    {
+      "error_code": "openshell_unavailable",
+      "http_status": 503,
+      "meaning": "The OpenShell variant's TD-local gateway or supervisor is not serving, or a policy revision was not reported loaded within the route's 30 s (sandboxd keeps waiting up to 300 s from its accept and records the outcome); details {reason: gateway_lost | supervisor_lost | load_timeout | td_refused (the TD recorded the revision failed for it)}",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "runner_unavailable",
+      "http_status": 503,
+      "meaning": "Dispatch is not configured (no registered runner build for the harness, the member controller unreachable), the 600 s preparation deadline passed, an admission check failed, or no claim arrived within 120 s of begin; or, on an OpenShell variant run's agent create, the run's runner TD is not admitted, has no relay address, or its relay trust does not verify; POST /v1/batches while SANDBOX_RUNNER_SLOTS leaves no slot for batch children (details {reason: no_batch_slots})",
+      "retryable": true,
+      "source": "api"
+    },
+    {
+      "error_code": "model_provider_unavailable",
+      "http_status": 503,
+      "meaning": "The provider is not configured (Chutes billing, details {reason: chutes_billing_not_configured}); the Chutes model catalog, or (a run under an OpenRouter * model-limit entry) OpenRouter's model list, is unavailable (details {reason: openrouter_models_unavailable}); Chutes did not answer the check of a run's or batch's Chutes credential (details {reason: chutes_account_unavailable})",
+      "retryable": true,
+      "source": "api"
+    },
+    {
+      "error_code": "qa_pack_unavailable",
+      "http_status": 503,
+      "meaning": "A qa run's configuration pack is not in the stack's pack store, or the stored pack differs from the catalog's digests",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "model_attestation_unavailable",
+      "http_status": 503,
+      "meaning": "Run creation: a Chutes TEE model run (a model id ending in -TEE, or one the Chutes catalog marks confidential_compute) is signed only as run spec v9 or v6, whose attestation statement says whether its model calls were attested end to end; this stack signs run spec v8 now (a TEE in force has no release whose images emit session v4), so the run is refused until every TEE in force has one",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "model_budget_unavailable",
+      "http_status": 503,
+      "meaning": "Run creation: the day's remainder for the program key is below one trial's cap (500 requests or 20M tokens)",
+      "retryable": true,
+      "source": "api"
+    },
+    {
+      "error_code": "catalog_unsigned",
+      "http_status": 503,
+      "meaning": "Run creation: the catalog statement in force (GET /v1/sets/statement) has expired; new hosted runs are refused until a newly signed statement is installed and sandbox-api restarted. Sandboxes are never refused this way",
+      "retryable": false,
+      "source": "api"
+    },
+    {
+      "error_code": "evidence_building",
+      "http_status": 503,
+      "meaning": "GET /v1/runs/{id}/evidence or /v1/sandboxes/{id}/evidence: the export is being built and was not done within the request's wait (details.reason building), or the build queue is full (details.reason queue_full: nothing was queued). Retry-After names the whole seconds to wait; a build goes on, and its export is served to the next request",
+      "retryable": true,
+      "source": "api"
+    },
+    {
+      "error_code": "not_found",
+      "http_status": 404,
+      "meaning": "No such route on this listener; or no image job, upload or private image of the caller's account with this id; or no shared VM member of the caller's trust domains with this id (GET /v1/members/{member_id}/ledger)",
+      "retryable": false,
+      "source": "transport"
+    },
+    {
+      "error_code": "method_not_allowed",
+      "http_status": 405,
+      "meaning": "The route exists but not for this method",
+      "retryable": false,
+      "source": "transport"
+    },
+    {
+      "error_code": "internal_error",
+      "http_status": 500,
+      "meaning": "An unexpected failure; no detail is returned",
+      "retryable": false,
+      "source": "transport"
+    }
+  ],
+  "edge": {
+    "codes": [
+      {
+        "edge": true,
+        "error_code": "unauthorized",
+        "http_status": 401,
+        "retryable": false
+      },
+      {
+        "edge": true,
+        "error_code": "edge_upstream_unavailable",
+        "http_status": 502,
+        "retryable": "get_head_or_keyed_route"
+      },
+      {
+        "edge": true,
+        "error_code": "edge_api_not_open",
+        "http_status": 503,
+        "retryable": true
+      },
+      {
+        "edge": true,
+        "error_code": "edge_upstream_timeout",
+        "http_status": 504,
+        "retryable": "get_head_or_keyed_route"
+      }
+    ],
+    "retryable_rules": {
+      "get_head_or_keyed_route": "true for GET and HEAD, and for a request carrying Idempotency-Key whose method and path match an entry of edge-retry-routes.json (the operations for which the sandbox API's OpenAPI requires Idempotency-Key); false otherwise. The edge reads no bodies, so an exec keyed only by exec_id is false at the edge and is resent only by its exec_id."
+    }
+  },
+  "envelope": [
+    "error_code",
+    "message",
+    "retryable",
+    "request_id"
+  ],
+  "image_jobs": {
+    "codes": [
+      {
+        "error_code": "unsupported_archive",
+        "meaning": "The upload is not an OCI image-layout archive of the accepted form: an OCI image-layout archive holds only the regular files oci-layout, index.json and blobs/sha256/<hex> and the directories blobs/ and blobs/sha256/; Docker's manifest.json and repositories are tolerated as regular files of at most 4 MiB and never interpreted. Any other member, path, link, device or duplicate is refused, index.json names exactly one image, and a Docker v1 docker-archive is refused. For either job kind, also a layer whose uncompressed size cannot be counted completely (only gzip or uncompressed tar layers are accepted)"
+      },
+      {
+        "error_code": "platform_not_amd64",
+        "meaning": "The image (its index entry or its config) is not linux/amd64"
+      },
+      {
+        "error_code": "too_large",
+        "meaning": "Over 4 GiB of layers, 8 GiB uncompressed (as the importer counts), or a config over 1 MiB"
+      },
+      {
+        "error_code": "digest_mismatch",
+        "meaning": "A byte does not match its digest: the archive's sha256, a blob's name, a descriptor's digest or size"
+      },
+      {
+        "error_code": "registry_not_supported",
+        "meaning": "The reference names a registry other than docker.io or ghcr.io"
+      },
+      {
+        "error_code": "reference_not_found",
+        "meaning": "The reference does not resolve anonymously upstream"
+      },
+      {
+        "error_code": "quota_exceeded",
+        "meaning": "The account's 20 private images are reached"
+      },
+      {
+        "error_code": "timeout",
+        "meaning": "The job passed its 30 min wall bound, or its staged archive expired first"
+      },
+      {
+        "error_code": "push_failed",
+        "meaning": "The stack registry refused the push or the read-back through :5002 differed"
+      }
+    ]
+  },
+  "sandboxd_mapping": {
+    "rule": "sandboxd codes map one to one, except request_id_reused -> idempotency_key_reused and role_refused -> forbidden"
+  },
+  "schema": "chutes.sandbox-error-codes.v1",
+  "start_ack_mapping": {
+    "already_claimed": "sandbox_start_failed",
+    "already_started": "sandbox_start_failed",
+    "body_invalid": "sandbox_start_failed",
+    "class_refused": "sandbox_start_failed",
+    "digest_mismatch": "image_pull_failed",
+    "dns_unavailable_at_start": "sandbox_start_failed",
+    "domain_mismatch": "sandbox_start_failed",
+    "image_pull_failed": "image_pull_failed",
+    "member_not_claimed": "sandbox_start_failed",
+    "namespace_failed": "sandbox_start_failed",
+    "provisioned_boot": "sandbox_start_failed",
+    "readback_mismatch": "sandbox_start_failed",
+    "resources_failed": "sandbox_start_failed",
+    "runtime_refused": "sandbox_start_failed",
+    "session_failed": "sandbox_start_failed",
+    "slot_unavailable": "sandbox_start_failed",
+    "start_deadline": "start_timeout",
+    "storage_failed": "sandbox_start_failed"
+  }
+}

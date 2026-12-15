@@ -1,0 +1,1447 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "chutes.sandbox-run-spec.v6",
+  "title": "Run spec v6 (run spec v5's shape with the phase-budget key session_start, the harnesses harbor and qa, and Harbor's task timeouts only. Run spec v5: run spec v3 plus parallel_trials 1-20, the qa harness (set.qa, item tasks, qa {samples, sampling, judge, parallel_calls, calls_per_minute}, no sandbox members), the separate_verifier grading mode, the automationbench-api and direct agents and the set's agents; its TDs are the standard runner session v4 and v4 sandbox sessions; computed by the sandbox API at dispatch, run_spec_sha256 = sha256(canonical(spec)))",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "run_id",
+    "created_at",
+    "client_nonce",
+    "set",
+    "agent",
+    "tasks",
+    "egress",
+    "model",
+    "budget",
+    "parallel_trials",
+    "limits",
+    "phase_budgets",
+    "runner_image",
+    "tee_requested",
+    "tee_type",
+    "boundary",
+    "qa"
+  ],
+  "properties": {
+    "schema": {
+      "const": "chutes.sandbox-run-spec.v6"
+    },
+    "run_id": {
+      "$ref": "#/$defs/id"
+    },
+    "created_at": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "client_nonce": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/client_nonce"
+        }
+      ]
+    },
+    "set": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "set_id",
+        "harness",
+        "grading_mode",
+        "catalog_sha256",
+        "candidate_catalog_sha256",
+        "catalog_statement_sha256",
+        "qa"
+      ],
+      "properties": {
+        "set_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+        },
+        "harness": {
+          "enum": [
+            "harbor",
+            "qa"
+          ]
+        },
+        "grading_mode": {
+          "enum": [
+            "shared",
+            "patch_transfer",
+            "separate_verifier",
+            "qa_runner"
+          ]
+        },
+        "catalog_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "candidate_catalog_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "catalog_statement_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "qa": {
+          "$comment": "The configuration's signed pack digests; null for every other harness",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "config_id",
+                "method",
+                "pack_sha256",
+                "index_sha256",
+                "keys_sha256",
+                "scan_sha256",
+                "replies_visible",
+                "call_deadline_seconds"
+              ],
+              "properties": {
+                "config_id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                },
+                "method": {
+                  "enum": [
+                    "mcq_letter",
+                    "graphwalks_f1",
+                    "hle_judge",
+                    "healthbench_rubric"
+                  ]
+                },
+                "pack_sha256": {
+                  "$ref": "#/$defs/sha256"
+                },
+                "index_sha256": {
+                  "$ref": "#/$defs/sha256"
+                },
+                "keys_sha256": {
+                  "$ref": "#/$defs/sha256"
+                },
+                "scan_sha256": {
+                  "$ref": "#/$defs/sha256"
+                },
+                "replies_visible": {
+                  "enum": [
+                    "none",
+                    "owner",
+                    "public"
+                  ]
+                },
+                "call_deadline_seconds": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 86400
+                }
+              }
+            }
+          ]
+        },
+        "agents": {
+          "$comment": "The installed set's agents, copied verbatim when the set names them; a model run's agent is one of them (the module's run_spec_v5_refusal, agent_not_allowed)",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          }
+        }
+      }
+    },
+    "agent": {
+      "enum": [
+        "terminus-2",
+        "oracle",
+        "direct",
+        "automationbench-api"
+      ]
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2500,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/task"
+          },
+          {
+            "$ref": "#/$defs/qa_item"
+          }
+        ]
+      }
+    },
+    "egress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allow",
+        "plans"
+      ],
+      "properties": {
+        "allow": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "plans": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "agent",
+            "grader"
+          ],
+          "properties": {
+            "agent": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/plan"
+                }
+              ]
+            },
+            "grader": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/plan"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "model": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "provider",
+            "model",
+            "max_turns",
+            "max_output_tokens",
+            "max_input_tokens"
+          ],
+          "properties": {
+            "provider": {
+              "enum": [
+                "chutes",
+                "openrouter"
+              ]
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "max_turns": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "max_output_tokens": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_input_tokens": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            }
+          }
+        }
+      ]
+    },
+    "budget": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "trial",
+            "run"
+          ],
+          "properties": {
+            "trial": {
+              "$ref": "#/$defs/grant"
+            },
+            "run": {
+              "$ref": "#/$defs/grant"
+            }
+          }
+        }
+      ]
+    },
+    "parallel_trials": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_sandbox_members",
+        "lifetime_seconds",
+        "worst_case_seconds",
+        "run_deadline_seconds"
+      ],
+      "properties": {
+        "max_sandbox_members": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lifetime_seconds": {
+          "$ref": "#/$defs/seconds"
+        },
+        "worst_case_seconds": {
+          "$ref": "#/$defs/seconds"
+        },
+        "run_deadline_seconds": {
+          "$ref": "#/$defs/seconds"
+        }
+      }
+    },
+    "phase_budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pre_trial",
+        "capacity_wait",
+        "create_request",
+        "grader_start",
+        "setup",
+        "finalize_allowance",
+        "session_start",
+        "model_call_deadline",
+        "teardown",
+        "result_post",
+        "run_overhead_seconds"
+      ],
+      "properties": {
+        "pre_trial": {
+          "$ref": "#/$defs/seconds"
+        },
+        "capacity_wait": {
+          "$ref": "#/$defs/seconds"
+        },
+        "create_request": {
+          "$ref": "#/$defs/seconds"
+        },
+        "grader_start": {
+          "$ref": "#/$defs/seconds"
+        },
+        "setup": {
+          "$ref": "#/$defs/seconds"
+        },
+        "finalize_allowance": {
+          "$ref": "#/$defs/seconds"
+        },
+        "session_start": {
+          "$ref": "#/$defs/seconds"
+        },
+        "model_call_deadline": {
+          "$ref": "#/$defs/seconds"
+        },
+        "teardown": {
+          "$ref": "#/$defs/seconds"
+        },
+        "result_post": {
+          "$ref": "#/$defs/seconds"
+        },
+        "run_overhead_seconds": {
+          "const": 2580
+        }
+      }
+    },
+    "runner_image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "manifest_digest",
+        "build_record_sha256"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^sandbox/runner/",
+          "maxLength": 512
+        },
+        "manifest_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "build_record_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "tee_requested": {
+      "enum": [
+        "tdx",
+        "sev-snp",
+        "any"
+      ]
+    },
+    "tee_type": {
+      "enum": [
+        "tdx",
+        "sev-snp"
+      ]
+    },
+    "boundary": {
+      "$comment": "isolated (every agent and grader sandbox a VM of its own) or shared_vm (a trial's, or for the oracle agent the run's, agent and grader sandboxes in VMs of one trust domain); agent_grader_opt_in is the caller's explicit request that a model agent share a VM with its trial's grader",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "const": "isolated"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "scope",
+            "slot_class",
+            "agent_grader_opt_in"
+          ],
+          "properties": {
+            "mode": {
+              "const": "shared_vm"
+            },
+            "scope": {
+              "enum": [
+                "trial",
+                "run"
+              ]
+            },
+            "slot_class": {
+              "enum": [
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "agent_grader_opt_in": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "billing": {
+      "$comment": "Optional: which account pays for the run's model calls (evidence for verify and the export, never a credential, token or key; producers check that). Present only for a run whose calls a Chutes account pays (a Chutes model run, or a QA run whose judge is Chutes): a salted commitment to the signed-in user's Chutes user id, c1: followed by the lowercase hex sha256 of the run's 32-byte salt and the user id (the salt and the id reach only the run's owner); absent for an OpenRouter run and an oracle run",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "account"
+      ],
+      "properties": {
+        "provider": {
+          "const": "chutes"
+        },
+        "account": {
+          "type": "string",
+          "pattern": "^[\\x21-\\x7e]{1,128}$"
+        }
+      }
+    },
+    "trial_rerun_rule": {
+      "$comment": "Optional: the runner re-runs a task's trial inside the run for a provider or platform cause (at most 3 times) and once for provider latency, attempts 1 to 5, each attempt a trial of its own that J10 re-derives; absent: at most one attempt 2, after a platform fault that reached no model",
+      "enum": [
+        "in_run_provider_v1"
+      ]
+    },
+    "qa": {
+      "$comment": "The QA run's configuration (the runner's QARunConfig and JudgeSpec names); null for every other harness",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "samples",
+            "sampling",
+            "judge",
+            "parallel_calls",
+            "calls_per_minute"
+          ],
+          "properties": {
+            "samples": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "sampling": {
+              "$ref": "#/$defs/qa_sampling"
+            },
+            "judge": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "provider",
+                    "model",
+                    "settings",
+                    "template_sha256"
+                  ],
+                  "properties": {
+                    "provider": {
+                      "enum": [
+                        "chutes",
+                        "openrouter"
+                      ]
+                    },
+                    "model": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "settings": {
+                      "$ref": "#/$defs/qa_sampling"
+                    },
+                    "template_sha256": {
+                      "$ref": "#/$defs/sha256"
+                    }
+                  }
+                }
+              ]
+            },
+            "parallel_calls": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "calls_per_minute": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "agent": {
+            "const": "oracle"
+          }
+        },
+        "required": [
+          "agent"
+        ]
+      },
+      "then": {
+        "properties": {
+          "model": {
+            "type": "null"
+          },
+          "budget": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "model": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "$comment": "J12: the resolved TEE is the one requested, or either under any",
+      "if": {
+        "properties": {
+          "tee_requested": {
+            "const": "tdx"
+          }
+        },
+        "required": [
+          "tee_requested"
+        ]
+      },
+      "then": {
+        "properties": {
+          "tee_type": {
+            "const": "tdx"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "tee_requested": {
+            "const": "sev-snp"
+          }
+        },
+        "required": [
+          "tee_requested"
+        ]
+      },
+      "then": {
+        "properties": {
+          "tee_type": {
+            "const": "sev-snp"
+          }
+        }
+      }
+    },
+    {
+      "$comment": "A run on the served task list names the catalog statement in force; null only when catalog_sha256 is null too",
+      "if": {
+        "properties": {
+          "set": {
+            "properties": {
+              "catalog_sha256": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "catalog_sha256"
+            ]
+          }
+        },
+        "required": [
+          "set"
+        ]
+      },
+      "then": {
+        "properties": {
+          "set": {
+            "properties": {
+              "catalog_statement_sha256": {
+                "$ref": "#/$defs/sha256"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "R10: a shared VM only for a patch_transfer set; a shared-grading trial has one sandbox, so nothing to share",
+      "if": {
+        "properties": {
+          "boundary": {
+            "properties": {
+              "mode": {
+                "const": "shared_vm"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          }
+        },
+        "required": [
+          "boundary"
+        ]
+      },
+      "then": {
+        "properties": {
+          "set": {
+            "properties": {
+              "grading_mode": {
+                "const": "patch_transfer"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "R9: the run scope (one trust domain across the run's trials) only for the oracle agent, whatever agent_grader_opt_in says",
+      "if": {
+        "properties": {
+          "boundary": {
+            "properties": {
+              "scope": {
+                "const": "run"
+              }
+            },
+            "required": [
+              "scope"
+            ]
+          }
+        },
+        "required": [
+          "boundary"
+        ]
+      },
+      "then": {
+        "properties": {
+          "agent": {
+            "const": "oracle"
+          }
+        }
+      }
+    },
+    {
+      "$comment": "R13 (decision 14): any agent other than oracle shares a VM with its trial's grader only on the caller's explicit opt-in",
+      "if": {
+        "properties": {
+          "boundary": {
+            "properties": {
+              "mode": {
+                "const": "shared_vm"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "agent": {
+            "not": {
+              "const": "oracle"
+            }
+          }
+        },
+        "required": [
+          "boundary",
+          "agent"
+        ]
+      },
+      "then": {
+        "properties": {
+          "boundary": {
+            "properties": {
+              "agent_grader_opt_in": {
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "The qa harness: qa_runner grading, the pack and run blocks, item tasks, no sandbox members, no egress plans, one trial lane, the direct or oracle agent; every other harness: none of these",
+      "if": {
+        "properties": {
+          "set": {
+            "properties": {
+              "harness": {
+                "const": "qa"
+              }
+            },
+            "required": [
+              "harness"
+            ]
+          }
+        },
+        "required": [
+          "set"
+        ]
+      },
+      "then": {
+        "properties": {
+          "set": {
+            "properties": {
+              "grading_mode": {
+                "const": "qa_runner"
+              },
+              "qa": {
+                "type": "object"
+              }
+            }
+          },
+          "qa": {
+            "type": "object"
+          },
+          "agent": {
+            "enum": [
+              "direct",
+              "oracle"
+            ]
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/$defs/qa_item"
+            }
+          },
+          "egress": {
+            "properties": {
+              "allow": {
+                "maxItems": 0
+              },
+              "plans": {
+                "properties": {
+                  "agent": {
+                    "type": "null"
+                  },
+                  "grader": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          },
+          "limits": {
+            "properties": {
+              "max_sandbox_members": {
+                "const": 0
+              }
+            }
+          },
+          "parallel_trials": {
+            "const": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "set": {
+            "properties": {
+              "grading_mode": {
+                "not": {
+                  "const": "qa_runner"
+                }
+              },
+              "qa": {
+                "type": "null"
+              }
+            }
+          },
+          "qa": {
+            "type": "null"
+          },
+          "agent": {
+            "not": {
+              "const": "direct"
+            }
+          },
+          "tasks": {
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/$defs/task"
+            }
+          },
+          "egress": {
+            "properties": {
+              "plans": {
+                "properties": {
+                  "agent": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "limits": {
+            "properties": {
+              "max_sandbox_members": {
+                "minimum": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "billing names a Chutes provider the run calls: the run model's, or the judge's of a QA run with a model (an oracle run calls no provider)",
+      "if": {
+        "required": [
+          "billing"
+        ]
+      },
+      "then": {
+        "anyOf": [
+          {
+            "properties": {
+              "model": {
+                "type": "object",
+                "required": [
+                  "provider"
+                ],
+                "properties": {
+                  "provider": {
+                    "const": "chutes"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "required": [
+              "model",
+              "qa"
+            ],
+            "properties": {
+              "model": {
+                "type": "object"
+              },
+              "qa": {
+                "type": "object",
+                "required": [
+                  "judge"
+                ],
+                "properties": {
+                  "judge": {
+                    "type": "object",
+                    "required": [
+                      "provider"
+                    ],
+                    "properties": {
+                      "provider": {
+                        "const": "chutes"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "$comment": "patch_transfer and separate_verifier name each task's grader image (the verifier image for a separate verifier)",
+      "if": {
+        "properties": {
+          "set": {
+            "properties": {
+              "grading_mode": {
+                "enum": [
+                  "patch_transfer",
+                  "separate_verifier"
+                ]
+              }
+            },
+            "required": [
+              "grading_mode"
+            ]
+          }
+        },
+        "required": [
+          "set"
+        ]
+      },
+      "then": {
+        "properties": {
+          "tasks": {
+            "items": {
+              "properties": {
+                "images": {
+                  "properties": {
+                    "grader": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "separate_verifier and the automationbench-api agent are Harbor's",
+      "if": {
+        "anyOf": [
+          {
+            "properties": {
+              "set": {
+                "properties": {
+                  "grading_mode": {
+                    "const": "separate_verifier"
+                  }
+                },
+                "required": [
+                  "grading_mode"
+                ]
+              }
+            },
+            "required": [
+              "set"
+            ]
+          },
+          {
+            "properties": {
+              "agent": {
+                "const": "automationbench-api"
+              }
+            },
+            "required": [
+              "agent"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "properties": {
+          "set": {
+            "properties": {
+              "harness": {
+                "const": "harbor"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "A direct QA run's judge: null for a code-graded method, a judge for a judged one",
+      "if": {
+        "properties": {
+          "agent": {
+            "const": "direct"
+          },
+          "set": {
+            "properties": {
+              "qa": {
+                "properties": {
+                  "method": {
+                    "enum": [
+                      "mcq_letter",
+                      "graphwalks_f1"
+                    ]
+                  }
+                },
+                "required": [
+                  "method"
+                ]
+              }
+            },
+            "required": [
+              "qa"
+            ]
+          }
+        },
+        "required": [
+          "agent",
+          "set"
+        ]
+      },
+      "then": {
+        "properties": {
+          "qa": {
+            "properties": {
+              "judge": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "agent": {
+            "const": "direct"
+          },
+          "set": {
+            "properties": {
+              "qa": {
+                "properties": {
+                  "method": {
+                    "enum": [
+                      "hle_judge",
+                      "healthbench_rubric"
+                    ]
+                  }
+                },
+                "required": [
+                  "method"
+                ]
+              }
+            },
+            "required": [
+              "qa"
+            ]
+          }
+        },
+        "required": [
+          "agent",
+          "set"
+        ]
+      },
+      "then": {
+        "properties": {
+          "qa": {
+            "properties": {
+              "judge": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "client_nonce": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{2}){16,64}$"
+    },
+    "seconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requests",
+        "tokens"
+      ],
+      "properties": {
+        "requests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "required": [
+        "schema"
+      ],
+      "properties": {
+        "schema": {
+          "const": "chutes.sandbox-egress-plan.v1"
+        }
+      }
+    },
+    "identity": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "repository",
+            "manifest_digest",
+            "build_record_sha256"
+          ],
+          "properties": {
+            "kind": {
+              "const": "build"
+            },
+            "repository": {
+              "$ref": "#/$defs/repository"
+            },
+            "manifest_digest": {
+              "$ref": "#/$defs/digest"
+            },
+            "build_record_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "repository",
+            "manifest_digest",
+            "source_reference",
+            "import_id"
+          ],
+          "properties": {
+            "kind": {
+              "const": "import"
+            },
+            "repository": {
+              "$ref": "#/$defs/repository"
+            },
+            "manifest_digest": {
+              "$ref": "#/$defs/digest"
+            },
+            "source_reference": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "import_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      ]
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^sandbox/",
+      "maxLength": 512
+    },
+    "qa_sampling": {
+      "$comment": "The QA pack's check_sampling parameters with no float (the spec is hashed in integer-only canonical JSON): a non-integer parameter as <name>_micros, the value times 10^6 exactly (the runner sends micros / 10^6 as a JSON number); an integer one under its name; reasoning_effort by name. So no text reaches a request outside its messages",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "top_k": {
+          "type": "integer",
+          "minimum": -1,
+          "maximum": 1000000
+        },
+        "max_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "temperature_micros": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2000000
+        },
+        "top_p_micros": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "min_p_micros": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "presence_penalty_micros": {
+          "type": "integer",
+          "minimum": -2000000,
+          "maximum": 2000000
+        },
+        "frequency_penalty_micros": {
+          "type": "integer",
+          "minimum": -2000000,
+          "maximum": 2000000
+        },
+        "repetition_penalty_micros": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000
+        },
+        "reasoning_effort": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "max",
+            "xhigh"
+          ]
+        }
+      }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_id",
+        "order",
+        "attempts_allowed",
+        "timeouts",
+        "budget",
+        "tree_sha256",
+        "images"
+      ],
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "attempts_allowed": {
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "timeouts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "build",
+            "setup",
+            "agent",
+            "verifier"
+          ],
+          "properties": {
+            "build": {
+              "$ref": "#/$defs/seconds"
+            },
+            "setup": {
+              "$ref": "#/$defs/seconds"
+            },
+            "agent": {
+              "$ref": "#/$defs/seconds"
+            },
+            "verifier": {
+              "$ref": "#/$defs/seconds"
+            }
+          }
+        },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "attempt_seconds",
+            "failed_attempt_seconds"
+          ],
+          "properties": {
+            "attempt_seconds": {
+              "$ref": "#/$defs/seconds"
+            },
+            "failed_attempt_seconds": {
+              "$ref": "#/$defs/seconds"
+            }
+          }
+        },
+        "tree_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "images": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "agent",
+            "grader"
+          ],
+          "properties": {
+            "agent": {
+              "$ref": "#/$defs/identity"
+            },
+            "grader": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/identity"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "qa_item": {
+      "$comment": "A QA item: one trial per item, its samples inside it",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_id",
+        "order",
+        "attempts_allowed"
+      ],
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "attempts_allowed": {
+          "enum": [
+            1,
+            2
+          ]
+        }
+      }
+    }
+  }
+}

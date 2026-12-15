@@ -1,0 +1,284 @@
+{
+  "schema": "chutes.sandbox-task-list.v1",
+  "reviewed_at": "2026-10-12T00:56:59Z",
+  "source_commit": "1111111111111111111111111111111111111111",
+  "sets": [
+    {
+      "set_id": "swebench-verified",
+      "harness": "harbor",
+      "harness_version": "0.24.0",
+      "status": "listed",
+      "grading": {
+        "mode": "patch_transfer",
+        "label": "patch graded in a clean grader TD by the benchmark's own evaluation"
+      },
+      "pass_threshold_micros": 1000000,
+      "recommended_allow": [],
+      "grading_hosts": [],
+      "source": {
+        "kind": "git",
+        "name": "https://github.com/laude-institute/harbor-datasets.git",
+        "pin": "86723674f04e4209ac479d0fb75d9d9f44b4377e",
+        "path": "datasets/swebench-verified",
+        "note": "Harbor registry swebench-verified@1.0; materialize.py fetches and counts exclusions"
+      },
+      "tasks": [
+        {
+          "task_id": "django__django-15098",
+          "image": null,
+          "grader_image": null,
+          "evidence": null
+        },
+        {
+          "task_id": "django__django-13297",
+          "image": null,
+          "grader_image": null,
+          "evidence": null
+        },
+        {
+          "task_id": "django__django-11087",
+          "image": null,
+          "grader_image": null,
+          "evidence": null
+        },
+        {
+          "task_id": "pytest-dev__pytest-5809",
+          "image": {
+            "repository": "sandbox/tasks/swebench-verified/pytest-dev__pytest-5809/agent_ready",
+            "manifest_digest": "sha256:d97e16ff8a5bb9a93665e14e1821efb4cc906439a76cd1a93cd1fc65fa4abcfb",
+            "build_record_sha256": "6ae2d61c5f61ebd69b11bfb8943f09c839d0d6e83da96f4d93cd30b85e009fdf",
+            "upstream_reference": null
+          },
+          "grader_image": {
+            "repository": "sandbox/tasks/swebench-verified/pytest-dev__pytest-5809/grader_ready",
+            "manifest_digest": "sha256:e0a5ec45c936798633f0a49550ed4a357b00c6f15d19116a22f27b8d51e4105b",
+            "build_record_sha256": "119875e08fd50f157cc9d3b42339b620d71f27906d2cd962c4022a28bfda9e37",
+            "upstream_reference": null
+          },
+          "evidence": {
+            "kind": "model",
+            "ref": "90119cc3-0d5e-484d-92da-24b81953e301",
+            "reward_micros": 1000000,
+            "observed_at": "2026-10-12T00:46:17Z"
+          }
+        },
+        {
+          "task_id": "sympy__sympy-13852",
+          "image": null,
+          "grader_image": null,
+          "evidence": null
+        }
+      ],
+      "excluded": {
+        "multi_step": null,
+        "separate_verifier": null,
+        "other": null
+      },
+      "excluded_tasks": []
+    },
+    {
+      "set_id": "terminal-bench-2",
+      "harness": "harbor",
+      "harness_version": "0.24.0",
+      "status": "listed",
+      "grading": {
+        "mode": "shared",
+        "label": "graded in the agent's sandbox"
+      },
+      "pass_threshold_micros": 1000000,
+      "recommended_allow": [
+        {
+          "host": "deb.debian.org",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "archive.ubuntu.com",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "security.ubuntu.com",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "astral.sh",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "releases.astral.sh",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "github.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "release-assets.githubusercontent.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "pypi.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "files.pythonhosted.org",
+          "ports": [
+            443
+          ]
+        }
+      ],
+      "grading_hosts": [
+        {
+          "host": "deb.debian.org",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "archive.ubuntu.com",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "security.ubuntu.com",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "astral.sh",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "releases.astral.sh",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "github.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "release-assets.githubusercontent.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "pypi.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "files.pythonhosted.org",
+          "ports": [
+            443
+          ]
+        }
+      ],
+      "source": {
+        "kind": "git",
+        "name": "https://github.com/laude-institute/terminal-bench-2.git",
+        "pin": "69671fbaac6d67a7ef0dfec016cc38a64ef7a77c",
+        "path": "",
+        "note": "Harbor registry terminal-bench@2.0; materialize.py fetches and counts exclusions; fix-git keeps image null and is not runnable: its environment setup clones github.com/TheMikeMerrill/personal-site.git, which returns 404; evidence: an egress follow-up model run in attested sandboxes, where test.sh installed its grader and pytest ran each task's tests in the agent's sandbox, all passing (reward 1000000 each); recommended_allow and grading_hosts are the hosts that grading reached in that run (apt over http:80; the uv installer, uv and CPython downloads and PyPI over https:443)"
+      },
+      "tasks": [
+        {
+          "task_id": "fix-git",
+          "image": null,
+          "grader_image": null,
+          "evidence": null
+        },
+        {
+          "task_id": "log-summary-date-ranges",
+          "image": {
+            "repository": "sandbox/tasks/terminal-bench-2/log-summary-date-ranges/agent_ready",
+            "manifest_digest": "sha256:bdb1803a580010b465f8013ac107994b8f4dbd82effe3f98f021fe63c4cab838",
+            "build_record_sha256": "cd821fe53eb7a93ed7ce67deef174d04c5582d19fce5d75ee4ac7ffcb78a1173",
+            "upstream_reference": null
+          },
+          "grader_image": null,
+          "evidence": {
+            "kind": "model",
+            "ref": "sandbox:f3aef366-4f1f-4c09-a2a2-dcce123cc166",
+            "reward_micros": 1000000,
+            "observed_at": "2026-10-11T17:10:21Z"
+          }
+        },
+        {
+          "task_id": "openssl-selfsigned-cert",
+          "image": {
+            "repository": "sandbox/tasks/terminal-bench-2/openssl-selfsigned-cert/agent_ready",
+            "manifest_digest": "sha256:44155d059a8eda7056c0cf375738a1684fe8a2748d45a903964d0d3855c87eb5",
+            "build_record_sha256": "44b31c83b86b769d74785a7cd5ff54f84a0f074132abc77f72dea70048609b21",
+            "upstream_reference": null
+          },
+          "grader_image": null,
+          "evidence": {
+            "kind": "model",
+            "ref": "sandbox:a172f6ce-bc4e-4a9d-b357-798f5c3ed285",
+            "reward_micros": 1000000,
+            "observed_at": "2026-10-11T17:13:51Z"
+          }
+        },
+        {
+          "task_id": "regex-log",
+          "image": {
+            "repository": "sandbox/tasks/terminal-bench-2/regex-log/agent_ready",
+            "manifest_digest": "sha256:26365b42adda345b349a35d36737205139092bc558cf145a00a6463c5b6ac8b0",
+            "build_record_sha256": "a7e12b221dbff1afb08b89fb0ba3a7be69c4363d09fe47835d39cc1ad12db97b",
+            "upstream_reference": null
+          },
+          "grader_image": null,
+          "evidence": {
+            "kind": "model",
+            "ref": "sandbox:fea6ace7-c590-4b00-941e-214050206a32",
+            "reward_micros": 1000000,
+            "observed_at": "2026-10-11T17:13:08Z"
+          }
+        },
+        {
+          "task_id": "prove-plus-comm",
+          "image": null,
+          "grader_image": null,
+          "evidence": null
+        },
+        {
+          "task_id": "sqlite-db-truncate",
+          "image": null,
+          "grader_image": null,
+          "evidence": null
+        }
+      ],
+      "excluded": {
+        "multi_step": null,
+        "separate_verifier": null,
+        "other": null
+      },
+      "excluded_tasks": []
+    }
+  ]
+}

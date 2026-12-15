@@ -1,0 +1,38 @@
+{
+  "attempt": 1,
+  "class": "cancelled",
+  "detail": [],
+  "ended_at": "2026-10-08T12:05:00Z",
+  "grading": {
+    "label": "graded in the agent's sandbox",
+    "mode": "shared"
+  },
+  "harness": {
+    "name": "harbor",
+    "version": "0.24.0"
+  },
+  "model_calls": {
+    "calls": 7,
+    "completion_tokens": 2048,
+    "failed_calls": 0,
+    "model": "qwen/qwen3-coder",
+    "prompt_tokens": 51234,
+    "provider": "openrouter"
+  },
+  "patch": null,
+  "reward_micros": null,
+  "rewards_micros": {},
+  "run_id": "run-0001",
+  "sandboxes": [
+    {
+      "role": "agent",
+      "sandbox_id": "sbx-agent-0001"
+    }
+  ],
+  "schema": "chutes.sandbox-trial-result.v1",
+  "set_id": "terminal-bench-2",
+  "started_at": "2026-10-08T12:00:00Z",
+  "task_id": "hello-world",
+  "trial_id": "trial-0001",
+  "verdict": null
+}

@@ -1,0 +1,1279 @@
+{
+  "schema": "chutes.nl2repo-tasks.v1",
+  "set_id": "nl2repo-bench",
+  "tasks": {
+    "aiofiles": {
+      "base_image": "docker.io/library/python:3.11.7-slim-bookworm@sha256:53d6284a40eae6b625f22870f5faba6c54f2a28db9027408f4dee111f1e885a2",
+      "debian": "bookworm",
+      "drop": [
+        "aiofiles"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/aiofiles@sha256:c2c5990b82801b434d40d0be1fb21ae8b914a2336ff2486ebc7ea622924e4e7a",
+      "python": "3.11.7",
+      "task_id": "aiofiles"
+    },
+    "arguably": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "arguably"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/arguably@sha256:93563ba710a490978afdb11275583ac8357492bd41821a28d8b5fb9eccb84751",
+      "python": "3.10.11",
+      "task_id": "arguably"
+    },
+    "arxiv-mcp-server": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "arxiv-mcp-server"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/arxiv-mcp-server@sha256:1e8074506767811ba7445749212b1f4eece516b003766112ce76b07c4fc2f3c8",
+      "python": "3.12.4",
+      "task_id": "arxiv-mcp-server"
+    },
+    "asteval": {
+      "base_image": "docker.io/library/python:3.11.7-slim-bookworm@sha256:53d6284a40eae6b625f22870f5faba6c54f2a28db9027408f4dee111f1e885a2",
+      "debian": "bookworm",
+      "drop": [
+        "asteval"
+      ],
+      "env": {
+        "SETUPTOOLS_SCM_PRETEND_VERSION": "0.0.1"
+      },
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/asteval@sha256:7c9fd70a06c18ab0d5d3f806bbef2edd8484e7f6c01375033caecdb03d29468d",
+      "notes": "grading image ENV kept for grading",
+      "python": "3.11.7",
+      "task_id": "asteval"
+    },
+    "autojump": {
+      "base_image": "docker.io/library/python:3.13.4-slim-bookworm@sha256:9ed09f78253eb4f029f3d99e07c064f138a6f1394932c3807b3d0738a674d33b",
+      "debian": "bookworm",
+      "drop": [],
+      "env": {
+        "PYTHONPATH": "/root/.autojump/bin",
+        "SHELL": "/bin/bash"
+      },
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/autojump@sha256:85f4553300641c5771c1853dcf827857a7cde366f391383ba682d809f826a4e5",
+      "notes": "grading image ENV kept for grading",
+      "python": "3.13.4",
+      "task_id": "autojump"
+    },
+    "autopep8": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "autopep8"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/autopep8@sha256:dbecf8fbccb83e9071ba33e16d127c2b0797c6f31372b9cbf40104b8ac9a66fe",
+      "python": "3.10.11",
+      "task_id": "autopep8"
+    },
+    "autorccar": {
+      "apt": [
+        "libgl1",
+        "libglib2.0-0"
+      ],
+      "base_image": "docker.io/library/python:3.11.7-slim-bookworm@sha256:53d6284a40eae6b625f22870f5faba6c54f2a28db9027408f4dee111f1e885a2",
+      "debian": "bookworm",
+      "drop": [],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/autorccar@sha256:fe7beae3a27817f6140f0129202cbb127cf687a1dd288a72318647edec12a72e",
+      "notes": "opencv-python needs libGL and glib",
+      "python": "3.11.7",
+      "task_id": "autorccar"
+    },
+    "binaryalert": {
+      "apt": [
+        "gcc",
+        "libc6-dev",
+        "libssl-dev"
+      ],
+      "base_image": "docker.io/library/python:3.7.9-slim-buster@sha256:6a8b802fa7091bd775d5045ef23672c96a594738fa3efe667c222bf2612e842f",
+      "command_fixes": [
+        {
+          "from": "set AWS_DEFAULT_REGION=us-east-1",
+          "index": 0,
+          "reason": "upstream ran `set` without a shell; the intent, the variable for the tests, is set in the environment of every command",
+          "to": null
+        }
+      ],
+      "debian": "buster",
+      "drop": [],
+      "env": {
+        "AWS_DEFAULT_REGION": "us-east-1"
+      },
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/binaryalert@sha256:63d558916bbd258b98507ad99bcab5022dfc38f92e1b39eb66e3cb265f4dd392",
+      "notes": "yara-python builds from source: gcc",
+      "python": "3.7.9",
+      "restore_same_as_oracle": {
+        "requirements_top_level.txt": "a requirements list (package names and versions), no project code"
+      },
+      "task_id": "binaryalert"
+    },
+    "bleach": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "bleach"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/bleach@sha256:87cabcf36717c72b75f2b2bedef2fee3f70db75864e09bb6c3a950a4fcc34941",
+      "python": "3.10.11",
+      "restore_same_as_oracle": {
+        "requirements-flake8.txt": "a requirements list (package names and versions), no project code"
+      },
+      "task_id": "bleach"
+    },
+    "boltons": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "boltons"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/boltons@sha256:770deb94e716b3a1592900ab389ac628f7b2a41d360e55bdb633bbff4c948e52",
+      "python": "3.12.4",
+      "task_id": "boltons"
+    },
+    "boto": {
+      "base_image": "docker.io/library/python:3.11.7-slim-bookworm@sha256:53d6284a40eae6b625f22870f5faba6c54f2a28db9027408f4dee111f1e885a2",
+      "debian": "bookworm",
+      "drop": [
+        "boto3"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/boto@sha256:6a70abf3ae8807746d708ce0ab1de72e46f7b14e3f91d68c542a112523468c24",
+      "lock_add": [
+        "botocore==1.40.55",
+        "jmespath==1.0.1",
+        "s3transfer==0.14.0",
+        "python-dateutil==2.9.0.post0",
+        "urllib3==2.5.0",
+        "six==1.17.0",
+        "pytest==8.4.1",
+        "iniconfig==2.1.0",
+        "packaging==25.0",
+        "pluggy==1.6.0",
+        "Pygments==2.19.2"
+      ],
+      "notes": "the grading image has no pytest and none of boto3's dependencies (upstream scores every submission 0, issues #15 and #23): pytest and boto3's dependencies at the versions its setup.py names are installed",
+      "python": "3.11.7",
+      "task_id": "boto"
+    },
+    "box": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "python-box"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/box@sha256:216814b130e1822af7721203bc14c3aa0bcc100a643659db6d29ec07f9b3bd3f",
+      "python": "3.12.4",
+      "task_id": "box"
+    },
+    "cachier": {
+      "base_image": "docker.io/library/python:3.11.14-slim-trixie@sha256:c8271b1f627d0068857dce5b53e14a9558603b527e46f1f901722f935b786a39",
+      "debian": "trixie",
+      "drop": [
+        "cachier"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/cachier@sha256:310c22efd29951e65bc94945448158fc8c79db716ae8954cbf0e5f1c3359d9cd",
+      "python": "3.11.14",
+      "task_id": "cachier"
+    },
+    "cerberus": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "Cerberus"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/cerberus@sha256:b097a72dfc814cc9cd26a418a4a413e2ea6bafafbef6e567413976ed70fba946",
+      "python": "3.12.4",
+      "task_id": "cerberus"
+    },
+    "cherry": {
+      "base_image": "docker.io/library/python:3.7.9-slim-buster@sha256:6a8b802fa7091bd775d5045ef23672c96a594738fa3efe667c222bf2612e842f",
+      "debian": "buster",
+      "drop": [],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/cherry@sha256:a99b8029e934fc887491ef41cbdc950e8aa08ea182fa3f4ed4fa2a344421421d",
+      "python": "3.7.9",
+      "task_id": "cherry"
+    },
+    "cookiecutter": {
+      "base_image": "docker.io/library/python:3.13.4-slim-bookworm@sha256:9ed09f78253eb4f029f3d99e07c064f138a6f1394932c3807b3d0738a674d33b",
+      "debian": "bookworm",
+      "drop": [
+        "cookiecutter"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/cookiecutter@sha256:fb42f82d4a45d9ac9856dfd81b61daaa620ed081508968ad75315b7f29060cb8",
+      "python": "3.13.4",
+      "restore_same_as_oracle": {
+        "test_requirements.txt": "a requirements list (package names and versions), no project code"
+      },
+      "task_id": "cookiecutter"
+    },
+    "coverage_shield": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/coverage_shield@sha256:78b52f4c9cbf18b368a958cb3b933727c0a30b064b1fa33492e887129565f4c9",
+      "python": "3.12.4",
+      "task_id": "coverage_shield"
+    },
+    "databases": {
+      "base_image": "docker.io/library/python:3.11.4-slim-bookworm@sha256:17d62d681d9ecef20aae6c6605e9cf83b0ba3dc247013e2f43e1b5a045ad4901",
+      "debian": "bookworm",
+      "drop": [
+        "databases"
+      ],
+      "env": {
+        "TEST_DATABASE_URLS": "sqlite:///test.db,sqlite+aiosqlite:///test.db"
+      },
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/databases@sha256:dd74f0c7837985a4d6a122a9ddc7101f58cfdbc0114dd626a8a38ca841a12891",
+      "notes": "grading image ENV kept for grading",
+      "python": "3.11.4",
+      "task_id": "databases"
+    },
+    "dbutils": {
+      "apt": [
+        "gcc",
+        "libc6-dev",
+        "libpq-dev"
+      ],
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "DBUtils"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/dbutils@sha256:8794762c4581cb6862818baacd9f684a687ad275822b99d0257657b3b199e5f9",
+      "notes": "psycopg2 builds from source: gcc and libpq-dev",
+      "python": "3.12.4",
+      "task_id": "dbutils"
+    },
+    "decouple": {
+      "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+      "debian": "trixie",
+      "drop": [
+        "python-decouple"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/decouple@sha256:cb97d0b98c23641262708449c4de30d6294c90b139f7b01379c7e5b38ee553a6",
+      "python": "3.10.18",
+      "task_id": "decouple"
+    },
+    "deepdiff": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "deepdiff"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/deepdiff@sha256:e643e3d13892f4bd3494eec93faa93799b259e38bdae44f4d3f39794d3c65173",
+      "hidden_from_oracle": [
+        "conftest.py"
+      ],
+      "notes": "the reference's root conftest.py is graded as a hidden file: it holds the fixtures (nested_a_t1, compounds and others, read from the hidden tests/fixtures) and the slow-test skip that start.md specifies and the image's tests use, and the image has none; grading deletes a submission's conftest.py files",
+      "python": "3.10.11",
+      "task_id": "deepdiff"
+    },
+    "deslib": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "DESlib"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/deslib@sha256:a770394bb31e568ee05a607a6daf8b5d0b96d89e5ab45eac9fb4f6d48c0716f8",
+      "python": "3.12.4",
+      "task_id": "deslib"
+    },
+    "dictdatabase": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "dictdatabase"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/dictdatabase@sha256:823bcedc503f2cef1b47abe39c3a582d977376bd4b0343f011637de40dd80c7e",
+      "python": "3.12.4",
+      "task_id": "dictdatabase"
+    },
+    "docopt-ng": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "docopt-ng"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/docopt-ng@sha256:d759e56c0c96c73e975f92d24a6464c3a99eb0832f94e4e5a4d092af37671c49",
+      "python": "3.10.11",
+      "task_id": "docopt-ng"
+    },
+    "emoji": {
+      "base_image": "docker.io/library/python:3.11.7-slim-bookworm@sha256:53d6284a40eae6b625f22870f5faba6c54f2a28db9027408f4dee111f1e885a2",
+      "debian": "bookworm",
+      "drop": [
+        "emoji"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/emoji@sha256:4b7b1ef33001317d8ebc54a7467e2ad1688d7a6d3ac0672911de770098037d0b",
+      "notes": "the image's /workspace/emoji/unicode_codes is upstream emoji source (data module); not restored",
+      "python": "3.11.7",
+      "restore_same_as_oracle": {
+        "example/demo.png": "an image the project's documentation shows",
+        "example/example.png": "an image the project's documentation shows",
+        "example/example.py": "a 10-line usage example that imports emoji (emojize, demojize); no part of the package"
+      },
+      "strip": [
+        "emoji"
+      ],
+      "task_id": "emoji"
+    },
+    "fastapi-users": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "fastapi-users"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/fastapi-users@sha256:7d138cafb8b38642b53ab505c86e143ea257d808474314b41d7725bb9d259420",
+      "python": "3.10.11",
+      "task_id": "fastapi-users"
+    },
+    "flask-restful": {
+      "base_image": "docker.io/library/python:3.7.9-slim-buster@sha256:6a8b802fa7091bd775d5045ef23672c96a594738fa3efe667c222bf2612e842f",
+      "debian": "buster",
+      "drop": [
+        "Flask-RESTful"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/flask-restful@sha256:79d845aef38ea77517f3d4e6f7b38440d06c717d1cce2c1869bedaabe3856237",
+      "lock_add": [
+        "Flask==2.2.5"
+      ],
+      "notes": "the grading image lacks Flask (upstream's grading installed it from PyPI with pip install -e .); Flask 2.2.5, the last release for Python 3.7, matching the image's Werkzeug 2.2.3",
+      "python": "3.7.9",
+      "task_id": "flask-restful"
+    },
+    "flasky": {
+      "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+      "debian": "trixie",
+      "drop": [],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/flasky@sha256:dd7c1ab35038eb22f5637d7fb8d210d2a6bf080d65ca72c89b4ac31af3e0c342",
+      "python": "3.9.23",
+      "restore_same_as_oracle": {
+        "requirements/dev.txt": "a requirements list (package names and versions), no project code",
+        "requirements/docker.txt": "a requirements list (package names and versions), no project code",
+        "requirements/heroku.txt": "a requirements list (package names and versions), no project code",
+        "requirements/prod.txt": "a requirements list (package names and versions), no project code"
+      },
+      "task_id": "flasky"
+    },
+    "freezegun": {
+      "base_image": "docker.io/library/python:3.11.4-slim-bookworm@sha256:17d62d681d9ecef20aae6c6605e9cf83b0ba3dc247013e2f43e1b5a045ad4901",
+      "debian": "bookworm",
+      "drop": [
+        "freezegun"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/freezegun@sha256:c3525ea5c356aea4bd8e2ebef5f44db9fe9e1fbe40173ae270057d8c7641e3d5",
+      "python": "3.11.4",
+      "task_id": "freezegun"
+    },
+    "frontmatter": {
+      "base_image": "docker.io/library/python:3.13.5-slim-bookworm@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419",
+      "debian": "bookworm",
+      "drop": [
+        "python-frontmatter"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/frontmatter@sha256:5e9697f2e453edaf6ba058444547515d11c17e2d7079e4e1d9c42851b8fed0b5",
+      "python": "3.13.5",
+      "task_id": "frontmatter"
+    },
+    "ftfy": {
+      "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+      "debian": "trixie",
+      "drop": [
+        "ftfy"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/ftfy@sha256:7b81cb54efc741a160aac403bdb672d6a724f0726cd9376d321d26efd4367afb",
+      "python": "3.9.23",
+      "task_id": "ftfy"
+    },
+    "funcy": {
+      "base_image": "docker.io/library/python:3.13.0-slim-bookworm@sha256:0de818129b26ed8f46fd772f540c80e277b67a28229531a1ba0fdacfaed19bcb",
+      "debian": "bookworm",
+      "drop": [
+        "funcy"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/funcy@sha256:76ebd62df511fa695050585d0d4a8222d742ba1a451349e683857815d0aa5189",
+      "python": "3.13.0",
+      "task_id": "funcy"
+    },
+    "fuzzywuzzy": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "fuzzywuzzy"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/fuzzywuzzy@sha256:108be49ca52d07b24d49566a517556f906c6de4e3674f30fb992452efdd7c563",
+      "python": "3.10.11",
+      "task_id": "fuzzywuzzy"
+    },
+    "gitingest": {
+      "base_image": "docker.io/library/python:3.10.19-slim-trixie@sha256:ed9e9e63d6b7c71c8f80eae61ab889d3912ca097a8206dca52874457be507cf1",
+      "debian": "trixie",
+      "drop": [
+        "gitingest"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/gitingest@sha256:bbd145dbf70464c96b4f085af13911b53e599ab79ca46e5c9c9a25a159a093a2",
+      "python": "3.10.19",
+      "task_id": "gitingest"
+    },
+    "google-images-download": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "google_images_download"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/google-images-download@sha256:c09075194b5c1d42d719f5f25f00543507c96d6be1a5711314d0db77659d052c",
+      "python": "3.10.11",
+      "task_id": "google-images-download"
+    },
+    "graphneuralnetwork": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/graphneuralnetwork@sha256:6388582535fd9c56af5a69eef057a136c3ec4ae54ae26156b6db843286d62152",
+      "python": "3.10.11",
+      "task_id": "graphneuralnetwork"
+    },
+    "humanize": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "humanize"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/humanize@sha256:18407d80e95c1a277a5e6fb66c1174b7f2b3699ec10125adc7d6e180f2f6a626",
+      "python": "3.10.11",
+      "restore_same_as_oracle": {
+        "requirements-mypy.txt": "a requirements list (package names and versions), no project code"
+      },
+      "task_id": "humanize"
+    },
+    "icecream": {
+      "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+      "debian": "trixie",
+      "drop": [
+        "icecream"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/icecream@sha256:dde2856313cf8fb3bf009ae690aa06d23fd25a14fd52e12c7f5f801903942243",
+      "lock_add": [
+        "executing==2.2.0",
+        "asttokens==3.0.0"
+      ],
+      "notes": "the grading image lacks two of icecream's dependencies (issue #23); upstream's grading installed them from PyPI",
+      "python": "3.10.18",
+      "task_id": "icecream"
+    },
+    "ipytest": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "ipytest"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/ipytest@sha256:2cf01b4aff01af5c56515be0a24d3abfe07e4d1cbfebef19b8d7b18e0d3acd09",
+      "python": "3.10.11",
+      "task_id": "ipytest"
+    },
+    "jinja": {
+      "base_image": "docker.io/library/python:3.10.1-slim-bullseye@sha256:dd3016f846b8f88d8f6c28b43f1da899f07259121aff403091e6f89a703c3d36",
+      "debian": "bullseye",
+      "drop": [
+        "Jinja2"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/jinja@sha256:4143726f46dd7cd8a24f9894d665b4f4fbc7233787713fb5696810a60a8efe8c",
+      "python": "3.10.1",
+      "task_id": "jinja"
+    },
+    "jsonlines": {
+      "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+      "debian": "trixie",
+      "drop": [
+        "jsonlines"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/jsonlines@sha256:53d4f953222214651e979d00d81b8b10af86adec9a24982be0ce95e5ece2c246",
+      "python": "3.10.18",
+      "task_id": "jsonlines"
+    },
+    "justext": {
+      "base_image": "docker.io/library/python:3.11.7-slim-bookworm@sha256:53d6284a40eae6b625f22870f5faba6c54f2a28db9027408f4dee111f1e885a2",
+      "debian": "bookworm",
+      "drop": [
+        "jusText"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/justext@sha256:8f5f01415624b39a05c64ea288f714f8be74ea4d58c2e0149dc02b148da67082",
+      "python": "3.11.7",
+      "task_id": "justext"
+    },
+    "markdownify": {
+      "base_image": "docker.io/library/python:3.13.5-slim-bookworm@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419",
+      "debian": "bookworm",
+      "drop": [
+        "markdownify"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/markdownify@sha256:65c016ba9b1503f1c33cb01a732dc877fb43ed1a65e700f5cbab721bb06c499b",
+      "lock_add": [
+        "beautifulsoup4==4.13.4",
+        "soupsieve==2.7",
+        "six==1.17.0",
+        "typing_extensions==4.14.1"
+      ],
+      "notes": "the grading image lacks markdownify's dependencies (issue #23); upstream's grading installed them from PyPI",
+      "python": "3.13.5",
+      "task_id": "markdownify"
+    },
+    "markupsafe": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "MarkupSafe"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/markupsafe@sha256:9a385b240fa9430e853999c19e0bfe3a648287dd19f5c41e3d16ff18d3407d76",
+      "python": "3.10.11",
+      "task_id": "markupsafe"
+    },
+    "math-verify": {
+      "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+      "debian": "trixie",
+      "drop": [
+        "math-verify"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/math-verify@sha256:09eeca141f24aa13c6b33dae1c255f086b4916f41cbd8cb99ca0541d7c63ce02",
+      "python": "3.10.18",
+      "task_id": "math-verify"
+    },
+    "mechanicalsoup": {
+      "base_image": "docker.io/library/python:3.10.18-slim-bookworm@sha256:445b9efb2c047a7ccdb30d293fd6b1aa0f62a55062dc2b69051df91e10848749",
+      "debian": "bookworm",
+      "drop": [
+        "MechanicalSoup"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/mechanicalsoup@sha256:54a9ee32015e3b67b09459f08ae752b7bd9f7920a78a2ffc5b2ba772ca8d60d6",
+      "python": "3.10.18",
+      "task_id": "mechanicalsoup"
+    },
+    "mootdx": {
+      "base_image": "docker.io/library/python:3.11.7-slim-bookworm@sha256:53d6284a40eae6b625f22870f5faba6c54f2a28db9027408f4dee111f1e885a2",
+      "debian": "bookworm",
+      "drop": [
+        "mootdx"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/mootdx@sha256:3250e7d6ef515f288f6307957d93b05a4d66889dbb2b3de3844f612f9457ddaf",
+      "python": "3.11.7",
+      "task_id": "mootdx"
+    },
+    "more-Itertools": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "more-itertools"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/more-itertools@sha256:a63479c4938b00cc4bc2ec636eed5c392325ac98dc11ce2f4212f9213b57dfde",
+      "python": "3.12.4",
+      "restore_same_as_oracle": {
+        "requirements/development.txt": "a requirements list (package names and versions), no project code"
+      },
+      "task_id": "more-itertools"
+    },
+    "paillier": {
+      "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+      "debian": "trixie",
+      "drop": [
+        "phe"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/paillier@sha256:914780b2b3429aa9bb1c441d3c223c380e389c529bcca436121674e37e0beb7a",
+      "python": "3.10.18",
+      "task_id": "paillier"
+    },
+    "pandarallel": {
+      "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+      "debian": "trixie",
+      "drop": [
+        "pandarallel"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pandarallel@sha256:f25336a4bdcab50fb33ef2cb008c10634915e98e7dcbe167750a5190fc46ed38",
+      "python": "3.10.18",
+      "task_id": "pandarallel"
+    },
+    "parse": {
+      "base_image": "docker.io/library/python:3.13.4-slim-bookworm@sha256:9ed09f78253eb4f029f3d99e07c064f138a6f1394932c3807b3d0738a674d33b",
+      "command_fixes": [
+        {
+          "from": "pip install -e . & pip install -r tests/requirements.txt",
+          "index": 0,
+          "reason": "in a shell `&` would background the first install while the tests start; both installs run in turn",
+          "to": "pip install -e . ; pip install -r tests/requirements.txt"
+        }
+      ],
+      "debian": "bookworm",
+      "drop": [
+        "parse"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/parse@sha256:b62739aff75c836823bf0140ae6db4d329beb74cf79cdb170ed5adb85966ee18",
+      "python": "3.13.4",
+      "task_id": "parse"
+    },
+    "pathlib2": {
+      "base_image": "docker.io/library/python:3.11.13-slim-trixie@sha256:9bffe4353b925a1656688797ebc68f9c525e79b1d377a764d232182a519eeec4",
+      "debian": "trixie",
+      "drop": [
+        "pathlib2"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pathlib2@sha256:82a6649dd844244a64005c198148649222cac6f8792358a506c1f86f7a0948ba",
+      "python": "3.11.13",
+      "task_id": "pathlib2"
+    },
+    "pdfplumber-stable": {
+      "apt": [
+        "ghostscript"
+      ],
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "pdfplumber"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pdfplumber-stable@sha256:5f1afa11a502918e9624cdc26b849d7c9351ec5ec0cd171c6118a8465e382f30",
+      "notes": "Ghostscript, which the grading image has (pdfplumber's repair tests)",
+      "python": "3.12.4",
+      "restore_same_as_oracle": {
+        "examples/notebooks/ag-energy-roundup-curves.ipynb": "a usage notebook that imports pdfplumber; no part of the package",
+        "examples/notebooks/extract-table-ca-warn-report.ipynb": "a usage notebook that imports pdfplumber; no part of the package",
+        "examples/notebooks/extract-table-nics.ipynb": "a usage notebook that imports pdfplumber; no part of the package",
+        "examples/notebooks/san-jose-pd-firearm-report.ipynb": "a usage notebook that imports pdfplumber; no part of the package",
+        "examples/pdfs/ag-energy-round-up-2017-02-24.pdf": "a sample PDF the notebooks read",
+        "examples/pdfs/background-checks.pdf": "a sample PDF the notebooks read",
+        "examples/pdfs/ca-warn-report.pdf": "a sample PDF the notebooks read",
+        "examples/pdfs/san-jose-pd-firearm-sample.pdf": "a sample PDF the notebooks read",
+        "examples/screenshots/visual-debugging-in-jupyter.png": "a screenshot the project's documentation shows"
+      },
+      "task_id": "pdfplumber-stable"
+    },
+    "plac": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "plac"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/plac@sha256:300c6477c35e43d05021f07652dbad70adc3641472eafd02434df1e5df0449e1",
+      "python": "3.10.11",
+      "task_id": "plac"
+    },
+    "pss": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "pss"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pss@sha256:38e0fcf6fb1a74781d6d57c524c750be9e56f0173193733c4a23cf6e8c8d1459",
+      "python": "3.10.11",
+      "task_id": "pss"
+    },
+    "pyautogui": {
+      "apt": [
+        "libtk8.6",
+        "libxtst6",
+        "scrot",
+        "xauth",
+        "xvfb"
+      ],
+      "base_image": "docker.io/library/python:3.9.23-slim-trixie@sha256:151b796af055298f244bc4d203bc19e19b0e63c8aa26c4fed2fc6809ea9b7caf",
+      "debian": "trixie",
+      "drop": [
+        "PyAutoGUI"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pyautogui@sha256:806aaeb2ed7a61abbdff6d1a9b6ba2dedd146bb6b345842b8c8d61ae75732259",
+      "lock_add": [
+        "exceptiongroup==1.3.0",
+        "iniconfig==2.1.0",
+        "MouseInfo==0.1.3",
+        "packaging==25.0",
+        "pillow==11.3.0",
+        "pluggy==1.6.0",
+        "PyGetWindow==0.0.9",
+        "Pygments==2.19.2",
+        "PyMsgBox==1.0.9",
+        "pyperclip==1.9.0",
+        "PyRect==0.2.0",
+        "PyScreeze==1.0.1",
+        "pytest==8.4.1",
+        "python3-xlib==0.15",
+        "pytweening==1.2.0",
+        "tomli==2.2.1",
+        "typing_extensions==4.15.0"
+      ],
+      "notes": "the grading image keeps its packages in appuser's user site (pip freeze as appuser); xvfb-run for the test command; Tk for mouseinfo's tkinter import: libtk8.6",
+      "python": "3.9.23",
+      "task_id": "pyautogui"
+    },
+    "pyjwt": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "PyJWT"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pyjwt@sha256:b9a14097413982736072aef5831c10df3370b0127477bc13d4f55a46161760de",
+      "python": "3.10.11",
+      "task_id": "pyjwt"
+    },
+    "pylama": {
+      "base_image": "docker.io/library/python:3.13.7-slim-trixie@sha256:5f55cdf0c5d9dc1a415637a5ccc4a9e18663ad203673173b8cda8f8dcacef689",
+      "debian": "trixie",
+      "drop": [
+        "pylama"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pylama@sha256:e7929131b1d143025731ebdbc1d413317a69cd43773d58e2abe2ce0df8510e77",
+      "python": "3.13.7",
+      "restore_same_as_oracle": {
+        "requirements/requirements-tests.txt": "a requirements list (package names and versions), no project code"
+      },
+      "task_id": "pylama"
+    },
+    "pyperclip": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "pyperclip"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pyperclip@sha256:a3cac678d154fc68b673495484f834c92daa4aa3db42e0008264a49c3f7d2769",
+      "python": "3.10.11",
+      "task_id": "pyperclip"
+    },
+    "pypinyin": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "pypinyin"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pypinyin@sha256:e6d86e2b150ea5ebe79ed78dff2a13f60f1a73cfe99e827ba100ce4da37d8f3e",
+      "python": "3.10.11",
+      "restore_same_as_oracle": {
+        "requirements_dev.txt": "a requirements list (package names and versions), no project code"
+      },
+      "task_id": "pypinyin"
+    },
+    "pyquery": {
+      "base_image": "docker.io/library/python:3.13.4-slim-bookworm@sha256:9ed09f78253eb4f029f3d99e07c064f138a6f1394932c3807b3d0738a674d33b",
+      "debian": "bookworm",
+      "drop": [
+        "pyquery"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pyquery@sha256:55b0be41dfafa65c0251ebbb524f2ed6ec2064524113c41e83037782b0705343",
+      "python": "3.13.4",
+      "task_id": "pyquery"
+    },
+    "pysondb-v2": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "pysondb-v2"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pysondb-v2@sha256:d54c22d710aaf1dbb3aee8894536e2fc3ca26b685c10a427f9b175b4d81e3c96",
+      "python": "3.10.11",
+      "task_id": "pysondb-v2"
+    },
+    "pytest-cov": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "pytest-cov"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pytest-cov@sha256:23e86c9c10233b812adfd98ec44c5847499c5e12e04e38f50dc90a3115513c18",
+      "hidden_from_oracle": [
+        "src/pytest-cov.pth"
+      ],
+      "notes": "the reference's src/pytest-cov.pth is graded as a hidden file: test_pth_failure reads it as data (it runs its payload), start.md names no such file, and grading deletes a submission's .pth files; /workspace/src is not a site directory and the image's setup.py does not install it",
+      "python": "3.12.4",
+      "task_id": "pytest-cov"
+    },
+    "pytestify": {
+      "base_image": "docker.io/library/python:3.9.23-slim-bookworm@sha256:7bffea15bcc3d7fb87cf10a027986203e4281e078fa2f5b234c30fca291f0834",
+      "debian": "bookworm",
+      "drop": [
+        "pytestify"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pytestify@sha256:2eba74e9ae27fa58dddeec96e287ec5405151e926379683fdee73272ce51423b",
+      "python": "3.9.23",
+      "task_id": "pytestify"
+    },
+    "python-dotenv": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "python-dotenv"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/python-dotenv@sha256:f604ad8f1f95679d3d78463ca6c23be1a4ca92f6a55769c2f5d60f4031dae0a0",
+      "python": "3.12.4",
+      "restore_same_as_oracle": {
+        "requirements-docs.txt": "a requirements list (package names and versions), no project code"
+      },
+      "task_id": "python-dotenv"
+    },
+    "python-fsutil": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "python-fsutil"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/python-fsutil@sha256:3094bacae5c910e6bdc2d72d76346bbef8d5fbbbc3e1b45594a0a708227e85b6",
+      "python": "3.12.4",
+      "task_id": "python-fsutil"
+    },
+    "python-jose": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "python-jose"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/python-jose@sha256:f058417e9d37765bee5686e548fe6fb39aa486374fcaf79f8df88f71c168a776",
+      "python": "3.10.11",
+      "restore_same_as_oracle": {
+        "requirements-rtd.txt": "a requirements list (package names and versions), no project code"
+      },
+      "task_id": "python-jose"
+    },
+    "python-pathspec": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "pathspec"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/python-pathspec@sha256:8e05b4044ed04d3c6a39dd4a468be773baaed5fb06ce8fe6dd861d30198dcb43",
+      "python": "3.10.11",
+      "task_id": "python-pathspec"
+    },
+    "python-patterns": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/python-patterns@sha256:edff5bb715056497181080dab11470d077748e40667093dfb432471df180e9ad",
+      "python": "3.10.11",
+      "task_id": "python-patterns"
+    },
+    "python-pytest-cases": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "pytest-cases"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/python-pytest-cases@sha256:327e70a15c0c033f5186e9b3e8575ddd16c7ae999e6d3b692d29e7384d90b68b",
+      "python": "3.12.4",
+      "restore_same_as_oracle": {
+        "noxfile-requirements.txt": "a requirements list (package names and versions), no project code"
+      },
+      "task_id": "python-pytest-cases"
+    },
+    "python-slugify": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "python-slugify"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/python-slugify@sha256:a5124fec018d540e2201a687ee16d5748be5ac9c38981cb7a9e746b0dc76a83c",
+      "python": "3.10.11",
+      "restore_same_as_oracle": {
+        "dev.requirements.txt": "a requirements list (package names and versions), no project code"
+      },
+      "task_id": "python-slugify"
+    },
+    "pythonprojecttemplate": {
+      "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+      "debian": "trixie",
+      "drop": [],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pythonprojecttemplate@sha256:a5623b41263e82ee18f602b1cb5b2d511720dfcfd8c8db26d07ebbef97eb8f71",
+      "python": "3.10.18",
+      "task_id": "pythonprojecttemplate"
+    },
+    "pytorch-grad-cam": {
+      "apt": [
+        "libgl1",
+        "libglib2.0-0"
+      ],
+      "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+      "debian": "trixie",
+      "drop": [
+        "grad-cam",
+        "nvidia-cublas-cu12",
+        "nvidia-cuda-cupti-cu12",
+        "nvidia-cuda-nvrtc-cu12",
+        "nvidia-cuda-runtime-cu12",
+        "nvidia-cudnn-cu12",
+        "nvidia-cufft-cu12",
+        "nvidia-cufile-cu12",
+        "nvidia-curand-cu12",
+        "nvidia-cusolver-cu12",
+        "nvidia-cusparse-cu12",
+        "nvidia-cusparselt-cu12",
+        "nvidia-nccl-cu12",
+        "nvidia-nvjitlink-cu12",
+        "nvidia-nvtx-cu12",
+        "torch",
+        "torchvision",
+        "triton"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pytorch-grad-cam@sha256:d706241fe9aecd394b172aa6ddd361c466d43678e8ee04063844152b25c410e6",
+      "index_urls": [
+        "https://download.pytorch.org/whl/cpu"
+      ],
+      "lock_add": [
+        "torch==2.8.0+cpu",
+        "torchvision==0.23.0+cpu"
+      ],
+      "notes": "CPU builds of torch 2.8.0 and torchvision 0.23.0 instead of the CUDA builds (the sandbox has no GPU; the CUDA libraries alone exceed the sandbox's storage); opencv-python needs libGL and glib",
+      "python": "3.10.18",
+      "task_id": "pytorch-grad-cam"
+    },
+    "pytz": {
+      "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+      "debian": "trixie",
+      "drop": [
+        "pytz"
+      ],
+      "env": {
+        "TZ": "Asia/Shanghai"
+      },
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/pytz@sha256:c331cc311b7112b55f66e0eaa505f6a6e63fc97a40e963c5a4b21900341477fc",
+      "notes": "grading image ENV kept for grading",
+      "python": "3.10.18",
+      "task_id": "pytz"
+    },
+    "records": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "records"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/records@sha256:03378b1619c4ddcfebb0f3941e8fd448fe2754cf9489f13594cb0b40551f5a2d",
+      "python": "3.12.4",
+      "task_id": "records"
+    },
+    "requests-html": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "requests-html"
+      ],
+      "env": {
+        "PYPPETEER_EXECUTABLE_PATH": "/usr/bin/chromium",
+        "PYPPETEER_SKIP_CHROMIUM_DOWNLOAD": "true"
+      },
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/requests-html@sha256:1bf7a654410b6ca33899bf2a37fabed66113f97d5f36c8e4d3374dd3cb09b45d",
+      "notes": "grading image ENV kept for grading",
+      "python": "3.12.4",
+      "task_id": "requests-html"
+    },
+    "retrying": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "retrying"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/retrying@sha256:1302235420db9d34955c42273ebaf23df8bbee31ceeaf3c336347f54b64146fe",
+      "python": "3.10.11",
+      "task_id": "retrying"
+    },
+    "rich-click": {
+      "base_image": "docker.io/library/python:3.13.5-slim-bookworm@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419",
+      "debian": "bookworm",
+      "drop": [
+        "rich-click"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/rich-click@sha256:8f091fb134fce469a442c928a3a8494510e3ff68c7e88b2c1378aff8c813d241",
+      "python": "3.13.5",
+      "task_id": "rich-click"
+    },
+    "schedule-master": {
+      "apt": [
+        "gcc",
+        "libc6-dev"
+      ],
+      "base_image": "docker.io/library/python:3.12.3-slim-bookworm@sha256:afc139a0a640942491ec481ad8dda10f2c5b753f5c969393b12480155fe15a63",
+      "debian": "bookworm",
+      "drop": [
+        "schedule"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/schedule-master@sha256:903e864b08437cacb1dbf4305f6ecc1443d09c6af7a714e2d81c4c5fee2d6677",
+      "notes": "typed_ast 1.5.5 has no wheel for Python 3.12: built with gcc",
+      "python": "3.12.3",
+      "task_id": "schedule-master"
+    },
+    "schema": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "schema"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/schema@sha256:39cc925630f3643f539c608e89942a01a8d9c208f2d358fa9d36aee9b49017a3",
+      "python": "3.10.11",
+      "task_id": "schema"
+    },
+    "six": {
+      "apt": [
+        "libtk8.6"
+      ],
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "six"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/six@sha256:403962b64fa09689196c6d29a82bf7a9525a95dbb4459f12cca4a920a056dc91",
+      "notes": "the grading image has Tk (six's tkinter tests): libtk8.6",
+      "python": "3.12.4",
+      "task_id": "six"
+    },
+    "sklearn": {
+      "base_image": "docker.io/library/python:3.9.24-slim-trixie@sha256:545badebace9a958b98d3e272f0f0d46c0a1a389ac77e24c33f2e7b548ce1b6b",
+      "debian": "trixie",
+      "drop": [
+        "sklearn-pandas"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/sklearn@sha256:9fd839ad0484eec3b795f10acc725c22d8da85b4827c3aa436b23dfd52c7662a",
+      "python": "3.9.24",
+      "task_id": "sklearn"
+    },
+    "sortedcontainers": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "sortedcontainers"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/sortedcontainers@sha256:6958cd0d6a2c6cf84e84f3638633a3fc70c9f9392fddfa9f6385a6d6de91517a",
+      "python": "3.10.11",
+      "task_id": "sortedcontainers"
+    },
+    "sqlparse": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "sqlparse"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/sqlparse@sha256:fdc248879569aa72db0c14a15cafb5a57436879a530726d313de83b3c6061138",
+      "python": "3.10.11",
+      "task_id": "sqlparse"
+    },
+    "stable-baselines3": {
+      "apt": [
+        "libgl1",
+        "libglib2.0-0"
+      ],
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "stable-baselines3"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/stable-baselines3@sha256:f099a531a115b93c5207db35ab49ff792f1c4e4d222a0991a41e19d0dc6b3295",
+      "index_urls": [
+        "https://download.pytorch.org/whl/cpu"
+      ],
+      "notes": "the grading image's torch is 2.8.0+cpu, from PyTorch's CPU index; opencv-python needs libGL and glib",
+      "python": "3.12.4",
+      "task_id": "stable-baselines3"
+    },
+    "stamina": {
+      "base_image": "docker.io/library/python:3.11.7-slim-bookworm@sha256:53d6284a40eae6b625f22870f5faba6c54f2a28db9027408f4dee111f1e885a2",
+      "debian": "bookworm",
+      "drop": [
+        "stamina"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/stamina@sha256:21cbd1883da2af9c19dbf9ba0d4fe2a3780cc64279fa4e9bc8ae67d19e4122bf",
+      "python": "3.11.7",
+      "task_id": "stamina"
+    },
+    "structlog": {
+      "base_image": "docker.io/library/python:3.13.0-slim-bookworm@sha256:0de818129b26ed8f46fd772f540c80e277b67a28229531a1ba0fdacfaed19bcb",
+      "debian": "bookworm",
+      "drop": [
+        "structlog"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/structlog@sha256:ad5c6ff2b6ddd2a7f463b9e31dcd8c201e6f17092eb9c28cd77a4c62421d9d1b",
+      "python": "3.13.0",
+      "task_id": "structlog"
+    },
+    "synthetic": {
+      "base_image": "docker.io/library/python:3.13.0-slim-bookworm@sha256:0de818129b26ed8f46fd772f540c80e277b67a28229531a1ba0fdacfaed19bcb",
+      "debian": "bookworm",
+      "drop": [],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/synthetic@sha256:14e77546f0cfa817f1a01914bc4027ad6c82d7f09e45542a93b014012e1bdaaf",
+      "python": "3.13.0",
+      "task_id": "synthetic"
+    },
+    "tablib": {
+      "base_image": "docker.io/library/python:3.13.5-slim-bookworm@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419",
+      "debian": "bookworm",
+      "drop": [
+        "tablib"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/tablib@sha256:03b7d18dbf1c726305b417964ad657cfd6d6a0817593cb0cb98c968f66e89f48",
+      "python": "3.13.5",
+      "task_id": "tablib"
+    },
+    "tenacity": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "tenacity"
+      ],
+      "env": {
+        "SETUPTOOLS_SCM_PRETEND_VERSION_FOR_TENACITY": "8.2.3"
+      },
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/tenacity@sha256:d8de6dbe1756b785974c57baf2a033767a6fd0324ff2fd70c861940e6372cd2e",
+      "notes": "grading image ENV kept for grading",
+      "python": "3.10.11",
+      "task_id": "tenacity"
+    },
+    "tinydb": {
+      "base_image": "docker.io/library/python:3.11.4-slim-bookworm@sha256:17d62d681d9ecef20aae6c6605e9cf83b0ba3dc247013e2f43e1b5a045ad4901",
+      "debian": "bookworm",
+      "drop": [
+        "tinydb"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/tinydb@sha256:3db19fe6b19b93ed836def4c78e351fc95454018a3978057ffdf99e3bb2ff1cc",
+      "python": "3.11.4",
+      "task_id": "tinydb"
+    },
+    "tqdm": {
+      "base_image": "docker.io/library/python:3.11.7-slim-bookworm@sha256:53d6284a40eae6b625f22870f5faba6c54f2a28db9027408f4dee111f1e885a2",
+      "debian": "bookworm",
+      "drop": [
+        "tqdm"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/tqdm@sha256:75c3dba71f588b7022445fcefc59ba03163a8161ca5e4ba9dcc556a8f5403fa9",
+      "python": "3.11.7",
+      "task_id": "tqdm"
+    },
+    "trimming": {
+      "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+      "debian": "trixie",
+      "drop": [
+        "csv-trimming"
+      ],
+      "env": {
+        "LC_ALL": "en_US.UTF-8"
+      },
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/trimming@sha256:c92870271733eac4093fba9d6738056dc458ee443f073127234e09e69f053db4",
+      "locales": [
+        "en_US.UTF-8"
+      ],
+      "notes": "grading image ENV LC_ALL=en_US.UTF-8 kept for grading, with the locale generated in the base (a test sets it)",
+      "python": "3.10.18",
+      "task_id": "trimming"
+    },
+    "tsfresh": {
+      "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+      "debian": "trixie",
+      "drop": [
+        "tsfresh"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/tsfresh@sha256:8f94130037f814033e7632fc4e3271b171e3c69b1d7fd795e7b3010ec477b950",
+      "python": "3.10.18",
+      "task_id": "tsfresh"
+    },
+    "typing_extensions": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "typing_extensions"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/typing_extensions@sha256:43d768b2998bf39f873319f2ac1ba13f42490e3c16013f497175fea5a736814c",
+      "python": "3.12.4",
+      "task_id": "typing_extensions"
+    },
+    "uiautomator": {
+      "base_image": "docker.io/library/python:3.12.4-slim-bookworm@sha256:a3e58f9399353be051735f09be0316bfdeab571a5c6a24fd78b92df85bcb2d85",
+      "debian": "bookworm",
+      "drop": [
+        "uiautomator"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/uiautomator@sha256:ba270145e580c003d5a32c0c8c9db9e5a9285f8359ce1c5cc46dea908420c9fb",
+      "python": "3.12.4",
+      "task_id": "uiautomator"
+    },
+    "unidecode": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "Unidecode"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/unidecode@sha256:941e1824c14fd13d4d67c457badbd2eaf2ed39459ee75582e9f9bf31f340a795",
+      "python": "3.10.11",
+      "task_id": "unidecode"
+    },
+    "unittest-parametrize": {
+      "base_image": "docker.io/library/python:3.10.18-slim-trixie@sha256:77f72bc159950ab208b8bbb9a7b22868984e004ce62966d1ca9268c346c73c64",
+      "debian": "trixie",
+      "drop": [
+        "unittest-parametrize"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/unittest-parametrize@sha256:fcc862e8f8ae0e6c279dc8075d4136f3713bdc72e5686626e284024e5259dacb",
+      "python": "3.10.18",
+      "task_id": "unittest-parametrize"
+    },
+    "verifiers": {
+      "base_image": "docker.io/library/python:3.11.14-slim-trixie@sha256:c8271b1f627d0068857dce5b53e14a9558603b527e46f1f901722f935b786a39",
+      "debian": "trixie",
+      "drop": [
+        "verifiers"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/verifiers@sha256:5ddcda0b6a45293828ebb24688a848d90abbb1f54e76b40fd3c1f53065f00e17",
+      "python": "3.11.14",
+      "task_id": "verifiers"
+    },
+    "voluptuous": {
+      "base_image": "docker.io/library/python:3.10.11-slim-bullseye@sha256:fd86924ba14682eb11a3c244f60a35b5dfe3267cbf26d883fb5c14813ce926f1",
+      "debian": "bullseye",
+      "drop": [
+        "voluptuous"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/voluptuous@sha256:9d1deaa58ac3e73dc8de4b8d3fdc5c574830637753d71e93ce5b5cdbad0c05fd",
+      "python": "3.10.11",
+      "task_id": "voluptuous"
+    },
+    "wifiphisher": {
+      "apt": [
+        "gcc",
+        "libc6-dev",
+        "libnl-3-dev",
+        "libnl-genl-3-dev",
+        "libssl-dev",
+        "pkg-config",
+        "make"
+      ],
+      "base_image": "docker.io/library/python:3.11.13-slim-trixie@sha256:9bffe4353b925a1656688797ebc68f9c525e79b1d377a764d232182a519eeec4",
+      "debian": "trixie",
+      "drop": [
+        "wifiphisher"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/wifiphisher@sha256:d71879503213ed94bf6fed3c001dc5e9d75668a5cdc9853816195fa44fbab613",
+      "notes": "roguehostapd and PyRIC (GitHub tarballs the image pinned by sha256) build from source",
+      "python": "3.11.13",
+      "task_id": "wifiphisher"
+    },
+    "wsgidav": {
+      "base_image": "docker.io/library/python:3.11.4-slim-bookworm@sha256:17d62d681d9ecef20aae6c6605e9cf83b0ba3dc247013e2f43e1b5a045ad4901",
+      "debian": "bookworm",
+      "drop": [
+        "WsgiDAV"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/wsgidav@sha256:3ef3a0a7dcd179b1d500493b560e9dfb98f4b3fad4c1f37c889f51160496cf29",
+      "python": "3.11.4",
+      "task_id": "wsgidav"
+    },
+    "xlrd": {
+      "base_image": "docker.io/library/python:3.7.9-slim-buster@sha256:6a8b802fa7091bd775d5045ef23672c96a594738fa3efe667c222bf2612e842f",
+      "debian": "buster",
+      "drop": [
+        "xlrd"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/xlrd@sha256:caa59581e78ccd3f66d20d1edd160ccd6b41e60f85647c112e912fb49cda5b41",
+      "python": "3.7.9",
+      "task_id": "xlrd"
+    },
+    "ydata-profiling": {
+      "base_image": "docker.io/library/python:3.11.7-slim-bookworm@sha256:53d6284a40eae6b625f22870f5faba6c54f2a28db9027408f4dee111f1e885a2",
+      "debian": "bookworm",
+      "drop": [
+        "ydata-profiling"
+      ],
+      "grading_image": "ghcr.io/multimodal-art-projection/nl2repobench/ydata-profiling@sha256:baa1353a886ceaea1c411d3b88abe66adcd1407619922c874498260a7a708c15",
+      "python": "3.11.7",
+      "task_id": "ydata-profiling"
+    }
+  }
+}

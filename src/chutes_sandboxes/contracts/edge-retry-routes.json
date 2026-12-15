@@ -1,0 +1,34 @@
+{
+  "methods": [
+    "GET",
+    "HEAD"
+  ],
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/v1/batches"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/runs"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/sandboxes"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/sandboxes/{id}/egress/advance"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/sandboxes/{id}/openshell/policy"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/sandboxes/{id}/processes"
+    }
+  ],
+  "schema": "chutes.sandbox-edge-retry-routes.v1",
+  "source": "The sandbox API's idempotent method/path pairs: every GET and HEAD, and the operations whose OpenAPI requires Idempotency-Key. Exec is not listed: it deduplicates by the exec_id in its body. Generated from openapi.json by api/sandbox/contract_files.py; the client and the edge copy it byte for byte."
+}

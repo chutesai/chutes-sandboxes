@@ -1,0 +1,48 @@
+# Direct-use stack tests: the shape of the configuration file, with placeholders.
+#
+# Copy it to a file OUTSIDE this repository, fill in the values, and pass it with
+# --stack-config=<file> (the "=" form: pytest reads tests/conftest.py's option only after it has
+# found the test paths). Each suite runs in its own locked environment:
+#   uv run --frozen --project envs/verifiers pytest -m stack --stack-config=<file> \
+#     tests/stack/test_direct_runtime.py
+#   uv run --frozen --project envs/harbor pytest -m stack --stack-config=<file> \
+#     tests/stack/test_direct_harbor.py tests/stack/test_direct_archives.py \
+#     tests/stack/test_harbor_job_live.py tests/stack/test_request_budget_live.py
+# A suite run in the other environment fails. Only this example is committed: scripts/check.sh
+# refuses any other configuration file in tests/stack/, and any operator home path in a
+# tests/stack/*.toml. A value left as "<...>" fails the test that needs it (a missing
+# prerequisite fails, it never skips). Run with no other console activity on the password: each
+# test checks every console sandbox created while it ran.
+
+# The route: exactly one of site_url (route "worker") or api_url (route "origin").
+site_url = "<https://the site origin, without /v1>"
+# api_url = "<https://the API origin, without /v1>"
+worker_version = "<the Worker version the site serves (route worker)>"
+api_image = "<the sandbox API image the stack runs>"
+
+# The catalog statement: direct Harbor catalog_set and direct ChutesRuntime image lookups use
+# GET /v1/sets only after its signed statement verifies for the stack's origin. Route worker on
+# https://vms.chutes.ai needs none of these (the package's built-in key). Route origin
+# (api_url) names the stack's origin; a stack without a built-in key also needs the publisher's
+# public key and environment. Each test sets exactly these as CHUTES_SANDBOX_CATALOG_AUDIENCE,
+# CHUTES_SANDBOX_CATALOG_ENVIRONMENT and CHUTES_SANDBOX_CATALOG_KEY, and fails before any
+# request when the trust they give is incomplete.
+# catalog_audience = "<https://the stack origin the catalog statement names>"
+# catalog_environment = "<vms>"
+# catalog_key = "<path to the catalog publisher's public key (PEM)>"
+
+# The password is read once into memory from this file and passed only as
+# CHUTES_SANDBOX_TOKEN (to this process for the test, and to a child through its env).
+password_file = "<path to the site password file>"
+
+wheel = "<path to the chutes_sandboxes wheel downloaded from the site>"
+evidence_dir = "<directory this run's evidence lines are written to>"
+max_members = 4
+
+[tasks]
+tb2_dataset = "<a materialized terminal-bench-2 checkout at the catalog's pin>"
+tb2 = ["regex-log", "log-summary-date-ranges"]
+swe_dataset = "<a materialized harbor-datasets/datasets/swebench-verified at the catalog's pin>"
+swe = ["pytest-dev__pytest-5809"]
+egress_allowed = "<the one host the egress test allows, e.g. pypi.org>"
+egress_blocked = "<a host outside that allowlist, e.g. example.com>"

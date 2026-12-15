@@ -1,0 +1,56 @@
+# The hosted runner image sandbox/runner/harbor and the QA runner image sandbox/runner/qa.
+# Built only by builder/chutes_sandboxes_builder/recipes/runner.py on a builder VM, with
+# rootless buildah and fixed timestamps:
+#
+#   buildah build --timestamp 0 --platform linux/amd64 --file deploy/runner-image/Containerfile \
+#     --build-arg BASE=<python:3.12-slim-bookworm@sha256:...> \
+#     --build-arg UV_IMAGE=<ghcr.io/astral-sh/uv:<version>@sha256:...> \
+#     --build-arg HARNESS=<harbor|qa> --tag <stage> <context>
+#
+# The context the recipe stages: src/ (the source commit's tree), tasks/ (the baked task trees;
+# for QA only task-images.json, naming no image) and chutes-runner-td
+# (deploy/runner-image/chutes-runner-td). The runner build record is added as one more layer
+# after the closure is measured (recipes/runner.py RECORD_LAYER).
+ARG BASE
+ARG UV_IMAGE
+
+FROM ${UV_IMAGE} AS uv
+
+# The environment: envs/<harness> installed non-editably into root-owned /opt/runner/.venv, from
+# its lock only (fixed install). uv itself stays in this stage.
+# The locks install nothing from git, so this stage installs no package of its own. The final
+# stage takes only /opt/runner/.venv from here.
+FROM ${BASE} AS install
+ARG HARNESS
+COPY --from=uv /uv /usr/local/bin/uv
+COPY src/ /build/src/
+ENV UV_PROJECT_ENVIRONMENT=/opt/runner/.venv \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    PYTHONDONTWRITEBYTECODE=1
+# The lock installs the e2ee extra, the runner TD's in-TD verifiers. Its
+# chutes-attest is the reviewed wheel in src/wheels/ (the source tree), by the sha256 the lock
+# records: --frozen refuses other bytes, and the recipe checks the staged wheel beforehand.
+RUN cd "/build/src/envs/${HARNESS}" && uv sync --frozen --no-dev --no-editable
+
+FROM ${BASE}
+COPY --from=install /opt/runner/.venv /opt/runner/.venv
+COPY tasks/ /opt/runner/tasks/
+COPY --chmod=0755 chutes-runner-td /usr/local/bin/chutes-runner-td
+# The runner account: sandboxd starts the runner container with --user=runner and HOME=/work (sek8s
+# chutes_sandbox/container.py, RUNNER_USER), and podman
+# resolves the name from this image's /etc/passwd (without it the start fails).
+# Fixed lines rather than useradd, whose shadow entry carries the build day (reproducibility).
+RUN echo 'runner:x:1000:1000:runner:/work:/usr/sbin/nologin' >> /etc/passwd \
+    && echo 'runner:x:1000:' >> /etc/group
+# No runtime fetch of code or data; telemetry off. HF_HOME and HF_DATASETS_CACHE are set
+# by td_main under /work (writable) before any datasets import.
+ENV HF_HUB_OFFLINE=1 \
+    HF_DATASETS_OFFLINE=1 \
+    HF_HUB_DISABLE_TELEMETRY=1 \
+    LITELLM_LOCAL_MODEL_COST_MAP=True \
+    LITELLM_TELEMETRY=False \
+    DO_NOT_TRACK=1 \
+    PYTHONDONTWRITEBYTECODE=1
+ENTRYPOINT ["/usr/local/bin/chutes-runner-td"]

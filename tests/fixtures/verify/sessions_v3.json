@@ -1,0 +1,1155 @@
+{
+ "sev-snp": {
+  "n_hex": "2012ddd0c6f53002450d80c7b520dc62f47dda5cdf01b7077711dece012d20bc",
+  "records": [
+   {
+    "record": {
+     "caller_kind": null,
+     "candidate_started": false,
+     "data": {
+      "isolation": {
+       "boot_key": "hidden",
+       "configfs": "hidden",
+       "devices": {
+        "/dev/sev-guest": "hidden",
+        "/dev/tdx_guest": "absent",
+        "/dev/tpm0": "hidden",
+        "/dev/tpmrm0": "hidden"
+       },
+       "tdx_measurements": "absent"
+      },
+      "state": "bootstrap"
+     },
+     "egress_phase": "bootstrap",
+     "egress_revision": 0,
+     "mono_end_ns": 1000000500,
+     "mono_start_ns": 1000000000,
+     "observer": "sandboxd",
+     "op": "open",
+     "prev_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "request_id": null,
+     "sandbox_id": "676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 0,
+     "session_sha256": "967de18d0bc139151ed53cdb2b6bb2bff57e88a2d7043a3cfc75c62959b9920e",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:00.000000Z"
+    },
+    "signature": "EUPiD8iK7LqGbXda69l8R0ErU4V36UntDxR2CQPIeg5gGuHZrHhJENoQWIpzA3xcDiVV90UwiHcIJV75bZAJAA=="
+   },
+   {
+    "record": {
+     "caller_kind": null,
+     "candidate_started": false,
+     "data": {
+      "dot_failures": 0,
+      "fenced": false,
+      "restarts": 0
+     },
+     "egress_phase": "bootstrap",
+     "egress_revision": 0,
+     "mono_end_ns": 1001000500,
+     "mono_start_ns": 1001000000,
+     "observer": "egress",
+     "op": "egress_health",
+     "prev_sha256": "a08ae443d28782488b5feb9e1fbc27710e65bed92e0d9fafc3191ba2d3bd917c",
+     "request_id": null,
+     "sandbox_id": "676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 1,
+     "session_sha256": "967de18d0bc139151ed53cdb2b6bb2bff57e88a2d7043a3cfc75c62959b9920e",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:01.000000Z"
+    },
+    "signature": "kQIt53lc5qH1CEzsa5zlA+7a9VPJH9+j6JBfL9z3pVx5HOMyXctv9+8E3jQtqIrum0PI6dShxSQML+dE2h7mCw=="
+   },
+   {
+    "record": {
+     "caller_kind": "service",
+     "candidate_started": false,
+     "data": {
+      "if_session_sha256": "967de18d0bc139151ed53cdb2b6bb2bff57e88a2d7043a3cfc75c62959b9920e"
+     },
+     "egress_phase": "bootstrap",
+     "egress_revision": 0,
+     "mono_end_ns": 1002000500,
+     "mono_start_ns": 1002000000,
+     "observer": "sandboxd",
+     "op": "begin",
+     "prev_sha256": "ed0380da91d69c8c035bfdfcc08f56bafa78b7e78e6f7f65e0e6bf55219ed173",
+     "request_id": "begin:676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "sandbox_id": "676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 2,
+     "session_sha256": "967de18d0bc139151ed53cdb2b6bb2bff57e88a2d7043a3cfc75c62959b9920e",
+     "stage": "accept",
+     "wall_time": "2026-10-08T12:00:02.000000Z"
+    },
+    "signature": "n8+7XFBx6ozN7t/xblpQ3lj6QMVjI7ysvz+lBVwUZyG43ji94M59YiaURg7SejrY8MUhm1rxQHuOrqT63x61Cw=="
+   },
+   {
+    "record": {
+     "caller_kind": "service",
+     "candidate_started": true,
+     "data": {
+      "candidate_started": true,
+      "error_code": null,
+      "phase": "agent",
+      "status": "completed"
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1003000500,
+     "mono_start_ns": 1003000000,
+     "observer": "sandboxd",
+     "op": "begin",
+     "prev_sha256": "d6863c0cf4c4e78469159d128f58d384b18b27f842ecf162a230a8d71afac47a",
+     "request_id": "begin:676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "sandbox_id": "676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 3,
+     "session_sha256": "967de18d0bc139151ed53cdb2b6bb2bff57e88a2d7043a3cfc75c62959b9920e",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:03.000000Z"
+    },
+    "signature": "G876o2oSA1vS6J/48dhQ1DUWj+2hKHKaFsKtT4/ZsMkqdJQyWq62IJq7y9/25nnjUJ6DIvh5ujf8su0rmvc1BA=="
+   },
+   {
+    "record": {
+     "caller_kind": "password",
+     "candidate_started": true,
+     "data": {
+      "argv": [
+       "python3",
+       "-m",
+       "http.server",
+       "8000"
+      ],
+      "cwd": null,
+      "env_names": [],
+      "env_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "log_path": "/tmp/server.log",
+      "user": null
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1004000500,
+     "mono_start_ns": 1004000000,
+     "observer": "sandboxd",
+     "op": "process_start",
+     "prev_sha256": "00a89944d88082819ac9ceb973121f0841bd9545e2959e34f05c362624304939",
+     "request_id": "key:cc00bacb3c36eb03982e38fc386d06798397df8eefada7334512b5293d1874e6",
+     "sandbox_id": "676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 4,
+     "session_sha256": "967de18d0bc139151ed53cdb2b6bb2bff57e88a2d7043a3cfc75c62959b9920e",
+     "stage": "accept",
+     "wall_time": "2026-10-08T12:00:04.000000Z"
+    },
+    "signature": "vPkfGdDpC7e4NGO2nlV1OT8lLrx3vKKkCMchJVBteDT9Wkzuj4MP08o9T845E5AS0SN5F6ZAy/4f43FuPfobBg=="
+   },
+   {
+    "record": {
+     "caller_kind": "password",
+     "candidate_started": true,
+     "data": {
+      "process_id": "p-1",
+      "status": "completed"
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1005000500,
+     "mono_start_ns": 1005000000,
+     "observer": "sandboxd",
+     "op": "process_start",
+     "prev_sha256": "aa451c99c05939727fc07a2c5bb5b83aba1de3b8e3550be0c888de4c8a126f20",
+     "request_id": "key:cc00bacb3c36eb03982e38fc386d06798397df8eefada7334512b5293d1874e6",
+     "sandbox_id": "676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 5,
+     "session_sha256": "967de18d0bc139151ed53cdb2b6bb2bff57e88a2d7043a3cfc75c62959b9920e",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:05.000000Z"
+    },
+    "signature": "5kIUzN91a7/M/oiqup9aZ4ar7yi233qaFrdjpcYF8p2Fvxc3wzI6CMdV30MAOB4oRlEtPfIixb1CCoIGYfJmDw=="
+   },
+   {
+    "record": {
+     "caller_kind": "password",
+     "candidate_started": true,
+     "data": {
+      "process_id": "p-1"
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1006000500,
+     "mono_start_ns": 1006000000,
+     "observer": "sandboxd",
+     "op": "process_stop",
+     "prev_sha256": "e7d35437a6c7253e2bd969e0dbde60132797bfc563ca9fc8b2c96b9e47be8751",
+     "request_id": "key:43c4e8621653ef2e72eccd23f04cbafa2668560fcece055eb509e06ac4c2aedd",
+     "sandbox_id": "676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 6,
+     "session_sha256": "967de18d0bc139151ed53cdb2b6bb2bff57e88a2d7043a3cfc75c62959b9920e",
+     "stage": "accept",
+     "wall_time": "2026-10-08T12:00:06.000000Z"
+    },
+    "signature": "yFHsEeaPS5GHQ5bFbtczuX7IGipn53e6YUChtSpCpZqEFWqLTMVXf/Xvh56Sc8Z+uoiXjVdKJ+s9ds9ZDG5uBQ=="
+   },
+   {
+    "record": {
+     "caller_kind": null,
+     "candidate_started": true,
+     "data": {
+      "drained": true,
+      "duration_ms": 1500,
+      "exit_code": null,
+      "process_id": "p-1",
+      "signal": 9,
+      "status": "killed",
+      "stderr": {
+       "bytes": 0,
+       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+       "total_bytes": 0,
+       "truncated": false
+      },
+      "stdout": {
+       "bytes": 34,
+       "sha256": "fc2e5ed2f231830a0ef709bba5eb52dd296d5a1980d1d26e249536fd612bdf22",
+       "total_bytes": 34,
+       "truncated": false
+      }
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1007000500,
+     "mono_start_ns": 1007000000,
+     "observer": "sandboxd",
+     "op": "process_exit",
+     "prev_sha256": "ef91d9e1dcfb49e3f4836647ea1ac1f4e63e498cad9a7ffb109efc05d73d5d6b",
+     "request_id": null,
+     "sandbox_id": "676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 7,
+     "session_sha256": "967de18d0bc139151ed53cdb2b6bb2bff57e88a2d7043a3cfc75c62959b9920e",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:07.000000Z"
+    },
+    "signature": "eNe0xUYpiiHyLK1dFLBO4WtmmqW0B3BchFFaS9hXPZ3l89TomBYjmI2JCtpQj8na6TF+1N6MLtbR9VGC1Sp5Bg=="
+   },
+   {
+    "record": {
+     "caller_kind": "password",
+     "candidate_started": true,
+     "data": {
+      "killed": true,
+      "process_id": "p-1",
+      "status": "completed"
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1008000500,
+     "mono_start_ns": 1008000000,
+     "observer": "sandboxd",
+     "op": "process_stop",
+     "prev_sha256": "c2f8f97b181e75ad95741cd0785d44c47b056772b4ce617f9efb98db076ed38d",
+     "request_id": "key:43c4e8621653ef2e72eccd23f04cbafa2668560fcece055eb509e06ac4c2aedd",
+     "sandbox_id": "676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 8,
+     "session_sha256": "967de18d0bc139151ed53cdb2b6bb2bff57e88a2d7043a3cfc75c62959b9920e",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:08.000000Z"
+    },
+    "signature": "NwDa03hjDIsnJC9nvFKdsqfutJHyh+Eh9kmemP62Bz1pvoJQa9eZKX5csjD64Ldo/zsZitMmnGb37CpB1xVIDQ=="
+   },
+   {
+    "record": {
+     "caller_kind": "password",
+     "candidate_started": true,
+     "data": {
+      "reason": "deleted"
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1009000500,
+     "mono_start_ns": 1009000000,
+     "observer": "sandboxd",
+     "op": "close",
+     "prev_sha256": "ce227ed206ce9995ef455efa1ac8f0c632d3f735918903985037ea41848c5314",
+     "request_id": "close:676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "sandbox_id": "676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 9,
+     "session_sha256": "967de18d0bc139151ed53cdb2b6bb2bff57e88a2d7043a3cfc75c62959b9920e",
+     "stage": "accept",
+     "wall_time": "2026-10-08T12:00:09.000000Z"
+    },
+    "signature": "0MPfy9ln8048iWX+08oAyOrrCCA0d25g+SztxW6DClmGnby4hRRF6Ww/2vBH1LxUUiu0PtLY28Rx2NdnhGd5Ag=="
+   },
+   {
+    "record": {
+     "caller_kind": null,
+     "candidate_started": true,
+     "data": {
+      "accepted": 0,
+      "denied": [],
+      "denied_total": 0,
+      "icmp_drops": 0,
+      "phase": "agent",
+      "udp_drops": 0
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1010000500,
+     "mono_start_ns": 1010000000,
+     "observer": "egress",
+     "op": "egress_summary",
+     "prev_sha256": "ff4001e39eb37412092ba2833393d82131ac2572307d48e3a2983155e423e06f",
+     "request_id": null,
+     "sandbox_id": "676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 10,
+     "session_sha256": "967de18d0bc139151ed53cdb2b6bb2bff57e88a2d7043a3cfc75c62959b9920e",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:10.000000Z"
+    },
+    "signature": "yf0oFcO7anBvuvqmWVx1ScC5jYdmFquJFdSZD74YtpSsXKR/0nzrk5aqhwr+mjjI7i5S8b26M+mpuM+g0z+VBw=="
+   },
+   {
+    "record": {
+     "caller_kind": null,
+     "candidate_started": true,
+     "data": {
+      "dot_failures": 0,
+      "fenced": false,
+      "restarts": 0
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1011000500,
+     "mono_start_ns": 1011000000,
+     "observer": "egress",
+     "op": "egress_health",
+     "prev_sha256": "ac92e50fa6d77978a6141f8446e75bb575d8e96a612559fe43fac9a583e98aa7",
+     "request_id": null,
+     "sandbox_id": "676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 11,
+     "session_sha256": "967de18d0bc139151ed53cdb2b6bb2bff57e88a2d7043a3cfc75c62959b9920e",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:11.000000Z"
+    },
+    "signature": "9Sj3g79rkYcPbhMkNDh2ed8jrByRMY4MZIvEanMz1qzN/LftkGwIN7rXcXB/CVMmCGevxUwPOHjF+4Ly7WQeAg=="
+   },
+   {
+    "record": {
+     "caller_kind": "password",
+     "candidate_started": true,
+     "data": {
+      "egress": {
+       "accepted": 0,
+       "denied_total": 0,
+       "icmp_drops": 0,
+       "udp_drops": 0
+      },
+      "head_sha256": "141ee37dc3f7f34c71c870b7c59696d2f712ecbdb041e03bb7157fb27f6f33c9",
+      "reason": "deleted",
+      "records": 12,
+      "status": "completed",
+      "unknown_outcomes": 0,
+      "work_events": {
+       "enospc": 0,
+       "oom_kill": 0,
+       "pids_max": 0
+      }
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1012000500,
+     "mono_start_ns": 1012000000,
+     "observer": "sandboxd",
+     "op": "close",
+     "prev_sha256": "141ee37dc3f7f34c71c870b7c59696d2f712ecbdb041e03bb7157fb27f6f33c9",
+     "request_id": "close:676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "sandbox_id": "676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 12,
+     "session_sha256": "967de18d0bc139151ed53cdb2b6bb2bff57e88a2d7043a3cfc75c62959b9920e",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:12.000000Z"
+    },
+    "signature": "pbhCPWTPIBORCrXd/3iS1yrtOZgcL4KNY5LtepX5poNk9x0JImgHQtaNesCh7v+73fhcdv8IrQYcZNh7EdsVDQ=="
+   }
+  ],
+  "serving_cert_pem": "-----BEGIN CERTIFICATE-----\nMIIC+zCCAqGgAwIBAgICXlMwCgYIKoZIzj0EAwIwHjEcMBoGA1UEAwwTYXR0ZXN0\nYXRpb24tc2VydmljZTAeFw0yNjEwMDgxMTU1MDBaFw0yNzEwMDEwMDAwMDBaMDcx\nNTAzBgNVBAMMLHNhbmRib3gtNjc2ZjdjYjAtMTFlNC00ZmM3LTg1MGEtOTg2ZDc3\nZTFhODJjMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEu/Pam6Cu+vUDfDOEAKw5\n6CNdG8S7s34FB2e9Laagb0Q894Z3//5voBwNPg+uKevbkfBQvOfXgpv0RdKfj0Qe\nnKOCAbQwggGwMAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQM\nMAoGCCsGAQUFBwMBMDcGA1UdEQQwMC6CLHNhbmRib3gtNjc2ZjdjYjAtMTFlNC00\nZmM3LTg1MGEtOTg2ZDc3ZTFhODJjMB0GA1UdDgQWBBQwy3pPQPwzgPr5vw/fTi7y\nJHuoKDAfBgNVHSMEGDAWgBRtk8vijvCWLNS3l64JZiOFk8HsMTCCAQAGFGmBn5aM\n/YWAqrXLstGqzZatmYQ3BIHneyJpc3N1ZXJfc3BraV9zaGEyNTYiOiI4ZTVmNTNk\nNDc2NGJjOWM1MzE3ZmFlYmM2MGM2NWFlODU2OTE1NDRhNDRmYzgxMGJkMjY3NjAz\nOTkyZWZlZWViIiwic2FuZGJveF9pZCI6IjY3NmY3Y2IwLTExZTQtNGZjNy04NTBh\nLTk4NmQ3N2UxYTgyYyIsInN0YXJ0X3JlcXVlc3Rfc2hhMjU2IjoiOWVhYWQ1NjJl\nMzFmYzUyOTQwMzllMWI0YTBlNDM2Yzg4MDVjM2JkMjdkYTgzY2ZmYjU3NWFhMjE1\nOWExZGVjOSJ9MAoGCCqGSM49BAMCA0gAMEUCIDWrYI89J9NBVabZ+Bk7gDTbTbxE\nNQy70j+P5N7H7NzrAiEAkR7z5InlX7RhjXNFBj9AYCgEpY13Z2JDf47b+iRZhXc=\n-----END CERTIFICATE-----\n",
+  "session": {
+   "agent_version": "sandbox-agent-v3",
+   "bootstrap_deadline_seconds": 600,
+   "caller_kind": "password",
+   "egress": {
+    "api_endpoint": null,
+    "ca_bundle_sha256": "9597d771779bb47eba50fb57e804f1bc70f5f1e1d2aaa5b14e531bef911e9ed5",
+    "dns_upstreams": [
+     {
+      "address": "1.1.1.1",
+      "port": 853,
+      "server_name": "cloudflare-dns.com"
+     },
+     {
+      "address": "8.8.8.8",
+      "port": 853,
+      "server_name": "dns.google"
+     }
+    ],
+    "mechanism": "netns-broker-v1",
+    "plan": {
+     "agent": {
+      "allow": [
+       {
+        "host": "pypi.org",
+        "ports": [
+         443
+        ]
+       }
+      ]
+     },
+     "grading": null,
+     "schema": "chutes.sandbox-egress-plan.v1",
+     "setup": null
+    },
+    "plan_sha256": "3826f751f80a1d758f5e4a8c4707d685cfe0777fbbfccc98c7eb5549aeca32f2",
+    "platform_endpoints_sha256": "258eb4e094d41de110aaa895fc1931feced88e91c6bb97dc8088c7dcc3116c96",
+    "policy_sha256": "fe46b519bdbb93fa2f0dfb88777ce539f786343e93932ec706224eea9ab83539"
+   },
+   "egress_service_sha256": "bbb99b9ca97049113e43b3e91e6eb01ae5ea036d87f7f70b01721c076518bde3",
+   "enrollment_generation": 1,
+   "issued_at": "2026-10-08T12:00:00.000000Z",
+   "keys": {
+    "client_spki_sha256": "89f557fa000d6229025d976d8378a77952929be39dadbbfb3fd3f01fa5941718",
+    "issuer_cert_pem": "-----BEGIN CERTIFICATE-----\nMIIBfDCCASKgAwIBAgIRAPPNAuiVCRlRjuwSwqPSL0wwCgYIKoZIzj0EAwIwHjEc\nMBoGA1UEAwwTYXR0ZXN0YXRpb24tc2VydmljZTAeFw0yNjEwMDEwMDAwMDBaFw0y\nNzEwMDEwMDAwMDBaMB4xHDAaBgNVBAMME2F0dGVzdGF0aW9uLXNlcnZpY2UwWTAT\nBgcqhkjOPQIBBggqhkjOPQMBBwNCAATV2Qv5JKUJmHnYYi5D0PsyxNfxEEexA6Kf\n/Xj31JAOygeJOmIJZ0/EV+BOfg5BSnBBW8z4nfLCtPFPr9bs6lMeo0EwPzAdBgNV\nHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwHgYDVR0RBBcwFYITYXR0ZXN0YXRp\nb24tc2VydmljZTAKBggqhkjOPQQDAgNIADBFAiEA9FFAhvW4EirjCjozZVqArlhQ\n0I0odj/aL7KS/AxGEJ8CIDaF9Yhife/t3Ry6RYaM0Fgwhkw40M0MKlyMAq/kTrik\n-----END CERTIFICATE-----\n",
+    "issuer_spki_sha256": "8e5f53d4764bc9c5317faebc60c65ae85691544a44fc810bd267603992efeeeb",
+    "key_release_x25519": null,
+    "serving_leaf_spki_sha256": "4a3d5c7fa9bc2b7c0132b0c524c4f840f3f7bca46019f7c1baf458b6b9e622d4",
+    "transcript_ed25519": "4676b46e618bf85dfa4160b14f324083b96c6b4031f4781110f435cbec6f114b"
+   },
+   "lifetime_max_seconds": 7200,
+   "measurement_name": "cpu-gcp-snp-milan-sbx-1.15.0-4vcpu",
+   "monotonic_anchor_ns": 1000000000,
+   "platform": {
+    "clocksource": "kvm-clock",
+    "machine_type": "n2d-standard-4",
+    "mem_total_bytes": 16765308928,
+    "tsc_protection": "none",
+    "vcpus": 4
+   },
+   "posture": {
+    "capabilities": [
+     "CAP_CHOWN",
+     "CAP_DAC_OVERRIDE",
+     "CAP_FOWNER",
+     "CAP_SETGID",
+     "CAP_SETUID"
+    ],
+    "gid_map": "0:200000:65536",
+    "healthcheck": "disabled",
+    "maintenance_access": false,
+    "no_new_privileges": true,
+    "seccomp_sha256": "1097b2691713d4bc6e0f676433cae64216ad6fa16c6d8aef1decdffeb9810a13",
+    "uid_map": "0:200000:65536",
+    "version": "sandbox-posture-v1"
+   },
+   "process": {
+    "argv": null,
+    "effective": {
+     "env_names": [
+      "EXTRA",
+      "LANG",
+      "PATH",
+      "PYTHONDONTWRITEBYTECODE"
+     ],
+     "env_sha256": "84777a28689faca0ead97b2b0822f0e54ac99388bc16bbcbbb09b38e3777b9d0",
+     "user": "app",
+     "workdir": "/srv/app"
+    },
+    "requested": {
+     "env_names": [
+      "EXTRA"
+     ],
+     "env_sha256": "e9c47adb84d1e6fb8b8c37a502b51bd07b4214e25f0134adc5595c81d7475f12",
+     "user": null,
+     "workdir": null
+    }
+   },
+   "provider": "gcp",
+   "release_id": "8c2f4a6e-1b3d-4f5a-8e7c-9d0b1a2c3e4f",
+   "resources": {
+    "control_reserve": {
+     "cpus": "0",
+     "memory_bytes": 4294967296
+    },
+    "cpu": {
+     "cpuset": "1-3",
+     "period_us": 100000,
+     "quota_millis": 3000
+    },
+    "limits": {
+     "exec_timeout_max_seconds": 86400,
+     "upload_body_max_bytes": 67108864,
+     "upload_expanded_max_bytes": 268435456,
+     "upload_members_max": 65536
+    },
+    "memory": {
+     "max_bytes": 10737418240,
+     "swap_max_bytes": 0
+    },
+    "output": {
+     "inline_bytes": 16777216,
+     "stored_bytes": 67108864
+    },
+    "pids_max": 4096,
+    "storage": {
+     "mode": "tmpfs",
+     "scratch_total_bytes": null,
+     "tmpfs_bytes": 8589934592
+    }
+   },
+   "role": "console",
+   "run_id": null,
+   "run_spec_sha256": null,
+   "runtime": {
+    "runtime_policy_sha256": "a9bb4eaddd0d05e4c3b4ef8955688e38e17c7e3342b70927f68e9bdda7d077b2",
+    "storage_mode": "tmpfs",
+    "tmpfs_bytes": 8589934592
+   },
+   "sandbox_id": "676f7cb0-11e4-4fc7-850a-986d77e1a82c",
+   "sandboxd_version": "sandboxd-v3",
+   "schema": "chutes.sandbox-session.v3",
+   "server_id": "gcp-4815162342108",
+   "service_nonce": "881831f6b5dfc79411caff3e58e7f08995cc2dd55222d623e0c6a2801349fe37",
+   "start_request_sha256": "9eaad562e31fc5294039e1b4a0e436c8805c3bd27da83cffb575aa2159a1dec9",
+   "task_image": {
+    "build_record_sha256": null,
+    "manifest_digest": "sha256:80778bee74102b23a71e5282477ad89c413a8909706c080e286197cf51c0aa4d",
+    "mirror": "198.51.100.10:5002",
+    "mirror_ca_sha256": "697c633d5f506b5f83b4a8ce1a6c8aa5729004ba35406f260e5ed6296d10ecd0",
+    "platform": "linux/amd64",
+    "repository": "sandbox/library/python",
+    "upstream_reference": "docker.io/library/python:3.12-slim"
+   },
+   "tee_type": "sev-snp",
+   "trial_id": null
+  },
+  "signature": "MEUCIQDHtubg/HW4NBl+eC2sj3ff3/YNISKfoxiJWJ4ToJBSpwIgRflsW9qyycb4wP03gTVHY2a+yTIyiLsvEhGuL5ND/18="
+ },
+ "source": {
+  "commit": "08af742dae97b90155370c3976bba45db7153517",
+  "entries": {
+   "sev-snp": [
+    "console_sev-snp",
+    "valid_process_stopped"
+   ],
+   "tdx": [
+    "console_tdx",
+    "valid_processes_killed_at_the_close"
+   ]
+  },
+  "file": "sek8s tests/fixtures/sandbox_session_v3.json",
+  "sha256": "e6ea8e0f00d2dbc297fa7503ec73a90470bbfc9184868a3cd555e8fd499b919d"
+ },
+ "tdx": {
+  "n_hex": "0e3287a8e61075d0042f466a3d880ce1e989cec4665560d3c8948acc131b016c",
+  "records": [
+   {
+    "record": {
+     "caller_kind": null,
+     "candidate_started": false,
+     "data": {
+      "isolation": {
+       "boot_key": "hidden",
+       "configfs": "hidden",
+       "devices": {
+        "/dev/sev-guest": "absent",
+        "/dev/tdx_guest": "hidden",
+        "/dev/tpm0": "hidden",
+        "/dev/tpmrm0": "hidden"
+       },
+       "tdx_measurements": "hidden"
+      },
+      "state": "bootstrap"
+     },
+     "egress_phase": "bootstrap",
+     "egress_revision": 0,
+     "mono_end_ns": 1000000500,
+     "mono_start_ns": 1000000000,
+     "observer": "sandboxd",
+     "op": "open",
+     "prev_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+     "request_id": null,
+     "sandbox_id": "f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 0,
+     "session_sha256": "d5ee4e3fe7ccbe01d27eddc3abfc038348eaa9ddf81474db3da1e7dfa18659b2",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:00.000000Z"
+    },
+    "signature": "3jyOwkfIfnYOvrFKsG9lUCgog1cUKiN9PcuZmJLbSw7SxzTWH51V0RAStLh/ZPXLMxX6ZzF+3eJ/XB9hjcyfCA=="
+   },
+   {
+    "record": {
+     "caller_kind": null,
+     "candidate_started": false,
+     "data": {
+      "dot_failures": 0,
+      "fenced": false,
+      "restarts": 0
+     },
+     "egress_phase": "bootstrap",
+     "egress_revision": 0,
+     "mono_end_ns": 1001000500,
+     "mono_start_ns": 1001000000,
+     "observer": "egress",
+     "op": "egress_health",
+     "prev_sha256": "92b3ec2a26b62f84612afeb18a6da33b645c1038f7c6dc14ff07b1facfcde96c",
+     "request_id": null,
+     "sandbox_id": "f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 1,
+     "session_sha256": "d5ee4e3fe7ccbe01d27eddc3abfc038348eaa9ddf81474db3da1e7dfa18659b2",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:01.000000Z"
+    },
+    "signature": "DAhfvghSa76ldQ5vhX4iflNp5v8to6kMrE9oUZry5NjYmhLQoiihZw6oiiVrt0Qw3xR6PpkmUK5ro3eOrfSBCQ=="
+   },
+   {
+    "record": {
+     "caller_kind": "service",
+     "candidate_started": false,
+     "data": {
+      "if_session_sha256": "d5ee4e3fe7ccbe01d27eddc3abfc038348eaa9ddf81474db3da1e7dfa18659b2"
+     },
+     "egress_phase": "bootstrap",
+     "egress_revision": 0,
+     "mono_end_ns": 1002000500,
+     "mono_start_ns": 1002000000,
+     "observer": "sandboxd",
+     "op": "begin",
+     "prev_sha256": "08bc4aa574978c41dde44e997181e1de448b9a1c78166408aa2820b916b8df0e",
+     "request_id": "begin:f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "sandbox_id": "f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 2,
+     "session_sha256": "d5ee4e3fe7ccbe01d27eddc3abfc038348eaa9ddf81474db3da1e7dfa18659b2",
+     "stage": "accept",
+     "wall_time": "2026-10-08T12:00:02.000000Z"
+    },
+    "signature": "bB30fn9f+h5p7aXWDLoneRdGZwXMyJTp03caAlcoF4sU2M+kYemTRu8MHDZBWkwbXQN3QRRgIwalgSZnGkA0DQ=="
+   },
+   {
+    "record": {
+     "caller_kind": "service",
+     "candidate_started": true,
+     "data": {
+      "candidate_started": true,
+      "error_code": null,
+      "phase": "agent",
+      "status": "completed"
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1003000500,
+     "mono_start_ns": 1003000000,
+     "observer": "sandboxd",
+     "op": "begin",
+     "prev_sha256": "e93e8abc9631f8335c31d68cc68b6cc313fea268c7f31e0593bed3251648ff80",
+     "request_id": "begin:f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "sandbox_id": "f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 3,
+     "session_sha256": "d5ee4e3fe7ccbe01d27eddc3abfc038348eaa9ddf81474db3da1e7dfa18659b2",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:03.000000Z"
+    },
+    "signature": "AspmlaScvysPR1N5DAD6rgnok0jAmCExpVbq6Wmp8sOWkdONHn2NC9iVM04b+6wF//SzbmVL8kq/unVwknxnBg=="
+   },
+   {
+    "record": {
+     "caller_kind": "password",
+     "candidate_started": true,
+     "data": {
+      "argv": [
+       "python3",
+       "-m",
+       "http.server",
+       "8000"
+      ],
+      "cwd": null,
+      "env_names": [],
+      "env_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "log_path": "/tmp/server.log",
+      "user": null
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1004000500,
+     "mono_start_ns": 1004000000,
+     "observer": "sandboxd",
+     "op": "process_start",
+     "prev_sha256": "ddb29cd8fc8a4aaa61bdac33d716bdab57bc9900f27f5dcd6c87942e408b821e",
+     "request_id": "key:cc00bacb3c36eb03982e38fc386d06798397df8eefada7334512b5293d1874e6",
+     "sandbox_id": "f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 4,
+     "session_sha256": "d5ee4e3fe7ccbe01d27eddc3abfc038348eaa9ddf81474db3da1e7dfa18659b2",
+     "stage": "accept",
+     "wall_time": "2026-10-08T12:00:04.000000Z"
+    },
+    "signature": "kQpbgRkCud5rdX10c/R5Y1j2tkSXBnxxAVLUm+859h/mjeRpjYKxqJB5Eh3iU0qjkjc5ipF3Lsjv7y9/CUS5Dw=="
+   },
+   {
+    "record": {
+     "caller_kind": "password",
+     "candidate_started": true,
+     "data": {
+      "process_id": "p-1",
+      "status": "completed"
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1005000500,
+     "mono_start_ns": 1005000000,
+     "observer": "sandboxd",
+     "op": "process_start",
+     "prev_sha256": "f2850b07f1bc39fbfb3cddaa10a05dd8e866e7e3c848a40805aaa5bbc7fd9953",
+     "request_id": "key:cc00bacb3c36eb03982e38fc386d06798397df8eefada7334512b5293d1874e6",
+     "sandbox_id": "f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 5,
+     "session_sha256": "d5ee4e3fe7ccbe01d27eddc3abfc038348eaa9ddf81474db3da1e7dfa18659b2",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:05.000000Z"
+    },
+    "signature": "oTadVLh5Zz54V4GdfRsdW+VfLJJfIm7Fe1OxEgSUmo2ELlBdwd3opou8HvdI/SzbEMu3/ekzyehhdFwhIgC8Bw=="
+   },
+   {
+    "record": {
+     "caller_kind": "password",
+     "candidate_started": true,
+     "data": {
+      "argv": [
+       "python3",
+       "-m",
+       "http.server",
+       "8000"
+      ],
+      "cwd": null,
+      "env_names": [],
+      "env_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "log_path": "/tmp/server.log",
+      "user": null
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1006000500,
+     "mono_start_ns": 1006000000,
+     "observer": "sandboxd",
+     "op": "process_start",
+     "prev_sha256": "8c9c950f94f190a5051670438d9da34221f278af7c5fce03c501972dd20a5150",
+     "request_id": "key:fa1eb46b8c26c638225a657e9177f513f5a144721de44bfbcd533472bf9cd3b2",
+     "sandbox_id": "f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 6,
+     "session_sha256": "d5ee4e3fe7ccbe01d27eddc3abfc038348eaa9ddf81474db3da1e7dfa18659b2",
+     "stage": "accept",
+     "wall_time": "2026-10-08T12:00:06.000000Z"
+    },
+    "signature": "E1r2yxGE95kFI9aIaLanmKqTn6g79aKAx9eZs9Vs/wEYpY2enUtvMNBK2rKKuhygBrPZX0m3/DytfWyIsJ1OBA=="
+   },
+   {
+    "record": {
+     "caller_kind": "password",
+     "candidate_started": true,
+     "data": {
+      "process_id": "p-2",
+      "status": "completed"
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1007000500,
+     "mono_start_ns": 1007000000,
+     "observer": "sandboxd",
+     "op": "process_start",
+     "prev_sha256": "927354a11ee6c03ea524406bb8b34c6b7df3154a1172b61e2ee8e9b7f36679c6",
+     "request_id": "key:fa1eb46b8c26c638225a657e9177f513f5a144721de44bfbcd533472bf9cd3b2",
+     "sandbox_id": "f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 7,
+     "session_sha256": "d5ee4e3fe7ccbe01d27eddc3abfc038348eaa9ddf81474db3da1e7dfa18659b2",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:07.000000Z"
+    },
+    "signature": "6DadBoy1/+iZCVh1gBpb5mbyHK3SrM9BlV9ieSdWh1hAHzljDMw4Rk6JsZOniF0DkCwQShSD5FcuSbZMmAJhDg=="
+   },
+   {
+    "record": {
+     "caller_kind": "password",
+     "candidate_started": true,
+     "data": {
+      "reason": "deleted"
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1008000500,
+     "mono_start_ns": 1008000000,
+     "observer": "sandboxd",
+     "op": "close",
+     "prev_sha256": "5c92962cdd95853e65139e2fb3fc17c71135804f1958602833c25154f750679d",
+     "request_id": "close:f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "sandbox_id": "f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 8,
+     "session_sha256": "d5ee4e3fe7ccbe01d27eddc3abfc038348eaa9ddf81474db3da1e7dfa18659b2",
+     "stage": "accept",
+     "wall_time": "2026-10-08T12:00:08.000000Z"
+    },
+    "signature": "ZIgHGFfD9KkqvrzgnvNDeP8VYzmBIGyU4L64xIdAXLc1m39oQUrya9wM2MjcANcxW1lLr7Opz3m0t8McExTgDw=="
+   },
+   {
+    "record": {
+     "caller_kind": null,
+     "candidate_started": true,
+     "data": {
+      "drained": true,
+      "duration_ms": 1500,
+      "exit_code": null,
+      "process_id": "p-1",
+      "signal": 9,
+      "status": "killed",
+      "stderr": {
+       "bytes": 0,
+       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+       "total_bytes": 0,
+       "truncated": false
+      },
+      "stdout": {
+       "bytes": 34,
+       "sha256": "fc2e5ed2f231830a0ef709bba5eb52dd296d5a1980d1d26e249536fd612bdf22",
+       "total_bytes": 34,
+       "truncated": false
+      }
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1009000500,
+     "mono_start_ns": 1009000000,
+     "observer": "sandboxd",
+     "op": "process_exit",
+     "prev_sha256": "d3dbb695acf2b82e4c812f69da43327ec9f9a39e19f8b525d16560054e48a91a",
+     "request_id": null,
+     "sandbox_id": "f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 9,
+     "session_sha256": "d5ee4e3fe7ccbe01d27eddc3abfc038348eaa9ddf81474db3da1e7dfa18659b2",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:09.000000Z"
+    },
+    "signature": "gEgf8uRpZ+YYbb3iSYbjREPROUqjFSTkh35l1ENVy0fonBLPF3/RoTkyabjm2OFqq/jz4vEkgXoJX82f5448CA=="
+   },
+   {
+    "record": {
+     "caller_kind": null,
+     "candidate_started": true,
+     "data": {
+      "drained": true,
+      "duration_ms": 1500,
+      "exit_code": null,
+      "process_id": "p-2",
+      "signal": 9,
+      "status": "killed",
+      "stderr": {
+       "bytes": 0,
+       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+       "total_bytes": 0,
+       "truncated": false
+      },
+      "stdout": {
+       "bytes": 34,
+       "sha256": "fc2e5ed2f231830a0ef709bba5eb52dd296d5a1980d1d26e249536fd612bdf22",
+       "total_bytes": 34,
+       "truncated": false
+      }
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1010000500,
+     "mono_start_ns": 1010000000,
+     "observer": "sandboxd",
+     "op": "process_exit",
+     "prev_sha256": "80c195454edf36eb6f2d38ca174370b366e4fa4d3327d424b916c082cb43a4f0",
+     "request_id": null,
+     "sandbox_id": "f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 10,
+     "session_sha256": "d5ee4e3fe7ccbe01d27eddc3abfc038348eaa9ddf81474db3da1e7dfa18659b2",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:10.000000Z"
+    },
+    "signature": "tIVD+1snmgYkP73TUGDMvWVelEmY14D2NVAc66JBsOGtwAdYRyq8hmGdXV8fDUt+8YeiUynWhbe3XvgdtgJDAw=="
+   },
+   {
+    "record": {
+     "caller_kind": null,
+     "candidate_started": true,
+     "data": {
+      "accepted": 0,
+      "denied": [],
+      "denied_total": 0,
+      "icmp_drops": 0,
+      "phase": "agent",
+      "udp_drops": 0
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1011000500,
+     "mono_start_ns": 1011000000,
+     "observer": "egress",
+     "op": "egress_summary",
+     "prev_sha256": "0a45d207c505f83dc3ebce68eb7e9afcb1093db6d42e202b3920e865dbb623f1",
+     "request_id": null,
+     "sandbox_id": "f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 11,
+     "session_sha256": "d5ee4e3fe7ccbe01d27eddc3abfc038348eaa9ddf81474db3da1e7dfa18659b2",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:11.000000Z"
+    },
+    "signature": "cF5Y6r5N/94yjNew5gH+QUvhZHeq2NvBctgDETLkUyZCe2KiliVx/kHINYb92REOFJR9mELN40RVs3aQoDxMAA=="
+   },
+   {
+    "record": {
+     "caller_kind": null,
+     "candidate_started": true,
+     "data": {
+      "dot_failures": 0,
+      "fenced": false,
+      "restarts": 0
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1012000500,
+     "mono_start_ns": 1012000000,
+     "observer": "egress",
+     "op": "egress_health",
+     "prev_sha256": "1c3fb2a73ca00123f914cbdf135121f1a4a767251dcc12d9b7ec8942a64dece3",
+     "request_id": null,
+     "sandbox_id": "f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 12,
+     "session_sha256": "d5ee4e3fe7ccbe01d27eddc3abfc038348eaa9ddf81474db3da1e7dfa18659b2",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:12.000000Z"
+    },
+    "signature": "ikZwP6jGHJMmUOZRigBg3kJBtQl220gayVaeEQGsKcPl2EbqQwWeNOMsEOuu9mSyFDYXgIvSVCLcJFJo8KL7Cw=="
+   },
+   {
+    "record": {
+     "caller_kind": "password",
+     "candidate_started": true,
+     "data": {
+      "egress": {
+       "accepted": 0,
+       "denied_total": 0,
+       "icmp_drops": 0,
+       "udp_drops": 0
+      },
+      "head_sha256": "4a3185918adbbec98f8c81240040a67f507d3126b6be75e73ca251827a576d8d",
+      "reason": "deleted",
+      "records": 13,
+      "status": "completed",
+      "unknown_outcomes": 0,
+      "work_events": {
+       "enospc": 0,
+       "oom_kill": 0,
+       "pids_max": 0
+      }
+     },
+     "egress_phase": "agent",
+     "egress_revision": 1,
+     "mono_end_ns": 1013000500,
+     "mono_start_ns": 1013000000,
+     "observer": "sandboxd",
+     "op": "close",
+     "prev_sha256": "4a3185918adbbec98f8c81240040a67f507d3126b6be75e73ca251827a576d8d",
+     "request_id": "close:f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "sandbox_id": "f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+     "schema": "chutes.sandbox-record.v3",
+     "seq": 13,
+     "session_sha256": "d5ee4e3fe7ccbe01d27eddc3abfc038348eaa9ddf81474db3da1e7dfa18659b2",
+     "stage": "outcome",
+     "wall_time": "2026-10-08T12:00:13.000000Z"
+    },
+    "signature": "A+TCceOQ+OJjl8r3UB+/MfqZPT0GneLxKDyoisZcT9ner4sR8kc1rtB6SXtYe03ynV+EIRnWgeadQej4ApbNCA=="
+   }
+  ],
+  "serving_cert_pem": "-----BEGIN CERTIFICATE-----\nMIIC+jCCAqGgAwIBAgICXlMwCgYIKoZIzj0EAwIwHjEcMBoGA1UEAwwTYXR0ZXN0\nYXRpb24tc2VydmljZTAeFw0yNjEwMDgxMTU1MDBaFw0yNzEwMDEwMDAwMDBaMDcx\nNTAzBgNVBAMMLHNhbmRib3gtZjRjNTNjMWQtODUwZC00MGRlLThkNDctNDEyM2Fk\nMWRlMGFjMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE70JHzvtDzfqxi781rCO5\norYQh5GykHNfW9i+FPayfL2HpD8PFE23/c5wA7dWWKtPPObvsugZWqAdt1uPAIlT\nSqOCAbQwggGwMAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQM\nMAoGCCsGAQUFBwMBMDcGA1UdEQQwMC6CLHNhbmRib3gtZjRjNTNjMWQtODUwZC00\nMGRlLThkNDctNDEyM2FkMWRlMGFjMB0GA1UdDgQWBBSeR3yrLhwVZF43AvrsdVLm\n3agsejAfBgNVHSMEGDAWgBQffpTnwfG61cprU/ZDQWQ5khCg0TCCAQAGFGmBn5aM\n/YWAqrXLstGqzZatmYQ3BIHneyJpc3N1ZXJfc3BraV9zaGEyNTYiOiI3MzA1Yjcz\nMWFlYTJkNDdhMTcxNTEyN2Q4MDk0MjkwNjRhMWZhNWIxMTNhNjZhMjY4Yzc2NDQ0\nY2Y5M2I3NWUzIiwic2FuZGJveF9pZCI6ImY0YzUzYzFkLTg1MGQtNDBkZS04ZDQ3\nLTQxMjNhZDFkZTBhYyIsInN0YXJ0X3JlcXVlc3Rfc2hhMjU2IjoiODg0NGJjNzBi\nZmEwOGE2M2NmYjk5ZWIwMTQyNTBlN2UxMTc1OGI3NDdkOThlZTk0ZWNjNmRjNmQ0\nOGRmYzc5YiJ9MAoGCCqGSM49BAMCA0cAMEQCIEoaCKA4pB/iJ78FeYFKJBxRdw+/\nSSCTsBYhHdsRbQB1AiAh1LB6R2HyjSJcWZd8t7TLmXUGdiZALklz7zY/5KBdgg==\n-----END CERTIFICATE-----\n",
+  "session": {
+   "agent_version": "sandbox-agent-v3",
+   "bootstrap_deadline_seconds": 600,
+   "caller_kind": "password",
+   "egress": {
+    "api_endpoint": null,
+    "ca_bundle_sha256": "9597d771779bb47eba50fb57e804f1bc70f5f1e1d2aaa5b14e531bef911e9ed5",
+    "dns_upstreams": [
+     {
+      "address": "1.1.1.1",
+      "port": 853,
+      "server_name": "cloudflare-dns.com"
+     },
+     {
+      "address": "8.8.8.8",
+      "port": 853,
+      "server_name": "dns.google"
+     }
+    ],
+    "mechanism": "netns-broker-v1",
+    "plan": {
+     "agent": {
+      "allow": [
+       {
+        "host": "pypi.org",
+        "ports": [
+         443
+        ]
+       }
+      ]
+     },
+     "grading": null,
+     "schema": "chutes.sandbox-egress-plan.v1",
+     "setup": null
+    },
+    "plan_sha256": "3826f751f80a1d758f5e4a8c4707d685cfe0777fbbfccc98c7eb5549aeca32f2",
+    "platform_endpoints_sha256": "258eb4e094d41de110aaa895fc1931feced88e91c6bb97dc8088c7dcc3116c96",
+    "policy_sha256": "fe46b519bdbb93fa2f0dfb88777ce539f786343e93932ec706224eea9ab83539"
+   },
+   "egress_service_sha256": "bbb99b9ca97049113e43b3e91e6eb01ae5ea036d87f7f70b01721c076518bde3",
+   "enrollment_generation": 1,
+   "issued_at": "2026-10-08T12:00:00.000000Z",
+   "keys": {
+    "client_spki_sha256": "89f557fa000d6229025d976d8378a77952929be39dadbbfb3fd3f01fa5941718",
+    "issuer_cert_pem": "-----BEGIN CERTIFICATE-----\nMIIBfTCCASKgAwIBAgIRAM4un9l/3W/MuCYqx+72Hx0wCgYIKoZIzj0EAwIwHjEc\nMBoGA1UEAwwTYXR0ZXN0YXRpb24tc2VydmljZTAeFw0yNjEwMDEwMDAwMDBaFw0y\nNzEwMDEwMDAwMDBaMB4xHDAaBgNVBAMME2F0dGVzdGF0aW9uLXNlcnZpY2UwWTAT\nBgcqhkjOPQIBBggqhkjOPQMBBwNCAASwfP6I3DpQ56n4aedzGpVmApt0Zu61ffJy\nQNZmeVCiA0WwSaZ7ncNhrQfQSopWEO6CpN/W1TmxOdifwD+gdz8Ho0EwPzAdBgNV\nHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwHgYDVR0RBBcwFYITYXR0ZXN0YXRp\nb24tc2VydmljZTAKBggqhkjOPQQDAgNJADBGAiEAhYEsER5HiRRP3BVFXqHyydI/\nkYALrb+xSCGdbiWWF5ACIQDgyCLtjUYgbL6fEfLFQv0QKGlH+k7mSVJBIudVUDc2\n5A==\n-----END CERTIFICATE-----\n",
+    "issuer_spki_sha256": "7305b731aea2d47a1715127d809429064a1fa5b113a66a268c76444cf93b75e3",
+    "key_release_x25519": null,
+    "serving_leaf_spki_sha256": "a0b1a52282aaf85b93c4e5e6712e3f0d4c004b49ecb18f6245315fb9d8f0f109",
+    "transcript_ed25519": "6ba56f2eca361ba530831275ea06f685204dc62cbca257b857210ab74a44729b"
+   },
+   "lifetime_max_seconds": 7200,
+   "measurement_name": "cpu-gcp-tdx-1.15.0-4vcpu",
+   "monotonic_anchor_ns": 1000000000,
+   "platform": {
+    "clocksource": "tsc",
+    "machine_type": "c3-standard-4",
+    "mem_total_bytes": 16374784000,
+    "tsc_protection": "tdx-module",
+    "vcpus": 4
+   },
+   "posture": {
+    "capabilities": [
+     "CAP_CHOWN",
+     "CAP_DAC_OVERRIDE",
+     "CAP_FOWNER",
+     "CAP_SETGID",
+     "CAP_SETUID"
+    ],
+    "gid_map": "0:200000:65536",
+    "healthcheck": "disabled",
+    "maintenance_access": false,
+    "no_new_privileges": true,
+    "seccomp_sha256": "1097b2691713d4bc6e0f676433cae64216ad6fa16c6d8aef1decdffeb9810a13",
+    "uid_map": "0:200000:65536",
+    "version": "sandbox-posture-v1"
+   },
+   "process": {
+    "argv": null,
+    "effective": {
+     "env_names": [
+      "EXTRA",
+      "LANG",
+      "PATH",
+      "PYTHONDONTWRITEBYTECODE"
+     ],
+     "env_sha256": "84777a28689faca0ead97b2b0822f0e54ac99388bc16bbcbbb09b38e3777b9d0",
+     "user": "app",
+     "workdir": "/srv/app"
+    },
+    "requested": {
+     "env_names": [
+      "EXTRA"
+     ],
+     "env_sha256": "e9c47adb84d1e6fb8b8c37a502b51bd07b4214e25f0134adc5595c81d7475f12",
+     "user": null,
+     "workdir": null
+    }
+   },
+   "provider": "gcp",
+   "release_id": "5a4d0b1e-2f6c-4e8a-9b3d-7c1e0f2a4b6d",
+   "resources": {
+    "control_reserve": {
+     "cpus": "0",
+     "memory_bytes": 4294967296
+    },
+    "cpu": {
+     "cpuset": "1-3",
+     "period_us": 100000,
+     "quota_millis": 3000
+    },
+    "limits": {
+     "exec_timeout_max_seconds": 86400,
+     "upload_body_max_bytes": 67108864,
+     "upload_expanded_max_bytes": 268435456,
+     "upload_members_max": 65536
+    },
+    "memory": {
+     "max_bytes": 10737418240,
+     "swap_max_bytes": 0
+    },
+    "output": {
+     "inline_bytes": 16777216,
+     "stored_bytes": 67108864
+    },
+    "pids_max": 4096,
+    "storage": {
+     "mode": "tmpfs",
+     "scratch_total_bytes": null,
+     "tmpfs_bytes": 8589934592
+    }
+   },
+   "role": "console",
+   "run_id": null,
+   "run_spec_sha256": null,
+   "runtime": {
+    "runtime_policy_sha256": "a9bb4eaddd0d05e4c3b4ef8955688e38e17c7e3342b70927f68e9bdda7d077b2",
+    "storage_mode": "tmpfs",
+    "tmpfs_bytes": 8589934592
+   },
+   "sandbox_id": "f4c53c1d-850d-40de-8d47-4123ad1de0ac",
+   "sandboxd_version": "sandboxd-v3",
+   "schema": "chutes.sandbox-session.v3",
+   "server_id": "gcp-4815162342108",
+   "service_nonce": "881831f6b5dfc79411caff3e58e7f08995cc2dd55222d623e0c6a2801349fe37",
+   "start_request_sha256": "8844bc70bfa08a63cfb99eb014250e7e11758b747d98ee94ecc6dc6d48dfc79b",
+   "task_image": {
+    "build_record_sha256": null,
+    "manifest_digest": "sha256:80778bee74102b23a71e5282477ad89c413a8909706c080e286197cf51c0aa4d",
+    "mirror": "198.51.100.10:5002",
+    "mirror_ca_sha256": "697c633d5f506b5f83b4a8ce1a6c8aa5729004ba35406f260e5ed6296d10ecd0",
+    "platform": "linux/amd64",
+    "repository": "sandbox/library/python",
+    "upstream_reference": "docker.io/library/python:3.12-slim"
+   },
+   "tee_type": "tdx",
+   "trial_id": null
+  },
+  "signature": "MEUCIAcq7AZtMJtlOTdDC1j98mOY9NMRDo7MsHYOO7CDiArlAiEAqOQOFvVYrfv6q8sPz3AvHHkpBLgXl9P5VD2rM7gcvV4="
+ }
+}

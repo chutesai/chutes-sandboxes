@@ -1,0 +1,340 @@
+{
+  "reviewed_at": "2026-11-05T20:00:00Z",
+  "schema": "chutes.sandbox-task-list.v1",
+  "source_commit": "b9675b77a3efc83d6ae27e29fa01a9e6ae462681",
+  "sets": [
+    {
+      "excluded": {
+        "multi_step": null,
+        "other": 0,
+        "separate_verifier": null
+      },
+      "excluded_tasks": [],
+      "grading": {
+        "label": "graded in the agent's sandbox",
+        "mode": "shared"
+      },
+      "grading_hosts": [
+        {
+          "host": "deb.debian.org",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "archive.ubuntu.com",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "security.ubuntu.com",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "astral.sh",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "releases.astral.sh",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "github.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "release-assets.githubusercontent.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "pypi.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "files.pythonhosted.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "cloud.r-project.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "data.rcsb.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "www.rcsb.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "download.pytorch.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "download-r2.pytorch.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "download.qemu.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "huggingface.co",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "cdn-lfs.huggingface.co",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "cdn-lfs-us-1.huggingface.co",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "cas-bridge.xethub.hf.co",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "opam.ocaml.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "pubchem.ncbi.nlm.nih.gov",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "www.cs.toronto.edu",
+          "ports": [
+            80,
+            443
+          ]
+        },
+        {
+          "host": "www.povray.org",
+          "ports": [
+            80,
+            443
+          ]
+        },
+        {
+          "host": "codeload.github.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "s3.amazonaws.com",
+          "ports": [
+            443
+          ]
+        }
+      ],
+      "harness": "harbor",
+      "harness_version": "0.25.0",
+      "pass_threshold_micros": 1000000,
+      "recommended_allow": [
+        {
+          "host": "deb.debian.org",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "archive.ubuntu.com",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "security.ubuntu.com",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "astral.sh",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "releases.astral.sh",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "github.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "release-assets.githubusercontent.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "pypi.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "files.pythonhosted.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "cloud.r-project.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "data.rcsb.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "www.rcsb.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "download.pytorch.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "download-r2.pytorch.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "download.qemu.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "huggingface.co",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "cdn-lfs.huggingface.co",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "cdn-lfs-us-1.huggingface.co",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "cas-bridge.xethub.hf.co",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "opam.ocaml.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "pubchem.ncbi.nlm.nih.gov",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "www.cs.toronto.edu",
+          "ports": [
+            80,
+            443
+          ]
+        },
+        {
+          "host": "www.povray.org",
+          "ports": [
+            80,
+            443
+          ]
+        },
+        {
+          "host": "codeload.github.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "s3.amazonaws.com",
+          "ports": [
+            443
+          ]
+        }
+      ],
+      "set_id": "terminal-bench-2-1",
+      "source": {
+        "kind": "git",
+        "name": "https://github.com/harbor-framework/terminal-bench-2-1.git",
+        "note": "Terminal-Bench 2.1 (harbor-framework/terminal-bench-2-1 at 7131e4375048, tasks; Apache-2.0), graded in the agent's sandbox on Terminal-Bench 2's R (R1). vms base list: every task is decided at generation.",
+        "path": "tasks",
+        "pin": "7131e4375048a0e408a8fb404b5f499d726b695b"
+      },
+      "status": "in_progress",
+      "tasks": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "audience": "https://vms.chutes.ai",
+  "check_line": "ok 92c7b6bde7dda31233a713687d66af879edbfb6ca6d05b5e08ff6df81b03ccae 3920962993ebd5fefd90ceea93e5f847d1c1a0f8d665571c946cbb59ad9b9619 7",
+  "environment": "vms",
+  "expires_at": 1797776000,
+  "file_sha256": "92c7b6bde7dda31233a713687d66af879edbfb6ca6d05b5e08ff6df81b03ccae",
+  "issued_at": 1790000000,
+  "now": 1790086400,
+  "payload_sha256": "23ebe42a27bff44fc0843f8f39f024e589991fc18f7e02a9063d3ae8034c3166",
+  "publisher_spki_sha256": "d2d0b23ca749f843cc5832fe0705d95c29e8f02ab4676d2cc72f08df3ae21c5e",
+  "schema": "chutes.sandbox-task-list-statement-vector.v1",
+  "sequence": 7,
+  "statement_sha256": "3920962993ebd5fefd90ceea93e5f847d1c1a0f8d665571c946cbb59ad9b9619"
+}

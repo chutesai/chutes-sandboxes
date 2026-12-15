@@ -1,0 +1,60 @@
+{
+  "attempt": 1,
+  "class": "completed",
+  "detail": [],
+  "ended_at": "2026-10-08T12:05:00Z",
+  "grading": {
+    "label": "patch graded in a clean grader TD by the benchmark's own evaluation",
+    "mode": "patch_transfer"
+  },
+  "harness": {
+    "name": "harbor",
+    "version": "0.24.0"
+  },
+  "model_calls": {
+    "calls": 7,
+    "completion_tokens": 2048,
+    "failed_calls": 0,
+    "model": "qwen/qwen3-coder",
+    "prompt_tokens": 51234,
+    "provider": "openrouter"
+  },
+  "patch": {
+    "agent_exec_seq": 88,
+    "grader_file_put_seq": 9,
+    "sha256": "1a059963bbf3198857755a48c741d351e21515186ce951464b89a0de0797c081"
+  },
+  "reward_micros": 1000000,
+  "rewards_micros": {
+    "reward": 1000000
+  },
+  "run_id": "run-0001",
+  "sandboxes": [
+    {
+      "role": "agent",
+      "sandbox_id": "sbx-agent-0002"
+    },
+    {
+      "role": "grader",
+      "sandbox_id": "sbx-grader-0002"
+    }
+  ],
+  "schema": "chutes.sandbox-trial-result.v1",
+  "set_id": "swebench-verified",
+  "started_at": "2026-10-08T12:00:00Z",
+  "task_id": "django__django-11099",
+  "trial_id": "trial-0001",
+  "verdict": {
+    "binding": {
+      "bytes": 2,
+      "op": "file_get",
+      "path": "/logs/verifier/reward.txt",
+      "sandbox_id": "sbx-grader-0002",
+      "seq": 17,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "stream": null
+    },
+    "kind": "harbor_reward_file",
+    "parser": "chutes_sandboxes.rewards:harbor_reward_file@1"
+  }
+}

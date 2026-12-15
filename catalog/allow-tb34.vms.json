@@ -1,0 +1,404 @@
+{
+  "terminal-bench-3": [
+    {
+      "host": "deb.debian.org",
+      "ports": [
+        80
+      ]
+    },
+    {
+      "host": "archive.ubuntu.com",
+      "ports": [
+        80
+      ]
+    },
+    {
+      "host": "security.ubuntu.com",
+      "ports": [
+        80
+      ]
+    },
+    {
+      "host": "astral.sh",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "releases.astral.sh",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "github.com",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "codeload.github.com",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "release-assets.githubusercontent.com",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "raw.githubusercontent.com",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "pypi.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "files.pythonhosted.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "cloud.r-project.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "download.pytorch.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "download-r2.pytorch.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "huggingface.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "cdn-lfs.huggingface.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "cdn-lfs-us-1.huggingface.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "cas-bridge.xethub.hf.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "cas-server.xethub.hf.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "us.gcp.cdn.hf.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "registry.npmjs.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "www.gsea-msigdb.org",
+      "ports": [
+        443
+      ]
+    }
+  ],
+  "terminal-bench-4": [
+    {
+      "host": "deb.debian.org",
+      "ports": [
+        80
+      ]
+    },
+    {
+      "host": "archive.ubuntu.com",
+      "ports": [
+        80
+      ]
+    },
+    {
+      "host": "security.ubuntu.com",
+      "ports": [
+        80
+      ]
+    },
+    {
+      "host": "astral.sh",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "releases.astral.sh",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "github.com",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "codeload.github.com",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "release-assets.githubusercontent.com",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "raw.githubusercontent.com",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "pypi.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "files.pythonhosted.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "cloud.r-project.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "download.pytorch.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "download-r2.pytorch.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "huggingface.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "cdn-lfs.huggingface.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "cdn-lfs-us-1.huggingface.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "cas-bridge.xethub.hf.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "cas-server.xethub.hf.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "us.gcp.cdn.hf.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "registry.npmjs.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "www.gsea-msigdb.org",
+      "ports": [
+        443
+      ]
+    }
+  ],
+  "terminal-bench-4-1": [
+    {
+      "host": "deb.debian.org",
+      "ports": [
+        80
+      ]
+    },
+    {
+      "host": "archive.ubuntu.com",
+      "ports": [
+        80
+      ]
+    },
+    {
+      "host": "security.ubuntu.com",
+      "ports": [
+        80
+      ]
+    },
+    {
+      "host": "astral.sh",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "releases.astral.sh",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "github.com",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "codeload.github.com",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "release-assets.githubusercontent.com",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "raw.githubusercontent.com",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "pypi.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "files.pythonhosted.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "cloud.r-project.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "download.pytorch.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "download-r2.pytorch.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "huggingface.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "cdn-lfs.huggingface.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "cdn-lfs-us-1.huggingface.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "cas-bridge.xethub.hf.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "cas-server.xethub.hf.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "us.gcp.cdn.hf.co",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "registry.npmjs.org",
+      "ports": [
+        443
+      ]
+    },
+    {
+      "host": "www.gsea-msigdb.org",
+      "ports": [
+        443
+      ]
+    }
+  ]
+}

@@ -1,0 +1,218 @@
+"""
+CPU-TEE end-to-end encryption backend (ML-KEM-768 + HKDF-SHA256 + ChaCha20-Poly1305).
+
+CPU-TEE chutes run with no aegis confidential runtime, so the GPU e2e path (the ``aegis_e2e_*``
+ctypes calls in run.py) is unavailable. This module implements the IDENTICAL e2e envelope in pure
+Python so a CPU-TEE chute does the same validator-blind end-to-end encryption that GPU chutes get
+through the e2ee-proxy -- the request/response payload is readable only inside the TD, never by the
+host operator and never by the validator (which only relays the opaque blob).
+
+Wire format (byte-compatible with e2ee-proxy/lua/e2ee_crypto.lua and scripts/test_e2e_client.py):
+
+  request  blob:  mlkem_ct(1088) || nonce(12) || ciphertext || tag(16)
+                  HKDF-SHA256(salt=mlkem_ct[:16], info=b"e2e-req-v1"); ChaCha20-Poly1305 (no AAD);
+                  plaintext = gzip(JSON) carrying the client's base64 ``e2e_response_pk``.
+  response blob:  same shape, ML-KEM encapsulated to the client's ``e2e_response_pk``, info b"e2e-resp-v1".
+  stream:         e2e_init carries mlkem_ct (encapsulated to the client pk, info b"e2e-stream-v1");
+                  each chunk = nonce(12) || ciphertext || tag(16) under the derived stream key.
+
+The ML-KEM-768 private key is generated inside the TD and never leaves process memory; the public
+key is attestation-bound by the harness (signed with the in-TD attested cert key) and published via
+the validator's ``/e2e/instances``. The TD memory-encryption boundary protects the key at rest.
+
+This deliberately mirrors the ``AegisHandle.e2e_*`` method contract (gzip is handled by the caller /
+middleware, NOT here) so GraValMiddleware can use it as a drop-in backend for CPU-TEE.
+"""
+
+import base64
+import os
+
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec, ed25519, padding
+from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from cryptography.hazmat.primitives.serialization import load_pem_private_key
+from loguru import logger
+from pqcrypto.kem.ml_kem_768 import (
+    decrypt as mlkem_decapsulate,
+    encrypt as mlkem_encapsulate,
+    generate_keypair,
+)
+
+MLKEM_CT_SIZE = 1088
+NONCE_SIZE = 12
+TAG_SIZE = 16
+
+INFO_REQ = b"e2e-req-v1"
+INFO_RESP = b"e2e-resp-v1"
+INFO_STREAM = b"e2e-stream-v1"
+
+
+def _derive_key(shared_secret: bytes, mlkem_ct: bytes, info: bytes) -> bytes:
+    """HKDF-SHA256 with salt = first 16 bytes of the ML-KEM ciphertext, 32-byte output."""
+    return HKDF(algorithm=hashes.SHA256(), length=32, salt=mlkem_ct[:16], info=info).derive(
+        shared_secret
+    )
+
+
+def _chacha_seal(key: bytes, nonce: bytes, plaintext: bytes) -> tuple[bytes, bytes]:
+    """ChaCha20-Poly1305 seal (empty AAD). Returns (ciphertext, detached 16-byte tag)."""
+    ct_tag = ChaCha20Poly1305(key).encrypt(nonce, plaintext, None)
+    return ct_tag[:-TAG_SIZE], ct_tag[-TAG_SIZE:]
+
+
+def _chacha_open(key: bytes, nonce: bytes, ciphertext: bytes, tag: bytes) -> bytes:
+    """ChaCha20-Poly1305 open (empty AAD)."""
+    return ChaCha20Poly1305(key).decrypt(nonce, ciphertext + tag, None)
+
+
+def sign_e2e_pubkey(e2e_pubkey: str, context: str) -> str | None:
+    """Attestation-bind the e2e public key by signing it with the attested in-TD cert key.
+
+    The in-TD attestation cert's public-key hash is committed in the TD's registration quote
+    report_data (sek8s providers/base.py ``_build_report_data``), so a signature by its private key
+    (env ``CHUTES_TEE_TLS_KEY``, base64 PEM) proves this ML-KEM public key was produced inside the
+    attested TD -- the validator verifies it against the server's persisted attested cert before
+    publishing the key, so neither the untrusted host nor the validator can substitute it. ``context``
+    (the launch config id) binds the signature to this specific launch. Signs ``f"{e2e_pubkey}:{context}"``
+    and returns a hex signature, or None when the attested key is unavailable.
+    """
+    key_b64 = os.environ.get("CHUTES_TEE_TLS_KEY")
+    if not key_b64:
+        logger.warning("CHUTES_TEE_TLS_KEY unset; cannot attestation-bind the CPU-TEE e2e pubkey")
+        return None
+    try:
+        priv = load_pem_private_key(base64.b64decode(key_b64), password=None)
+        data = f"{e2e_pubkey}:{context}".encode()
+        if isinstance(priv, ed25519.Ed25519PrivateKey):
+            sig = priv.sign(data)
+        elif isinstance(priv, ec.EllipticCurvePrivateKey):
+            sig = priv.sign(data, ec.ECDSA(hashes.SHA256()))
+        else:  # RSA (the attestation cert is RSA-4096 per setup-tls-certs.sh)
+            sig = priv.sign(data, padding.PKCS1v15(), hashes.SHA256())
+        return sig.hex()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning(f"cpu e2e_pubkey signing failed: {exc}")
+        return None
+
+
+class CpuE2EContext:
+    """Per-request E2E state: the client's response public key and, for streams, the stream key."""
+
+    __slots__ = ("client_pk", "stream_key")
+
+    def __init__(self) -> None:
+        self.client_pk: bytes | None = None
+        self.stream_key: bytes | None = None
+
+
+class CpuE2EHandle:
+    """Pure-Python ML-KEM-768 e2e backend mirroring ``AegisHandle.e2e_*`` for CPU-TEE chutes."""
+
+    def __init__(self) -> None:
+        self._pk: bytes | None = None
+        self._sk: bytes | None = None
+
+    @property
+    def initialized(self) -> bool:
+        return self._sk is not None
+
+    def e2e_init(self) -> str | None:
+        """Generate the in-TD ML-KEM-768 keypair. Returns the base64 public key (or None on failure)."""
+        try:
+            self._pk, self._sk = generate_keypair()
+            return base64.b64encode(self._pk).decode()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"cpu e2e_init failed: {exc}")
+            self._pk = self._sk = None
+            return None
+
+    def e2e_new_ctx(self) -> "CpuE2EContext | None":
+        return CpuE2EContext() if self.initialized else None
+
+    def e2e_free_ctx(self, ctx) -> None:
+        if isinstance(ctx, CpuE2EContext):
+            ctx.client_pk = None
+            ctx.stream_key = None
+
+    def e2e_decrypt_request(self, ctx, raw_bytes: bytes) -> bytes | None:
+        """Decrypt an e2e request blob. Returns the (still gzip-compressed) plaintext, or None.
+
+        Mirrors aegis: the caller (middleware) gunzips the returned bytes.
+        """
+        if not self.initialized or not isinstance(ctx, CpuE2EContext):
+            return None
+        try:
+            if len(raw_bytes) < MLKEM_CT_SIZE + NONCE_SIZE + TAG_SIZE:
+                logger.warning("cpu e2e request blob too short")
+                return None
+            mlkem_ct = raw_bytes[:MLKEM_CT_SIZE]
+            nonce = raw_bytes[MLKEM_CT_SIZE : MLKEM_CT_SIZE + NONCE_SIZE]
+            ciphertext = raw_bytes[MLKEM_CT_SIZE + NONCE_SIZE : -TAG_SIZE]
+            tag = raw_bytes[-TAG_SIZE:]
+            shared_secret = mlkem_decapsulate(self._sk, mlkem_ct)
+            key = _derive_key(shared_secret, mlkem_ct, INFO_REQ)
+            return _chacha_open(key, nonce, ciphertext, tag)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"cpu e2e_decrypt_request failed: {exc}")
+            return None
+
+    def e2e_set_client_pk(self, ctx, pk_bytes: bytes) -> bool:
+        """Store the client's ML-KEM response public key for response/stream encryption."""
+        if not isinstance(ctx, CpuE2EContext):
+            return False
+        ctx.client_pk = pk_bytes
+        return True
+
+    def e2e_encrypt_response(self, ctx, plaintext: bytes) -> bytes | None:
+        """Encrypt an e2e response to the client's pk. Returns mlkem_ct||nonce||ct||tag, or None."""
+        if not isinstance(ctx, CpuE2EContext) or not ctx.client_pk:
+            return None
+        try:
+            mlkem_ct, shared_secret = mlkem_encapsulate(ctx.client_pk)
+            key = _derive_key(shared_secret, mlkem_ct, INFO_RESP)
+            nonce = os.urandom(NONCE_SIZE)
+            ciphertext, tag = _chacha_seal(key, nonce, plaintext)
+            return mlkem_ct + nonce + ciphertext + tag
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"cpu e2e_encrypt_response failed: {exc}")
+            return None
+
+    def e2e_stream_begin(self, ctx) -> bytes | None:
+        """Begin an e2e stream: encapsulate to the client pk, derive the stream key, return mlkem_ct."""
+        if not isinstance(ctx, CpuE2EContext) or not ctx.client_pk:
+            return None
+        try:
+            mlkem_ct, shared_secret = mlkem_encapsulate(ctx.client_pk)
+            ctx.stream_key = _derive_key(shared_secret, mlkem_ct, INFO_STREAM)
+            return mlkem_ct
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"cpu e2e_stream_begin failed: {exc}")
+            return None
+
+    def e2e_stream_chunk(self, ctx, chunk_bytes: bytes) -> bytes | None:
+        """Encrypt one stream chunk under the stream key. Returns nonce(12)||ct||tag(16), or None."""
+        if not isinstance(ctx, CpuE2EContext) or not ctx.stream_key:
+            return None
+        try:
+            nonce = os.urandom(NONCE_SIZE)
+            ciphertext, tag = _chacha_seal(ctx.stream_key, nonce, chunk_bytes)
+            return nonce + ciphertext + tag
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"cpu e2e_stream_chunk failed: {exc}")
+            return None
+
+    def e2e_stream_end(self, ctx) -> None:
+        if isinstance(ctx, CpuE2EContext):
+            ctx.stream_key = None
+
+
+_cpu_e2e_handle: "CpuE2EHandle | None" = None
+
+
+def get_cpu_e2e_handle() -> "CpuE2EHandle":
+    """Module-level singleton CPU-TEE e2e handle (holds the in-TD ML-KEM-768 keypair)."""
+    global _cpu_e2e_handle
+    if _cpu_e2e_handle is None:
+        _cpu_e2e_handle = CpuE2EHandle()
+    return _cpu_e2e_handle

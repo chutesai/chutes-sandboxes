@@ -1,0 +1,288 @@
+{
+ "generator": "python -m tests.fakes.runner_record_vectors --write",
+ "invalid": [
+  {
+   "name": "qa_with_task",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "qa",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/qa",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "envs/qa/uv.lock",
+      "sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+     }
+    ],
+    "payloads": [],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": [
+     {
+      "attempts_allowed": 2,
+      "build_tree_sha256": "240d016df54c4ab95c522c12e5ff8bf93d450352f058bace11a87aa69bb7221d",
+      "path": "tasks/harbor-shared/t1",
+      "set_id": "harbor-shared",
+      "task_id": "t1",
+      "timeouts": {
+       "agent": 3600,
+       "build": 600,
+       "setup": 360,
+       "verifier": 600
+      },
+      "tree_sha256": "abd4aeb93c52a10806e381e817f7b2c04d66b96039d6f7925257bc7543adff1e"
+     }
+    ]
+   },
+   "refusal_contains": "tasks"
+  },
+  {
+   "name": "qa_under_harbor_repository",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "qa",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/harbor",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "envs/qa/uv.lock",
+      "sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+     }
+    ],
+    "payloads": [],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": []
+   },
+   "refusal_contains": "sandbox/runner/qa"
+  }
+ ],
+ "rules": {
+  "repository": "exactly sandbox/runner/<harness>",
+  "tasks": "a qa record's tasks are empty; every other harness's record holds at least one"
+ },
+ "schema": "chutes.sandbox-runner-build-record-vectors.v1",
+ "valid": [
+  {
+   "build_record_sha256": "883cb1859570f586c2789a02ecbf481891f466ceb1e60f086fbdee12e9449b74",
+   "name": "qa",
+   "record": {
+    "base": {
+     "manifest_digest": "sha256:53f2cbc3567a7597483db9510953056121e6a23d0714396f98e5e898cc996e86",
+     "reference": "docker.io/library/python:3.12-slim"
+    },
+    "builder": {
+     "chutes_sandboxes_commit": "cccccccccccccccccccccccccccccccccccccccc",
+     "ended_at": "2026-10-08T11:00:00Z",
+     "started_at": "2026-10-08T10:00:00Z",
+     "vm": "builder-1"
+    },
+    "ca_bundle_sha256": "2c090c95b71a1754255493e529d2fcdee337a2100f36182631a2d9594c1509d7",
+    "caches": "none",
+    "checks": {
+     "approved_sets": true,
+     "cache_probe": true,
+     "forbidden_imports": true,
+     "guard_exceptions_enforced": true,
+     "isolated_entry": true,
+     "no_local_tools": true,
+     "payloads_not_imported": true,
+     "swesmith_snapshot_only": true
+    },
+    "closure": {
+     "file_count": 2,
+     "files": [
+      {
+       "mode": 493,
+       "path": "/usr/local/bin/chutes-runner-td",
+       "sha256": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+       "size": 4096
+      },
+      {
+       "mode": 420,
+       "path": "/opt/runner/td_main.py",
+       "sha256": "6cd0c731f1e31566bf0e93dde3c3627cbd14b13bbc970a2a53822f660da6cf43",
+       "size": 2048
+      }
+     ],
+     "files_sha256": "3c6eec5b681016a253d5f0b29c644444955cf9734cf8473ada5baae907e034e5"
+    },
+    "guard_exceptions": [],
+    "harness": "qa",
+    "image": {
+     "config_digest": "sha256:bca64328e145a6ea1b9677845fbc4ac1b98ccdf202a514afa2c30555d88a29ae",
+     "manifest_digest": "sha256:2ec3724fa871a1284ccef832700b1eb9cd40824932b294988ddab1e6ce4c65d5",
+     "mirror": "198.51.100.10:5002",
+     "platform": "linux/amd64",
+     "repository": "sandbox/runner/qa",
+     "uncompressed_bytes": 3221225472
+    },
+    "inputs": [],
+    "interpreter": {
+     "implementation": "cpython",
+     "version": "3.12.7"
+    },
+    "locks": [
+     {
+      "path": "envs/qa/uv.lock",
+      "sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+     }
+    ],
+    "payloads": [],
+    "phase_budgets": {
+     "capacity_wait": 600,
+     "create_request": 30,
+     "finalize_allowance": 600,
+     "grader_start": 1200,
+     "model_call_deadline": 540,
+     "pre_trial": 60,
+     "result_post": 150,
+     "run_overhead_seconds": 2580,
+     "session_start": 1650,
+     "setup": 360,
+     "teardown": 300
+    },
+    "schema": "chutes.sandbox-runner-build-record.v2",
+    "source": {
+     "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "repository": "https://example.org/chutes-sandboxes"
+    },
+    "tasks": []
+   }
+  }
+ ]
+}

@@ -1,0 +1,145 @@
+[project]
+name = "chutes-sandboxes"
+version = "0.8.4"
+description = "Attested CPU sandboxes for Harbor and verifiers: /v1 client, adapters, hosted runner and task-image builder"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "MIT AND LicenseRef-PolyForm-Shield-1.0.0"
+license-files = ["LICENSE", "LICENSE-PolyForm-Shield-1.0.0"]
+dependencies = [
+    # The evidence reader's copy of the runtime's shared module, the catalog statement, and the
+    # offline verifier's session, record, provenance and release statement signatures
+    # (python -m chutes_sandboxes.verify).
+    "cryptography>=42",
+    "httpx>=0.27",
+    "jsonschema>=4.23",
+]
+
+[project.optional-dependencies]
+# The offline verifier's TEE cryptography (python -m chutes_sandboxes.verify): chutes-attest's
+# offline entry, 0.8.5 built from its public repository
+# (github.com/chutesai/chutes-attest, tag v0.8.5, commit 68b8c859; client 0.7.0), and the dcap-qvl
+# version it pins. chutes-attest is not on PyPI: the signed-in download serves its wheel beside
+# this one (docs/INTEGRATE.md, section 2).
+#
+# cryptography: a tested range. The AMD SEV-SNP chain carries a certificate
+# whose serial is not positive; cryptography 50.0.2 only warns when chutes-attest parses it, and
+# says a future release will raise, which would fail every SEV-SNP TD's hardware check (D4). The
+# range holds 50.0.2, the version the test suites and the staging verifier ran, and its
+# patch releases, and stops before the next feature release. Move the bound only after the SEV-SNP
+# vectors pass under the new release (tests/unit/test_verify_trust.py, with the extra). D4 filters
+# that one warning around its call (client 0.7.0, trust/snp.py), so it no longer reaches stderr.
+#
+# PyJWT (client 0.4.5): R7 re-checks an attested model run's GPU verdict offline with chutes-api
+# nv-attest's own appraisal (the e2ee.nvattest copies, whose verify_token reads NRAS's ES384
+# tokens with PyJWT), the range the e2ee extra pins.
+#
+# PyYAML (the OpenShell variant, client 0.5.0): the shared OpenShell compiler (the runtime's
+# module, byte-copied as chutes_sandboxes.shared_openshell_policy) builds its YAML 1.2
+# core-schema loader on PyYAML's SafeLoader, for sealing (python -m chutes_sandboxes.openshell seal) and for OS2-OS4 offline. 6.0.3 is the version every env's lock already holds (Harbor's and
+# verifiers' dependencies); the range stops before the next major release.
+verify = [
+    "chutes-attest==0.8.5",
+    "cryptography>=50.0.2,<51",
+    "dcap-qvl==0.5.3",
+    "pyjwt>=2.7.0,<3",
+    "pyyaml>=6.0.1,<7",
+]
+# End-to-end encryption to attested Chutes TEE model instances (chutes_sandboxes.e2ee):
+# pqcrypto for ML-KEM-768, exactly pinned (0.4.0 keeps the generate_keypair,
+# encrypt and decrypt API the instance side uses; pqcrypto 1.0 renamed it, chutes SDK setup.py),
+# and the verify extra's chutes-attest, dcap-qvl and cryptography range for the instance's TDX
+# quote (check I3). PyJWT for the GPU check (check I7): chutes-api nv-attest's
+# verify_token (the e2ee.nvattest copies) reads NRAS's ES384 tokens with get_unverified_header
+# and decode; nv-attest runs 2.7.0 and these suites 2.15.1 (the envs' locks), so the range holds
+# both and stops before the next major release.
+#
+# The runner images install this extra (envs/harbor and envs/qa depend on
+# chutes-sandboxes[e2ee]): it is the one pin of the runner TD's in-TD verifiers.
+#
+# PyYAML here too: the runner TD compiles a hosted agent sandbox's policy before it seals the
+# relay token (chutes_sandboxes.openshell.seal_relay_token).
+e2ee = [
+    "chutes-attest==0.8.5",
+    "cryptography>=50.0.2,<51",
+    "dcap-qvl==0.5.3",
+    "pqcrypto==0.4.0",
+    "pyjwt>=2.7.0,<3",
+    "pyyaml>=6.0.1,<7",
+]
+
+[tool.uv.sources]
+# chutes-attest is not on PyPI. uv takes it from the reviewed wheel committed in wheels/: the
+# wheel the site serves beside the client, one wheel for the vms site and the sandbox client:
+# chutes-attest 0.8.5 built from
+# its public repository github.com/chutesai/chutes-attest at tag v0.8.5 (commit
+# 68b8c85979fdb11b3ae6ed6123fee9a864116ed2; client 0.7.0): the GitHub archive of the tag's
+# commit 68b8c859 (sha256 cc94b4f9...), every member dated its commit time, poetry-core 2.4.1
+# build_wheel with SOURCE_DATE_EPOCH=1795554900 (both needed for these bytes), twice
+# byte-equal, sha256 7c235fec4a619afd3641829a7a1132a647f8d16021180c752c1cd04db0925434, the bytes
+# chutesai/chutes-vm-client's release.json pins for the vms client. The envs' locks
+# record that sha256 and `uv sync --frozen` refuses any other bytes; the runner image installs it from the
+# source tree the recipe stages (recipes/runner.py checks it against the lock). uv does not check
+# the version pin above against a path source, so tests/unit/test_runner_env.py does: the wheel
+# moves together with the extras' pin, and the envs are locked again.
+chutes-attest = { path = "wheels/chutes_attest-0.8.5-py3-none-any.whl" }
+
+[build-system]
+# Exactly pinned: with tools/build-constraints.txt an isolated build resolves the
+# same backend whenever it runs. hatchling 1.32.4 writes PEP 639 license metadata (>= 1.27).
+requires = ["hatchling==1.32.4"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "src/chutes_sandboxes",
+    "runners/chutes_sandboxes_runner",
+    "builder/chutes_sandboxes_builder",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# Byte copies of the sandbox runtime's modules and of chutes-api nv-attest's GPU appraisal
+# (tools/sync_shared.py), never edited here.
+extend-exclude = [
+    "src/chutes_sandboxes/egress_plan.py",
+    "src/chutes_sandboxes/sandbox_session.py",
+    "src/chutes_sandboxes/shared_openshell_policy.py",
+    "runners/chutes_sandboxes_runner/sandbox_session.py",
+    "src/chutes_sandboxes/e2ee/nvattest/chain.py",
+    "src/chutes_sandboxes/e2ee/nvattest/environment.py",
+    "src/chutes_sandboxes/e2ee/nvattest/jwks.py",
+    "src/chutes_sandboxes/e2ee/nvattest/policy.py",
+    "src/chutes_sandboxes/e2ee/nvattest/spdm.py",
+    "src/chutes_sandboxes/e2ee/nvattest/topology.py",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = ["S101", "S603", "S607", "E501", "S311", "B904"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B011", "B017"]
+"tools/**" = ["S"]
+
+[tool.mypy]
+python_version = "3.12"
+cache_dir = "/dev/null"
+files = ["src/chutes_sandboxes"]
+exclude = [
+    "src/chutes_sandboxes/egress_plan\\.py$",
+    "src/chutes_sandboxes/sandbox_session\\.py$",
+    "src/chutes_sandboxes/shared_openshell_policy\\.py$",
+    "src/chutes_sandboxes/e2ee/nvattest/(chain|environment|jwks|policy|spdm|topology)\\.py$",
+]
+ignore_missing_imports = true
+warn_unused_ignores = false
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+addopts = "-p no:cacheprovider"
+markers = [
+    "stack: live stack test; requires --stack-config and fails (never skips) without it",
+]
+filterwarnings = ["ignore::DeprecationWarning"]

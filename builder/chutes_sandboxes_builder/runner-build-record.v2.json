@@ -1,0 +1,273 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "chutes.sandbox-runner-build-record.v2",
+  "title": "Runner build record (an SL-14 amendment)",
+  "description": "A closed schema, separate from task-image build records. Producer: chutes-sandboxes builder/chutes_sandboxes_builder/runner_record.py. Consumer: the sandbox API's runner build registration (chutes-api api/sandbox/runner_builds.py). The rules a schema cannot state (canonical form, at most 16 MiB, repository sandbox/runner/<harness>, phase_budgets equal to budgets.py, timeouts of the harness, no repeated task, file_count and files_sha256, every check true, caches none only with a passing probe) are runner_record.validate_runner_record's. Record v2 is v1 with the phase-budget key session_start and the harnesses harbor and qa; a v1 record is read by its digest only, never against this schema. A qa runner bakes no task (its items come from the API's pack store), so its tasks are empty; a harbor runner's hold at least one, each with Harbor's timeouts.",
+  "type": "object",
+  "if": {"properties": {"harness": {"const": "qa"}}, "required": ["harness"]},
+  "then": {"properties": {"tasks": {"maxItems": 0}}},
+  "else": {"properties": {"tasks": {"minItems": 1}}},
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "harness",
+    "image",
+    "source",
+    "base",
+    "interpreter",
+    "locks",
+    "inputs",
+    "tasks",
+    "phase_budgets",
+    "payloads",
+    "guard_exceptions",
+    "caches",
+    "ca_bundle_sha256",
+    "closure",
+    "checks",
+    "builder"
+  ],
+  "properties": {
+    "schema": {"const": "chutes.sandbox-runner-build-record.v2"},
+    "harness": {"enum": ["harbor", "qa"]},
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mirror",
+        "repository",
+        "manifest_digest",
+        "config_digest",
+        "platform",
+        "uncompressed_bytes"
+      ],
+      "properties": {
+        "mirror": {"type": "string", "pattern": "^[A-Za-z0-9.-]+:[0-9]{1,5}$"},
+        "repository": {"type": "string", "pattern": "^sandbox/[a-z0-9._/-]+$"},
+        "manifest_digest": {"$ref": "#/$defs/digest"},
+        "config_digest": {"$ref": "#/$defs/digest"},
+        "platform": {"const": "linux/amd64"},
+        "uncompressed_bytes": {"type": "integer", "minimum": 1}
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "commit"],
+      "properties": {
+        "repository": {"type": "string", "minLength": 1},
+        "commit": {"type": "string", "minLength": 1}
+      }
+    },
+    "base": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference", "manifest_digest"],
+      "properties": {
+        "reference": {"type": "string", "minLength": 1},
+        "manifest_digest": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "interpreter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["implementation", "version"],
+      "properties": {
+        "implementation": {"const": "cpython"},
+        "version": {"type": "string", "minLength": 1}
+      }
+    },
+    "locks": {"type": "array", "items": {"$ref": "#/$defs/path_digest"}},
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "repository", "commit", "tree_sha256", "redistribution"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "repository": {"type": "string", "minLength": 1},
+          "commit": {"type": ["string", "null"]},
+          "tree_sha256": {"oneOf": [{"$ref": "#/$defs/hex64"}, {"type": "null"}]},
+          "redistribution": {"enum": ["unresolved", "permitted", "own"]}
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "set_id",
+          "task_id",
+          "path",
+          "tree_sha256",
+          "build_tree_sha256",
+          "timeouts",
+          "attempts_allowed"
+        ],
+        "properties": {
+          "set_id": {"type": "string", "minLength": 1, "maxLength": 128},
+          "task_id": {"type": "string", "minLength": 1, "maxLength": 256},
+          "path": {"type": "string", "minLength": 1},
+          "tree_sha256": {"$ref": "#/$defs/hex64"},
+          "build_tree_sha256": {"oneOf": [{"$ref": "#/$defs/hex64"}, {"type": "null"}]},
+          "timeouts": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["build", "setup", "agent", "verifier"],
+            "properties": {
+              "build": {"$ref": "#/$defs/seconds"},
+              "setup": {"$ref": "#/$defs/seconds"},
+              "agent": {"$ref": "#/$defs/seconds"},
+              "verifier": {"$ref": "#/$defs/seconds"}
+            }
+          },
+          "attempts_allowed": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
+    "phase_budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pre_trial",
+        "capacity_wait",
+        "create_request",
+        "grader_start",
+        "setup",
+        "finalize_allowance",
+        "session_start",
+        "model_call_deadline",
+        "teardown",
+        "result_post",
+        "run_overhead_seconds"
+      ],
+      "properties": {
+        "pre_trial": {"type": "integer"},
+        "capacity_wait": {"type": "integer"},
+        "create_request": {"type": "integer"},
+        "grader_start": {"type": "integer"},
+        "setup": {"type": "integer"},
+        "finalize_allowance": {"type": "integer"},
+        "session_start": {"type": "integer"},
+        "model_call_deadline": {"type": "integer"},
+        "teardown": {"type": "integer"},
+        "result_post": {"type": "integer"},
+        "run_overhead_seconds": {"type": "integer"}
+      }
+    },
+    "payloads": {"type": "array", "items": {"$ref": "#/$defs/path_digest"}},
+    "guard_exceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256",
+          "line",
+          "construct",
+          "reason",
+          "enforcement",
+          "fixed_inputs"
+        ],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "sha256": {"$ref": "#/$defs/hex64"},
+          "line": {"type": "integer", "minimum": 1},
+          "construct": {"type": "string", "minLength": 1},
+          "reason": {"type": "string", "minLength": 1},
+          "enforcement": {"type": "string", "minLength": 1},
+          "fixed_inputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["field", "sha256"],
+              "properties": {
+                "field": {"type": "string", "minLength": 1},
+                "sha256": {"$ref": "#/$defs/hex64"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "caches": {"enum": ["none", "baked"]},
+    "ca_bundle_sha256": {"$ref": "#/$defs/hex64"},
+    "closure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file_count", "files_sha256", "files"],
+      "properties": {
+        "file_count": {"type": "integer", "minimum": 0},
+        "files_sha256": {"$ref": "#/$defs/hex64"},
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256", "mode", "size"],
+            "properties": {
+              "path": {"type": "string", "minLength": 1},
+              "sha256": {"$ref": "#/$defs/hex64"},
+              "mode": {"type": "integer", "minimum": 0},
+              "size": {"type": "integer", "minimum": 0}
+            }
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "no_local_tools",
+        "approved_sets",
+        "forbidden_imports",
+        "isolated_entry",
+        "payloads_not_imported",
+        "guard_exceptions_enforced",
+        "swesmith_snapshot_only",
+        "cache_probe"
+      ],
+      "properties": {
+        "no_local_tools": {"type": "boolean"},
+        "approved_sets": {"type": "boolean"},
+        "forbidden_imports": {"type": "boolean"},
+        "isolated_entry": {"type": "boolean"},
+        "payloads_not_imported": {"type": "boolean"},
+        "guard_exceptions_enforced": {"type": "boolean"},
+        "swesmith_snapshot_only": {"type": "boolean"},
+        "cache_probe": {"type": "boolean"}
+      }
+    },
+    "builder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vm", "started_at", "ended_at", "chutes_sandboxes_commit"],
+      "properties": {
+        "vm": {"type": "string", "minLength": 1},
+        "started_at": {"type": "string", "minLength": 1},
+        "ended_at": {"type": "string", "minLength": 1},
+        "chutes_sandboxes_commit": {"type": "string", "minLength": 1}
+      }
+    }
+  },
+  "$defs": {
+    "hex64": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "seconds": {"type": "integer", "minimum": 1},
+    "path_digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/hex64"}
+      }
+    }
+  }
+}

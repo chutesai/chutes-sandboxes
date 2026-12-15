@@ -1,0 +1,94 @@
+{
+ "files": {
+  "crates/openshell-core/src/container_paths.rs": "9ff9818e945f935007842a85ecfcb93a546b37607dcb12e6c3de8bc997a3edd6",
+  "crates/openshell-core/src/driver_mounts.rs": "83d3bf1f64524658a0ddfb6a3af6134523b880306997b5729cd08d39682d10bb",
+  "crates/openshell-driver-podman/src/container.rs": "965e4590b9bb6e54bf16fb0b7e32b507ed06532b5ea0b7a760b6ba6390bcc708",
+  "crates/openshell-sandbox-backend/src/lib.rs": "bc483ef8e748736846d1ccf3e2a2c24f3ed2d1d3e609c8e7002f64c30b1f557d"
+ },
+ "lists": {
+  "CONTROL_ROOTS": {
+   "lines": {
+    "crates/openshell-core/src/container_paths.rs:11": "pub const OPT_ROOT: &str = \"/opt/openshell\";",
+    "crates/openshell-core/src/container_paths.rs:12": "pub const ETC_ROOT: &str = \"/etc/openshell\";",
+    "crates/openshell-core/src/container_paths.rs:13": "pub const TLS_ROOT: &str = \"/etc/openshell-tls\";",
+    "crates/openshell-core/src/container_paths.rs:14": "pub const RUN_ROOT: &str = \"/run/openshell\";",
+    "crates/openshell-core/src/container_paths.rs:15": "pub const SIDECAR_RUN_ROOT: &str = \"/run/openshell-sidecar\";",
+    "crates/openshell-core/src/container_paths.rs:16": "pub const NETNS_MOUNT_ROOT: &str = \"/run/netns\";",
+    "crates/openshell-core/src/container_paths.rs:17": "pub const NETNS_IPROUTE2_ROOT: &str = \"/var/run/netns\";",
+    "crates/openshell-core/src/container_paths.rs:32": "pub const CONTROL_ROOTS: &[&str] = &[",
+    "crates/openshell-core/src/container_paths.rs:33": "    OPT_ROOT,",
+    "crates/openshell-core/src/container_paths.rs:34": "    ETC_ROOT,",
+    "crates/openshell-core/src/container_paths.rs:35": "    TLS_ROOT,",
+    "crates/openshell-core/src/container_paths.rs:36": "    RUN_ROOT,",
+    "crates/openshell-core/src/container_paths.rs:37": "    SIDECAR_RUN_ROOT,",
+    "crates/openshell-core/src/container_paths.rs:38": "    NETNS_MOUNT_ROOT,",
+    "crates/openshell-core/src/container_paths.rs:39": "    // The supervisor currently uses the conventional iproute2 spelling.",
+    "crates/openshell-core/src/container_paths.rs:40": "    NETNS_IPROUTE2_ROOT,",
+    "crates/openshell-core/src/container_paths.rs:41": "];"
+   },
+   "values": [
+    "/opt/openshell",
+    "/etc/openshell",
+    "/etc/openshell-tls",
+    "/run/openshell",
+    "/run/openshell-sidecar",
+    "/run/netns",
+    "/var/run/netns"
+   ]
+  },
+  "DEFAULT_WORKSPACE_ROOT": {
+   "lines": {
+    "crates/openshell-core/src/driver_mounts.rs:32": "pub const DEFAULT_WORKSPACE_ROOT: &str = \"/sandbox\";"
+   },
+   "values": [
+    "/sandbox"
+   ]
+  },
+  "OCI_RUNTIME_MOUNT_ROOTS": {
+   "lines": {
+    "crates/openshell-core/src/container_paths.rs:26": "pub const OCI_RUNTIME_MOUNT_ROOTS: &[&str] = &[\"/proc\", \"/sys\", \"/dev\"];"
+   },
+   "values": [
+    "/proc",
+    "/sys",
+    "/dev"
+   ]
+  },
+  "PODMAN_VOLUME_CONTROL_PATHS": {
+   "lines": {
+    "crates/openshell-driver-podman/src/container.rs:1057": "fn validate_container_mount_target(target: &str) -> Result<(), String> {",
+    "crates/openshell-driver-podman/src/container.rs:1058": "    driver_mounts::validate_container_mount_target(target)?;",
+    "crates/openshell-driver-podman/src/container.rs:1059": "    driver_mounts::validate_mount_control_path(target, \"/.openshell\")",
+    "crates/openshell-driver-podman/src/container.rs:1060": "}"
+   },
+   "values": [
+    "/.openshell"
+   ]
+  },
+  "PODMAN_WORKLOAD_CONTROL_PATHS": {
+   "lines": {
+    "crates/openshell-driver-podman/src/container.rs:57": "const PODMAN_WORKLOAD_CONTROL_PATHS: &[&str] = &[",
+    "crates/openshell-driver-podman/src/container.rs:58": "    \"/.openshell\",",
+    "crates/openshell-driver-podman/src/container.rs:59": "    openshell_sandbox_backend::SUPERVISOR_CA_RUNTIME_ROOT,",
+    "crates/openshell-driver-podman/src/container.rs:60": "];"
+   },
+   "values": [
+    "/.openshell",
+    "/run/openshell-supervisor-ca"
+   ]
+  },
+  "SUPERVISOR_CA_RUNTIME_ROOT": {
+   "lines": {
+    "crates/openshell-sandbox-backend/src/lib.rs:46": "pub const SUPERVISOR_CA_RUNTIME_ROOT: &str = \"/run/openshell-supervisor-ca\";"
+   },
+   "values": [
+    "/run/openshell-supervisor-ca"
+   ]
+  }
+ },
+ "source": {
+  "commit": "152c59d3178039e3fbb4a5595f9fff7216a6be92",
+  "project": "OpenShell",
+  "tag": "v0.1.10"
+ }
+}

@@ -1,0 +1,6953 @@
+{
+ "schema": "chutes.sandbox-run-budget-vectors.v1",
+ "generator": "python -m chutes_sandboxes_runner.budgets --vectors",
+ "rules": {
+  "parallel_trials": "the request's, an integer from 1 to min(20, tasks); without one min(default, tasks)",
+  "worst_case_seconds": "ceil(sum(work_seconds) / parallel_trials) + max(work_seconds) + phase_budgets.run_overhead_seconds",
+  "run_deadline_seconds": "worst_case_seconds - 2280",
+  "admitted": "worst_case_seconds <= 86400",
+  "max_sandbox_members": "(members_per_trial[grading_mode] + deleting_slack) * parallel_trials",
+  "split": "in order, the longest prefix with admitted and at most 20 tasks; each run at min(parallel_trials_requested, its tasks), or its default without one"
+ },
+ "phase_budgets": {
+  "pre_trial": 60,
+  "capacity_wait": 600,
+  "create_request": 30,
+  "grader_start": 1200,
+  "setup": 360,
+  "finalize_allowance": 600,
+  "session_start": 1650,
+  "model_call_deadline": 540,
+  "teardown": 300,
+  "result_post": 150,
+  "run_overhead_seconds": 2580
+ },
+ "run_overhead_parts": {
+  "preparation": 600,
+  "claim": 120,
+  "run_start": 300,
+  "cut": 300,
+  "skew": 60,
+  "finish_resend": 600,
+  "collection": 600
+ },
+ "limits": {
+  "lifetime_seconds": 86400,
+  "max_run_tasks": 20,
+  "max_parallel_trials": 20,
+  "run_deadline_offset_seconds": 2280,
+  "deadline_skew_seconds": 60,
+  "hard_deadline_grace_seconds": 960
+ },
+ "members_per_trial": {
+  "shared": 1,
+  "patch_transfer": 2,
+  "separate_verifier": 1
+ },
+ "deleting_slack": 1,
+ "parallel_trials": [
+  {
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials": 6
+  },
+  {
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials": 6
+  },
+  {
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "separate_verifier",
+   "parallel_trials": 6
+  },
+  {
+   "agent": "oracle",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials": 4
+  },
+  {
+   "agent": "oracle",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials": 2
+  },
+  {
+   "agent": "oracle",
+   "harness": "harbor",
+   "grading_mode": "separate_verifier",
+   "parallel_trials": 4
+  }
+ ],
+ "runs": [
+  {
+   "name": "swe-model-13-p3",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials_requested": 3,
+   "parallel_trials": 3,
+   "max_sandbox_members": 9,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    }
+   ],
+   "worst_case_seconds": 85780,
+   "run_deadline_seconds": 83500,
+   "admitted": true
+  },
+  {
+   "name": "swe-model-14-p3",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials_requested": 3,
+   "parallel_trials": 3,
+   "max_sandbox_members": 9,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t14",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    }
+   ],
+   "worst_case_seconds": 90980,
+   "run_deadline_seconds": 88700,
+   "admitted": false
+  },
+  {
+   "name": "swe-model-20-p3",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials_requested": 3,
+   "parallel_trials": 3,
+   "max_sandbox_members": 9,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t14",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t15",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t16",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t17",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t18",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t19",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t20",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    }
+   ],
+   "worst_case_seconds": 122180,
+   "run_deadline_seconds": 119900,
+   "admitted": false
+  },
+  {
+   "name": "swe-model-20-p4",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials_requested": 4,
+   "parallel_trials": 4,
+   "max_sandbox_members": 12,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t14",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t15",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t16",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t17",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t18",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t19",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t20",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    }
+   ],
+   "worst_case_seconds": 96180,
+   "run_deadline_seconds": 93900,
+   "admitted": false
+  },
+  {
+   "name": "swe-model-20-p5",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials_requested": 5,
+   "parallel_trials": 5,
+   "max_sandbox_members": 15,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t14",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t15",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t16",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t17",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t18",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t19",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t20",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    }
+   ],
+   "worst_case_seconds": 80580,
+   "run_deadline_seconds": 78300,
+   "admitted": true
+  },
+  {
+   "name": "swe-model-20",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials_requested": null,
+   "parallel_trials": 6,
+   "max_sandbox_members": 18,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t14",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t15",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t16",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t17",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t18",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t19",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t20",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    }
+   ],
+   "worst_case_seconds": 70180,
+   "run_deadline_seconds": 67900,
+   "admitted": true
+  },
+  {
+   "name": "swe-model-20-p12",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials_requested": 12,
+   "parallel_trials": 12,
+   "max_sandbox_members": 36,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t14",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t15",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t16",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t17",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t18",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t19",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t20",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    }
+   ],
+   "worst_case_seconds": 44180,
+   "run_deadline_seconds": 41900,
+   "admitted": true
+  },
+  {
+   "name": "swe-model-20-p20",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials_requested": 20,
+   "parallel_trials": 20,
+   "max_sandbox_members": 60,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t14",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t15",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t16",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t17",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t18",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t19",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t20",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    }
+   ],
+   "worst_case_seconds": 33780,
+   "run_deadline_seconds": 31500,
+   "admitted": true
+  },
+  {
+   "name": "swe-model-3",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials_requested": null,
+   "parallel_trials": 3,
+   "max_sandbox_members": 9,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 15600
+    }
+   ],
+   "worst_case_seconds": 33780,
+   "run_deadline_seconds": 31500,
+   "admitted": true
+  },
+  {
+   "name": "swe-oracle-7",
+   "agent": "oracle",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials_requested": null,
+   "parallel_trials": 2,
+   "max_sandbox_members": 6,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    }
+   ],
+   "worst_case_seconds": 86280,
+   "run_deadline_seconds": 84000,
+   "admitted": true
+  },
+  {
+   "name": "swe-oracle-8",
+   "agent": "oracle",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials_requested": null,
+   "parallel_trials": 2,
+   "max_sandbox_members": 6,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    }
+   ],
+   "worst_case_seconds": 95580,
+   "run_deadline_seconds": 93300,
+   "admitted": false
+  },
+  {
+   "name": "swe-oracle-9",
+   "agent": "oracle",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials_requested": null,
+   "parallel_trials": 2,
+   "max_sandbox_members": 6,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    }
+   ],
+   "worst_case_seconds": 104880,
+   "run_deadline_seconds": 102600,
+   "admitted": false
+  },
+  {
+   "name": "swe-oracle-9-p4",
+   "agent": "oracle",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials_requested": 4,
+   "parallel_trials": 4,
+   "max_sandbox_members": 12,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 14100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 18600
+    }
+   ],
+   "worst_case_seconds": 63030,
+   "run_deadline_seconds": 60750,
+   "admitted": true
+  },
+  {
+   "name": "tb2-model-900-20",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials_requested": null,
+   "parallel_trials": 6,
+   "max_sandbox_members": 12,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t14",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t15",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t16",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t17",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t18",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t19",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t20",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    }
+   ],
+   "worst_case_seconds": 30920,
+   "run_deadline_seconds": 28640,
+   "admitted": true
+  },
+  {
+   "name": "tb2-model-900-20-p3",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials_requested": 3,
+   "parallel_trials": 3,
+   "max_sandbox_members": 6,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t14",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t15",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t16",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t17",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t18",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t19",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t20",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    }
+   ],
+   "worst_case_seconds": 52720,
+   "run_deadline_seconds": 50440,
+   "admitted": true
+  },
+  {
+   "name": "tb2-model-3600-18-p3",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials_requested": 3,
+   "parallel_trials": 3,
+   "max_sandbox_members": 6,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t14",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t15",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t16",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t17",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t18",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    }
+   ],
+   "worst_case_seconds": 86160,
+   "run_deadline_seconds": 83880,
+   "admitted": true
+  },
+  {
+   "name": "tb2-model-3600-19-p3",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials_requested": 3,
+   "parallel_trials": 3,
+   "max_sandbox_members": 6,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t14",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t15",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t16",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t17",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t18",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t19",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    }
+   ],
+   "worst_case_seconds": 90140,
+   "run_deadline_seconds": 87860,
+   "admitted": false
+  },
+  {
+   "name": "tb2-model-3600-20",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials_requested": null,
+   "parallel_trials": 6,
+   "max_sandbox_members": 12,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t14",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t15",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t16",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t17",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t18",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t19",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t20",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    }
+   ],
+   "worst_case_seconds": 54320,
+   "run_deadline_seconds": 52040,
+   "admitted": true
+  },
+  {
+   "name": "tb2-model-3600-20-p20",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials_requested": 20,
+   "parallel_trials": 20,
+   "max_sandbox_members": 40,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t14",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t15",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t16",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t17",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t18",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t19",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    },
+    {
+     "task_id": "t20",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 3600,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 9870,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 11940
+    }
+   ],
+   "worst_case_seconds": 26460,
+   "run_deadline_seconds": 24180,
+   "admitted": true
+  },
+  {
+   "name": "tb2-model-sam-cell-seg-1",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials_requested": null,
+   "parallel_trials": 1,
+   "max_sandbox_members": 2,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 7200,
+      "verifier": 7200
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17070,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19140
+    }
+   ],
+   "worst_case_seconds": 40860,
+   "run_deadline_seconds": 38580,
+   "admitted": true
+  },
+  {
+   "name": "tb2-model-build-pov-ray-1",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials_requested": null,
+   "parallel_trials": 1,
+   "max_sandbox_members": 2,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 12000,
+      "verifier": 12000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 26670,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 28740
+    }
+   ],
+   "worst_case_seconds": 60060,
+   "run_deadline_seconds": 57780,
+   "admitted": true
+  },
+  {
+   "name": "tb2-model-mixed",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials_requested": null,
+   "parallel_trials": 6,
+   "max_sandbox_members": 12,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 12000,
+      "verifier": 12000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 26670,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 28740
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 7200,
+      "verifier": 7200
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17070,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19140
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    }
+   ],
+   "worst_case_seconds": 44750,
+   "run_deadline_seconds": 42470,
+   "admitted": true
+  },
+  {
+   "name": "tb2-model-mixed-p3",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials_requested": 3,
+   "parallel_trials": 3,
+   "max_sandbox_members": 6,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 12000,
+      "verifier": 12000
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 26670,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 28740
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 7200,
+      "verifier": 7200
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17070,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19140
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    }
+   ],
+   "worst_case_seconds": 58180,
+   "run_deadline_seconds": 55900,
+   "admitted": true
+  },
+  {
+   "name": "tb2-oracle-900-20",
+   "agent": "oracle",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials_requested": null,
+   "parallel_trials": 4,
+   "max_sandbox_members": 8,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t14",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t15",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t16",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t17",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t18",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t19",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    },
+    {
+     "task_id": "t20",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4470,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6540
+    }
+   ],
+   "worst_case_seconds": 41820,
+   "run_deadline_seconds": 39540,
+   "admitted": true
+  },
+  {
+   "name": "tb2-model-slow-build-1",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials_requested": null,
+   "parallel_trials": 1,
+   "max_sandbox_members": 2,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 2400,
+      "setup": 360,
+      "agent": 900,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 5670,
+      "failed_attempt_seconds": 3270
+     },
+     "work_seconds": 8940
+    }
+   ],
+   "worst_case_seconds": 20460,
+   "run_deadline_seconds": 18180,
+   "admitted": true
+  },
+  {
+   "name": "tb2-model-901-1-fractional",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials_requested": null,
+   "parallel_trials": 1,
+   "max_sandbox_members": 2,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 901,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4471,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6541
+    }
+   ],
+   "worst_case_seconds": 15662,
+   "run_deadline_seconds": 13382,
+   "admitted": true
+  },
+  {
+   "name": "tb2-model-901-7-fractional",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials_requested": null,
+   "parallel_trials": 6,
+   "max_sandbox_members": 12,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 901,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4471,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6541
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 901,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4471,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6541
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 901,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4471,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6541
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 901,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4471,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6541
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 901,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4471,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6541
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 901,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4471,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6541
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 901,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4471,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6541
+    }
+   ],
+   "worst_case_seconds": 16753,
+   "run_deadline_seconds": 14473,
+   "admitted": true
+  },
+  {
+   "name": "tb2-oracle-901-3-fractional",
+   "agent": "oracle",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "parallel_trials_requested": null,
+   "parallel_trials": 3,
+   "max_sandbox_members": 6,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 901,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4471,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6541
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 901,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4471,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6541
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 901,
+      "verifier": 900
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 4471,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 6541
+    }
+   ],
+   "worst_case_seconds": 15662,
+   "run_deadline_seconds": 13382,
+   "admitted": true
+  },
+  {
+   "name": "swe-model-single-attempt-2",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "parallel_trials_requested": null,
+   "parallel_trials": 2,
+   "max_sandbox_members": 6,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 1,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 11100
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 1800,
+      "setup": 360,
+      "agent": 3000,
+      "verifier": 3000
+     },
+     "attempts_allowed": 1,
+     "budget": {
+      "attempt_seconds": 11100,
+      "failed_attempt_seconds": 4500
+     },
+     "work_seconds": 11100
+    }
+   ],
+   "worst_case_seconds": 24780,
+   "run_deadline_seconds": 22500,
+   "admitted": true
+  },
+  {
+   "name": "tb34-model-8h-3-p3",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "separate_verifier",
+   "parallel_trials_requested": 3,
+   "parallel_trials": 3,
+   "max_sandbox_members": 6,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 28800,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 36900,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 38970
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 28800,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 36900,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 38970
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 28800,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 36900,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 38970
+    }
+   ],
+   "worst_case_seconds": 80520,
+   "run_deadline_seconds": 78240,
+   "admitted": true
+  },
+  {
+   "name": "tb34-model-8h-4-p3",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "separate_verifier",
+   "parallel_trials_requested": 3,
+   "parallel_trials": 3,
+   "max_sandbox_members": 6,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 28800,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 36900,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 38970
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 28800,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 36900,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 38970
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 28800,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 36900,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 38970
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 28800,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 36900,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 38970
+    }
+   ],
+   "worst_case_seconds": 93510,
+   "run_deadline_seconds": 91230,
+   "admitted": false
+  },
+  {
+   "name": "tb34-model-8h-4",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "separate_verifier",
+   "parallel_trials_requested": null,
+   "parallel_trials": 4,
+   "max_sandbox_members": 8,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 28800,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 36900,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 38970
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 28800,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 36900,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 38970
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 28800,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 36900,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 38970
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 28800,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 36900,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 38970
+    }
+   ],
+   "worst_case_seconds": 80520,
+   "run_deadline_seconds": 78240,
+   "admitted": true
+  },
+  {
+   "name": "tb34-oracle-8h-4",
+   "agent": "oracle",
+   "harness": "harbor",
+   "grading_mode": "separate_verifier",
+   "parallel_trials_requested": null,
+   "parallel_trials": 4,
+   "max_sandbox_members": 8,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 28800,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 36900,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 38970
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 28800,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 36900,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 38970
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 28800,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 36900,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 38970
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 28800,
+      "verifier": 3600
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 36900,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 38970
+    }
+   ],
+   "worst_case_seconds": 80520,
+   "run_deadline_seconds": 78240,
+   "admitted": true
+  },
+  {
+   "name": "deepswe-model-10-p3",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "separate_verifier",
+   "parallel_trials_requested": 3,
+   "parallel_trials": 3,
+   "max_sandbox_members": 6,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    }
+   ],
+   "worst_case_seconds": 85650,
+   "run_deadline_seconds": 83370,
+   "admitted": true
+  },
+  {
+   "name": "deepswe-model-11-p3",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "separate_verifier",
+   "parallel_trials_requested": 3,
+   "parallel_trials": 3,
+   "max_sandbox_members": 6,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    }
+   ],
+   "worst_case_seconds": 92040,
+   "run_deadline_seconds": 89760,
+   "admitted": false
+  },
+  {
+   "name": "deepswe-model-20",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "separate_verifier",
+   "parallel_trials_requested": null,
+   "parallel_trials": 6,
+   "max_sandbox_members": 12,
+   "tasks": [
+    {
+     "task_id": "t01",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t02",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t03",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t04",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t05",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t06",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t07",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t08",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t09",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t10",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t11",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t12",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t13",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t14",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t15",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t16",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t17",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t18",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t19",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    },
+    {
+     "task_id": "t20",
+     "timeouts": {
+      "build": 600,
+      "setup": 360,
+      "agent": 10800,
+      "verifier": 1800
+     },
+     "attempts_allowed": 2,
+     "budget": {
+      "attempt_seconds": 17100,
+      "failed_attempt_seconds": 2070
+     },
+     "work_seconds": 19170
+    }
+   ],
+   "worst_case_seconds": 85650,
+   "run_deadline_seconds": 83370,
+   "admitted": true
+  }
+ ],
+ "splits": [
+  {
+   "name": "swe-oracle-9",
+   "agent": "oracle",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "timeouts": {
+    "build": 1800,
+    "setup": 360,
+    "agent": 3000,
+    "verifier": 3000
+   },
+   "attempts_allowed": 2,
+   "tasks": 9,
+   "parallel_trials_requested": null,
+   "runs": [
+    {
+     "size": 7,
+     "parallel_trials": 2,
+     "worst_case_seconds": 86280
+    },
+    {
+     "size": 2,
+     "parallel_trials": 2,
+     "worst_case_seconds": 39780
+    }
+   ]
+  },
+  {
+   "name": "swe-model-30-p3",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "timeouts": {
+    "build": 1800,
+    "setup": 360,
+    "agent": 3000,
+    "verifier": 3000
+   },
+   "attempts_allowed": 2,
+   "tasks": 30,
+   "parallel_trials_requested": 3,
+   "runs": [
+    {
+     "size": 13,
+     "parallel_trials": 3,
+     "worst_case_seconds": 85780
+    },
+    {
+     "size": 13,
+     "parallel_trials": 3,
+     "worst_case_seconds": 85780
+    },
+    {
+     "size": 4,
+     "parallel_trials": 3,
+     "worst_case_seconds": 38980
+    }
+   ]
+  },
+  {
+   "name": "swe-model-30",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "timeouts": {
+    "build": 1800,
+    "setup": 360,
+    "agent": 3000,
+    "verifier": 3000
+   },
+   "attempts_allowed": 2,
+   "tasks": 30,
+   "parallel_trials_requested": null,
+   "runs": [
+    {
+     "size": 20,
+     "parallel_trials": 6,
+     "worst_case_seconds": 70180
+    },
+    {
+     "size": 10,
+     "parallel_trials": 6,
+     "worst_case_seconds": 44180
+    }
+   ]
+  },
+  {
+   "name": "swe-model-45-p20",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "timeouts": {
+    "build": 1800,
+    "setup": 360,
+    "agent": 3000,
+    "verifier": 3000
+   },
+   "attempts_allowed": 2,
+   "tasks": 45,
+   "parallel_trials_requested": 20,
+   "runs": [
+    {
+     "size": 20,
+     "parallel_trials": 20,
+     "worst_case_seconds": 33780
+    },
+    {
+     "size": 20,
+     "parallel_trials": 20,
+     "worst_case_seconds": 33780
+    },
+    {
+     "size": 5,
+     "parallel_trials": 5,
+     "worst_case_seconds": 33780
+    }
+   ]
+  },
+  {
+   "name": "tb2-oracle-900-20",
+   "agent": "oracle",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "timeouts": {
+    "build": 600,
+    "setup": 360,
+    "agent": 900,
+    "verifier": 900
+   },
+   "attempts_allowed": 2,
+   "tasks": 20,
+   "parallel_trials_requested": null,
+   "runs": [
+    {
+     "size": 20,
+     "parallel_trials": 4,
+     "worst_case_seconds": 41820
+    }
+   ]
+  },
+  {
+   "name": "tb2-oracle-900-45",
+   "agent": "oracle",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "timeouts": {
+    "build": 600,
+    "setup": 360,
+    "agent": 900,
+    "verifier": 900
+   },
+   "attempts_allowed": 2,
+   "tasks": 45,
+   "parallel_trials_requested": null,
+   "runs": [
+    {
+     "size": 20,
+     "parallel_trials": 4,
+     "worst_case_seconds": 41820
+    },
+    {
+     "size": 20,
+     "parallel_trials": 4,
+     "worst_case_seconds": 41820
+    },
+    {
+     "size": 5,
+     "parallel_trials": 4,
+     "worst_case_seconds": 17295
+    }
+   ]
+  },
+  {
+   "name": "tb34-model-8h-7-p3",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "separate_verifier",
+   "timeouts": {
+    "build": 600,
+    "setup": 360,
+    "agent": 28800,
+    "verifier": 3600
+   },
+   "attempts_allowed": 2,
+   "tasks": 7,
+   "parallel_trials_requested": 3,
+   "runs": [
+    {
+     "size": 3,
+     "parallel_trials": 3,
+     "worst_case_seconds": 80520
+    },
+    {
+     "size": 3,
+     "parallel_trials": 3,
+     "worst_case_seconds": 80520
+    },
+    {
+     "size": 1,
+     "parallel_trials": 1,
+     "worst_case_seconds": 80520
+    }
+   ]
+  },
+  {
+   "name": "deepswe-model-30",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "separate_verifier",
+   "timeouts": {
+    "build": 600,
+    "setup": 360,
+    "agent": 10800,
+    "verifier": 1800
+   },
+   "attempts_allowed": 2,
+   "tasks": 30,
+   "parallel_trials_requested": null,
+   "runs": [
+    {
+     "size": 20,
+     "parallel_trials": 6,
+     "worst_case_seconds": 85650
+    },
+    {
+     "size": 10,
+     "parallel_trials": 6,
+     "worst_case_seconds": 53700
+    }
+   ]
+  }
+ ],
+ "refused": [
+  {
+   "name": "p-above-tasks",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "patch_transfer",
+   "tasks": 3,
+   "parallel_trials_requested": 4,
+   "max_parallel_trials": 3
+  },
+  {
+   "name": "p-above-20",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "tasks": 20,
+   "parallel_trials_requested": 21,
+   "max_parallel_trials": 20
+  },
+  {
+   "name": "p-zero",
+   "agent": "terminus-2",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "tasks": 5,
+   "parallel_trials_requested": 0,
+   "max_parallel_trials": 5
+  },
+  {
+   "name": "oracle-p-above-tasks",
+   "agent": "oracle",
+   "harness": "harbor",
+   "grading_mode": "shared",
+   "tasks": 2,
+   "parallel_trials_requested": 3,
+   "max_parallel_trials": 2
+  }
+ ]
+}

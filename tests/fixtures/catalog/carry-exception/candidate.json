@@ -1,0 +1,188 @@
+{
+  "schema": "chutes.sandbox-candidate-catalog.v1",
+  "sets": [
+    {
+      "grading_mode": "shared",
+      "harness": "harbor",
+      "recommended_allow": [
+        {
+          "host": "deb.debian.org",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "archive.ubuntu.com",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "security.ubuntu.com",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "astral.sh",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "releases.astral.sh",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "github.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "release-assets.githubusercontent.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "pypi.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "files.pythonhosted.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "cloud.r-project.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "data.rcsb.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "www.rcsb.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "download.pytorch.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "download-r2.pytorch.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "download.qemu.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "huggingface.co",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "cdn-lfs.huggingface.co",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "cdn-lfs-us-1.huggingface.co",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "cas-bridge.xethub.hf.co",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "opam.ocaml.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "pubchem.ncbi.nlm.nih.gov",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "www.cs.toronto.edu",
+          "ports": [
+            80,
+            443
+          ]
+        },
+        {
+          "host": "www.povray.org",
+          "ports": [
+            80,
+            443
+          ]
+        },
+        {
+          "host": "codeload.github.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "s3.amazonaws.com",
+          "ports": [
+            443
+          ]
+        }
+      ],
+      "set_id": "terminal-bench-2-1",
+      "source": {
+        "commit": "7131e4375048a0e408a8fb404b5f499d726b695b",
+        "kind": "git",
+        "path": "tasks",
+        "repository": "https://github.com/harbor-framework/terminal-bench-2-1.git"
+      },
+      "tasks": [
+        {
+          "docker_image": "alexgshaw/mteb-leaderboard:20260430",
+          "images": {
+            "agent_ready": {
+              "build_record_sha256": "d0c474170f2f8e587220de579800380f912c0ba3670f28cd2866d72e0f95e4dc",
+              "kind": "build",
+              "manifest_digest": "sha256:5e18c9f44aad89c3f8472741066ccefb2a448543a52416c573780b56305cf3fe",
+              "repository": "sandbox/tasks/terminal-bench-2-1/mteb-leaderboard/agent_ready"
+            },
+            "grader_ready": null
+          },
+          "path": "tasks/mteb-leaderboard",
+          "task_id": "mteb-leaderboard",
+          "tests_tree_sha256": "9e32ade876ffb08d19a61cf5200c91c8a9734561da4a8909b4941b3274ad8242",
+          "tree_sha256": "4e6f298d93063ce69a61b07c392c6fd38f27243a92f3dc5c87f68ff3d0f31010"
+        }
+      ]
+    }
+  ]
+}

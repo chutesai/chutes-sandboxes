@@ -1,0 +1,475 @@
+{
+  "note": "Hosted plans this repository's runner sends. Each passes the SL-12 validator, grading_not_contained included, and lies within the run allowlist R. No plan holds set_hosts. The patch-transfer grader's plan is the expanded \"none\"; a separate verifier's grader runs its tests in its agent phase on R after a setup phase of [] (the none plan for an empty R).",
+  "owner": "chutes-sandboxes",
+  "run_allowlists": {
+    "concrete": [
+      {
+        "host": "pypi.org",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "*.pythonhosted.org",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "github.com",
+        "ports": [
+          80,
+          443
+        ]
+      }
+    ],
+    "empty": [],
+    "public": [
+      {
+        "host": "*",
+        "ports": [
+          80,
+          443
+        ]
+      }
+    ]
+  },
+  "schema": "chutes.sandbox-hosted-plans.v1",
+  "vectors": [
+    {
+      "grading_mode": "shared",
+      "harness": "harbor",
+      "name": "harbor_shared_agent/empty",
+      "plan": {
+        "agent": {
+          "allow": []
+        },
+        "grading": {
+          "allow": []
+        },
+        "schema": "chutes.sandbox-egress-plan.v1",
+        "setup": {
+          "allow": []
+        }
+      },
+      "plan_sha256": "29683ac914755ff678600ce53aa9b3bd1bf4557d374823acf5c5d203069949c8",
+      "public_egress": false,
+      "role": "agent",
+      "run_allow": "empty"
+    },
+    {
+      "grading_mode": "shared",
+      "harness": "harbor",
+      "name": "harbor_shared_agent/concrete",
+      "plan": {
+        "agent": {
+          "allow": [
+            {
+              "host": "pypi.org",
+              "ports": [
+                443
+              ]
+            },
+            {
+              "host": "*.pythonhosted.org",
+              "ports": [
+                443
+              ]
+            },
+            {
+              "host": "github.com",
+              "ports": [
+                80,
+                443
+              ]
+            }
+          ]
+        },
+        "grading": {
+          "allow": [
+            {
+              "host": "pypi.org",
+              "ports": [
+                443
+              ]
+            },
+            {
+              "host": "*.pythonhosted.org",
+              "ports": [
+                443
+              ]
+            },
+            {
+              "host": "github.com",
+              "ports": [
+                80,
+                443
+              ]
+            }
+          ]
+        },
+        "schema": "chutes.sandbox-egress-plan.v1",
+        "setup": {
+          "allow": []
+        }
+      },
+      "plan_sha256": "e8d0be32b42669d915002ea290c8b2d8e54bd3df4a91f0396df45253b96c9985",
+      "public_egress": false,
+      "role": "agent",
+      "run_allow": "concrete"
+    },
+    {
+      "grading_mode": "shared",
+      "harness": "harbor",
+      "name": "harbor_shared_agent/public",
+      "plan": {
+        "agent": {
+          "allow": [
+            {
+              "host": "*",
+              "ports": [
+                80,
+                443
+              ]
+            }
+          ]
+        },
+        "grading": {
+          "allow": [
+            {
+              "host": "*",
+              "ports": [
+                80,
+                443
+              ]
+            }
+          ]
+        },
+        "schema": "chutes.sandbox-egress-plan.v1",
+        "setup": {
+          "allow": []
+        }
+      },
+      "plan_sha256": "89ad0d0a4952c20717726ffff2286199d4bd2319795719aa4faed69d1678a2f7",
+      "public_egress": true,
+      "role": "agent",
+      "run_allow": "public"
+    },
+    {
+      "grading_mode": "patch_transfer",
+      "harness": "harbor",
+      "name": "harbor_patch_transfer_agent/empty",
+      "plan": {
+        "agent": {
+          "allow": []
+        },
+        "grading": {
+          "allow": []
+        },
+        "schema": "chutes.sandbox-egress-plan.v1",
+        "setup": {
+          "allow": []
+        }
+      },
+      "plan_sha256": "29683ac914755ff678600ce53aa9b3bd1bf4557d374823acf5c5d203069949c8",
+      "public_egress": false,
+      "role": "agent",
+      "run_allow": "empty"
+    },
+    {
+      "grading_mode": "patch_transfer",
+      "harness": "harbor",
+      "name": "harbor_patch_transfer_agent/concrete",
+      "plan": {
+        "agent": {
+          "allow": [
+            {
+              "host": "pypi.org",
+              "ports": [
+                443
+              ]
+            },
+            {
+              "host": "*.pythonhosted.org",
+              "ports": [
+                443
+              ]
+            },
+            {
+              "host": "github.com",
+              "ports": [
+                80,
+                443
+              ]
+            }
+          ]
+        },
+        "grading": {
+          "allow": []
+        },
+        "schema": "chutes.sandbox-egress-plan.v1",
+        "setup": {
+          "allow": []
+        }
+      },
+      "plan_sha256": "390a2de7e013abdb091eea1ceeb348c1d86aca1dac92559c466c532dfb8cf2ee",
+      "public_egress": false,
+      "role": "agent",
+      "run_allow": "concrete"
+    },
+    {
+      "grading_mode": "patch_transfer",
+      "harness": "harbor",
+      "name": "harbor_patch_transfer_agent/public",
+      "plan": {
+        "agent": {
+          "allow": [
+            {
+              "host": "*",
+              "ports": [
+                80,
+                443
+              ]
+            }
+          ]
+        },
+        "grading": {
+          "allow": []
+        },
+        "schema": "chutes.sandbox-egress-plan.v1",
+        "setup": {
+          "allow": []
+        }
+      },
+      "plan_sha256": "47ef1b7487581ee3f960989af5986302a71885d5d717268fd5fb76f7c93065ba",
+      "public_egress": true,
+      "role": "agent",
+      "run_allow": "public"
+    },
+    {
+      "grading_mode": "patch_transfer",
+      "harness": "harbor",
+      "name": "harbor_patch_transfer_grader/empty",
+      "plan": {
+        "agent": {
+          "allow": []
+        },
+        "grading": null,
+        "schema": "chutes.sandbox-egress-plan.v1",
+        "setup": null
+      },
+      "plan_sha256": "dc3abe2bb0714eaaa47b20e65a7d23443941c474340a9c50ab21481e2fbdc3f4",
+      "public_egress": false,
+      "role": "grader",
+      "run_allow": "empty"
+    },
+    {
+      "grading_mode": "patch_transfer",
+      "harness": "harbor",
+      "name": "harbor_patch_transfer_grader/concrete",
+      "plan": {
+        "agent": {
+          "allow": []
+        },
+        "grading": null,
+        "schema": "chutes.sandbox-egress-plan.v1",
+        "setup": null
+      },
+      "plan_sha256": "dc3abe2bb0714eaaa47b20e65a7d23443941c474340a9c50ab21481e2fbdc3f4",
+      "public_egress": false,
+      "role": "grader",
+      "run_allow": "concrete"
+    },
+    {
+      "grading_mode": "patch_transfer",
+      "harness": "harbor",
+      "name": "harbor_patch_transfer_grader/public",
+      "plan": {
+        "agent": {
+          "allow": []
+        },
+        "grading": null,
+        "schema": "chutes.sandbox-egress-plan.v1",
+        "setup": null
+      },
+      "plan_sha256": "dc3abe2bb0714eaaa47b20e65a7d23443941c474340a9c50ab21481e2fbdc3f4",
+      "public_egress": false,
+      "role": "grader",
+      "run_allow": "public"
+    },
+    {
+      "grading_mode": "separate_verifier",
+      "harness": "harbor",
+      "name": "harbor_separate_verifier_agent/empty",
+      "plan": {
+        "agent": {
+          "allow": []
+        },
+        "grading": {
+          "allow": []
+        },
+        "schema": "chutes.sandbox-egress-plan.v1",
+        "setup": {
+          "allow": []
+        }
+      },
+      "plan_sha256": "29683ac914755ff678600ce53aa9b3bd1bf4557d374823acf5c5d203069949c8",
+      "public_egress": false,
+      "role": "agent",
+      "run_allow": "empty"
+    },
+    {
+      "grading_mode": "separate_verifier",
+      "harness": "harbor",
+      "name": "harbor_separate_verifier_agent/concrete",
+      "plan": {
+        "agent": {
+          "allow": [
+            {
+              "host": "pypi.org",
+              "ports": [
+                443
+              ]
+            },
+            {
+              "host": "*.pythonhosted.org",
+              "ports": [
+                443
+              ]
+            },
+            {
+              "host": "github.com",
+              "ports": [
+                80,
+                443
+              ]
+            }
+          ]
+        },
+        "grading": {
+          "allow": []
+        },
+        "schema": "chutes.sandbox-egress-plan.v1",
+        "setup": {
+          "allow": []
+        }
+      },
+      "plan_sha256": "390a2de7e013abdb091eea1ceeb348c1d86aca1dac92559c466c532dfb8cf2ee",
+      "public_egress": false,
+      "role": "agent",
+      "run_allow": "concrete"
+    },
+    {
+      "grading_mode": "separate_verifier",
+      "harness": "harbor",
+      "name": "harbor_separate_verifier_agent/public",
+      "plan": {
+        "agent": {
+          "allow": [
+            {
+              "host": "*",
+              "ports": [
+                80,
+                443
+              ]
+            }
+          ]
+        },
+        "grading": {
+          "allow": []
+        },
+        "schema": "chutes.sandbox-egress-plan.v1",
+        "setup": {
+          "allow": []
+        }
+      },
+      "plan_sha256": "47ef1b7487581ee3f960989af5986302a71885d5d717268fd5fb76f7c93065ba",
+      "public_egress": true,
+      "role": "agent",
+      "run_allow": "public"
+    },
+    {
+      "grading_mode": "separate_verifier",
+      "harness": "harbor",
+      "name": "harbor_separate_verifier_grader/empty",
+      "plan": {
+        "agent": {
+          "allow": []
+        },
+        "grading": null,
+        "schema": "chutes.sandbox-egress-plan.v1",
+        "setup": null
+      },
+      "plan_sha256": "dc3abe2bb0714eaaa47b20e65a7d23443941c474340a9c50ab21481e2fbdc3f4",
+      "public_egress": false,
+      "role": "grader",
+      "run_allow": "empty"
+    },
+    {
+      "grading_mode": "separate_verifier",
+      "harness": "harbor",
+      "name": "harbor_separate_verifier_grader/concrete",
+      "plan": {
+        "agent": {
+          "allow": [
+            {
+              "host": "pypi.org",
+              "ports": [
+                443
+              ]
+            },
+            {
+              "host": "*.pythonhosted.org",
+              "ports": [
+                443
+              ]
+            },
+            {
+              "host": "github.com",
+              "ports": [
+                80,
+                443
+              ]
+            }
+          ]
+        },
+        "grading": null,
+        "schema": "chutes.sandbox-egress-plan.v1",
+        "setup": {
+          "allow": []
+        }
+      },
+      "plan_sha256": "f3ab8ff870e906361c016b57e1a595fe51723c55fa76656f2a88f0fc28b071c7",
+      "public_egress": false,
+      "role": "grader",
+      "run_allow": "concrete"
+    },
+    {
+      "grading_mode": "separate_verifier",
+      "harness": "harbor",
+      "name": "harbor_separate_verifier_grader/public",
+      "plan": {
+        "agent": {
+          "allow": [
+            {
+              "host": "*",
+              "ports": [
+                80,
+                443
+              ]
+            }
+          ]
+        },
+        "grading": null,
+        "schema": "chutes.sandbox-egress-plan.v1",
+        "setup": {
+          "allow": []
+        }
+      },
+      "plan_sha256": "5f120a6fa03d4faba612682b73c47132de16fa8e6a292ca5ad283d9d565b566c",
+      "public_egress": true,
+      "role": "grader",
+      "run_allow": "public"
+    }
+  ]
+}

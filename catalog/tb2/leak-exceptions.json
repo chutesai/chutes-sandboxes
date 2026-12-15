@@ -1,0 +1,1010 @@
+{
+  "basis": "A reviewed exact-file exception list for the 18 leak-check refusals (9 tasks in each of Terminal-Bench 2 and 2.1)",
+  "min_bytes": 256,
+  "rule": "An exception skips the leak check's content match for exactly these (task, sha256) pairs in the task's agent image; the /tests path rule and every other file stay checked. Each entry is a file the task's environment/Dockerfile ships (named in its reason), byte-identical to a tests/ file.",
+  "schema": "chutes.sandbox-leak-exceptions.v1",
+  "sets": [
+    {
+      "entries": [
+        {
+          "environment_path": "environment/filter.py",
+          "reason": "a file the task's environment build ships at /app/filter.py; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "9b04d17c5111dfaf8672b6cec09ae773327848c41b509f3ab4618766eba580f4",
+          "size": 960,
+          "task_id": "break-filter-js-from-html",
+          "tests_paths": [
+            "tests/filter.py"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test_outputs.py",
+          "reason": "a file the task's environment build ships at /app/test_outputs.py; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "31ba6a0baac550de110680ff32a16bbc4fa858e1bfe41f2a63516f90073729bc",
+          "size": 3270,
+          "task_id": "break-filter-js-from-html",
+          "tests_paths": [
+            "tests/test_outputs.py"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/sim.c",
+          "reason": "a file the task's environment build ships at /app/sim.c; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "700645ac6156cdc88ec1e210f7c7d8d9969bb42aec969c410597e8efca796173",
+          "size": 9462,
+          "task_id": "circuit-fibsqrt",
+          "tests_paths": [
+            "tests/sim.c"
+          ]
+        },
+        {
+          "environment_path": "environment/gen_large_csv.py",
+          "reason": "a file the task's environment build ships at /app/gen_large_csv.py; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "167daab578dc75ba1385c40492037f11708b06ea4cda836cd05f12017ae54654",
+          "size": 2600,
+          "task_id": "large-scale-text-editing",
+          "tests_paths": [
+            "tests/gen_large_csv.py"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/input.tex",
+          "reason": "a file the task's environment build ships at /app/input.tex; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "7bf7dbe58dbbfb08b6a652c547daa09a57cdbccc0fd18141b4968756061326a3",
+          "size": 5186,
+          "task_id": "overfull-hbox",
+          "tests_paths": [
+            "tests/input.tex"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/main.tex",
+          "reason": "a file the task's environment build ships at /app/main.tex; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "6c07d3203fdc3fc54317fafeee9d19b576418c9de2e142a599814b2f6cb32b2f",
+          "size": 328,
+          "task_id": "overfull-hbox",
+          "tests_paths": [
+            "tests/main.tex"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/synonyms.txt",
+          "reason": "a file the task's environment build ships at /app/synonyms.txt; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "bc8f7cf4b41914be036e6d4666e1550971d39b2f23b7e69e3e975f4bdb387be6",
+          "size": 6008,
+          "task_id": "overfull-hbox",
+          "tests_paths": [
+            "tests/synonyms.txt"
+          ]
+        },
+        {
+          "environment_path": "environment/portfolio_baseline.py",
+          "reason": "a file the task's environment build ships at /app/portfolio_baseline.py; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "ff86bf940cb78cfc212c6788a04e81ab0a33ce995591608d114004b96b17d174",
+          "size": 2331,
+          "task_id": "portfolio-optimization",
+          "tests_paths": [
+            "tests/portfolio_baseline_protected.py"
+          ]
+        },
+        {
+          "environment_path": "environment/weights.pt",
+          "reason": "a file the task's environment build ships at /app/weights.pt; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "71471e71c5a311a897362dd5b77413e7ca2ca59abd00a110bdc2cd3f8584d080",
+          "size": 5032882,
+          "task_id": "pytorch-model-recovery",
+          "tests_paths": [
+            "tests/weights_gtruth.pt"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/interp.py",
+          "reason": "a file the task's environment build ships at /app/interp.py; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "efb8b5cdcf78b73afcf39d59600a1f355ca89b7bac9854bb01f110cc77bea2c1",
+          "size": 17578,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/interp.py"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/01-factorial.scm",
+          "reason": "a file the task's environment build ships at /app/test/01-factorial.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "2623000a742c63d50ae1851854826247caee129c7d1613be6c7131d21f26a6ad",
+          "size": 497,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/01-factorial.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/02-fibonacci.scm",
+          "reason": "a file the task's environment build ships at /app/test/02-fibonacci.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "db769cef446d5da9e9b1abccdf9ca644e239938095a98c21551aee25255a57d4",
+          "size": 686,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/02-fibonacci.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/03-list-operations.scm",
+          "reason": "a file the task's environment build ships at /app/test/03-list-operations.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "1a14b4100dedef30010fed62ea9fd295add1b0facb2e8e6e27c8d8eb3d90111b",
+          "size": 1033,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/03-list-operations.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/04-higher-order.scm",
+          "reason": "a file the task's environment build ships at /app/test/04-higher-order.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "59cd17bbffad641a37729b17c5bf9178b8bae7289fe89cc7135eb0bfec2b4fd6",
+          "size": 894,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/04-higher-order.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/05-simple-io.scm",
+          "reason": "a file the task's environment build ships at /app/test/05-simple-io.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "3deeb3275df1b771449ebaebfcb9a934f375415e138c5e9f3685516c69a1f7a0",
+          "size": 921,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/05-simple-io.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/06-interactive-io.scm",
+          "reason": "a file the task's environment build ships at /app/test/06-interactive-io.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "aa3cae79b79dca90ac9d61a1babf64d6a5bb6559798c7727c11be02d8ddfd216",
+          "size": 992,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/06-interactive-io.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/08-progn-sequencing.scm",
+          "reason": "a file the task's environment build ships at /app/test/08-progn-sequencing.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "4c0a4d980cf4223d1d17715d58adbe27dc120eced257a0d9f42de952c094bc5b",
+          "size": 1067,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/08-progn-sequencing.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/09-mutual-recursion.scm",
+          "reason": "a file the task's environment build ships at /app/test/09-mutual-recursion.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "939e18f4bd25b5ab0e2a4a767bf7eb6b0d8fb3530d28bf236f06cf27f2d90ee8",
+          "size": 895,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/09-mutual-recursion.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/10-advanced-features.scm",
+          "reason": "a file the task's environment build ships at /app/test/10-advanced-features.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "c4cc5fb412df363875768c6a1e645255f6bc8f9ddf988d1ec2f4a266cedb8ec7",
+          "size": 1945,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/10-advanced-features.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/README.md",
+          "reason": "a file the task's environment build ships at /app/test/README.md; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "1f2174c7f12721f9f1898cda190c2886fb3ef9d35fd085f315da5814657104ae",
+          "size": 2108,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/README.md"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/accumulator_patterns.scm",
+          "reason": "a file the task's environment build ships at /app/test/accumulator_patterns.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "50d246e00577d1f3ab3f0462c2b9618ea63680c33fcca12369cd1707b010cb5f",
+          "size": 1410,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/accumulator_patterns.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/binary_tree.scm",
+          "reason": "a file the task's environment build ships at /app/test/binary_tree.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "c95f59ccac1ea4a9c846afddc993aa40ac081c0f9e6731544530109b269b67ae",
+          "size": 1311,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/binary_tree.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/calculator.scm",
+          "reason": "a file the task's environment build ships at /app/test/calculator.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "a09213ec8a2ec52486b9346c420ddb7c537576ef71b1cc5c6ec61d13d9139f61",
+          "size": 341,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/calculator.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/church_numerals.scm",
+          "reason": "a file the task's environment build ships at /app/test/church_numerals.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "f37d858f32a9c5ba8868d094018c92516acadf0ea4e55b7c36f14320cb0c69a6",
+          "size": 1179,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/church_numerals.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/closures.scm",
+          "reason": "a file the task's environment build ships at /app/test/closures.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "3ecfc35289479288876e20bf7f55e5b8eda84acd35937e89e3d062308a99aeff",
+          "size": 904,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/closures.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/continuation_passing.scm",
+          "reason": "a file the task's environment build ships at /app/test/continuation_passing.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "01049581e582f7d35ef40ef68e1827d012da619beea57c1c74675a5f245318d7",
+          "size": 1104,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/continuation_passing.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/currying.scm",
+          "reason": "a file the task's environment build ships at /app/test/currying.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "2844d54eee9a94af05a11b4aae06d6e7823d193f17235c8f90bf98926cbca75d",
+          "size": 1578,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/currying.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/filter_operations.scm",
+          "reason": "a file the task's environment build ships at /app/test/filter_operations.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "f6bc75f6da9ece96c0616e3570e4df59d0f2eb4655375d3a46b0349c86cc5dd8",
+          "size": 719,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/filter_operations.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/fold_operations.scm",
+          "reason": "a file the task's environment build ships at /app/test/fold_operations.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "05aab492ad914baecd19cf454ed587e7a031e94b8990500eb1c869c15da6fc0b",
+          "size": 800,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/fold_operations.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/function_composition.scm",
+          "reason": "a file the task's environment build ships at /app/test/function_composition.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "9b56dc78823e7d35adb213744c0f8e95684074d6a12bb98c8c05755788be5b06",
+          "size": 1397,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/function_composition.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/lazy_evaluation.scm",
+          "reason": "a file the task's environment build ships at /app/test/lazy_evaluation.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "ea5912a53a35b65bf2bee9483dca90814b8baf52ae3ae50c2d4589f794dca54d",
+          "size": 1279,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/lazy_evaluation.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/list_operations.scm",
+          "reason": "a file the task's environment build ships at /app/test/list_operations.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "d7e70621afbbb787cf646e2089bccfbd3681fbb2e70325f3e50f56ccd30dbd9d",
+          "size": 1683,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/list_operations.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/map_operations.scm",
+          "reason": "a file the task's environment build ships at /app/test/map_operations.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "0cebddb3d4a50e4b6f6bfc0e8c12762d3f42609030aef077d8ab4bedda4718d9",
+          "size": 637,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/map_operations.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/memoization.scm",
+          "reason": "a file the task's environment build ships at /app/test/memoization.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "cf8202df22407dbba72ca7f660d8ab7cd4ca962b215c36cc491d5c1a474c160b",
+          "size": 1694,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/memoization.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/mutual_recursion.scm",
+          "reason": "a file the task's environment build ships at /app/test/mutual_recursion.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "a3dc23a96ec1cf05b0be4a4f0b6d3da9e2bad1aa3f7a83c7566f71f980a67fe2",
+          "size": 1892,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/mutual_recursion.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/nested_defines.scm",
+          "reason": "a file the task's environment build ships at /app/test/nested_defines.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "21faa0ccaf744cb8c9d283bbfd0c36e195c803c85f511e70a99267c0a85b6216",
+          "size": 1133,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/nested_defines.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/oeis_sequences.scm",
+          "reason": "a file the task's environment build ships at /app/test/oeis_sequences.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "d1f77161b367176b3dfab55a34466e511c602c7ae359e05f5a715627b93dca6a",
+          "size": 2009,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/oeis_sequences.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/oeis_sequences2.scm",
+          "reason": "a file the task's environment build ships at /app/test/oeis_sequences2.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "5679ef0f99743114d8c06edcdcde1fea9474b71aeb57c2069f1ee33df1970bce",
+          "size": 2351,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/oeis_sequences2.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/oeis_sequences3.scm",
+          "reason": "a file the task's environment build ships at /app/test/oeis_sequences3.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "5dc8b44158b2648a6e9766f6bcdf21553a07bf487d79e64ebb418511ef3b8186",
+          "size": 2555,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/oeis_sequences3.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/recursive_structures.scm",
+          "reason": "a file the task's environment build ships at /app/test/recursive_structures.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "67838ff5bac26ea359139720adec1d5700176147b0062065c7def9715e8a2aeb",
+          "size": 2780,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/recursive_structures.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/variadic_functions.scm",
+          "reason": "a file the task's environment build ships at /app/test/variadic_functions.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "c9b847c50840c6977904e5033a07f6108cc3a54012b02d916e79025fb43e0f6e",
+          "size": 2468,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/variadic_functions.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/y_combinator.scm",
+          "reason": "a file the task's environment build ships at /app/test/y_combinator.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "971144dcb2b04aaa3b34d9279459bd7d2e8256c585d17809465848c2589d36d8",
+          "size": 846,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/y_combinator.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/src/model_ref.xml",
+          "reason": "a file the task's environment build ships at /app/model_ref.xml; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "f3561cbea5bb024886e9627e795c8f60a3984bd749853073bbd433d0e49bf0b7",
+          "size": 1254,
+          "task_id": "tune-mjcf",
+          "tests_paths": [
+            "tests/model_ref.xml"
+          ]
+        },
+        {
+          "environment_path": "environment/data.txt",
+          "reason": "a file the task's environment build ships at /app/data.txt; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "0fc483d0fb31128dfa41ed11adca56c88688888189826ef9daeafd7559b4fa4e",
+          "size": 4868,
+          "task_id": "write-compressor",
+          "tests_paths": [
+            "tests/original-data.txt"
+          ]
+        },
+        {
+          "environment_path": "environment/decomp.c",
+          "reason": "a file the task's environment build ships at /app/decomp.c; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2",
+          "sha256": "7f8d9ef66943f912a217aa48f4ef5efc967b44c2b21d0f56df029b5ab413f62a",
+          "size": 1262,
+          "task_id": "write-compressor",
+          "tests_paths": [
+            "tests/original-decomp.c"
+          ]
+        }
+      ],
+      "pin": "69671fbaac6d67a7ef0dfec016cc38a64ef7a77c",
+      "set_id": "terminal-bench-2"
+    },
+    {
+      "entries": [
+        {
+          "environment_path": "environment/filter.py",
+          "reason": "a file the task's environment build ships at /app/filter.py; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "9b04d17c5111dfaf8672b6cec09ae773327848c41b509f3ab4618766eba580f4",
+          "size": 960,
+          "task_id": "break-filter-js-from-html",
+          "tests_paths": [
+            "tests/filter.py"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test_outputs.py",
+          "reason": "a file the task's environment build ships at /app/test_outputs.py; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "31ba6a0baac550de110680ff32a16bbc4fa858e1bfe41f2a63516f90073729bc",
+          "size": 3270,
+          "task_id": "break-filter-js-from-html",
+          "tests_paths": [
+            "tests/test_outputs.py"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/sim.c",
+          "reason": "a file the task's environment build ships at /app/sim.c; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "700645ac6156cdc88ec1e210f7c7d8d9969bb42aec969c410597e8efca796173",
+          "size": 9462,
+          "task_id": "circuit-fibsqrt",
+          "tests_paths": [
+            "tests/sim.c"
+          ]
+        },
+        {
+          "environment_path": "environment/gen_large_csv.py",
+          "reason": "a file the task's environment build ships at /app/gen_large_csv.py; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "167daab578dc75ba1385c40492037f11708b06ea4cda836cd05f12017ae54654",
+          "size": 2600,
+          "task_id": "large-scale-text-editing",
+          "tests_paths": [
+            "tests/gen_large_csv.py"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/input.tex",
+          "reason": "a file the task's environment build ships at /app/input.tex; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "7bf7dbe58dbbfb08b6a652c547daa09a57cdbccc0fd18141b4968756061326a3",
+          "size": 5186,
+          "task_id": "overfull-hbox",
+          "tests_paths": [
+            "tests/input.tex"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/main.tex",
+          "reason": "a file the task's environment build ships at /app/main.tex; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "6c07d3203fdc3fc54317fafeee9d19b576418c9de2e142a599814b2f6cb32b2f",
+          "size": 328,
+          "task_id": "overfull-hbox",
+          "tests_paths": [
+            "tests/main.tex"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/synonyms.txt",
+          "reason": "a file the task's environment build ships at /app/synonyms.txt; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "bc8f7cf4b41914be036e6d4666e1550971d39b2f23b7e69e3e975f4bdb387be6",
+          "size": 6008,
+          "task_id": "overfull-hbox",
+          "tests_paths": [
+            "tests/synonyms.txt"
+          ]
+        },
+        {
+          "environment_path": "environment/portfolio_baseline.py",
+          "reason": "a file the task's environment build ships at /app/portfolio_baseline.py; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "ff86bf940cb78cfc212c6788a04e81ab0a33ce995591608d114004b96b17d174",
+          "size": 2331,
+          "task_id": "portfolio-optimization",
+          "tests_paths": [
+            "tests/portfolio_baseline_protected.py"
+          ]
+        },
+        {
+          "environment_path": "environment/weights.pt",
+          "reason": "a file the task's environment build ships at /app/weights.pt; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "71471e71c5a311a897362dd5b77413e7ca2ca59abd00a110bdc2cd3f8584d080",
+          "size": 5032882,
+          "task_id": "pytorch-model-recovery",
+          "tests_paths": [
+            "tests/weights_gtruth.pt"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/interp.py",
+          "reason": "a file the task's environment build ships at /app/interp.py; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "efb8b5cdcf78b73afcf39d59600a1f355ca89b7bac9854bb01f110cc77bea2c1",
+          "size": 17578,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/interp.py"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/01-factorial.scm",
+          "reason": "a file the task's environment build ships at /app/test/01-factorial.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "2623000a742c63d50ae1851854826247caee129c7d1613be6c7131d21f26a6ad",
+          "size": 497,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/01-factorial.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/02-fibonacci.scm",
+          "reason": "a file the task's environment build ships at /app/test/02-fibonacci.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "db769cef446d5da9e9b1abccdf9ca644e239938095a98c21551aee25255a57d4",
+          "size": 686,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/02-fibonacci.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/03-list-operations.scm",
+          "reason": "a file the task's environment build ships at /app/test/03-list-operations.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "1a14b4100dedef30010fed62ea9fd295add1b0facb2e8e6e27c8d8eb3d90111b",
+          "size": 1033,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/03-list-operations.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/04-higher-order.scm",
+          "reason": "a file the task's environment build ships at /app/test/04-higher-order.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "59cd17bbffad641a37729b17c5bf9178b8bae7289fe89cc7135eb0bfec2b4fd6",
+          "size": 894,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/04-higher-order.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/05-simple-io.scm",
+          "reason": "a file the task's environment build ships at /app/test/05-simple-io.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "3deeb3275df1b771449ebaebfcb9a934f375415e138c5e9f3685516c69a1f7a0",
+          "size": 921,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/05-simple-io.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/06-interactive-io.scm",
+          "reason": "a file the task's environment build ships at /app/test/06-interactive-io.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "aa3cae79b79dca90ac9d61a1babf64d6a5bb6559798c7727c11be02d8ddfd216",
+          "size": 992,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/06-interactive-io.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/08-progn-sequencing.scm",
+          "reason": "a file the task's environment build ships at /app/test/08-progn-sequencing.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "4c0a4d980cf4223d1d17715d58adbe27dc120eced257a0d9f42de952c094bc5b",
+          "size": 1067,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/08-progn-sequencing.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/09-mutual-recursion.scm",
+          "reason": "a file the task's environment build ships at /app/test/09-mutual-recursion.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "939e18f4bd25b5ab0e2a4a767bf7eb6b0d8fb3530d28bf236f06cf27f2d90ee8",
+          "size": 895,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/09-mutual-recursion.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/10-advanced-features.scm",
+          "reason": "a file the task's environment build ships at /app/test/10-advanced-features.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "c4cc5fb412df363875768c6a1e645255f6bc8f9ddf988d1ec2f4a266cedb8ec7",
+          "size": 1945,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/10-advanced-features.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/README.md",
+          "reason": "a file the task's environment build ships at /app/test/README.md; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "1f2174c7f12721f9f1898cda190c2886fb3ef9d35fd085f315da5814657104ae",
+          "size": 2108,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/README.md"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/accumulator_patterns.scm",
+          "reason": "a file the task's environment build ships at /app/test/accumulator_patterns.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "50d246e00577d1f3ab3f0462c2b9618ea63680c33fcca12369cd1707b010cb5f",
+          "size": 1410,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/accumulator_patterns.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/binary_tree.scm",
+          "reason": "a file the task's environment build ships at /app/test/binary_tree.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "c95f59ccac1ea4a9c846afddc993aa40ac081c0f9e6731544530109b269b67ae",
+          "size": 1311,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/binary_tree.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/calculator.scm",
+          "reason": "a file the task's environment build ships at /app/test/calculator.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "a09213ec8a2ec52486b9346c420ddb7c537576ef71b1cc5c6ec61d13d9139f61",
+          "size": 341,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/calculator.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/church_numerals.scm",
+          "reason": "a file the task's environment build ships at /app/test/church_numerals.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "f37d858f32a9c5ba8868d094018c92516acadf0ea4e55b7c36f14320cb0c69a6",
+          "size": 1179,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/church_numerals.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/closures.scm",
+          "reason": "a file the task's environment build ships at /app/test/closures.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "3ecfc35289479288876e20bf7f55e5b8eda84acd35937e89e3d062308a99aeff",
+          "size": 904,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/closures.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/continuation_passing.scm",
+          "reason": "a file the task's environment build ships at /app/test/continuation_passing.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "01049581e582f7d35ef40ef68e1827d012da619beea57c1c74675a5f245318d7",
+          "size": 1104,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/continuation_passing.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/currying.scm",
+          "reason": "a file the task's environment build ships at /app/test/currying.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "2844d54eee9a94af05a11b4aae06d6e7823d193f17235c8f90bf98926cbca75d",
+          "size": 1578,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/currying.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/filter_operations.scm",
+          "reason": "a file the task's environment build ships at /app/test/filter_operations.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "f6bc75f6da9ece96c0616e3570e4df59d0f2eb4655375d3a46b0349c86cc5dd8",
+          "size": 719,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/filter_operations.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/fold_operations.scm",
+          "reason": "a file the task's environment build ships at /app/test/fold_operations.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "05aab492ad914baecd19cf454ed587e7a031e94b8990500eb1c869c15da6fc0b",
+          "size": 800,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/fold_operations.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/function_composition.scm",
+          "reason": "a file the task's environment build ships at /app/test/function_composition.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "9b56dc78823e7d35adb213744c0f8e95684074d6a12bb98c8c05755788be5b06",
+          "size": 1397,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/function_composition.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/lazy_evaluation.scm",
+          "reason": "a file the task's environment build ships at /app/test/lazy_evaluation.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "ea5912a53a35b65bf2bee9483dca90814b8baf52ae3ae50c2d4589f794dca54d",
+          "size": 1279,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/lazy_evaluation.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/list_operations.scm",
+          "reason": "a file the task's environment build ships at /app/test/list_operations.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "d7e70621afbbb787cf646e2089bccfbd3681fbb2e70325f3e50f56ccd30dbd9d",
+          "size": 1683,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/list_operations.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/map_operations.scm",
+          "reason": "a file the task's environment build ships at /app/test/map_operations.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "0cebddb3d4a50e4b6f6bfc0e8c12762d3f42609030aef077d8ab4bedda4718d9",
+          "size": 637,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/map_operations.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/memoization.scm",
+          "reason": "a file the task's environment build ships at /app/test/memoization.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "cf8202df22407dbba72ca7f660d8ab7cd4ca962b215c36cc491d5c1a474c160b",
+          "size": 1694,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/memoization.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/mutual_recursion.scm",
+          "reason": "a file the task's environment build ships at /app/test/mutual_recursion.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "a3dc23a96ec1cf05b0be4a4f0b6d3da9e2bad1aa3f7a83c7566f71f980a67fe2",
+          "size": 1892,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/mutual_recursion.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/nested_defines.scm",
+          "reason": "a file the task's environment build ships at /app/test/nested_defines.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "21faa0ccaf744cb8c9d283bbfd0c36e195c803c85f511e70a99267c0a85b6216",
+          "size": 1133,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/nested_defines.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/oeis_sequences.scm",
+          "reason": "a file the task's environment build ships at /app/test/oeis_sequences.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "d1f77161b367176b3dfab55a34466e511c602c7ae359e05f5a715627b93dca6a",
+          "size": 2009,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/oeis_sequences.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/oeis_sequences2.scm",
+          "reason": "a file the task's environment build ships at /app/test/oeis_sequences2.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "5679ef0f99743114d8c06edcdcde1fea9474b71aeb57c2069f1ee33df1970bce",
+          "size": 2351,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/oeis_sequences2.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/oeis_sequences3.scm",
+          "reason": "a file the task's environment build ships at /app/test/oeis_sequences3.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "5dc8b44158b2648a6e9766f6bcdf21553a07bf487d79e64ebb418511ef3b8186",
+          "size": 2555,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/oeis_sequences3.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/recursive_structures.scm",
+          "reason": "a file the task's environment build ships at /app/test/recursive_structures.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "67838ff5bac26ea359139720adec1d5700176147b0062065c7def9715e8a2aeb",
+          "size": 2780,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/recursive_structures.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/variadic_functions.scm",
+          "reason": "a file the task's environment build ships at /app/test/variadic_functions.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "c9b847c50840c6977904e5033a07f6108cc3a54012b02d916e79025fb43e0f6e",
+          "size": 2468,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/variadic_functions.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/tests/test/y_combinator.scm",
+          "reason": "a file the task's environment build ships at /app/test/y_combinator.scm; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "971144dcb2b04aaa3b34d9279459bd7d2e8256c585d17809465848c2589d36d8",
+          "size": 846,
+          "task_id": "schemelike-metacircular-eval",
+          "tests_paths": [
+            "tests/test/y_combinator.scm"
+          ]
+        },
+        {
+          "environment_path": "environment/src/model_ref.xml",
+          "reason": "a file the task's environment build ships at /app/model_ref.xml; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "f3561cbea5bb024886e9627e795c8f60a3984bd749853073bbd433d0e49bf0b7",
+          "size": 1254,
+          "task_id": "tune-mjcf",
+          "tests_paths": [
+            "tests/model_ref.xml"
+          ]
+        },
+        {
+          "environment_path": "environment/data.txt",
+          "reason": "a file the task's environment build ships at /app/data.txt; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "0fc483d0fb31128dfa41ed11adca56c88688888189826ef9daeafd7559b4fa4e",
+          "size": 4868,
+          "task_id": "write-compressor",
+          "tests_paths": [
+            "tests/original-data.txt"
+          ]
+        },
+        {
+          "environment_path": "environment/decomp.c",
+          "reason": "a file the task's environment build ships at /app/decomp.c; the task's tests/ keeps a byte-identical copy",
+          "set_id": "terminal-bench-2-1",
+          "sha256": "7f8d9ef66943f912a217aa48f4ef5efc967b44c2b21d0f56df029b5ab413f62a",
+          "size": 1262,
+          "task_id": "write-compressor",
+          "tests_paths": [
+            "tests/original-decomp.c"
+          ]
+        }
+      ],
+      "pin": "7131e4375048a0e408a8fb404b5f499d726b695b",
+      "set_id": "terminal-bench-2-1"
+    }
+  ]
+}

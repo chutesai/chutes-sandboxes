@@ -1,0 +1,4 @@
+#!/bin/sh
+# The runner TD's isolated entry: -I (no user site,
+# PYTHON* variables ignored, the current directory not on sys.path) and -B (no bytecode written).
+exec /opt/runner/.venv/bin/python -I -B -m chutes_sandboxes_runner.td_main

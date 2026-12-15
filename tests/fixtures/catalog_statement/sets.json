@@ -1,0 +1,86 @@
+{
+  "schema": "chutes.sandbox-task-list.v1",
+  "reviewed_at": "2026-10-29T12:00:00Z",
+  "source_commit": "e91a2c75eb5bb630f98ccd52effc19d4f6a6aa10",
+  "sets": [
+    {
+      "set_id": "vector-harbor",
+      "harness": "harbor",
+      "harness_version": "0.25.0",
+      "status": "in_progress",
+      "grading": {
+        "mode": "patch_transfer",
+        "label": "patch graded in a clean grader TD by the benchmark's own evaluation"
+      },
+      "pass_threshold_micros": 1000000,
+      "recommended_allow": [],
+      "grading_hosts": [],
+      "source": {
+        "kind": "git",
+        "name": "https://example.invalid/tasks.git",
+        "pin": "0123456789abcdef0123456789abcdef01234567",
+        "path": "tasks"
+      },
+      "tasks": [
+        {
+          "task_id": "t-1",
+          "image": null,
+          "grader_image": null,
+          "evidence": null
+        },
+        {
+          "task_id": "t-2",
+          "image": null,
+          "grader_image": null,
+          "evidence": null
+        }
+      ],
+      "excluded": {
+        "multi_step": null,
+        "separate_verifier": null,
+        "other": 1
+      },
+      "excluded_tasks": [
+        {
+          "task_id": "t-3",
+          "upstream_reference": null,
+          "reason": "build_failed",
+          "detail": "a shared test vector"
+        }
+      ]
+    },
+    {
+      "set_id": "vector-shared",
+      "harness": "harbor",
+      "harness_version": "0.25.0",
+      "status": "in_progress",
+      "grading": {
+        "mode": "shared",
+        "label": "graded in the agent's sandbox"
+      },
+      "pass_threshold_micros": 1000000,
+      "recommended_allow": [],
+      "grading_hosts": [],
+      "source": {
+        "kind": "git",
+        "name": "https://example.invalid/tasks.git",
+        "pin": "0123456789abcdef0123456789abcdef01234567",
+        "path": "shared"
+      },
+      "tasks": [
+        {
+          "task_id": "u-1",
+          "image": null,
+          "grader_image": null,
+          "evidence": null
+        }
+      ],
+      "excluded": {
+        "multi_step": null,
+        "separate_verifier": null,
+        "other": 0
+      },
+      "excluded_tasks": []
+    }
+  ]
+}

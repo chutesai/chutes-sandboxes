@@ -1,0 +1,27 @@
+# The Harbor environment: CPython 3.12, Harbor 0.25.0.
+[project]
+name = "chutes-sandboxes-env-harbor"
+version = "0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "harbor==0.25.0",
+    # The e2ee extra: the runner TD's in-TD verifiers (chutes-attest and dcap-qvl for I3, PyJWT
+    # for I7, pqcrypto for the envelope), pinned there only, so the runner image (uv sync
+    # --no-dev) carries them. chutes-attest comes from the reviewed
+    # wheel the root pyproject's tool.uv.sources names, by the sha256 this lock records.
+    "chutes-sandboxes[e2ee]",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==8.4.2",
+    "ruff==0.14.0",
+    "mypy==1.18.2",
+]
+
+[tool.uv]
+package = false
+default-groups = ["dev"]
+
+[tool.uv.sources]
+chutes-sandboxes = { path = "../..", editable = true }

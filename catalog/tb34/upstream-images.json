@@ -1,0 +1,1268 @@
+{
+  "basis": "Written by catalog/tb34_data.py from the pinned Terminal-Bench 3.0, 4.0 and 4.1 trees and the 4.0 and 4.1 release assets prebuilt-images.json",
+  "schema": "chutes.sandbox-upstream-images.v1",
+  "sets": {
+    "terminal-bench-4": {
+      "image_repository": "harborframework/terminal-bench",
+      "manifest": "v4.0.0 release asset prebuilt-images.json",
+      "manifest_sha256": "35930574da44fe4e90f6741562a9596cdbf02d2b64d639b6c2b7ab2582a4b0e6",
+      "tasks": {
+        "atrx-vep-crispr": {
+          "environment": {
+            "digest": "sha256:2879e29fdb7a997c4dd32e12b026a9f95f17670e4b5619b52c62b3cdbb5a71de",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:atrx-vep-crispr-environment-942b2c3a7def0a2e@sha256:2879e29fdb7a997c4dd32e12b026a9f95f17670e4b5619b52c62b3cdbb5a71de"
+          },
+          "verifier": {
+            "digest": "sha256:935ef7ba68b484c20b48857a4b086e10076897b003819c2c3356fae2f28a46f3",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:atrx-vep-crispr-verifier-4727aa67ef5af0f2@sha256:935ef7ba68b484c20b48857a4b086e10076897b003819c2c3356fae2f28a46f3"
+          }
+        },
+        "batched-eval-parity": {
+          "environment": {
+            "digest": "sha256:73e931f5311398037c2230a4aa1a179fde8619942ecdaa9d98f4fdea548dba47",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:batched-eval-parity-environment-00a2f89ac64b1a55@sha256:73e931f5311398037c2230a4aa1a179fde8619942ecdaa9d98f4fdea548dba47"
+          },
+          "verifier": {
+            "digest": "sha256:ed22ecd4714d6f9455421cca5278b43a1421a2a35e5479d8d663671a5b1c84b3",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:batched-eval-parity-verifier-4ec557b03f34f592@sha256:ed22ecd4714d6f9455421cca5278b43a1421a2a35e5479d8d663671a5b1c84b3"
+          }
+        },
+        "biped-contact-dynamics": {
+          "environment": {
+            "digest": "sha256:ad16a57e6a031a5937dc77e9e7cc3c7aada8159ccf192731f5de783fa7667624",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:biped-contact-dynamics-environment-3d0b2d5b2223e011@sha256:ad16a57e6a031a5937dc77e9e7cc3c7aada8159ccf192731f5de783fa7667624"
+          },
+          "verifier": {
+            "digest": "sha256:333df062b1a4b04d0b0777aaedc61715714bb5f8f749d0a4ac0669a24842bfb3",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:biped-contact-dynamics-verifier-c9389decdbd82efc@sha256:333df062b1a4b04d0b0777aaedc61715714bb5f8f749d0a4ac0669a24842bfb3"
+          }
+        },
+        "bun-sourcemap-leak": {
+          "environment": {
+            "digest": "sha256:63c69d9bc2334b93f3e17662670ee3d283238029ef94542aa84eb0c91207518e",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:bun-sourcemap-leak-environment-af9a682ece894ebd@sha256:63c69d9bc2334b93f3e17662670ee3d283238029ef94542aa84eb0c91207518e"
+          },
+          "verifier": {
+            "digest": "sha256:5757c422d338c7b9ef9d7f008d5c8e5b98572379713aeee88cf3b3d5bdf67ea3",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:bun-sourcemap-leak-verifier-4f21b4a5a4e1a334@sha256:5757c422d338c7b9ef9d7f008d5c8e5b98572379713aeee88cf3b3d5bdf67ea3"
+          }
+        },
+        "cad-model": {
+          "environment": {
+            "digest": "sha256:988e1ff362f361ceb1fc93e99cafc1d90f5b6c5d8fed13a5695c23b3669a127c",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:cad-model-environment-db08203ec880d2cc@sha256:988e1ff362f361ceb1fc93e99cafc1d90f5b6c5d8fed13a5695c23b3669a127c"
+          },
+          "verifier": {
+            "digest": "sha256:7d38bc61497dffd5be75b554385d59ac71996b89fb23aa80b5bcf4f4e6cc40ec",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:cad-model-verifier-0cf09c47914ff3da@sha256:7d38bc61497dffd5be75b554385d59ac71996b89fb23aa80b5bcf4f4e6cc40ec"
+          }
+        },
+        "cargo-flight-dispatch": {
+          "environment": {
+            "digest": "sha256:dc2ca2bbf8e3fb46d2eae0360eef9770c17000bba640bdaf9ed328261ebfcfbe",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:cargo-flight-dispatch-environment-0e8f4594c29582c9@sha256:dc2ca2bbf8e3fb46d2eae0360eef9770c17000bba640bdaf9ed328261ebfcfbe"
+          },
+          "verifier": {
+            "digest": "sha256:30fcb24407f742d82dedda1649ceae39b57e69901a9ef3be177fbfe517fdd10e",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:cargo-flight-dispatch-verifier-e183ee232dcd5d6d@sha256:30fcb24407f742d82dedda1649ceae39b57e69901a9ef3be177fbfe517fdd10e"
+          }
+        },
+        "coq-block-bound": {
+          "environment": {
+            "digest": "sha256:f170c71c691b03c14a5bf482593c3f568dc2e4e48db3e8716f87ccfe31923055",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:coq-block-bound-environment-b28abe9458ead071@sha256:f170c71c691b03c14a5bf482593c3f568dc2e4e48db3e8716f87ccfe31923055"
+          },
+          "verifier": {
+            "digest": "sha256:32d3b0e016acfc56093546aa9a18c6a3ec477471b040d63b93bc01fd3bf9f28c",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:coq-block-bound-verifier-63ae9707b37def0c@sha256:32d3b0e016acfc56093546aa9a18c6a3ec477471b040d63b93bc01fd3bf9f28c"
+          }
+        },
+        "data-anonymization": {
+          "environment": {
+            "digest": "sha256:15e6ecdae19768a5daa5fd326c70ef7a44e8c75c82e7cb1d7cde3503f6d02329",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:data-anonymization-environment-093726f22cfc5916@sha256:15e6ecdae19768a5daa5fd326c70ef7a44e8c75c82e7cb1d7cde3503f6d02329"
+          },
+          "verifier": {
+            "digest": "sha256:8ad8a2cd7fd11a6fefded057703c3a4833a9eec448821d7b2de0ffa2df4b2372",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:data-anonymization-verifier-4ba65655b6d96556@sha256:8ad8a2cd7fd11a6fefded057703c3a4833a9eec448821d7b2de0ffa2df4b2372"
+          }
+        },
+        "distributed-dedup": {
+          "environment": {
+            "digest": "sha256:662f82603e0c0897123c35ce946995788c90fa8bbeab941005779be0e08364be",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:distributed-dedup-environment-53ace6a7986f44ab@sha256:662f82603e0c0897123c35ce946995788c90fa8bbeab941005779be0e08364be"
+          },
+          "verifier": {
+            "digest": "sha256:207b3f1c1e514143aff668b591c12ff807a2dbcc03a25a872921cba09d1bd2ce",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:distributed-dedup-verifier-80dfba7b8ac81d03@sha256:207b3f1c1e514143aff668b591c12ff807a2dbcc03a25a872921cba09d1bd2ce"
+          }
+        },
+        "embedding-drift-monitor": {
+          "environment": {
+            "digest": "sha256:02e1353b0893a2fa43f88a58141e91d6558a3f0ab013ab9c4007c47bd47f5183",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:embedding-drift-monitor-environment-64921d5ad388b5f3@sha256:02e1353b0893a2fa43f88a58141e91d6558a3f0ab013ab9c4007c47bd47f5183"
+          },
+          "verifier": {
+            "digest": "sha256:5f3c5824b551cda5165408736d1b58d072ff260bb97e9e39d19d274a5fccfdac",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:embedding-drift-monitor-verifier-ba6079d4e153d027@sha256:5f3c5824b551cda5165408736d1b58d072ff260bb97e9e39d19d274a5fccfdac"
+          }
+        },
+        "fin-saccr-rwa": {
+          "environment": {
+            "digest": "sha256:99da0ead996b32412b132ecc59fee12d065d61c7d54738e1613cbd0b63f7e066",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:fin-saccr-rwa-environment-2b3426a115c87bef@sha256:99da0ead996b32412b132ecc59fee12d065d61c7d54738e1613cbd0b63f7e066"
+          },
+          "verifier": {
+            "digest": "sha256:938d6e69653a40479c9cd09363d28a66f1eda2ce6e6202f0e09e0affd1186304",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:fin-saccr-rwa-verifier-ebc8805d1bc20f9f@sha256:938d6e69653a40479c9cd09363d28a66f1eda2ce6e6202f0e09e0affd1186304"
+          }
+        },
+        "foodstuff-beta-activity": {
+          "environment": {
+            "digest": "sha256:5177fbfb37bf67fe1a0c85f71a895ea16f5906f60f86c27fcab44be607f3875b",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:foodstuff-beta-activity-environment-4e8c3175f7aa3144@sha256:5177fbfb37bf67fe1a0c85f71a895ea16f5906f60f86c27fcab44be607f3875b"
+          },
+          "verifier": {
+            "digest": "sha256:4e45b4f49b74e2b1ee094da0ab237c512ea167f5891a88521475f2d95012ad7d",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:foodstuff-beta-activity-verifier-befed3de24c268d9@sha256:4e45b4f49b74e2b1ee094da0ab237c512ea167f5891a88521475f2d95012ad7d"
+          }
+        },
+        "formal-crypto": {
+          "environment": {
+            "digest": "sha256:522d2bd46845e0bc1ba8ae6be6c6bc137cda568b2cc0db631921164d533af273",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:formal-crypto-environment-3c0066bab9089eba@sha256:522d2bd46845e0bc1ba8ae6be6c6bc137cda568b2cc0db631921164d533af273"
+          },
+          "verifier": {
+            "digest": "sha256:09517a19225bce8be7fa99251a2d4b0e334ebf0c3015aa3fb9f4d632daf1f0e6",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:formal-crypto-verifier-2f48b8010d0c3998@sha256:09517a19225bce8be7fa99251a2d4b0e334ebf0c3015aa3fb9f4d632daf1f0e6"
+          }
+        },
+        "freecad-impeller": {
+          "environment": {
+            "digest": "sha256:8db26e0067fce1ba499bc788fdb226902903959f584c6dc82616927a7f34522f",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:freecad-impeller-environment-857daa7d56e8af05@sha256:8db26e0067fce1ba499bc788fdb226902903959f584c6dc82616927a7f34522f"
+          },
+          "verifier": {
+            "digest": "sha256:88f74667d395495b5e2bbaadd1c9e2b7bd4c3e8a667b0e2d748a7e1d69b939d1",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:freecad-impeller-verifier-4b4a95b5b055e4b2@sha256:88f74667d395495b5e2bbaadd1c9e2b7bd4c3e8a667b0e2d748a7e1d69b939d1"
+          }
+        },
+        "freecad-platform-drawing": {
+          "environment": {
+            "digest": "sha256:0af594347ef82260f0e34491a28aa47344b6cdc3d38397bea0cfc6528df00a64",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:freecad-platform-drawing-environment-3dafc5df7f3ec548@sha256:0af594347ef82260f0e34491a28aa47344b6cdc3d38397bea0cfc6528df00a64"
+          },
+          "verifier": {
+            "digest": "sha256:68711d63427fb1755c2331481913b2dda688c32d9be905ac7cf29d8286be9bb0",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:freecad-platform-drawing-verifier-f8d7515ad73628f5@sha256:68711d63427fb1755c2331481913b2dda688c32d9be905ac7cf29d8286be9bb0"
+          }
+        },
+        "freecad-spring-clip": {
+          "environment": {
+            "digest": "sha256:a0106585542716d3114bffe1dc0e492536ab032d3f2be45f0c4789ad8bae78f7",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:freecad-spring-clip-environment-857daa7d56e8af05@sha256:a0106585542716d3114bffe1dc0e492536ab032d3f2be45f0c4789ad8bae78f7"
+          },
+          "verifier": {
+            "digest": "sha256:3ebc4314228ce4d15270065a0924db0dea54ebd45aa4e05e8e1e1a257b1b9488",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:freecad-spring-clip-verifier-2303c306f4550661@sha256:3ebc4314228ce4d15270065a0924db0dea54ebd45aa4e05e8e1e1a257b1b9488"
+          }
+        },
+        "glycan-ms2-elucidation": {
+          "environment": {
+            "digest": "sha256:825463f0016da4d719d8a169fa76815c989f479053aabc06e35f5d5d85a583c1",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:glycan-ms2-elucidation-environment-bb9eb36539c5ff23@sha256:825463f0016da4d719d8a169fa76815c989f479053aabc06e35f5d5d85a583c1"
+          },
+          "verifier": {
+            "digest": "sha256:afb6a4b9e33e003c76e7d5bfb9a247ac8e1664cc36f1f53392dd1fe33aa17ae8",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:glycan-ms2-elucidation-verifier-743094642de5bfc2@sha256:afb6a4b9e33e003c76e7d5bfb9a247ac8e1664cc36f1f53392dd1fe33aa17ae8"
+          }
+        },
+        "gsea-proteomics": {
+          "environment": {
+            "digest": "sha256:fada63d4d1036fa3e6ac03006c184e677fe9e2277dd524a264e0eb573f892d1f",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:gsea-proteomics-environment-7136c78ad59182b0@sha256:fada63d4d1036fa3e6ac03006c184e677fe9e2277dd524a264e0eb573f892d1f"
+          },
+          "verifier": {
+            "digest": "sha256:97bbe5fe5cbeed012e55763cfb088d65543213a6a139968cf08b94fb1028513f",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:gsea-proteomics-verifier-f623d825c65f5564@sha256:97bbe5fe5cbeed012e55763cfb088d65543213a6a139968cf08b94fb1028513f"
+          }
+        },
+        "hof-topology-interpenetration": {
+          "environment": {
+            "digest": "sha256:5b3fd0b5ff13696137fd4350ad75d5f63cf7a1ab70c57b1bd33aa87b296eea5e",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:hof-topology-interpenetration-environment-97d810c502498c4b@sha256:5b3fd0b5ff13696137fd4350ad75d5f63cf7a1ab70c57b1bd33aa87b296eea5e"
+          },
+          "verifier": {
+            "digest": "sha256:d9087f406a7ce12e410b392d15c07a57a33df20cdb5cd8b477694b80d6f4d91b",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:hof-topology-interpenetration-verifier-4503ab4aabacc3de@sha256:d9087f406a7ce12e410b392d15c07a57a33df20cdb5cd8b477694b80d6f4d91b"
+          }
+        },
+        "html-js-filter": {
+          "environment": {
+            "digest": "sha256:72aefd5ceb952e93e1fbc6e14787b9b91975adc218912b73ab3fb86e335fdcbf",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:html-js-filter-environment-84a8dc9541acfe09@sha256:72aefd5ceb952e93e1fbc6e14787b9b91975adc218912b73ab3fb86e335fdcbf"
+          },
+          "verifier": {
+            "digest": "sha256:dd983453dd5361f3c8b632dcaf3bca845c47670b107f10b29643c4b50afeb62a",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:html-js-filter-verifier-ac9fd00a91ed471d@sha256:dd983453dd5361f3c8b632dcaf3bca845c47670b107f10b29643c4b50afeb62a"
+          }
+        },
+        "interleaved-vigenere": {
+          "environment": {
+            "digest": "sha256:683e32f166cb4698c641bf45cb7efbeb631e879d8d5143bc6cdf799f16d4b592",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:interleaved-vigenere-environment-9d9fa0a5aba4b859@sha256:683e32f166cb4698c641bf45cb7efbeb631e879d8d5143bc6cdf799f16d4b592"
+          },
+          "verifier": {
+            "digest": "sha256:bfe3a07dc06a39182f64dbb1d92af539340587f778409fe62bd82bfacb36f259",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:interleaved-vigenere-verifier-16783c64c1923947@sha256:bfe3a07dc06a39182f64dbb1d92af539340587f778409fe62bd82bfacb36f259"
+          }
+        },
+        "ks-solver-cpp": {
+          "environment": {
+            "digest": "sha256:0675bf671a3210bf3a3cddbb8a25892d5d8ba7a7f2eced7bd711c41354b182af",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:ks-solver-cpp-environment-51c99d0afd53676d@sha256:0675bf671a3210bf3a3cddbb8a25892d5d8ba7a7f2eced7bd711c41354b182af"
+          },
+          "verifier": {
+            "digest": "sha256:b039eb06e664258595691440578497ffd933d0bb4b708638f837abd0d6030010",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:ks-solver-cpp-verifier-df928848fea91753@sha256:b039eb06e664258595691440578497ffd933d0bb4b708638f837abd0d6030010"
+          }
+        },
+        "lake-temp-glm": {
+          "environment": {
+            "digest": "sha256:c7c7b68d683b29a4453764e9dca7d5d3939e448e48fe330d169eaf779e300d85",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:lake-temp-glm-environment-3ae3d0cb406426b3@sha256:c7c7b68d683b29a4453764e9dca7d5d3939e448e48fe330d169eaf779e300d85"
+          },
+          "verifier": {
+            "digest": "sha256:9aedaa876a10b8106e4836ce61b2abcc2a17a6b12e8d671f9f07ba492e31a1b2",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:lake-temp-glm-verifier-fe8b78a552d8a4e8@sha256:9aedaa876a10b8106e4836ce61b2abcc2a17a6b12e8d671f9f07ba492e31a1b2"
+          }
+        },
+        "layout-config-recreation": {
+          "environment": {
+            "digest": "sha256:4e0950673218d66a9884a65a8b8fe4e7608a21ff0d34fd5f05ebbaa23de1304a",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:layout-config-recreation-environment-c8f24ca4c004dba0@sha256:4e0950673218d66a9884a65a8b8fe4e7608a21ff0d34fd5f05ebbaa23de1304a"
+          },
+          "verifier": {
+            "digest": "sha256:3ade8f7386ae44fed7501a92ed065d0c73516d00e89444020f1fdc2dc2df3d0f",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:layout-config-recreation-verifier-7a4fc980fb8ee4c4@sha256:3ade8f7386ae44fed7501a92ed065d0c73516d00e89444020f1fdc2dc2df3d0f"
+          }
+        },
+        "layout-config-recreation2": {
+          "environment": {
+            "digest": "sha256:c08989cd9fc6858e7ec7488acf65b2840ece53581fb4327b3e667ff15da23724",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:layout-config-recreation2-environment-9caa9d6614e4ae31@sha256:c08989cd9fc6858e7ec7488acf65b2840ece53581fb4327b3e667ff15da23724"
+          },
+          "verifier": {
+            "digest": "sha256:6f428236b1ffbef143a9f8c70d732155796c45b4ab4a7e80ab8dced97b4cfaaa",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:layout-config-recreation2-verifier-5f249ec0c47d9285@sha256:6f428236b1ffbef143a9f8c70d732155796c45b4ab4a7e80ab8dced97b4cfaaa"
+          }
+        },
+        "mp-checkpoint-consolidation": {
+          "environment": {
+            "digest": "sha256:50c0e61cab4540d182d7d6485947f8a7992a1f4ce2e95065a4a8b8177701656d",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:mp-checkpoint-consolidation-environment-ec6c265be75f814b@sha256:50c0e61cab4540d182d7d6485947f8a7992a1f4ce2e95065a4a8b8177701656d"
+          },
+          "verifier": {
+            "digest": "sha256:dbefb3198c1fe21d9a0e8dabb0f9fffa47591ab4a60f68211e77454a1d3686d8",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:mp-checkpoint-consolidation-verifier-d33d17c6b0f7e532@sha256:dbefb3198c1fe21d9a0e8dabb0f9fffa47591ab4a60f68211e77454a1d3686d8"
+          }
+        },
+        "music-harmony": {
+          "environment": {
+            "digest": "sha256:26953c07a02fdb9075dbb647f8a277e68b96bf0bed6603d9155fa3c6202167f2",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:music-harmony-environment-9c139576eb79ce7a@sha256:26953c07a02fdb9075dbb647f8a277e68b96bf0bed6603d9155fa3c6202167f2"
+          },
+          "verifier": {
+            "digest": "sha256:ec35f8a983ca8c8700b868ef7fd5f0fa6d721cf5bb820e938efc6e559c67aa49",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:music-harmony-verifier-2faaea77d607aa40@sha256:ec35f8a983ca8c8700b868ef7fd5f0fa6d721cf5bb820e938efc6e559c67aa49"
+          }
+        },
+        "mvcc-lsm-compaction": {
+          "environment": {
+            "digest": "sha256:4f86b06046a0d4def8b779cf0f3ed0ac61165e3cd8ef9ae82d89a8075888bd7f",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:mvcc-lsm-compaction-environment-3a74f5fdb94f7d43@sha256:4f86b06046a0d4def8b779cf0f3ed0ac61165e3cd8ef9ae82d89a8075888bd7f"
+          },
+          "verifier": {
+            "digest": "sha256:d65f351fece158955ff26b320988f1349c54aaeae607e34064495fc4ab7fd1d9",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:mvcc-lsm-compaction-verifier-1cb69b730abb8ada@sha256:d65f351fece158955ff26b320988f1349c54aaeae607e34064495fc4ab7fd1d9"
+          }
+        },
+        "ontology-kg-querying": {
+          "environment": {
+            "digest": "sha256:c148b1263df8b40853c796440b3c9846d50a7716d342be0dcca993a093f67a49",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:ontology-kg-querying-environment-754adf02ebb0aafe@sha256:c148b1263df8b40853c796440b3c9846d50a7716d342be0dcca993a093f67a49"
+          },
+          "verifier": {
+            "digest": "sha256:722158661c83dadf49facfae89d413dbe80405896e2d780f5d8bda355ca85cb7",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:ontology-kg-querying-verifier-034faff24d3c2e46@sha256:722158661c83dadf49facfae89d413dbe80405896e2d780f5d8bda355ca85cb7"
+          }
+        },
+        "photonic-waveguide-routing": {
+          "environment": {
+            "digest": "sha256:95b69206e60d9ced34686c80c34c9088cb652493065bbf32ecc54c5092484263",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:photonic-waveguide-routing-environment-8f60c11211ea24d5@sha256:95b69206e60d9ced34686c80c34c9088cb652493065bbf32ecc54c5092484263"
+          },
+          "verifier": {
+            "digest": "sha256:f0b54b54e85b950cef472761c26de6fd2e734c8c2fd9b8caf271a0a6572522cb",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:photonic-waveguide-routing-verifier-f25114d144b12353@sha256:f0b54b54e85b950cef472761c26de6fd2e734c8c2fd9b8caf271a0a6572522cb"
+          }
+        },
+        "pretrain-shard-corruption": {
+          "environment": {
+            "digest": "sha256:19a95b38f036934e0acbe2c16ba01d203c2920882aff7d12b2e87d343acd64e7",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:pretrain-shard-corruption-environment-8c9cb8274f9108d2@sha256:19a95b38f036934e0acbe2c16ba01d203c2920882aff7d12b2e87d343acd64e7"
+          },
+          "verifier": {
+            "digest": "sha256:6f6b2c661ef7e83649c991811b2b52790f7f4a7c5c8655055daf2f87c74fc561",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:pretrain-shard-corruption-verifier-79203a9e06963ec4@sha256:6f6b2c661ef7e83649c991811b2b52790f7f4a7c5c8655055daf2f87c74fc561"
+          }
+        },
+        "production-planning": {
+          "environment": {
+            "digest": "sha256:e208937f1b0afee417543774020e03ac578621cb62a5daa2a21da1e1cc585afe",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:production-planning-environment-9f109deeb56285c3@sha256:e208937f1b0afee417543774020e03ac578621cb62a5daa2a21da1e1cc585afe"
+          },
+          "verifier": {
+            "digest": "sha256:0d34f331489adb16b84f7855509cdca671efff715db263a6642d0377acb25d24",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:production-planning-verifier-5f92eb4288d90375@sha256:0d34f331489adb16b84f7855509cdca671efff715db263a6642d0377acb25d24"
+          }
+        },
+        "protein-autointerp-disulfide": {
+          "environment": {
+            "digest": "sha256:66f68c5d49ef0b2d31a2f3436f13f2b76be078066839044b1d4506be51b702f4",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:protein-autointerp-disulfide-environment-9e76839f79cb638a@sha256:66f68c5d49ef0b2d31a2f3436f13f2b76be078066839044b1d4506be51b702f4"
+          },
+          "verifier": {
+            "digest": "sha256:d26c2efef786b9542c0a5b85bfb20c99ca5fb34e3e134cc4288cac481dd4576e",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:protein-autointerp-disulfide-verifier-21dadfd19ba60765@sha256:d26c2efef786b9542c0a5b85bfb20c99ca5fb34e3e134cc4288cac481dd4576e"
+          }
+        },
+        "react-lead-form": {
+          "environment": {
+            "digest": "sha256:df7f7d6faa482b2988767cfaa82a101ffbd7602ae33ee7a2ce505d46bb5362e0",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:react-lead-form-environment-0c310f9153d5acfe@sha256:df7f7d6faa482b2988767cfaa82a101ffbd7602ae33ee7a2ce505d46bb5362e0"
+          },
+          "verifier": {
+            "digest": "sha256:e754f993d14cf7270a99d777cd546910ec8f3677530fadb9c4e6ddaf31922ee2",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:react-lead-form-verifier-ea3260a28fc75f28@sha256:e754f993d14cf7270a99d777cd546910ec8f3677530fadb9c4e6ddaf31922ee2"
+          }
+        },
+        "retro-console-soc": {
+          "environment": {
+            "digest": "sha256:920823da842d15a23b5c65da49ca8fec9939e1a97b75ea732347a3de4d280e21",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:retro-console-soc-environment-4694536af2c13b46@sha256:920823da842d15a23b5c65da49ca8fec9939e1a97b75ea732347a3de4d280e21"
+          },
+          "verifier": {
+            "digest": "sha256:74fa22af4d6cc9d19ad8598c958eacc83a96030f8b40e79b4ee29aeeb5c624df",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:retro-console-soc-verifier-b4558a6d339954de@sha256:74fa22af4d6cc9d19ad8598c958eacc83a96030f8b40e79b4ee29aeeb5c624df"
+          }
+        },
+        "risk-scorer-replay": {
+          "environment": {
+            "digest": "sha256:70ddcc08fd13a993f6bf38198ec63033f93a88d00ebf7d5aeee0e121a006bcf9",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:risk-scorer-replay-environment-d17e46d0dc017f4b@sha256:70ddcc08fd13a993f6bf38198ec63033f93a88d00ebf7d5aeee0e121a006bcf9"
+          },
+          "verifier": {
+            "digest": "sha256:ad52052aad1904dc5dd90705374344403e1293b38d666c3546095ac0963a9831",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:risk-scorer-replay-verifier-d5f329d7aa3d21c7@sha256:ad52052aad1904dc5dd90705374344403e1293b38d666c3546095ac0963a9831"
+          }
+        },
+        "roy-polymorph-cn": {
+          "environment": {
+            "digest": "sha256:d08338e632e4dcb41c7d5dfd107b8e0edc54af01bbae65f351c2cfbcb157ac14",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:roy-polymorph-cn-environment-404d1936e5238380@sha256:d08338e632e4dcb41c7d5dfd107b8e0edc54af01bbae65f351c2cfbcb157ac14"
+          },
+          "verifier": {
+            "digest": "sha256:4353fcbd45e2eb9f748475667d1de570824361bf37c241b3eae5318c09a13778",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:roy-polymorph-cn-verifier-db06703104efc4ed@sha256:4353fcbd45e2eb9f748475667d1de570824361bf37c241b3eae5318c09a13778"
+          }
+        },
+        "rs-archive-clone": {
+          "environment": {
+            "digest": "sha256:207aa8b9546ba775ea1fc50811e710139fad54a25aa8de401716efdd554b8c20",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:rs-archive-clone-environment-db7a31120e4ea4bf@sha256:207aa8b9546ba775ea1fc50811e710139fad54a25aa8de401716efdd554b8c20"
+          },
+          "verifier": {
+            "digest": "sha256:1a1f1eadf4e4913b2b61930fcee5b4a95ea9fba621a2028c3b58f73cff1f64c2",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:rs-archive-clone-verifier-07241a10a5e9d8a2@sha256:1a1f1eadf4e4913b2b61930fcee5b4a95ea9fba621a2028c3b58f73cff1f64c2"
+          }
+        },
+        "satb-audio-transcription": {
+          "environment": {
+            "digest": "sha256:818f600ce1ab17d3a537e69ac848c268dc40cf21086a054f495e77fe4c4e4e56",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:satb-audio-transcription-environment-61476d1957ff1e72@sha256:818f600ce1ab17d3a537e69ac848c268dc40cf21086a054f495e77fe4c4e4e56"
+          },
+          "verifier": {
+            "digest": "sha256:f3833c50b415010b2682ab2060e2241c92e3f55b4689a4013f0f97c9c84d2b08",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:satb-audio-transcription-verifier-9b454531ac2baac4@sha256:f3833c50b415010b2682ab2060e2241c92e3f55b4689a4013f0f97c9c84d2b08"
+          }
+        },
+        "session-window-debug": {
+          "environment": {
+            "digest": "sha256:b5fb99c6a88ba1274fea1abeb3209f23869e5d8a483d50f8f3d925bdbdbe5f8f",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:session-window-debug-environment-a05048a37a8c0198@sha256:b5fb99c6a88ba1274fea1abeb3209f23869e5d8a483d50f8f3d925bdbdbe5f8f"
+          },
+          "verifier": {
+            "digest": "sha256:8ee1a52619501d6b7e40dfc56f0307d6f476afce4b6d45fd980c5dd6f5a7c592",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:session-window-debug-verifier-5f15b536bd15c598@sha256:8ee1a52619501d6b7e40dfc56f0307d6f476afce4b6d45fd980c5dd6f5a7c592"
+          }
+        },
+        "sglang-qwen-burst": {
+          "environment": {
+            "digest": "sha256:7b089021e0e2970de1131b570e6666a358527e80d10e9b95cbf4720c9bb3bc75",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:sglang-qwen-burst-environment-d4290738d466a0c9@sha256:7b089021e0e2970de1131b570e6666a358527e80d10e9b95cbf4720c9bb3bc75"
+          },
+          "verifier": {
+            "digest": "sha256:28823a1f27df2d0bc48043a28e0b03e0b16e7847424faf286e7b4658ab3552de",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:sglang-qwen-burst-verifier-eaa673d0eed14722@sha256:28823a1f27df2d0bc48043a28e0b03e0b16e7847424faf286e7b4658ab3552de"
+          }
+        },
+        "shadow-relay": {
+          "environment": {
+            "digest": "sha256:85ed6579499c6c890ce0f8ceb77af4a22af21122ca6c639f80cbedf6b92faf09",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:shadow-relay-environment-af3a553c2d31f40a@sha256:85ed6579499c6c890ce0f8ceb77af4a22af21122ca6c639f80cbedf6b92faf09"
+          },
+          "verifier": {
+            "digest": "sha256:144df5448fa71d5b3c9e857d300ab25d30bb74bf99badb352b4b13ed1ffdf63d",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:shadow-relay-verifier-6b5fcf69fa09a003@sha256:144df5448fa71d5b3c9e857d300ab25d30bb74bf99badb352b4b13ed1ffdf63d"
+          }
+        },
+        "sound-change-cascade": {
+          "environment": {
+            "digest": "sha256:fdc4c21a9e32df1a756e43db9550d74c43be866470653e82d069d50a3d297b61",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:sound-change-cascade-environment-55194a2779f3596e@sha256:fdc4c21a9e32df1a756e43db9550d74c43be866470653e82d069d50a3d297b61"
+          },
+          "verifier": {
+            "digest": "sha256:d5652b2c014fe8b3dc36ef4b23054bcf643504ff43d3526c3eeb9cacb5de9f6c",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:sound-change-cascade-verifier-46b541ccb17a88b9@sha256:d5652b2c014fe8b3dc36ef4b23054bcf643504ff43d3526c3eeb9cacb5de9f6c"
+          }
+        },
+        "takens-embedding-lean": {
+          "environment": {
+            "digest": "sha256:827f3562ff749dfaa09c01f99bbe26b7e113ee1238c7a3213b3b710acfeb63aa",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:takens-embedding-lean-environment-ea8170629831d6d7@sha256:827f3562ff749dfaa09c01f99bbe26b7e113ee1238c7a3213b3b710acfeb63aa"
+          },
+          "verifier": {
+            "digest": "sha256:972142bdfd4c9e3b515625b9bc64628bd182df4fb88be1db63dfda5a2768b026",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:takens-embedding-lean-verifier-759175b7913049c8@sha256:972142bdfd4c9e3b515625b9bc64628bd182df4fb88be1db63dfda5a2768b026"
+          }
+        },
+        "telecom-entity-resolution": {
+          "environment": {
+            "digest": "sha256:2182d9c24d959710063973913832c41c2dffb08f0f403d6054255e73d801ebb2",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:telecom-entity-resolution-environment-d0137fc961c9cd0d@sha256:2182d9c24d959710063973913832c41c2dffb08f0f403d6054255e73d801ebb2"
+          },
+          "verifier": {
+            "digest": "sha256:d525cb703393c7b5bea87b945633e2b196a5cb1b2dece4503ccc976486417369",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:telecom-entity-resolution-verifier-c455956143382d00@sha256:d525cb703393c7b5bea87b945633e2b196a5cb1b2dece4503ccc976486417369"
+          }
+        },
+        "uefi-bootkit": {
+          "environment": {
+            "digest": "sha256:659199eba775d65277a40437a63a7b2417bef53c9efd3b909d809f5f8cb0e4d3",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:uefi-bootkit-environment-e48e84f866a86b30@sha256:659199eba775d65277a40437a63a7b2417bef53c9efd3b909d809f5f8cb0e4d3"
+          },
+          "verifier": {
+            "digest": "sha256:2a8c74f079abf61ddbba7dd74e2c84bbc5a554702ca7b91735abf74dd78420be",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:uefi-bootkit-verifier-0954691a0670b88b@sha256:2a8c74f079abf61ddbba7dd74e2c84bbc5a554702ca7b91735abf74dd78420be"
+          }
+        },
+        "vba-userform-port": {
+          "environment": {
+            "digest": "sha256:c69155e05f747c75cf3b8320989979df8ceab622a8729f3ac813baca71d78b64",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:vba-userform-port-environment-6440e5b47411548a@sha256:c69155e05f747c75cf3b8320989979df8ceab622a8729f3ac813baca71d78b64"
+          },
+          "verifier": {
+            "digest": "sha256:f71902eab191f92cde999097091628cd8f236715b08bd8338ecf45b88fa15424",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:vba-userform-port-verifier-e1bd4ac3ebb909cc@sha256:f71902eab191f92cde999097091628cd8f236715b08bd8338ecf45b88fa15424"
+          }
+        },
+        "vf2-speedup-networkx": {
+          "environment": {
+            "digest": "sha256:092389cf724b06c60a67e108c6a1cd6bcb18a9f5e1b0aba87691668d6cbfecd0",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:vf2-speedup-networkx-environment-73a0e69b7d24da37@sha256:092389cf724b06c60a67e108c6a1cd6bcb18a9f5e1b0aba87691668d6cbfecd0"
+          },
+          "verifier": {
+            "digest": "sha256:c2d59fdb9e18517aa9cd8025df2bee96bb080df38ac772690cde16359d922f9e",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:vf2-speedup-networkx-verifier-759c5dcc555bc1ab@sha256:c2d59fdb9e18517aa9cd8025df2bee96bb080df38ac772690cde16359d922f9e"
+          }
+        },
+        "vllm-deepseek-streaming": {
+          "environment": {
+            "digest": "sha256:2bbccf4d1c264df16294be81c91be386961938dcc1d58c6b74a04425a7ff0bf3",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:vllm-deepseek-streaming-environment-a6e209d1612afee4@sha256:2bbccf4d1c264df16294be81c91be386961938dcc1d58c6b74a04425a7ff0bf3"
+          },
+          "verifier": {
+            "digest": "sha256:bf50893791878aef03381ee543698baf0c2c16ff5e94ac6c03d9eba3b735c2d5",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:vllm-deepseek-streaming-verifier-83c62854223894b0@sha256:bf50893791878aef03381ee543698baf0c2c16ff5e94ac6c03d9eba3b735c2d5"
+          }
+        },
+        "vpp-loss-divergence": {
+          "environment": {
+            "digest": "sha256:cf91023f3f7bf5f27e9213d1b0764ff41fa7375814df5278813ef5d784fc42f8",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:vpp-loss-divergence-environment-50b7c56494675e27@sha256:cf91023f3f7bf5f27e9213d1b0764ff41fa7375814df5278813ef5d784fc42f8"
+          },
+          "verifier": {
+            "digest": "sha256:2a7bd7c59d18c5bd9acc158d832345fe1506d83e4d9f0f121e3ea8c8767c8761",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:vpp-loss-divergence-verifier-d007cef259b500ae@sha256:2a7bd7c59d18c5bd9acc158d832345fe1506d83e4d9f0f121e3ea8c8767c8761"
+          }
+        },
+        "wal-recovery-ordering": {
+          "environment": {
+            "digest": "sha256:71d215eab08bf95f60d828a5328d7bc1424b4a048ebf6551027267a651396657",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:wal-recovery-ordering-environment-4b8e041ddc112263@sha256:71d215eab08bf95f60d828a5328d7bc1424b4a048ebf6551027267a651396657"
+          },
+          "verifier": {
+            "digest": "sha256:f053156f29885278a914665f9320541b78fbb971001d5bb5d5d3b72eccc45d11",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:wal-recovery-ordering-verifier-9652d9f57fa673d2@sha256:f053156f29885278a914665f9320541b78fbb971001d5bb5d5d3b72eccc45d11"
+          }
+        },
+        "wdm-design": {
+          "environment": {
+            "digest": "sha256:4f499bbf1ac6c14260d96b1333530a7fb2b81ab4e8666cd894d930533a6271fc",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:wdm-design-environment-407d1d42601ed972@sha256:4f499bbf1ac6c14260d96b1333530a7fb2b81ab4e8666cd894d930533a6271fc"
+          },
+          "verifier": {
+            "digest": "sha256:4c68a20dd4ec86aad777e900951c8c5e4970bc1e96fcbddce38bb034eb446ab3",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:wdm-design-verifier-48398335c6ed5e1d@sha256:4c68a20dd4ec86aad777e900951c8c5e4970bc1e96fcbddce38bb034eb446ab3"
+          }
+        }
+      }
+    },
+    "terminal-bench-4-1": {
+      "image_repository": "harborframework/terminal-bench",
+      "manifest": "v4.1.0 release asset prebuilt-images.json",
+      "manifest_sha256": "49a2b9ce70dbbb957f3eaf74c737ccb8c6d68b3167d4ccfb5c58762a9726b289",
+      "tasks": {
+        "atrx-vep-crispr": {
+          "environment": {
+            "digest": "sha256:14292ae6460bef9f75029977f7963864999011a7b405bb635317013f07c37ce2",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:atrx-vep-crispr-environment-6a602331b8609cd7@sha256:14292ae6460bef9f75029977f7963864999011a7b405bb635317013f07c37ce2"
+          },
+          "verifier": {
+            "digest": "sha256:ac47d0daf3b31dc8584881848ca7777fc331829808cbf5906a3fcea1c49dc66a",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:atrx-vep-crispr-verifier-ae624e0654867cc8@sha256:ac47d0daf3b31dc8584881848ca7777fc331829808cbf5906a3fcea1c49dc66a"
+          }
+        },
+        "batched-eval-parity": {
+          "environment": {
+            "digest": "sha256:f00c28880710dbdac7aad68507784627015429a5dcc68ff7c3ba991affad9e98",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:batched-eval-parity-environment-6bc3dbb355c127cd@sha256:f00c28880710dbdac7aad68507784627015429a5dcc68ff7c3ba991affad9e98"
+          },
+          "verifier": {
+            "digest": "sha256:6b04e77601123a97056a3163716fa768811364ed70a1b18877eb30b8c6ec8bd4",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:batched-eval-parity-verifier-7edd2e50cb11f316@sha256:6b04e77601123a97056a3163716fa768811364ed70a1b18877eb30b8c6ec8bd4"
+          }
+        },
+        "biped-contact-dynamics": {
+          "environment": {
+            "digest": "sha256:c5c1646a4994b6fe7fd2d02978a4eac6c934f60071467258cfadc2abb7bd4e85",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:biped-contact-dynamics-environment-7b16d8ff653bea3c@sha256:c5c1646a4994b6fe7fd2d02978a4eac6c934f60071467258cfadc2abb7bd4e85"
+          },
+          "verifier": {
+            "digest": "sha256:6c135e272e9c8d0498a6481e8aed7e732d7413447faeff3a9000d116efef2ce2",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:biped-contact-dynamics-verifier-a45e3dfe20916296@sha256:6c135e272e9c8d0498a6481e8aed7e732d7413447faeff3a9000d116efef2ce2"
+          }
+        },
+        "bun-sourcemap-leak": {
+          "environment": {
+            "digest": "sha256:63828c6572d3b81b4310783094d4ede8d413bf809d271acb5a64b2a4bca752e1",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:bun-sourcemap-leak-environment-b58770c777735c84@sha256:63828c6572d3b81b4310783094d4ede8d413bf809d271acb5a64b2a4bca752e1"
+          },
+          "verifier": {
+            "digest": "sha256:634c789ac2fcf3c939e487609a84fb2828d90190346cef935add730a2a045895",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:bun-sourcemap-leak-verifier-7e0df08f4b10ed8e@sha256:634c789ac2fcf3c939e487609a84fb2828d90190346cef935add730a2a045895"
+          }
+        },
+        "cad-model": {
+          "environment": {
+            "digest": "sha256:f1616e5e593fb1448d9d4a20df066bbdc0359e7fc9efe319443bb0ce4470ce50",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:cad-model-environment-3a85c78dec077993@sha256:f1616e5e593fb1448d9d4a20df066bbdc0359e7fc9efe319443bb0ce4470ce50"
+          },
+          "verifier": {
+            "digest": "sha256:c5d045b28777eb673d5eb550348af21ef7363654334b5fa8f1e69f4f7d7f674c",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:cad-model-verifier-56676c773ed59100@sha256:c5d045b28777eb673d5eb550348af21ef7363654334b5fa8f1e69f4f7d7f674c"
+          }
+        },
+        "cargo-flight-dispatch": {
+          "environment": {
+            "digest": "sha256:1f78d169d5540528f327d437df1c595e478ad658760f9540d0aad3e83a136532",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:cargo-flight-dispatch-environment-d56b93286a34dcf7@sha256:1f78d169d5540528f327d437df1c595e478ad658760f9540d0aad3e83a136532"
+          },
+          "verifier": {
+            "digest": "sha256:a9fbfd45edb180294b8a2f17b9c2bb04017e150df6999f9a92a5152c4cc4cfdf",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:cargo-flight-dispatch-verifier-acb392c4f5a72ea3@sha256:a9fbfd45edb180294b8a2f17b9c2bb04017e150df6999f9a92a5152c4cc4cfdf"
+          }
+        },
+        "coq-block-bound": {
+          "environment": {
+            "digest": "sha256:fa25a3a53d8f0a6d94010604d1657cb52a5f4ee3ad72cb5312186faa5608c079",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:coq-block-bound-environment-664afc43a37b3ca5@sha256:fa25a3a53d8f0a6d94010604d1657cb52a5f4ee3ad72cb5312186faa5608c079"
+          },
+          "verifier": {
+            "digest": "sha256:1e5f9f7cba6a8b5f5956addaabd0b357e013649a590532a4257f43ff2349f252",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:coq-block-bound-verifier-b9f42650a0fcce54@sha256:1e5f9f7cba6a8b5f5956addaabd0b357e013649a590532a4257f43ff2349f252"
+          }
+        },
+        "data-anonymization": {
+          "environment": {
+            "digest": "sha256:f4d058a0f9eb816bd0b49890761ac0d7b015d42fb8aa0888542e55cca3f7204e",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:data-anonymization-environment-136da81c5a13e8f0@sha256:f4d058a0f9eb816bd0b49890761ac0d7b015d42fb8aa0888542e55cca3f7204e"
+          },
+          "verifier": {
+            "digest": "sha256:ad9be4098e0f1874b9e8e80f484d86966f82046a712d7182992d20bdef28ac59",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:data-anonymization-verifier-cb742be16557ad1a@sha256:ad9be4098e0f1874b9e8e80f484d86966f82046a712d7182992d20bdef28ac59"
+          }
+        },
+        "distributed-dedup": {
+          "environment": {
+            "digest": "sha256:ca54e9096fef00f0c910932f05d9deb8c460fea42ceec818d5426c0e707698a4",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:distributed-dedup-environment-69fc9b5ed844b1ea@sha256:ca54e9096fef00f0c910932f05d9deb8c460fea42ceec818d5426c0e707698a4"
+          },
+          "verifier": {
+            "digest": "sha256:bb645a78b55645e59f58383464f779ba467291e0b98a88927c3f9b0ba1628b68",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:distributed-dedup-verifier-aa29d4b8dc289f42@sha256:bb645a78b55645e59f58383464f779ba467291e0b98a88927c3f9b0ba1628b68"
+          }
+        },
+        "embedding-drift-monitor": {
+          "environment": {
+            "digest": "sha256:bc3a95a7cd0961898852814c7bf348bb879c6e27964991a4d9c19dbd6458d4b1",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:embedding-drift-monitor-environment-7339aae3b37d2558@sha256:bc3a95a7cd0961898852814c7bf348bb879c6e27964991a4d9c19dbd6458d4b1"
+          },
+          "verifier": {
+            "digest": "sha256:7fad91f14fc0840e32616158ef1e7cdfcb60669f4e61d89e23012208cd112dea",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:embedding-drift-monitor-verifier-950d39bc13022abd@sha256:7fad91f14fc0840e32616158ef1e7cdfcb60669f4e61d89e23012208cd112dea"
+          }
+        },
+        "fin-saccr-rwa": {
+          "environment": {
+            "digest": "sha256:99da0ead996b32412b132ecc59fee12d065d61c7d54738e1613cbd0b63f7e066",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:fin-saccr-rwa-environment-2b3426a115c87bef@sha256:99da0ead996b32412b132ecc59fee12d065d61c7d54738e1613cbd0b63f7e066"
+          },
+          "verifier": {
+            "digest": "sha256:57ef298bc312a6b0e2f8aaf31b27fee1b73912c3c04f9eaaa856088ffd0b75ec",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:fin-saccr-rwa-verifier-a716a60312503fbd@sha256:57ef298bc312a6b0e2f8aaf31b27fee1b73912c3c04f9eaaa856088ffd0b75ec"
+          }
+        },
+        "foodstuff-beta-activity": {
+          "environment": {
+            "digest": "sha256:8eea06306850fbd76eb1b0d4d273d068c2a8f1bf0ec3be9b9a66df177098b7f9",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:foodstuff-beta-activity-environment-1cf8aa2b3a6ed85d@sha256:8eea06306850fbd76eb1b0d4d273d068c2a8f1bf0ec3be9b9a66df177098b7f9"
+          },
+          "verifier": {
+            "digest": "sha256:4e2960b3431fc38b521f7f3565e50d979e1a541292e2477422586bc4f7f389f5",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:foodstuff-beta-activity-verifier-4e3b10f95eacf260@sha256:4e2960b3431fc38b521f7f3565e50d979e1a541292e2477422586bc4f7f389f5"
+          }
+        },
+        "formal-crypto": {
+          "environment": {
+            "digest": "sha256:173d4ada2cfe1fefb2b037d96cbceb42811c70748a3f76ed36834bcdfdedae36",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:formal-crypto-environment-edc8cb902b25e16f@sha256:173d4ada2cfe1fefb2b037d96cbceb42811c70748a3f76ed36834bcdfdedae36"
+          },
+          "verifier": {
+            "digest": "sha256:4696ec497bfcaca34cddc6aaa40717a6688793092157f624a5c2dd5b16d3e09d",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:formal-crypto-verifier-253ee8cf37e6501b@sha256:4696ec497bfcaca34cddc6aaa40717a6688793092157f624a5c2dd5b16d3e09d"
+          }
+        },
+        "freecad-impeller": {
+          "environment": {
+            "digest": "sha256:c5d6eb0a4fedc066552f0ba3e6a941138c58cd9be89a15cab3111a8b1a89acc5",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:freecad-impeller-environment-aa978c016147fd9b@sha256:c5d6eb0a4fedc066552f0ba3e6a941138c58cd9be89a15cab3111a8b1a89acc5"
+          },
+          "verifier": {
+            "digest": "sha256:703f22afc4d188d421a5fcb533754f54e1cee489c7c39ca1e4648bc814f0271f",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:freecad-impeller-verifier-5ad8dbf1bd3429d6@sha256:703f22afc4d188d421a5fcb533754f54e1cee489c7c39ca1e4648bc814f0271f"
+          }
+        },
+        "freecad-platform-drawing": {
+          "environment": {
+            "digest": "sha256:d4a635532c8b6a5056a78241b4600572aded111e1f0841f44c3949ad632d0917",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:freecad-platform-drawing-environment-38b63ef58ad9d8e0@sha256:d4a635532c8b6a5056a78241b4600572aded111e1f0841f44c3949ad632d0917"
+          },
+          "verifier": {
+            "digest": "sha256:85299124ed6f65f185bf3b39bfebe94bf0be935f92eef8223073e3bc0739d97c",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:freecad-platform-drawing-verifier-dadb15f21f45db75@sha256:85299124ed6f65f185bf3b39bfebe94bf0be935f92eef8223073e3bc0739d97c"
+          }
+        },
+        "freecad-spring-clip": {
+          "environment": {
+            "digest": "sha256:a67106437e780babe174ee13dba7b0868fd8b9841beb6de87fa3b876375262dd",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:freecad-spring-clip-environment-aa978c016147fd9b@sha256:a67106437e780babe174ee13dba7b0868fd8b9841beb6de87fa3b876375262dd"
+          },
+          "verifier": {
+            "digest": "sha256:a0a4349c70621be0273887890f1eac23328b936817e91d033bfe30190fca3e2f",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:freecad-spring-clip-verifier-efc2d2469f154547@sha256:a0a4349c70621be0273887890f1eac23328b936817e91d033bfe30190fca3e2f"
+          }
+        },
+        "glycan-ms2-elucidation": {
+          "environment": {
+            "digest": "sha256:37572d8cfc90c37151286195fd94e17de073c427d7ab3862433c9894481e15f9",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:glycan-ms2-elucidation-environment-713f4c3b2544a05d@sha256:37572d8cfc90c37151286195fd94e17de073c427d7ab3862433c9894481e15f9"
+          },
+          "verifier": {
+            "digest": "sha256:a9541b366274062f824a72939449684b682a749b49009acd5d66f616d6517a78",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:glycan-ms2-elucidation-verifier-6751aab7a07bebae@sha256:a9541b366274062f824a72939449684b682a749b49009acd5d66f616d6517a78"
+          }
+        },
+        "gsea-proteomics": {
+          "environment": {
+            "digest": "sha256:e400f648619756dc7a25d7e47027e191ac5e3c83d46b0329cd3e4fb0f892e4da",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:gsea-proteomics-environment-7a4fe4d83a65de6a@sha256:e400f648619756dc7a25d7e47027e191ac5e3c83d46b0329cd3e4fb0f892e4da"
+          },
+          "verifier": {
+            "digest": "sha256:43e108555adb2bc0a74a2a8c02b069829d5b06bf4149ea652dd967939709259a",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:gsea-proteomics-verifier-6456628be60114b7@sha256:43e108555adb2bc0a74a2a8c02b069829d5b06bf4149ea652dd967939709259a"
+          }
+        },
+        "hof-topology-interpenetration": {
+          "environment": {
+            "digest": "sha256:a758f32e5d39c06c65819d54622e0212c65f7a00191e32176612377cc3b97c1d",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:hof-topology-interpenetration-environment-7f2225f69353e548@sha256:a758f32e5d39c06c65819d54622e0212c65f7a00191e32176612377cc3b97c1d"
+          },
+          "verifier": {
+            "digest": "sha256:cc54700dda4c50c330cc714b49143a8ee0e2f58999e5c24348f74f6582bf1b65",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:hof-topology-interpenetration-verifier-19ef14306303fb31@sha256:cc54700dda4c50c330cc714b49143a8ee0e2f58999e5c24348f74f6582bf1b65"
+          }
+        },
+        "html-js-filter": {
+          "environment": {
+            "digest": "sha256:bf86299e82b5233433eaa7778a79b9b2a5d248a77a45c7847fd66df6de5a6593",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:html-js-filter-environment-9e23de30e7c28c98@sha256:bf86299e82b5233433eaa7778a79b9b2a5d248a77a45c7847fd66df6de5a6593"
+          },
+          "verifier": {
+            "digest": "sha256:143e56c1c64ebff7799cd02a586526ec1acf5484fbacc028224794ef2bd2eacc",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:html-js-filter-verifier-3de1e1127abade0f@sha256:143e56c1c64ebff7799cd02a586526ec1acf5484fbacc028224794ef2bd2eacc"
+          }
+        },
+        "interleaved-vigenere": {
+          "environment": {
+            "digest": "sha256:f1fa69d4114586bda5dad69fc6b5cc2fa02a8d00077717c2ae666c013b12aec6",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:interleaved-vigenere-environment-632ab356c1f5f304@sha256:f1fa69d4114586bda5dad69fc6b5cc2fa02a8d00077717c2ae666c013b12aec6"
+          },
+          "verifier": {
+            "digest": "sha256:2d6db4bb37f3ee1936d0c5c8ba8f518f6d36658b4e409ad8a2cfe60024cdb402",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:interleaved-vigenere-verifier-4cbe13612f116581@sha256:2d6db4bb37f3ee1936d0c5c8ba8f518f6d36658b4e409ad8a2cfe60024cdb402"
+          }
+        },
+        "ks-solver-cpp": {
+          "environment": {
+            "digest": "sha256:2d75cb189a75dd0794301ecd133df73a9c725e63b7a32d4f952e659efa3fe6d1",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:ks-solver-cpp-environment-df7c74289a7b34bc@sha256:2d75cb189a75dd0794301ecd133df73a9c725e63b7a32d4f952e659efa3fe6d1"
+          },
+          "verifier": {
+            "digest": "sha256:6689cc4bf8defe89fd8b8a379dd8de238bb6f2bc59dc2ef79c118dc2c5702876",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:ks-solver-cpp-verifier-41d40531ad4c6381@sha256:6689cc4bf8defe89fd8b8a379dd8de238bb6f2bc59dc2ef79c118dc2c5702876"
+          }
+        },
+        "lake-temp-glm": {
+          "environment": {
+            "digest": "sha256:8f1f182ad639a1d3a4dd445f3a0b254f2b242c4f81b32d7d24cf46f4e1b7d79b",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:lake-temp-glm-environment-436200176fce4cae@sha256:8f1f182ad639a1d3a4dd445f3a0b254f2b242c4f81b32d7d24cf46f4e1b7d79b"
+          },
+          "verifier": {
+            "digest": "sha256:496fb5526ea1e26019b9d92d0a7d06427a5067216e4431619005d24f42a1353f",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:lake-temp-glm-verifier-c6d51e4e676e0651@sha256:496fb5526ea1e26019b9d92d0a7d06427a5067216e4431619005d24f42a1353f"
+          }
+        },
+        "layout-config-recreation": {
+          "environment": {
+            "digest": "sha256:a4da00b667b681ac72122397686b3a4618bc93a3e524b77394aea8328089d6ef",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:layout-config-recreation-environment-c086ee1a856b8442@sha256:a4da00b667b681ac72122397686b3a4618bc93a3e524b77394aea8328089d6ef"
+          },
+          "verifier": {
+            "digest": "sha256:b5ce220f55d9c28f8901c781bcfcecb04785448b14646f7128ba06c87e98f2c4",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:layout-config-recreation-verifier-f7d176a0fb801890@sha256:b5ce220f55d9c28f8901c781bcfcecb04785448b14646f7128ba06c87e98f2c4"
+          }
+        },
+        "layout-config-recreation2": {
+          "environment": {
+            "digest": "sha256:94bae8fb705be000efe1ed75ac910dbbcc664f398bd7f0474e3cbe3a07b41f21",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:layout-config-recreation2-environment-5f219f790c169771@sha256:94bae8fb705be000efe1ed75ac910dbbcc664f398bd7f0474e3cbe3a07b41f21"
+          },
+          "verifier": {
+            "digest": "sha256:af5a68e3c6b2e55aee08761211a3b6519618050a670d140a8282e3e36dd95350",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:layout-config-recreation2-verifier-2cedbb93db67d003@sha256:af5a68e3c6b2e55aee08761211a3b6519618050a670d140a8282e3e36dd95350"
+          }
+        },
+        "mp-checkpoint-consolidation": {
+          "environment": {
+            "digest": "sha256:c4dba0641ec18f4bcc5fc5ce415e851e69494422c397a4991fd54a4abeda4df8",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:mp-checkpoint-consolidation-environment-f415e4d5b80aff0c@sha256:c4dba0641ec18f4bcc5fc5ce415e851e69494422c397a4991fd54a4abeda4df8"
+          },
+          "verifier": {
+            "digest": "sha256:b07eed52851325e3140de2355cf00f4a65287e04f70031ab147da17b041a530c",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:mp-checkpoint-consolidation-verifier-13f8e11c7930bbc9@sha256:b07eed52851325e3140de2355cf00f4a65287e04f70031ab147da17b041a530c"
+          }
+        },
+        "music-harmony": {
+          "environment": {
+            "digest": "sha256:5ec316b098f4eef4c05e7916314f980dcc27e6be64a096f78bb799705439648f",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:music-harmony-environment-2b88669317e4ec7d@sha256:5ec316b098f4eef4c05e7916314f980dcc27e6be64a096f78bb799705439648f"
+          },
+          "verifier": {
+            "digest": "sha256:6eae62059d17981976779c8d2a2e26a545399339d4f973cfd4cca1d74fd9af05",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:music-harmony-verifier-99db9bf49f74d6b1@sha256:6eae62059d17981976779c8d2a2e26a545399339d4f973cfd4cca1d74fd9af05"
+          }
+        },
+        "mvcc-lsm-compaction": {
+          "environment": {
+            "digest": "sha256:f066b9356ea898e4588f5e5ed3863926988ca09bd37cc8e3b674f02b5ba3e9f8",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:mvcc-lsm-compaction-environment-1cd29d7b9ff9712f@sha256:f066b9356ea898e4588f5e5ed3863926988ca09bd37cc8e3b674f02b5ba3e9f8"
+          },
+          "verifier": {
+            "digest": "sha256:7a9162429bed62abb205a5c1e3fa1da7c1171865969ad7b5e0d9d9d3efa0ffdf",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:mvcc-lsm-compaction-verifier-d3073c52362bbafc@sha256:7a9162429bed62abb205a5c1e3fa1da7c1171865969ad7b5e0d9d9d3efa0ffdf"
+          }
+        },
+        "ontology-kg-querying": {
+          "environment": {
+            "digest": "sha256:71f3185aec8caca90a082e0a172634d1aac44b3562d6e4f46be958374afaf5d1",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:ontology-kg-querying-environment-ed44b996db8c5fc6@sha256:71f3185aec8caca90a082e0a172634d1aac44b3562d6e4f46be958374afaf5d1"
+          },
+          "verifier": {
+            "digest": "sha256:49d24520c6c588c3318c811c2b439ed23bdef78b04d469f22f51f28f52481a27",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:ontology-kg-querying-verifier-4c042980b6bc0711@sha256:49d24520c6c588c3318c811c2b439ed23bdef78b04d469f22f51f28f52481a27"
+          }
+        },
+        "photonic-waveguide-routing": {
+          "environment": {
+            "digest": "sha256:386b814bc176ab28fc34475db94c323338d74cf81358aaac56ce9b38bae35816",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:photonic-waveguide-routing-environment-343472a410e36518@sha256:386b814bc176ab28fc34475db94c323338d74cf81358aaac56ce9b38bae35816"
+          },
+          "verifier": {
+            "digest": "sha256:87b47707feea8c23a70b08d351abce34d012405c7f5431161c6d60c5d2721f13",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:photonic-waveguide-routing-verifier-8c9aaf815704b45a@sha256:87b47707feea8c23a70b08d351abce34d012405c7f5431161c6d60c5d2721f13"
+          }
+        },
+        "pretrain-shard-corruption": {
+          "environment": {
+            "digest": "sha256:ff18338c6eeb85fc2dcc4b4d1f36d1946d8b328953318de7671943319fed8be7",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:pretrain-shard-corruption-environment-754d6171fa653e79@sha256:ff18338c6eeb85fc2dcc4b4d1f36d1946d8b328953318de7671943319fed8be7"
+          },
+          "verifier": {
+            "digest": "sha256:336d1e81ebfa73fc34df74663de0647530018f0514de573b5ef344cccf1ec456",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:pretrain-shard-corruption-verifier-63039e393d0ade2c@sha256:336d1e81ebfa73fc34df74663de0647530018f0514de573b5ef344cccf1ec456"
+          }
+        },
+        "production-planning": {
+          "environment": {
+            "digest": "sha256:51110ff01e23ca0a0c96394f0d56dbc2e32c86569b6475f3c7a0a7641cedf828",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:production-planning-environment-c5889431f3076fed@sha256:51110ff01e23ca0a0c96394f0d56dbc2e32c86569b6475f3c7a0a7641cedf828"
+          },
+          "verifier": {
+            "digest": "sha256:0f3eb5e7365486466759aa62585f87fb1b07ef59acede90cfafc572b9adc11a3",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:production-planning-verifier-5a4b6b63e4f179a7@sha256:0f3eb5e7365486466759aa62585f87fb1b07ef59acede90cfafc572b9adc11a3"
+          }
+        },
+        "protein-autointerp-disulfide": {
+          "environment": {
+            "digest": "sha256:1ea0589b24b8c40ab7747f931648bc5cfb280794d90fe823fcf15bf5da7911fa",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:protein-autointerp-disulfide-environment-ec02f905e7534a93@sha256:1ea0589b24b8c40ab7747f931648bc5cfb280794d90fe823fcf15bf5da7911fa"
+          },
+          "verifier": {
+            "digest": "sha256:76e90086c7a740b89ef4332731b527627942278d634fab1fa9d731b0b598a9d5",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:protein-autointerp-disulfide-verifier-6ead5d7c4d914fe9@sha256:76e90086c7a740b89ef4332731b527627942278d634fab1fa9d731b0b598a9d5"
+          }
+        },
+        "react-lead-form": {
+          "environment": {
+            "digest": "sha256:df7f7d6faa482b2988767cfaa82a101ffbd7602ae33ee7a2ce505d46bb5362e0",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:react-lead-form-environment-0c310f9153d5acfe@sha256:df7f7d6faa482b2988767cfaa82a101ffbd7602ae33ee7a2ce505d46bb5362e0"
+          },
+          "verifier": {
+            "digest": "sha256:22e73330a28cedde1da0a308b1003b0e922f1a51fa62ab27fb1d2d492cd894d1",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:react-lead-form-verifier-4a2d2837e46d5e4d@sha256:22e73330a28cedde1da0a308b1003b0e922f1a51fa62ab27fb1d2d492cd894d1"
+          }
+        },
+        "retro-console-soc": {
+          "environment": {
+            "digest": "sha256:11b017483cf6fa17cc217940e75e121a63f17a5623fc963dc114b89c4a427ad0",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:retro-console-soc-environment-6ab33aade245cc0c@sha256:11b017483cf6fa17cc217940e75e121a63f17a5623fc963dc114b89c4a427ad0"
+          },
+          "verifier": {
+            "digest": "sha256:359a891415a23f45a852e36096fb2aa8f8dccb399cef27ff440ae73b6b70e81a",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:retro-console-soc-verifier-0d742888c434aa43@sha256:359a891415a23f45a852e36096fb2aa8f8dccb399cef27ff440ae73b6b70e81a"
+          }
+        },
+        "risk-scorer-replay": {
+          "environment": {
+            "digest": "sha256:ea5d86271c4200460e6edd02b53f5c53fd50077c1c2664c9b12b2553e002b7b2",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:risk-scorer-replay-environment-cd0dcbe5bf9ff3b3@sha256:ea5d86271c4200460e6edd02b53f5c53fd50077c1c2664c9b12b2553e002b7b2"
+          },
+          "verifier": {
+            "digest": "sha256:3bd349d01bca272a09dad77fdc7d746d900cfa59beef42689736bc2ee2d3c308",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:risk-scorer-replay-verifier-f18aeea17bbcd6eb@sha256:3bd349d01bca272a09dad77fdc7d746d900cfa59beef42689736bc2ee2d3c308"
+          }
+        },
+        "roy-polymorph-cn": {
+          "environment": {
+            "digest": "sha256:ec42a0858ef13b6da622e83e8e8c39610acd28d0045a3e462406a9a65fb93d0e",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:roy-polymorph-cn-environment-7505caee8b2d7b43@sha256:ec42a0858ef13b6da622e83e8e8c39610acd28d0045a3e462406a9a65fb93d0e"
+          },
+          "verifier": {
+            "digest": "sha256:4606480cae2b2681421d1787c3b877f01a3328db44a4ab6488e2065244bbb052",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:roy-polymorph-cn-verifier-b68c10c0bc6f102f@sha256:4606480cae2b2681421d1787c3b877f01a3328db44a4ab6488e2065244bbb052"
+          }
+        },
+        "rs-archive-clone": {
+          "environment": {
+            "digest": "sha256:396a2f9f0af2079eac7a61f38cec875b2002663e04c77bfee5b2252d0b8b5c1c",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:rs-archive-clone-environment-98d75e09a2f0b502@sha256:396a2f9f0af2079eac7a61f38cec875b2002663e04c77bfee5b2252d0b8b5c1c"
+          },
+          "verifier": {
+            "digest": "sha256:a890aca2de72a12ba5ed879fb79a72c27204c00513edcf9128f28e8679088190",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:rs-archive-clone-verifier-f7356117c1694f91@sha256:a890aca2de72a12ba5ed879fb79a72c27204c00513edcf9128f28e8679088190"
+          }
+        },
+        "satb-audio-transcription": {
+          "environment": {
+            "digest": "sha256:35bf5a8f8866d53f796ac499418b3161938ef7be35352e53451ccbf3fd51df04",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:satb-audio-transcription-environment-1969acbce1578437@sha256:35bf5a8f8866d53f796ac499418b3161938ef7be35352e53451ccbf3fd51df04"
+          },
+          "verifier": {
+            "digest": "sha256:508d71ebef2fad5f7d36c98e4d1481cdea7533fcb458497158289dea10cda1c3",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:satb-audio-transcription-verifier-e93cc5c459b1bd89@sha256:508d71ebef2fad5f7d36c98e4d1481cdea7533fcb458497158289dea10cda1c3"
+          }
+        },
+        "session-window-debug": {
+          "environment": {
+            "digest": "sha256:62d159cb3a81205766c5560037802d4b951c15626d86e7a8aaf0e9912cc78b2a",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:session-window-debug-environment-1979e39a2d0785d9@sha256:62d159cb3a81205766c5560037802d4b951c15626d86e7a8aaf0e9912cc78b2a"
+          },
+          "verifier": {
+            "digest": "sha256:ae6248a5d486bbdf600f0133c8440910b437f1dc9b734e7b8240fe26e3f603d1",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:session-window-debug-verifier-b15c5820597dd33d@sha256:ae6248a5d486bbdf600f0133c8440910b437f1dc9b734e7b8240fe26e3f603d1"
+          }
+        },
+        "sglang-qwen-burst": {
+          "environment": {
+            "digest": "sha256:c0c17ded98e27d5bc2a044347989ed091c053601a15b795fc71bf4b30b085e57",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:sglang-qwen-burst-environment-2103437a7ed9d16f@sha256:c0c17ded98e27d5bc2a044347989ed091c053601a15b795fc71bf4b30b085e57"
+          },
+          "verifier": {
+            "digest": "sha256:8927007eb2b4c48d81009d30952641ff7a20a27a9a848178878b14786f0ea020",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:sglang-qwen-burst-verifier-fa92051685db8e32@sha256:8927007eb2b4c48d81009d30952641ff7a20a27a9a848178878b14786f0ea020"
+          }
+        },
+        "shadow-relay": {
+          "environment": {
+            "digest": "sha256:584cd120342b153054ca2d87a420fe4ba987f46ed02f8f444354e75119cdb928",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:shadow-relay-environment-0d9ab3daf6e5bf73@sha256:584cd120342b153054ca2d87a420fe4ba987f46ed02f8f444354e75119cdb928"
+          },
+          "verifier": {
+            "digest": "sha256:864d9d5dc76698a788ed746d370a4242709325573d7b185d519d3f093a2e8add",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:shadow-relay-verifier-fd968360a09d7e0b@sha256:864d9d5dc76698a788ed746d370a4242709325573d7b185d519d3f093a2e8add"
+          }
+        },
+        "sound-change-cascade": {
+          "environment": {
+            "digest": "sha256:95bd365954dfecf3cc661853b0576473a85cf8bdf44eb01af64995e7de6cecc0",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:sound-change-cascade-environment-a15c89a3496c7168@sha256:95bd365954dfecf3cc661853b0576473a85cf8bdf44eb01af64995e7de6cecc0"
+          },
+          "verifier": {
+            "digest": "sha256:8980723c9498d52e56a1f6d934924bb9e294f657961f4b5e5c81ddb6921aacf0",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:sound-change-cascade-verifier-198013e541645bef@sha256:8980723c9498d52e56a1f6d934924bb9e294f657961f4b5e5c81ddb6921aacf0"
+          }
+        },
+        "takens-embedding-lean": {
+          "environment": {
+            "digest": "sha256:ae08a40268fac519bbf81be7e38424ae3d8e8949c76c3430c8b68eec93a92a29",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:takens-embedding-lean-environment-fcb45ec9f5e257fc@sha256:ae08a40268fac519bbf81be7e38424ae3d8e8949c76c3430c8b68eec93a92a29"
+          },
+          "verifier": {
+            "digest": "sha256:fe1b774eee23bfca24aaa1686c2e9b662ad6690d698a7bbcd054e59ed4e2beb4",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:takens-embedding-lean-verifier-5d73d07a692427e4@sha256:fe1b774eee23bfca24aaa1686c2e9b662ad6690d698a7bbcd054e59ed4e2beb4"
+          }
+        },
+        "telecom-entity-resolution": {
+          "environment": {
+            "digest": "sha256:f4991ac7deeccfe4aa814c1fff80f264650c40be823009934923d3e998eaa86c",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:telecom-entity-resolution-environment-d7e4fd0de592a12c@sha256:f4991ac7deeccfe4aa814c1fff80f264650c40be823009934923d3e998eaa86c"
+          },
+          "verifier": {
+            "digest": "sha256:ff732554b2fd40b655a08e7eaabedc1c5b2d6684e40921edaa1eba48d32cb6da",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:telecom-entity-resolution-verifier-9d00722c1a845f6e@sha256:ff732554b2fd40b655a08e7eaabedc1c5b2d6684e40921edaa1eba48d32cb6da"
+          }
+        },
+        "uefi-bootkit": {
+          "environment": {
+            "digest": "sha256:1a69c2e0820fb25310c95a7074ccd605a27181bf43ef7aedbce2433111d82940",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:uefi-bootkit-environment-f91c98379475fd48@sha256:1a69c2e0820fb25310c95a7074ccd605a27181bf43ef7aedbce2433111d82940"
+          },
+          "verifier": {
+            "digest": "sha256:66b6bc52d81ab3d4e303a67f48de0df26e64896fdcc11af4d5dfb2e7465af90c",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:uefi-bootkit-verifier-1957fc35810eb4b1@sha256:66b6bc52d81ab3d4e303a67f48de0df26e64896fdcc11af4d5dfb2e7465af90c"
+          }
+        },
+        "vba-userform-port": {
+          "environment": {
+            "digest": "sha256:104fb670ee582f21fb4bb56814e25c4e846d099c3af765aeed7a04a038a5ed28",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:vba-userform-port-environment-bf930c7a5b5b812c@sha256:104fb670ee582f21fb4bb56814e25c4e846d099c3af765aeed7a04a038a5ed28"
+          },
+          "verifier": {
+            "digest": "sha256:ce013facbe7cdaf21cd60b1930282bcfc3cdb6b0543682bed253453952e82a28",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:vba-userform-port-verifier-2561c54d4ae37e58@sha256:ce013facbe7cdaf21cd60b1930282bcfc3cdb6b0543682bed253453952e82a28"
+          }
+        },
+        "vf2-speedup-networkx": {
+          "environment": {
+            "digest": "sha256:b90a9278109552c04b9d3535690ecd3dda8f3372992df445f9d47412e85cc608",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:vf2-speedup-networkx-environment-59eb15e45ae0d4f9@sha256:b90a9278109552c04b9d3535690ecd3dda8f3372992df445f9d47412e85cc608"
+          },
+          "verifier": {
+            "digest": "sha256:a84e6fc87075ee3f62ff8479a1566731cc52b3231decca45b3c235c455b00ed4",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:vf2-speedup-networkx-verifier-9ea5a1b9e0a033fa@sha256:a84e6fc87075ee3f62ff8479a1566731cc52b3231decca45b3c235c455b00ed4"
+          }
+        },
+        "vllm-deepseek-streaming": {
+          "environment": {
+            "digest": "sha256:46fcd577d1d050070b8a1218eb0d66b7c1a87ba90d763728d98cbd823856346f",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:vllm-deepseek-streaming-environment-deec1257fc28c910@sha256:46fcd577d1d050070b8a1218eb0d66b7c1a87ba90d763728d98cbd823856346f"
+          },
+          "verifier": {
+            "digest": "sha256:92dfc8e4b244612b650344b190744606e0b80269e04e1be407befb5d5efffbf9",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:vllm-deepseek-streaming-verifier-60c2a48fd96f8b87@sha256:92dfc8e4b244612b650344b190744606e0b80269e04e1be407befb5d5efffbf9"
+          }
+        },
+        "vpp-loss-divergence": {
+          "environment": {
+            "digest": "sha256:81611f7fdd8d76366cd1f23145306b4fda4661d328d9eaeef81b8663c7b8dd7f",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:vpp-loss-divergence-environment-02f6e588846fd410@sha256:81611f7fdd8d76366cd1f23145306b4fda4661d328d9eaeef81b8663c7b8dd7f"
+          },
+          "verifier": {
+            "digest": "sha256:460f7e2596897c3303791a72ae171841ca55231077f866180c771401a480fe99",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:vpp-loss-divergence-verifier-a08fd62ced625f45@sha256:460f7e2596897c3303791a72ae171841ca55231077f866180c771401a480fe99"
+          }
+        },
+        "wal-recovery-ordering": {
+          "environment": {
+            "digest": "sha256:71d215eab08bf95f60d828a5328d7bc1424b4a048ebf6551027267a651396657",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:wal-recovery-ordering-environment-4b8e041ddc112263@sha256:71d215eab08bf95f60d828a5328d7bc1424b4a048ebf6551027267a651396657"
+          },
+          "verifier": {
+            "digest": "sha256:627bc7812cd00b6e6ff30fec94e1adb413f0eb211adbb1bb11f7e288d75046ef",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:wal-recovery-ordering-verifier-19979e3c03f0c8db@sha256:627bc7812cd00b6e6ff30fec94e1adb413f0eb211adbb1bb11f7e288d75046ef"
+          }
+        },
+        "wdm-design": {
+          "environment": {
+            "digest": "sha256:090e85641eb60bea147c52323818b8ec3593f0c101ad8a67c1510d807d3b52b3",
+            "dockerfile": "environment/Dockerfile",
+            "reference": "harborframework/terminal-bench:wdm-design-environment-2a24bf7c4d951c23@sha256:090e85641eb60bea147c52323818b8ec3593f0c101ad8a67c1510d807d3b52b3"
+          },
+          "verifier": {
+            "digest": "sha256:154476d6f2e30109902699683fda3e59c21061f1dbbc585dea13dabde683ad90",
+            "dockerfile": "tests/Dockerfile",
+            "reference": "harborframework/terminal-bench:wdm-design-verifier-37b2e2d2f2df638a@sha256:154476d6f2e30109902699683fda3e59c21061f1dbbc585dea13dabde683ad90"
+          }
+        }
+      }
+    }
+  }
+}

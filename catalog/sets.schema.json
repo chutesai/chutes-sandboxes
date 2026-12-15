@@ -1,0 +1,528 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "chutes.sandbox-task-list.v1",
+  "title": "Static task list (SL-13)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "reviewed_at", "source_commit", "sets"],
+  "properties": {
+    "schema": {"const": "chutes.sandbox-task-list.v1"},
+    "reviewed_at": {"$ref": "#/$defs/timestamp"},
+    "source_commit": {"type": ["string", "null"], "pattern": "^[0-9a-f]{12,40}$"},
+    "sets": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/set"}}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host"],
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "not": {"const": "*"},
+          "pattern": "^(\\*\\.)?[a-z0-9.-]+$"
+        },
+        "ports": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {"type": "integer", "minimum": 1, "maximum": 65535}
+        }
+      }
+    },
+    "grading_network": {
+      "$comment": "A patch-transfer Harbor task's online grading: the exact hosts its grader may reach and the disclosure; hosts distinct and sorted by host, each rule's ports ascending (checked by chutes_sandboxes.plans.grading_network_problem, with the platform endpoints); absent means offline grading",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "hosts", "reason"],
+      "properties": {
+        "label": {"const": "online_grading"},
+        "hosts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["host", "ports"],
+            "properties": {
+              "host": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255,
+                "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+              },
+              "ports": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 4,
+                "uniqueItems": true,
+                "items": {"type": "integer", "minimum": 1, "maximum": 65535}
+              }
+            }
+          }
+        },
+        "reason": {"type": "string", "minLength": 1, "maxLength": 256}
+      }
+    },
+    "image": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["repository", "manifest_digest", "build_record_sha256", "upstream_reference"],
+          "properties": {
+            "repository": {"type": "string", "pattern": "^sandbox/[a-z0-9][a-z0-9._/-]{0,250}$"},
+            "manifest_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+            "build_record_sha256": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/sha256"}]},
+            "upstream_reference": {"type": ["string", "null"], "maxLength": 512}
+          }
+        }
+      ]
+    },
+    "evidence": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "ref", "reward_micros", "observed_at"],
+          "properties": {
+            "kind": {"enum": ["oracle", "model"]},
+            "ref": {"type": "string", "pattern": "^(sandbox:)?[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"},
+            "reward_micros": {"type": "integer"},
+            "observed_at": {"$ref": "#/$defs/timestamp"},
+            "key": {"$ref": "#/$defs/evidence_key"}
+          },
+          "allOf": [
+            {
+              "$comment": "The evidence key is required on oracle evidence and absent otherwise",
+              "if": {"properties": {"kind": {"const": "oracle"}}},
+              "then": {"required": ["key"]},
+              "else": {"not": {"required": ["key"]}}
+            }
+          ]
+        }
+      ]
+    },
+    "identity": {
+      "$comment": "The closed built-or-imported identity union",
+      "oneOf": [{"$ref": "#/$defs/build_identity"}, {"$ref": "#/$defs/import_identity"}]
+    },
+    "build_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "repository", "manifest_digest", "build_record_sha256"],
+      "properties": {
+        "kind": {"const": "build"},
+        "repository": {"type": "string", "pattern": "^sandbox/[a-z0-9][a-z0-9._/-]{0,250}$"},
+        "manifest_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "build_record_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "import_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "repository", "manifest_digest", "source_reference", "import_id"],
+      "properties": {
+        "kind": {"const": "import"},
+        "repository": {"type": "string", "pattern": "^sandbox/[a-z0-9][a-z0-9._/-]{0,250}$"},
+        "manifest_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "source_reference": {"type": "string", "minLength": 1, "maxLength": 512},
+        "import_id": {"type": "integer", "minimum": 1}
+      }
+    },
+    "key_runtime": {
+      "$comment": "tee_type is the TEE of the TD the evidence came from, copied from the evidence line",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["release_id", "measurement_name", "pin_set_sha256", "tee_type"],
+      "properties": {
+        "release_id": {"type": "string", "minLength": 1, "maxLength": 256},
+        "measurement_name": {"type": "string", "minLength": 1, "maxLength": 256},
+        "pin_set_sha256": {"$ref": "#/$defs/sha256"},
+        "tee_type": {"enum": ["tdx", "sev-snp"]}
+      }
+    },
+    "key_plans": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent", "grader"],
+      "properties": {
+        "agent": {"$ref": "#/$defs/sha256"},
+        "grader": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/sha256"}]}
+      }
+    },
+    "key_runner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["build_record_sha256"],
+      "properties": {"build_record_sha256": {"$ref": "#/$defs/sha256"}}
+    },
+    "evidence_key": {
+      "$comment": "The evidence key; runner and bundle_sha256 are null for console-mode evidence",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_id", "tree_sha256", "agent_image", "grader_image", "runtime", "plans", "runner",
+        "bundle_sha256"
+      ],
+      "properties": {
+        "task_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"},
+        "tree_sha256": {"$ref": "#/$defs/sha256"},
+        "agent_image": {"$ref": "#/$defs/identity"},
+        "grader_image": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/identity"}]},
+        "runtime": {"$ref": "#/$defs/key_runtime"},
+        "plans": {"$ref": "#/$defs/key_plans"},
+        "runner": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/key_runner"}]},
+        "bundle_sha256": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/sha256"}]}
+      }
+    },
+    "excluded_task": {
+      "$comment": "An unlisted task of the set's candidate entry with its outcome-derived reason; exactly one id is set",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task_id", "upstream_reference", "reason", "detail"],
+      "properties": {
+        "task_id": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"},
+        "upstream_reference": {"type": ["string", "null"], "minLength": 1, "maxLength": 512},
+        "reason": {
+          "enum": [
+            "leak_check_refused", "image_too_large", "payload_too_large", "build_failed",
+            "hub_tree_differs_from_pin", "multi_container", "gpu_required",
+            "pending_image_roll", "start_failed",
+            "install_offline_failed", "grading_host_denied", "grading_needs_network",
+            "oracle_host_not_folded", "sandbox_restriction", "upstream_drift",
+            "upstream_known_oracle_issue", "oracle_failed", "not_seeded"
+          ]
+        },
+        "detail": {"type": "string", "maxLength": 256},
+        "grading_network": {"$ref": "#/$defs/grading_network"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"task_id": {"type": "null"}}},
+          "then": {"properties": {"upstream_reference": {"type": "string"}}},
+          "else": {"properties": {"upstream_reference": {"type": "null"}}}
+        },
+        {
+          "$comment": "An excluded entry carries grading_network (the signed hosts a re-admission oracle run of the task grades with) only with the reason grading_needs_network and its own task_id",
+          "if": {"required": ["grading_network"]},
+          "then": {
+            "properties": {
+              "reason": {"const": "grading_needs_network"},
+              "task_id": {"type": "string"}
+            }
+          }
+        }
+      ]
+    },
+    "agent_network": {
+      "$comment": "A Harbor task whose agent phase runs with public egress (* on 80 and 443) and its disclosure; from a reviewed generator input only, never inferred; absent means the set's R",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "reason"],
+      "properties": {
+        "label": {"const": "public_internet"},
+        "reason": {"type": "string", "minLength": 1, "maxLength": 256}
+      }
+    },
+    "set_label": {
+      "$comment": "A set's visible label and its text (fixed_clock: the world's current time of tasks without their own is one fixed time)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "text"],
+      "properties": {
+        "label": {"enum": ["fixed_clock"]},
+        "text": {"type": "string", "minLength": 1, "maxLength": 256}
+      }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task_id", "image", "grader_image", "evidence"],
+      "properties": {
+        "task_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"},
+        "image": {"$ref": "#/$defs/image"},
+        "grader_image": {"$ref": "#/$defs/image"},
+        "evidence": {"$ref": "#/$defs/evidence"},
+        "meta": {"$ref": "#/$defs/task_meta"},
+        "grading_network": {"$ref": "#/$defs/grading_network"},
+        "agent_network": {"$ref": "#/$defs/agent_network"},
+        "openshell_image": {"$ref": "#/$defs/openshell_image"}
+      }
+    },
+    "openshell_image": {
+      "$comment": "A Harbor task's image for the agent of an OpenShell variant run, whose build record names the role variant openshell_ready: the image object without its null branch. Optional: absent means the task has none and a variant run of it is refused; an explicit null is refused. Refused on a task of a set that is not Harbor or is graded separate_verifier. A standard run never reads it; it never enters an evidence key",
+      "type": "object",
+      "$ref": "#/$defs/image"
+    },
+    "task_meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "repo": {"type": "string", "minLength": 1, "maxLength": 128},
+        "category": {"type": "string", "minLength": 1, "maxLength": 128},
+        "difficulty": {"type": "string", "minLength": 1, "maxLength": 128},
+        "language": {"type": "string", "minLength": 1, "maxLength": 128}
+      }
+    },
+    "count": {"type": ["integer", "null"], "minimum": 0},
+    "qa_set": {
+      "$comment": "A qa set's configurations with their pack digests, the pinned dataset, the converter, the samples, the grading (the judge for a judged method) and its exposure; replies_visible as its pack header states it, when the list names it",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["configs", "source", "converter", "samples", "grading", "exposure", "call_deadline_seconds"],
+      "properties": {
+        "configs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "items", "pack_sha256", "index_sha256", "keys_sha256", "scan_sha256"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
+              "items": {"type": "integer", "minimum": 1, "maximum": 5000},
+              "pack_sha256": {"$ref": "#/$defs/sha256"},
+              "index_sha256": {"$ref": "#/$defs/sha256"},
+              "keys_sha256": {"$ref": "#/$defs/sha256"},
+              "scan_sha256": {"$ref": "#/$defs/sha256"}
+            }
+          }
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "name", "revision", "files", "licence", "terms", "canary", "harness_pin"],
+          "properties": {
+            "kind": {"const": "hf_dataset"},
+            "name": {"type": "string", "minLength": 1, "maxLength": 256},
+            "revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+            "files": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "sha256"],
+                "properties": {
+                  "path": {"type": "string", "minLength": 1, "maxLength": 512},
+                  "sha256": {"$ref": "#/$defs/sha256"}
+                }
+              }
+            },
+            "licence": {"type": "string", "minLength": 1, "maxLength": 64},
+            "terms": {"type": "string", "maxLength": 2048},
+            "canary": {"type": ["string", "null"], "maxLength": 256},
+            "harness_pin": {"type": "string", "minLength": 1, "maxLength": 256}
+          }
+        },
+        "converter": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "version"],
+          "properties": {
+            "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_]{0,63}$"},
+            "version": {"type": "integer", "minimum": 1}
+          }
+        },
+        "samples": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["default", "max"],
+          "properties": {
+            "default": {"type": "integer", "minimum": 1, "maximum": 10},
+            "max": {"type": "integer", "minimum": 1, "maximum": 10}
+          }
+        },
+        "grading": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "label", "judge"],
+          "properties": {
+            "method": {"enum": ["mcq_letter", "graphwalks_f1", "hle_judge", "healthbench_rubric"]},
+            "label": {"type": "string", "minLength": 1, "maxLength": 256},
+            "judge": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/qa_judge"}]}
+          }
+        },
+        "exposure": {"const": "digest_only"},
+        "call_deadline_seconds": {"type": "integer", "minimum": 1, "maximum": 86400},
+        "replies_visible": {"enum": ["none", "owner", "public"]}
+      }
+    },
+    "qa_judge": {
+      "$comment": "The catalog's default judge (a Chutes TEE model), its template digest, and whether a run may name an OpenRouter judge instead",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["default", "template_sha256", "openrouter_allowed"],
+      "properties": {
+        "default": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["provider", "model", "settings"],
+          "properties": {
+            "provider": {"enum": ["chutes", "openrouter"]},
+            "model": {"type": "string", "minLength": 1, "maxLength": 256},
+            "settings": {"type": "object"}
+          }
+        },
+        "template_sha256": {"$ref": "#/$defs/sha256"},
+        "openrouter_allowed": {"type": "boolean"}
+      }
+    },
+    "set": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "set_id", "harness", "harness_version", "status", "grading", "pass_threshold_micros",
+        "recommended_allow", "grading_hosts", "source", "tasks", "excluded", "excluded_tasks"
+      ],
+      "properties": {
+        "set_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
+        "harness": {"enum": ["harbor", "qa"]},
+        "harness_version": {"type": "string", "minLength": 1, "maxLength": 64},
+        "status": {"enum": ["listed", "in_progress"]},
+        "grading": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "label"],
+          "properties": {
+            "mode": {"enum": ["shared", "patch_transfer", "separate_verifier", "qa_runner"]},
+            "label": {"type": "string", "minLength": 1, "maxLength": 256}
+          }
+        },
+        "pass_threshold_micros": {"type": "integer", "minimum": 0},
+        "recommended_allow": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/rule"}},
+        "grading_hosts": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/rule"}},
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "name", "pin"],
+          "properties": {
+            "kind": {"enum": ["git", "generated", "hf_dataset"]},
+            "name": {"type": "string", "minLength": 1, "maxLength": 512},
+            "pin": {"type": "string", "pattern": "^([0-9a-f]{12,40}|[0-9a-f]{64})$"},
+            "path": {"type": "string", "maxLength": 512},
+            "note": {"type": "string", "maxLength": 1024}
+          },
+          "allOf": [
+            {
+              "$comment": "A generated source is pinned by its archive's sha256, names its generator and is at tasks; a git source keeps its commit pin",
+              "if": {"properties": {"kind": {"const": "generated"}}},
+              "then": {
+                "required": ["path"],
+                "properties": {
+                  "name": {"pattern": "^chutes-sandboxes:catalog/bench_[a-z0-9_]+\\.py$"},
+                  "pin": {"pattern": "^[0-9a-f]{64}$"},
+                  "path": {"const": "tasks"}
+                }
+              },
+              "else": {"properties": {"pin": {"pattern": "^[0-9a-f]{12,40}$"}}}
+            }
+          ]
+        },
+        "headline": {
+          "$comment": "What the set's page and batch summary lead with; absent means pass_rate",
+          "enum": ["pass_rate", "mean_reward"]
+        },
+        "labels": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {"$ref": "#/$defs/set_label"}
+        },
+        "agents": {
+          "$comment": "The only agents a model run of the set may use (absent: any); oracle runs are unaffected",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"}
+        },
+        "tasks": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/$defs/task"}},
+        "excluded": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["multi_step", "separate_verifier", "other"],
+          "properties": {
+            "multi_step": {"$ref": "#/$defs/count"},
+            "separate_verifier": {"$ref": "#/$defs/count"},
+            "other": {"$ref": "#/$defs/count"}
+          }
+        },
+        "excluded_tasks": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/$defs/excluded_task"}},
+        "qa": {"$ref": "#/$defs/qa_set"}
+      },
+      "allOf": [
+        {
+          "$comment": "A qa set grades in the runner (qa_runner) and names its qa object, and has no tasks, exclusions, allow lists or grading hosts (its items are in its signed pack index); every other set has neither, nor an hf_dataset source",
+          "if": {"properties": {"harness": {"const": "qa"}}, "required": ["harness"]},
+          "then": {
+            "required": ["qa"],
+            "properties": {
+              "grading": {"properties": {"mode": {"const": "qa_runner"}}},
+              "tasks": {"maxItems": 0},
+              "excluded_tasks": {"maxItems": 0},
+              "recommended_allow": {"maxItems": 0},
+              "grading_hosts": {"maxItems": 0}
+            }
+          },
+          "else": {
+            "not": {"required": ["qa"]},
+            "properties": {
+              "grading": {"properties": {"mode": {"not": {"const": "qa_runner"}}}},
+              "source": {"properties": {"kind": {"not": {"const": "hf_dataset"}}}}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"grading": {"properties": {"mode": {"const": "patch_transfer"}}}}},
+          "then": {"properties": {"grading_hosts": {"maxItems": 0}, "harness": {"const": "harbor"}}}
+        },
+        {
+          "$comment": "A generated source and a task's agent_network are a Harbor set's only",
+          "if": {"properties": {"harness": {"not": {"const": "harbor"}}}},
+          "then": {
+            "properties": {
+              "source": {"properties": {"kind": {"not": {"const": "generated"}}}},
+              "tasks": {
+                "items": {
+                  "not": {"anyOf": [{"required": ["agent_network"]}, {"required": ["openshell_image"]}]}
+                }
+              }
+            }
+          }
+        },
+        {
+          "$comment": "openshell_image is refused on a task of a separate_verifier set: the variant has no grader TD",
+          "if": {"properties": {"grading": {"properties": {"mode": {"const": "separate_verifier"}}}}},
+          "then": {"properties": {"tasks": {"items": {"not": {"required": ["openshell_image"]}}}}}
+        },
+        {
+          "$comment": "grading_network only on a task or excluded entry of a patch-transfer set (Harbor, by the first rule)",
+          "if": {"properties": {"grading": {"properties": {"mode": {"const": "patch_transfer"}}}}},
+          "else": {
+            "properties": {
+              "tasks": {"items": {"not": {"required": ["grading_network"]}}},
+              "excluded_tasks": {"items": {"not": {"required": ["grading_network"]}}}
+            }
+          }
+        }
+      ]
+    }
+  }
+}

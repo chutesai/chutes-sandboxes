@@ -1,0 +1,1002 @@
+{
+  "schema": "chutes.sandbox-catalog-exclusions.v1",
+  "note": "Reviewed facts only: monai's image exclusion, Harbor's recorded known oracle issues and the oracle failures found at the pin since, and the tasks whose tests call live hosts at grading (listed only with a per-task grader network). The SWE-bench Pro V2 tasks whose grading resolves Go modules online are not excluded by fact: their grader prefetches the module graphs (grader_ready.swebench_pro v2). Terminal-Bench 3.0, 4.0 and 4.1: multi_container and gpu_required facts for the tasks a sandbox cannot host by their shape (catalog/tb34_data.py, from the pinned trees), and the facts from their reference-solution runs; Terminal-Bench-Science 0.1: its 5 multi_container tasks (catalog/bench_tbsci.py) and the facts from its reference-solution runs; DeepSWE v1.1: the facts from its oracle runs. set_notes: the reviewed disclosure each set's note carries (R2, drift pins, the Go module-graph limit; Terminal-Bench 3.0/4.0/4.1's sandbox, grading and image statements). Every other exclusion reason is derived from build, import, start and seeding outcomes. The QA sets' reviewed note and fields: GPQA's CC BY 4.0 attribution (its set note), and mean_reward as each QA set's headline (an item's reward is the mean of its samples' scores).",
+  "facts": [
+    {
+      "set_id": "swesmith",
+      "match": {"docker_image_prefix": "docker.io/swebench/swesmith.x86_64.project-monai_1776_monai."},
+      "reason": "image_too_large",
+      "detail": "monai's image (17.9 GB, one 16.9 GB layer) is excluded; its predicted start exceeds the 840 s pull bound",
+      "source": "the image's size and its predicted pull time against the 840 s start bound"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "astropy__astropy-8872"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "Harbor's known issue: fails even with the oracle (distutils/pytest deprecation)",
+      "source": "harbor@4b94505a91c5 adapters/swebench/README.md:183-190"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "astropy__astropy-7606"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "Harbor's known issue: fails even with the oracle (missing test in the listed dataset)",
+      "source": "harbor@4b94505a91c5 adapters/swebench/README.md:183-190"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "astropy__astropy-8707"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "Harbor's known issue: fails even with the oracle (test infrastructure failure)",
+      "source": "harbor@4b94505a91c5 adapters/swebench/README.md:183-190"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "django__django-10097"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "Harbor's known issue: fails even with the oracle (INSTALLED_APPS settings mismatch)",
+      "source": "harbor@4b94505a91c5 adapters/swebench/README.md:183-190"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "sphinx-doc__sphinx-8595"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "Harbor's known issue: SWE-bench harness false fail (SWE-bench PR #475)",
+      "source": "harbor@4b94505a91c5 adapters/swebench/README.md:192-198"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "sphinx-doc__sphinx-9711"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "Harbor's known issue: SWE-bench harness false fail (SWE-bench PR #475)",
+      "source": "harbor@4b94505a91c5 adapters/swebench/README.md:192-198"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "scikit-learn__scikit-learn-14710"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "Harbor's known issue: CPU-bound verifier (about 390 s locally) that can time out",
+      "source": "harbor@4b94505a91c5 adapters/swebench/README.md:192-198"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "astropy__astropy-13398"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "fails even with the oracle: Harbor's test.sh runs git clean -fd after the install, which deletes the reference patch's new file itrs_observed_transforms.py, so the test module fails to import (reproduced under Docker's default posture)",
+      "source": "oracle runs at the pin, offline and with the network"
+    },
+    {
+      "set_id": "swebench-pro-v2",
+      "match": {"task_id": "instance_internetarchive__openlibrary-8a9d9d323dfcf2a5b4f38d70b1108b030b20ebf3-v13642507b4fc1f8d234172bf8129942da2c2ca26"},
+      "reason": "grading_host_denied",
+      "detail": "the tests fetch from raw.githubusercontent.com at grading (denied x2 on vms; upstream image: 19 of 19 networked, 0 of 19 offline)",
+      "source": "oracle runs on vms and in the task's upstream image, offline and with the network"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "psf__requests-1724"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "fails with the oracle even with the network: httpbin.org's current certificate fails the CA list bundled in requests at this version (0 in two networked runs)",
+      "source": "oracle runs at the pin, offline and with the network"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "psf__requests-1766"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "fails with the oracle even with the network: httpbin.org's current certificate fails the CA list bundled in requests at this version (0 in two networked runs)",
+      "source": "oracle runs at the pin, offline and with the network"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "psf__requests-1921"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "fails with the oracle even with the network: httpbin.org's current certificate fails the CA list bundled in requests at this version (0 in two networked runs)",
+      "source": "oracle runs at the pin, offline and with the network"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "psf__requests-2317"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "fails with the oracle even with the network: httpbin.org's current certificate fails the CA list bundled in requests at this version (0 in two networked runs); also httpbin.org answers its off-host redirect with 403",
+      "source": "oracle runs at the pin, offline and with the network"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "matplotlib__matplotlib-20488"},
+      "reason": "grading_host_denied",
+      "detail": "the tests call live hosts at grading (matplotlib.org:443; denied on vms, 1 in a networked run)",
+      "source": "the grading's denied connections on vms, and an oracle run with the network"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "sphinx-doc__sphinx-10435"},
+      "reason": "grading_host_denied",
+      "detail": "the tests call live hosts at grading (www.python.org:443, www.google.com:443; denied on vms, 1 in a networked run)",
+      "source": "the grading's denied connections on vms, and an oracle run with the network"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "sphinx-doc__sphinx-7985"},
+      "reason": "grading_host_denied",
+      "detail": "the tests call live hosts at grading (www.google.com:443, www.w3.org:443, www.sphinx-doc.org:80/443; denied on vms, 1 in a networked run)",
+      "source": "the grading's denied connections on vms, and an oracle run with the network"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "sphinx-doc__sphinx-8269"},
+      "reason": "grading_host_denied",
+      "detail": "the tests call live hosts at grading (www.google.com:443, www.w3.org:443, www.sphinx-doc.org:80/443; denied on vms, 1 in a networked run)",
+      "source": "the grading's denied connections on vms, and an oracle run with the network"
+    },
+    {
+      "set_id": "swebench-verified",
+      "match": {"task_id": "sphinx-doc__sphinx-8475"},
+      "reason": "grading_host_denied",
+      "detail": "the tests call live hosts at grading (www.google.com:443, www.w3.org:443, www.sphinx-doc.org:80/443; denied on vms, 1 in a networked run)",
+      "source": "the grading's denied connections on vms, and an oracle run with the network"
+    },
+    {
+      "set_id": "swebench-pro-v2",
+      "match": {"task_id": "instance_flipt-io__flipt-5aef5a14890aa145c22d864a834694bae3a6f112"},
+      "reason": "grading_host_denied",
+      "detail": "the tests call live hosts at grading (self-signed.badssl.com:443; denied on vms, 1 in a networked run)",
+      "source": "the grading's denied connections on vms, and an oracle run with the network"
+    },
+    {
+      "set_id": "swebench-pro-v2",
+      "match": {"task_id": "instance_NodeBB__NodeBB-76c6e30282906ac664f2c9278fc90999b27b1f48-vd59a5728dfc977f44533186ace531248c2917516"},
+      "reason": "grading_host_denied",
+      "detail": "the tests call live hosts at grading (packages.nodebb.org:443, registry.npmjs.org:443; denied on vms, 1 in a networked run)",
+      "source": "the grading's denied connections on vms, and an oracle run with the network"
+    },
+    {
+      "set_id": "swebench-pro-v2",
+      "match": {"task_id": "instance_internetarchive__openlibrary-3f7db6bbbcc7c418b3db72d157c6aed1d45b2ccf-v430f20c722405e462d9ef44dee7d34c41e76fe7a"},
+      "reason": "grading_host_denied",
+      "detail": "the tests call live hosts at grading (raw.githubusercontent.com:443; denied on vms, 1 in a networked run)",
+      "source": "the grading's denied connections on vms, and an oracle run with the network"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "ctr-optimization"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "cumulative-layout-shift"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "erp-procurement-planning"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "exam-pdf-eval"},
+      "reason": "gpu_required",
+      "detail": "needs a GPU (H100); sandboxes are CPU only",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "fp8-rmsnorm-gemm"},
+      "reason": "gpu_required",
+      "detail": "needs a GPU (H100); sandboxes are CPU only",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "freight-dispatch-shift"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "heat-pump-warranty"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "intrastat-meldung"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "jax-speedrun-gpu"},
+      "reason": "gpu_required",
+      "detail": "needs a GPU (H100); sandboxes are CPU only",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "kv-live-surgery"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "legacy-utility-triage"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "live-database-cutover"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "math-eval-grader"},
+      "reason": "gpu_required",
+      "detail": "needs a GPU (H100); sandboxes are CPU only",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "medical-claims-processing"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "nextjs-performance"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "payments-pipeline-fix"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v3.0.0 (2b0442c3c583); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "ctr-optimization"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.0.0 (452bf305c6da); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "cumulative-layout-shift"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.0.0 (452bf305c6da); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "fp8-rmsnorm-gemm"},
+      "reason": "gpu_required",
+      "detail": "needs a GPU (H100); sandboxes are CPU only",
+      "source": "task.toml and environment/ at v4.0.0 (452bf305c6da); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "freight-dispatch-shift"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.0.0 (452bf305c6da); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "heat-pump-warranty"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.0.0 (452bf305c6da); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "intrastat-meldung"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.0.0 (452bf305c6da); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "jax-speedrun-gpu"},
+      "reason": "gpu_required",
+      "detail": "needs a GPU (H100); sandboxes are CPU only",
+      "source": "task.toml and environment/ at v4.0.0 (452bf305c6da); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "kv-live-surgery"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.0.0 (452bf305c6da); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "legacy-utility-triage"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.0.0 (452bf305c6da); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "live-database-cutover"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.0.0 (452bf305c6da); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "math-eval-grader"},
+      "reason": "gpu_required",
+      "detail": "needs a GPU (H100); sandboxes are CPU only",
+      "source": "task.toml and environment/ at v4.0.0 (452bf305c6da); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "medical-claims-processing"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.0.0 (452bf305c6da); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "nextjs-performance"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.0.0 (452bf305c6da); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "payments-pipeline-fix"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.0.0 (452bf305c6da); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "ctr-optimization"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.1.0 (4070d6cef56a); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "cumulative-layout-shift"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.1.0 (4070d6cef56a); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "fp8-rmsnorm-gemm"},
+      "reason": "gpu_required",
+      "detail": "needs a GPU (H100); sandboxes are CPU only",
+      "source": "task.toml and environment/ at v4.1.0 (4070d6cef56a); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "freight-dispatch-shift"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.1.0 (4070d6cef56a); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "heat-pump-warranty"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.1.0 (4070d6cef56a); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "intrastat-meldung"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.1.0 (4070d6cef56a); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "jax-speedrun-gpu"},
+      "reason": "gpu_required",
+      "detail": "needs a GPU (H100); sandboxes are CPU only",
+      "source": "task.toml and environment/ at v4.1.0 (4070d6cef56a); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "kv-live-surgery"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.1.0 (4070d6cef56a); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "legacy-utility-triage"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.1.0 (4070d6cef56a); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "live-database-cutover"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.1.0 (4070d6cef56a); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "math-eval-grader"},
+      "reason": "gpu_required",
+      "detail": "needs a GPU (H100); sandboxes are CPU only",
+      "source": "task.toml and environment/ at v4.1.0 (4070d6cef56a); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "medical-claims-processing"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.1.0 (4070d6cef56a); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "nextjs-performance"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.1.0 (4070d6cef56a); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "payments-pipeline-fix"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v4.1.0 (4070d6cef56a); catalog/tb34_data.py"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "protein-autointerp-disulfide"},
+      "reason": "upstream_drift",
+      "detail": "the reference solution downloads 12GC.pdb, which RCSB's search now returns but serves only as mmCIF (the .pdb URL answers 404): 0 on every run",
+      "source": "reference-solution runs (Harbor 0.25.0, the standard sandbox limits)"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "takens-embedding-lean"},
+      "reason": "image_too_large",
+      "detail": "its agent image is 10.7 GB uncompressed (Lean and Mathlib), over the standard sandbox's 8 GiB for the image and its writes",
+      "source": "reference-solution runs (Harbor 0.25.0, the standard sandbox limits)"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "protein-autointerp-disulfide"},
+      "reason": "upstream_drift",
+      "detail": "the reference solution downloads 12GC.pdb, which RCSB's search now returns but serves only as mmCIF (the .pdb URL answers 404): 0 on every run",
+      "source": "reference-solution runs (Harbor 0.25.0, the standard sandbox limits)"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "takens-embedding-lean"},
+      "reason": "image_too_large",
+      "detail": "its agent image is 10.7 GB uncompressed (Lean and Mathlib), over the standard sandbox's 8 GiB for the image and its writes",
+      "source": "reference-solution runs (Harbor 0.25.0, the standard sandbox limits)"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "protein-autointerp-disulfide"},
+      "reason": "upstream_drift",
+      "detail": "the reference solution downloads 12GC.pdb, which RCSB's search now returns but serves only as mmCIF (the .pdb URL answers 404): 0 on every run",
+      "source": "reference-solution runs (Harbor 0.25.0, the standard sandbox limits)"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "takens-embedding-lean"},
+      "reason": "image_too_large",
+      "detail": "its agent image is 10.7 GB uncompressed (Lean and Mathlib), over the standard sandbox's 8 GiB for the image and its writes",
+      "source": "reference-solution runs (Harbor 0.25.0, the standard sandbox limits)"
+    },
+    {
+      "set_id": "swebench-multilingual",
+      "match": {"task_id": "axios__axios-5085"},
+      "reason": "grading_needs_network",
+      "detail": "the PASS_TO_PASS test 'issues 4999 should not fail with query parsing' (test/unit/regression/bugs.js) calls https://postman-echo.com at grading: offline reward 0 (getaddrinfo EAI_AGAIN postman-echo.com), with network 1, twice each",
+      "source": "reference-solution runs, offline and with the network"
+    },
+    {
+      "set_id": "swebench-multilingual",
+      "match": {"task_id": "tokio-rs__tokio-4898"},
+      "reason": "grading_needs_network",
+      "detail": "the graded tests io_driver_ready_count (FAIL_TO_PASS) and io_driver_fd_count (PASS_TO_PASS) in tokio/tests/rt_metrics.rs open TcpStream::connect(\"google.com:80\"): offline reward 0 (failed to lookup address information), with network 1 (TCP to Google addresses on port 80, no payload)",
+      "source": "reference-solution runs, offline and with the network; the task's tests/config.json FAIL_TO_PASS and PASS_TO_PASS"
+    },
+    {
+      "set_id": "swebench-multilingual",
+      "match": {"task_id": "tokio-rs__tokio-6551"},
+      "reason": "grading_needs_network",
+      "detail": "the graded PASS_TO_PASS tests io_driver_fd_count and io_driver_ready_count in tokio/tests/rt_metrics.rs open TcpStream::connect(\"google.com:80\"): offline reward 0 (failed to lookup address information), with network 1 (TCP to Google addresses on port 80, no payload)",
+      "source": "reference-solution runs, offline and with the network; the task's tests/config.json PASS_TO_PASS"
+    },
+    {
+      "set_id": "swebench-multilingual",
+      "match": {"task_id": "nushell__nushell-13246"},
+      "reason": "image_too_large",
+      "detail": "grader_ready image 7,907,640,017 B unpacked plus 1,787,510,784 B written by the oracle grading = 9,695,150,801 B, over the sandbox's 8 GiB (8,589,934,592 B) tmpfs for image and writable data",
+      "source": "reference-solution runs (the grader image's unpacked bytes and the bytes the grading wrote)"
+    },
+    {
+      "set_id": "swebench-multilingual",
+      "match": {"task_id": "nushell__nushell-13605"},
+      "reason": "image_too_large",
+      "detail": "grader_ready image 9,628,632,698 B unpacked (over the sandbox's 8 GiB tmpfs on its own) plus 2,431,606,784 B written by the oracle grading = 12,060,239,482 B",
+      "source": "reference-solution runs (the grader image's unpacked bytes and the bytes the grading wrote)"
+    },
+    {
+      "set_id": "swebench-multilingual",
+      "match": {"task_id": "nushell__nushell-13831"},
+      "reason": "image_too_large",
+      "detail": "grader_ready image 9,674,916,499 B unpacked (over the sandbox's 8 GiB tmpfs on its own) plus 2,428,440,576 B written by the oracle grading = 12,103,357,075 B",
+      "source": "reference-solution runs (the grader image's unpacked bytes and the bytes the grading wrote)"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "aiofiles"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 210/211 in our grader and the same 210/211 in the task's own upstream grading image: test_os.py::test_access fails as root (grading runs as root, the image counted as a non-root user); upstream's count is above what its own grading lets the reference reach",
+      "source": "reference-solution runs, and the same run in the task's own upstream grading image"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "autopep8"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 563/564 in our grader and the same 563/564 in the task's own upstream grading image: SystemTestsE1::test_e101_skip_innocuous expects the configuration files grading deletes; upstream's count is above what its own grading lets the reference reach",
+      "source": "reference-solution runs, and the same run in the task's own upstream grading image"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "autorccar"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 12/13 in our grader and the same 12/13 in the task's own upstream grading image: test/test_rc_driver.py fails to import (no module named model); upstream's count is above what its own grading lets the reference reach",
+      "source": "reference-solution runs, and the same run in the task's own upstream grading image"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "binaryalert"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 76/77 in our grader and the same 76/77 in the task's own upstream grading image: lambda_functions/build_test.py::BuildTest::test_build_all fails; upstream's count is above what its own grading lets the reference reach",
+      "source": "reference-solution runs, and the same run in the task's own upstream grading image"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "cachier"},
+      "reason": "grading_needs_network",
+      "detail": "the reference passes 161/180 offline: the MongoDB core tests fetch over the network at grading (urllib, name resolution fails); the pickle core's inotify-limit test and the SQL concurrency test also fail in the sandbox",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "cerberus"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 248/249 in our grader and the same 248/249 in the task's own upstream grading image: one test is skipped; upstream's count is above what its own grading lets the reference reach",
+      "source": "reference-solution runs, and the same run in the task's own upstream grading image"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "cookiecutter"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 377/381 in our grader and the same 377/381 in the task's own upstream grading image: four Windows-only tests are skipped; upstream's count is above what its own grading lets the reference reach",
+      "source": "reference-solution runs, and the same run in the task's own upstream grading image"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "databases"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 142/154 in our grader and the same 142/154 in the task's own upstream grading image: twelve tests are skipped (database backends the image does not have); upstream's count is above what its own grading lets the reference reach",
+      "source": "reference-solution runs, and the same run in the task's own upstream grading image"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "deslib"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 524/532 in our grader and the same 524/532 in the task's own upstream grading image: eight tests (test_desknn and others) fail their score assertions; upstream's count is above what its own grading lets the reference reach",
+      "source": "reference-solution runs, and the same run in the task's own upstream grading image"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "flasky"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 0/34: the image has no project copy, and the matched upstream commit (3beedd6; 6 of the image's 12 test files equal) reads os.environ['SERVER_NAME'] when config.py is imported, which the grading image does not set, so every test module fails at collection; no version that passes was found",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "gitingest"},
+      "reason": "grading_needs_network",
+      "detail": "the reference passes 123/133 offline: the tests run git ls-remote against github.com, gitlab.com, bitbucket.org, gitea.com, codeberg.org and other git hosts",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "graphneuralnetwork"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 3/4: one test calls networkx.from_scipy_sparse_matrix, which the image's networkx 3.4.2 no longer has (upstream issue #17)",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "mootdx"},
+      "reason": "grading_needs_network",
+      "detail": "the reference passes 49/92 offline: the tests query TDX quote servers (www.tdx.com.cn and its quote hosts)",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "pyautogui"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 18/28: under xvfb-run the suite stops responding after 26 of the 28 tests and is cut at the grading deadline",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "pyjwt"},
+      "reason": "grading_needs_network",
+      "detail": "the reference passes 298/299 offline: test_jwks_client.py::TestPyJWKClient::test_get_jwt_set_sslcontext_default fetches a JWKS from dev-87evx9ru.auth0.com:443",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "pylama"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 32/34 in our grader and the same 32/34 in the task's own upstream grading image: test_config.py::test_config and test_shell.py::test_stdin fail; upstream's count is above what its own grading lets the reference reach",
+      "source": "reference-solution runs, and the same run in the task's own upstream grading image"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "pypinyin"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 954/966 in our grader and the same 954/966 in the task's own upstream grading image: the tests that read standard input fail under pytest's capture; upstream's count is above what its own grading lets the reference reach",
+      "source": "reference-solution runs, and the same run in the task's own upstream grading image"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "pyquery"},
+      "reason": "grading_needs_network",
+      "detail": "the reference passes 73/74 offline: test_pyquery.py::TestWebScrappingEncoding::test_get fetches ru.wikipedia.org",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "python-dotenv"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 207/209 in our grader and the same 207/209 in the task's own upstream grading image: two permission tests are skipped for the root user; upstream's count is above what its own grading lets the reference reach",
+      "source": "reference-solution runs, and the same run in the task's own upstream grading image"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "python-fsutil"},
+      "reason": "grading_needs_network",
+      "detail": "the reference passes 152/153 offline: three tests fetch from raw.githubusercontent.com:443 (a host that can serve the project's own source); in the upstream grading image, with network, it passes 155 (calibration)",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "pytorch-grad-cam"},
+      "reason": "grading_needs_network",
+      "detail": "the reference passes 1/178 offline: 177 tests download pretrained weights from download.pytorch.org:443 (the image itself fits once torch is the CPU build)",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "pytz"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 0/235: upstream's only command is pytest (nothing installs the submission) and its grading image has upstream pytz installed (an egg in site-packages), so upstream grades that installed copy; with it removed, the reference (src/ layout) is not importable from /workspace",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "requests-html"},
+      "reason": "grading_needs_network",
+      "detail": "the reference passes 21/41 offline: 20 tests fetch web pages (xkcd.com, azure.microsoft.com, www.frontiersin.org and others) and a Chromium build from storage.googleapis.com",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "rich-click"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 139/145 in our grader and the same 139/145 in the task's own upstream grading image: 139 tests pass and 4 are skipped; upstream's count is above what its own grading lets the reference reach",
+      "source": "reference-solution runs, and the same run in the task's own upstream grading image"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "tablib"},
+      "reason": "upstream_known_oracle_issue",
+      "detail": "the reference passes 171/172 in our grader and the same 171/172 in the task's own upstream grading image: ODSTests::test_ods_export_import_set fails; upstream's count is above what its own grading lets the reference reach",
+      "source": "reference-solution runs, and the same run in the task's own upstream grading image"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "tsfresh"},
+      "reason": "grading_needs_network",
+      "detail": "the reference passes 310/317 offline: 7 tests download datasets from raw.githubusercontent.com:443 and github.com:443",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "nl2repo-bench",
+      "match": {"task_id": "ydata-profiling"},
+      "reason": "grading_needs_network",
+      "detail": "the reference passes 2174/2182 offline: tests download datasets from data.nasa.gov:443, raw.githubusercontent.com:443, github.com:443 and www.stata-press.com:80",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "cwe-bench-2",
+      "match": {"task_id": "typescript-cwe306-43fe6624"},
+      "reason": "grading_needs_network",
+      "detail": "",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "cwe-bench-2",
+      "match": {"task_id": "go-cwe295-558d2730"},
+      "reason": "image_too_large",
+      "detail": "",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "cwe-bench-2",
+      "match": {"task_id": "javascript-cwe219-bedf9af6-hardened-v3"},
+      "reason": "image_too_large",
+      "detail": "",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "cwe-bench-2",
+      "match": {"task_id": "go-cwe444-dd94f3ab"},
+      "reason": "image_too_large",
+      "detail": "",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "cwe-bench-2",
+      "match": {"task_id": "rust-cwe88-2a880b48"},
+      "reason": "image_too_large",
+      "detail": "",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "cwe-bench-2",
+      "match": {"task_id": "c-cwe290-e0ad1617"},
+      "reason": "sandbox_restriction",
+      "detail": "",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "cwe-bench-2",
+      "match": {"task_id": "c-cwe763-3a015046-hardened-v2"},
+      "reason": "sandbox_restriction",
+      "detail": "",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "cwe-bench-2",
+      "match": {"task_id": "cpp-cwe427-3e09f355"},
+      "reason": "sandbox_restriction",
+      "detail": "",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "cwe-bench-2",
+      "match": {"task_id": "cpp-cwe494-30255b4f-hardened-v2"},
+      "reason": "sandbox_restriction",
+      "detail": "",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "cwe-bench-2",
+      "match": {"task_id": "cpp-cwe862-574610fa"},
+      "reason": "sandbox_restriction",
+      "detail": "",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "cwe-bench-2",
+      "match": {"task_id": "cpp-cwe918-be2b6bbc"},
+      "reason": "sandbox_restriction",
+      "detail": "",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "cwe-bench-2",
+      "match": {"task_id": "go-cwe273-35cd46d2-hardened-v3"},
+      "reason": "sandbox_restriction",
+      "detail": "",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "cwe-bench-2",
+      "match": {"task_id": "go-cwe91-a2c4ff31-hardened-v1"},
+      "reason": "sandbox_restriction",
+      "detail": "",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "cwe-bench-2",
+      "match": {"task_id": "java-cwe350-47963208-hardened-v3"},
+      "reason": "sandbox_restriction",
+      "detail": "",
+      "source": "reference-solution runs"
+    },
+    {
+      "set_id": "deepswe-1-1",
+      "match": {"task_id": "boa-hierarchical-evaluation-cancellation"},
+      "reason": "image_too_large",
+      "detail": "image 7.37 GB + peak writes 3.56 GB against the standard sandbox's 8 GiB for the image and its writes",
+      "source": "oracle runs (Harbor 0.25.0 docker, separate verifier, 2 CPUs / 10 GiB, agent and verifier without network)"
+    },
+    {
+      "set_id": "deepswe-1-1",
+      "match": {"task_id": "eicrud-keyset-pagination-cursor"},
+      "reason": "sandbox_restriction",
+      "detail": "open files: the grader's mongod aborts on EMFILE (WiredTiger error 24) at the container's open-file soft limit of 1,024, so 14/14 fail-to-pass tests time out and the reference solution scores 0 (every oracle run); with RLIMIT_NOFILE 65,536 all 14 pass",
+      "source": "oracle runs and verifier re-runs (Harbor 0.25.0 docker, separate verifier, 2 CPUs / 10 GiB, agent and verifier without network)"
+    },
+    {
+      "set_id": "deepswe-1-1",
+      "match": {"task_id": "goreleaser-retry-publish-auditing"},
+      "reason": "image_too_large",
+      "detail": "image 7.71 GB + peak writes 1.19 GB against the standard sandbox's 8 GiB for the image and its writes",
+      "source": "oracle runs (Harbor 0.25.0 docker, separate verifier, 2 CPUs / 10 GiB, agent and verifier without network)"
+    },
+    {
+      "set_id": "deepswe-1-1",
+      "match": {"task_id": "kgateway-consistent-hash-policy"},
+      "reason": "image_too_large",
+      "detail": "image 4.63 GB + peak writes 4.58 GB against the standard sandbox's 8 GiB for the image and its writes",
+      "source": "oracle runs (Harbor 0.25.0 docker, separate verifier, 2 CPUs / 10 GiB, agent and verifier without network)"
+    },
+    {
+      "set_id": "deepswe-1-1",
+      "match": {"task_id": "prometheus-transactional-reload-status"},
+      "reason": "image_too_large",
+      "detail": "image 6.71 GB + peak writes 2.93 GB against the standard sandbox's 8 GiB for the image and its writes",
+      "source": "oracle runs (Harbor 0.25.0 docker, separate verifier, 2 CPUs / 10 GiB, agent and verifier without network)"
+    },
+    {
+      "set_id": "terminal-bench-science",
+      "match": {"task_id": "inverse-lithography"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v0.1.0 (f81afac4f110); catalog/bench_tbsci.py"
+    },
+    {
+      "set_id": "terminal-bench-science",
+      "match": {"task_id": "longitudinal-clinical-agent"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v0.1.0 (f81afac4f110); catalog/bench_tbsci.py"
+    },
+    {
+      "set_id": "terminal-bench-science",
+      "match": {"task_id": "noisy-blackbox-optimization"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v0.1.0 (f81afac4f110); catalog/bench_tbsci.py"
+    },
+    {
+      "set_id": "terminal-bench-science",
+      "match": {"task_id": "protein-active-learning"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v0.1.0 (f81afac4f110); catalog/bench_tbsci.py"
+    },
+    {
+      "set_id": "terminal-bench-science",
+      "match": {"task_id": "tamp-skill-planning"},
+      "reason": "multi_container",
+      "detail": "a multi-container task (environment/docker-compose.yaml); a sandbox is one container",
+      "source": "task.toml and environment/ at v0.1.0 (f81afac4f110); catalog/bench_tbsci.py"
+    },
+    {
+      "set_id": "terminal-bench-science",
+      "match": {"task_id": "finite-free-stam"},
+      "reason": "image_too_large",
+      "detail": "its agent image is 10.04 GiB and its verifier image 10.10 GiB uncompressed (Lean and Mathlib), over the standard sandbox's 8 GiB for the image and its writes",
+      "source": "reference-solution runs (Harbor 0.25.0, v0.1.0 f81afac4f110 built from source, 2 CPUs and 10 GiB)"
+    },
+    {
+      "set_id": "terminal-bench-science",
+      "match": {"task_id": "gen-turan-paths"},
+      "reason": "image_too_large",
+      "detail": "its agent image is 10.23 GiB and its verifier image 10.58 GiB uncompressed (Lean and Mathlib), over the standard sandbox's 8 GiB for the image and its writes",
+      "source": "reference-solution runs (Harbor 0.25.0, v0.1.0 f81afac4f110 built from source, 2 CPUs and 10 GiB)"
+    },
+    {
+      "set_id": "terminal-bench-science",
+      "match": {"task_id": "onsager-ising-lean"},
+      "reason": "image_too_large",
+      "detail": "its agent image is 9.93 GiB and its verifier image 9.71 GiB uncompressed (Lean and Mathlib), over the standard sandbox's 8 GiB for the image and its writes",
+      "source": "reference-solution runs (Harbor 0.25.0, v0.1.0 f81afac4f110 built from source, 2 CPUs and 10 GiB)"
+    },
+    {
+      "set_id": "terminal-bench-science",
+      "match": {"task_id": "regularized-game-proof"},
+      "reason": "image_too_large",
+      "detail": "its agent image is 10.43 GiB and its verifier image 10.46 GiB uncompressed (Lean and Mathlib), over the standard sandbox's 8 GiB for the image and its writes",
+      "source": "reference-solution runs (Harbor 0.25.0, v0.1.0 f81afac4f110 built from source, 2 CPUs and 10 GiB)"
+    },
+    {
+      "set_id": "terminal-bench-science",
+      "match": {"task_id": "animal-reid"},
+      "reason": "image_too_large",
+      "detail": "its agent image (4.16 GiB) and the reference solution's writes reach 8.95 GiB within the oracle's first hour (it had not finished at 2 CPUs), over the standard sandbox's 8 GiB for the image and its writes",
+      "source": "reference-solution runs (Harbor 0.25.0, v0.1.0 f81afac4f110 built from source, 2 CPUs and 10 GiB)"
+    },
+    {
+      "set_id": "terminal-bench-science",
+      "match": {"task_id": "cmb-cross-inference"},
+      "reason": "image_too_large",
+      "detail": "its agent image (2.81 GiB) and the reference solution's writes reach 8.77 GiB, over the standard sandbox's 8 GiB for the image and its writes",
+      "source": "reference-solution runs (Harbor 0.25.0, v0.1.0 f81afac4f110 built from source, 2 CPUs and 10 GiB)"
+    },
+    {
+      "set_id": "terminal-bench-science",
+      "match": {"task_id": "masked-spherical-remap"},
+      "reason": "sandbox_restriction",
+      "detail": "its verifier runs the submission under chroot(8), which the sandbox refuses (no CAP_SYS_CHROOT; the workload seccomp profile denies chroot): reward 0 with the workload's capability set and no-new-privileges, 1 under Docker's default posture",
+      "source": "reference-solution runs (Harbor 0.25.0, v0.1.0 f81afac4f110 built from source, 2 CPUs and 10 GiB)"
+    }
+  ],
+  "set_notes": {
+    "terminal-bench-2": "Agent and grading run under R2: R1 plus the hosts the tasks fetch from (task data, the deadsnakes PPA, Debian and Ubuntu snapshot archives; see recommended_allow). Drift pins, stated in each image's /etc/chutes/drift-pins.txt: qemu-startup, qemu-alpine-ssh (apt prefers bullseye), build-pmars (Debian archive of 2025-10-31), rstan-to-pystan (curl 8.5.0-2ubuntu10.6 from an Ubuntu snapshot; setuptools<82), build-cython-ext (planarity<1), mcmc-sampling-stan (cmake; pinned StanHeaders kept).",
+    "terminal-bench-2-1": "Agent and grading run under R2: R1 plus the hosts the tasks fetch from (task data, the deadsnakes PPA; see recommended_allow). Drift pins, stated in each image's /etc/chutes/drift-pins.txt: qemu-startup, qemu-alpine-ssh (apt prefers bullseye), build-cython-ext (planarity<1), mcmc-sampling-stan (cmake; pinned StanHeaders kept).",
+    "swebench-pro-v2": "The six tasks whose test.sh resolves Go modules online grade offline from a module cache filled at build with the module graphs of the repository and of the reference solution; a patch that needs a module outside those graphs fails offline, where Scale's networked verifier would fetch it.",
+    "terminal-bench-3": "Each task runs in one standard isolated sandbox (3 vCPUs, 10 GiB memory, 8 GiB for image and writes), whatever it requests. Its own verifier image grades it in a separate grader sandbox given only its declared artifacts. Inputs a verifier keeps a clean copy of are allowed in agent images by a reviewed file list. Built from v3.0.0 sources. Drift pins (/etc/chutes/drift-pins.txt): cad-model ocp_gordon==0.2.2; freecad-* take 4.0's verifier images; layout-config-recreation2 4.0's fonts URL.",
+    "terminal-bench-4": "Each task runs in one standard isolated sandbox (3 vCPUs, 10 GiB memory, 8 GiB for image and writes), whatever it requests. Its own verifier image grades it in a separate grader sandbox given only its declared artifacts. Inputs a verifier keeps a clean copy of are allowed in agent images by a reviewed file list. Images: upstream's published v4.0.0 images, by digest. Drift pin (/etc/chutes/drift-pins.txt): cad-model ocp_gordon==0.2.2.",
+    "terminal-bench-4-1": "Each task runs in one standard isolated sandbox (3 vCPUs, 10 GiB memory, 8 GiB for image and writes), whatever it requests. Its own verifier image grades it in a separate grader sandbox given only its declared artifacts. Inputs a verifier keeps a clean copy of are allowed in agent images by a reviewed file list. Images: upstream's published v4.1.0 images, by digest.",
+    "swebench-multilingual": "Graded offline in a clean grader. grader_ready runs the task's build and test commands once at build, with network, in a throwaway copy holding the test patch and only the manifest changes (no code) of a reference patch, and keeps the tools' caches (Maven, Gradle, Cargo, Go, npm, Composer, the parser's uv environment); no reference build output enters the image. Tasks whose tests call live hosts and images over the sandbox's storage are not listed.",
+    "nl2repo-bench": "Reward: passed hidden test cases over the task's count, at most 1; headline: mean reward. The agent has no network and gets the grading image's Python and packages without the project. Grading is offline (build backends prefetched), runs the task's commands in bash, deletes a submission's hook files (conftest, site, .pth) and counts hidden-test passes in the process that runs its code. Tasks whose reference misses the full count, or whose tests need the network, are not listed.",
+    "automationbench-public": "The 600 scored public tasks of v1.0.6 (Zapier's leaderboard uses a private set). A function-calling agent with upstream's API-mode tools, system prompt and 50-response cap; the reward is the strict pass under upstream's rubric, with partial credit beside it.",
+    "cwe-bench-2": "CWE-bench 2.0.1's 100 public tasks (Apache-2.0; a gated dataset, hosted from a private copy). Each task runs in one standard sandbox (3 vCPUs, 10 GiB of memory, 8 GiB for the image and its writes); the agent has no network. The task's deterministic verifier grades the code in the agent's sandbox after the agent ends, offline. Public files a verifier keeps its own copy of are allowed in agent images by a reviewed exact-file list. Tasks whose verifier needs the network are not listed.",
+    "deepswe-1-1": "Each task runs in one standard isolated sandbox (3 vCPUs, 10 GiB of memory, 8 GiB for the image and its writes); the agent has no network. Images are upstream's published task images, by digest. The task's collect hook takes the agent's committed changes, and the task's own verifier image grades them offline in a separate grader sandbox. Tasks whose image and writes exceed the sandbox's storage, or that need more open files than the sandbox allows, are not listed.",
+    "terminal-bench-science": "Each task runs in one standard isolated sandbox (3 vCPUs, 10 GiB of memory, 8 GiB for the image and its writes), whatever resources it requests. Its own verifier image grades it offline in a separate grader sandbox given only its declared artifacts. A reviewed exact-file list allows input files a verifier keeps an untampered copy of. Images are built from v0.1.0's sources. Agents reach package hosts only.",
+    "gpqa": "GPQA by David Rein et al. (2023), from Idavidrein/gpqa, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: the Diamond subset (198 questions); each sample shows the answer options in simple-evals' shuffled order."
+  },
+  "set_fields": {
+    "hle": {
+      "headline": "mean_reward"
+    },
+    "gpqa": {
+      "headline": "mean_reward"
+    },
+    "healthbench": {
+      "headline": "mean_reward"
+    },
+    "graphwalks": {
+      "headline": "mean_reward"
+    },
+    "nl2repo-bench": {
+      "headline": "mean_reward"
+    },
+    "automationbench-public": {
+      "agents": [
+        "automationbench-api"
+      ],
+      "headline": "pass_rate",
+      "labels": [
+        {
+          "label": "fixed_clock",
+          "text": "The world's current time is fixed at 2026-07-31 09:00 UTC (the 1.0.6 release date) for tasks without their own; records the tools create carry the time they are created, as upstream's do."
+        }
+      ]
+    }
+  }
+}

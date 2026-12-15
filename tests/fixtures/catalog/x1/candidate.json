@@ -1,0 +1,258 @@
+{
+  "schema": "chutes.sandbox-candidate-catalog.v1",
+  "sets": [
+    {
+      "grading_mode": "patch_transfer",
+      "harness": "harbor",
+      "recommended_allow": [],
+      "set_id": "swebench-verified",
+      "source": {
+        "commit": "86723674f04e4209ac479d0fb75d9d9f44b4377e",
+        "kind": "git",
+        "path": "datasets/swebench-verified",
+        "repository": "https://github.com/laude-institute/harbor-datasets.git"
+      },
+      "tasks": [
+        {
+          "docker_image": null,
+          "has_install_step": true,
+          "images": {
+            "agent_ready": null,
+            "grader_ready": null
+          },
+          "path": "datasets/swebench-verified/astropy__astropy-12907",
+          "task_id": "astropy__astropy-12907",
+          "tests_tree_sha256": "2e1ae57d61ca10017dc84425c254f45888ea834203b65af732a6e3313dea3f73",
+          "tree_sha256": "0a3a2eb94c1ba22435fc8b392fbfcb7af83ed0b0f1332af10f5e896bf968ef6b"
+        },
+        {
+          "docker_image": null,
+          "has_install_step": true,
+          "images": {
+            "agent_ready": null,
+            "grader_ready": null
+          },
+          "path": "datasets/swebench-verified/django__django-11087",
+          "task_id": "django__django-11087",
+          "tests_tree_sha256": "d6b415a30ffd803c0eb18096a54189d39203ab3b741eb5e1142309f7ead4f709",
+          "tree_sha256": "2c33a9ae8fbb161fc931de4c9adcdc5887968f2a856a97f78e379d68e9ad38c6"
+        },
+        {
+          "docker_image": null,
+          "has_install_step": true,
+          "images": {
+            "agent_ready": null,
+            "grader_ready": null
+          },
+          "path": "datasets/swebench-verified/django__django-13297",
+          "task_id": "django__django-13297",
+          "tests_tree_sha256": "2fcfe642ea910e96ccf5163492b17e9a8c61d39e22ddf74bc95d0dfac0418059",
+          "tree_sha256": "1641114790b12ad20f670b6ebdd4a2d10ab61bdb0564ad26de8bdd553cc5f111"
+        },
+        {
+          "docker_image": null,
+          "has_install_step": true,
+          "images": {
+            "agent_ready": null,
+            "grader_ready": null
+          },
+          "path": "datasets/swebench-verified/django__django-15098",
+          "task_id": "django__django-15098",
+          "tests_tree_sha256": "d1bd0bb52c06f734f9697018aa6c5419ca66a6f457582b80f4e40ffd164d1b30",
+          "tree_sha256": "02fa75acfd25bc5b122323908c3c3144010552e81db025e546460dd082bd0051"
+        },
+        {
+          "docker_image": null,
+          "has_install_step": true,
+          "images": {
+            "agent_ready": null,
+            "grader_ready": null
+          },
+          "path": "datasets/swebench-verified/pytest-dev__pytest-5809",
+          "task_id": "pytest-dev__pytest-5809",
+          "tests_tree_sha256": "22792f07b29ecb27b6a02235ac66609bb0937cbf5701154e82da44f50a838c7c",
+          "tree_sha256": "8967601330cd9705abf99541a3c80516734e4c2cfe8ae771d064eab14458295f"
+        },
+        {
+          "docker_image": null,
+          "has_install_step": true,
+          "images": {
+            "agent_ready": null,
+            "grader_ready": null
+          },
+          "path": "datasets/swebench-verified/sympy__sympy-13852",
+          "task_id": "sympy__sympy-13852",
+          "tests_tree_sha256": "43ab407c13da0eb5119e48fed90a8246e2e3482c43e8068b6733beef81a0da78",
+          "tree_sha256": "68565e0f9585733d0ace24409571afaa5d29614a281bdd87b9bab1bbcb3ddc1a"
+        }
+      ]
+    },
+    {
+      "grading_mode": "shared",
+      "harness": "harbor",
+      "recommended_allow": [
+        {
+          "host": "deb.debian.org",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "archive.ubuntu.com",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "security.ubuntu.com",
+          "ports": [
+            80
+          ]
+        },
+        {
+          "host": "astral.sh",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "releases.astral.sh",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "github.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "release-assets.githubusercontent.com",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "pypi.org",
+          "ports": [
+            443
+          ]
+        },
+        {
+          "host": "files.pythonhosted.org",
+          "ports": [
+            443
+          ]
+        }
+      ],
+      "set_id": "terminal-bench-2",
+      "source": {
+        "commit": "69671fbaac6d67a7ef0dfec016cc38a64ef7a77c",
+        "kind": "git",
+        "path": "",
+        "repository": "https://github.com/laude-institute/terminal-bench-2.git"
+      },
+      "tasks": [
+        {
+          "docker_image": "alexgshaw/chess-best-move:20251031",
+          "images": {
+            "agent_ready": null,
+            "grader_ready": null
+          },
+          "path": "chess-best-move",
+          "task_id": "chess-best-move",
+          "tests_tree_sha256": "72626f8be5f6d31e6c77ec6fd317e91b8308e31e09b2a797e1ca935b4760e9a1",
+          "tree_sha256": "ea64bf033eee130bb83148a63facf22c9076b6effe35c7c227a29a3f526460f4"
+        },
+        {
+          "docker_image": "alexgshaw/fix-git:20251031",
+          "images": {
+            "agent_ready": null,
+            "grader_ready": null
+          },
+          "path": "fix-git",
+          "task_id": "fix-git",
+          "tests_tree_sha256": "a2503e5c329ccd3b295eeabea0299d7ba68070eecbcdb7e75e182c0cb021623c",
+          "tree_sha256": "4fc03ce71fce8cf92017af74528ebda8af3a6501235fd51b78f6ce1051e0091a"
+        },
+        {
+          "docker_image": "alexgshaw/log-summary-date-ranges:20251031",
+          "images": {
+            "agent_ready": null,
+            "grader_ready": null
+          },
+          "path": "log-summary-date-ranges",
+          "task_id": "log-summary-date-ranges",
+          "tests_tree_sha256": "0d58475fd4109e7285e6d049e5a85cf86617c4f512d675591791036f350b6402",
+          "tree_sha256": "099da8cfaef0f4e5018d62e8c574a6908cdd5fec01e269a19367c7a24928b8f8"
+        },
+        {
+          "docker_image": "alexgshaw/openssl-selfsigned-cert:20251031",
+          "images": {
+            "agent_ready": null,
+            "grader_ready": null
+          },
+          "path": "openssl-selfsigned-cert",
+          "task_id": "openssl-selfsigned-cert",
+          "tests_tree_sha256": "53770f4f233795eb43eb4f0d4845301fa7391eb8e4421b618099f1538bab8a4b",
+          "tree_sha256": "6fe0ef06eca0f04bbb7bf7ec9ba2978a2f79a03efcca28b6d40fe21585ddfa70"
+        },
+        {
+          "docker_image": "alexgshaw/prove-plus-comm:20251031",
+          "images": {
+            "agent_ready": null,
+            "grader_ready": null
+          },
+          "path": "prove-plus-comm",
+          "task_id": "prove-plus-comm",
+          "tests_tree_sha256": "4ca68cf8b3ef7daa1f6e9bf11eda728d87911047c27da30b71f3ffb557dc1535",
+          "tree_sha256": "f3d07bc74b1d529c8b65404695dae18ace6f3b865ec52a8589b84a6013fa9582"
+        },
+        {
+          "docker_image": "alexgshaw/regex-log:20251031",
+          "images": {
+            "agent_ready": {
+              "build_record_sha256": "ddf67ca16d2a8445a10c5b8d0e06ad45f3c1b29790fe38405a2606c0de0984a1",
+              "kind": "build",
+              "manifest_digest": "sha256:c1f7636ffe365df7611f14e499f0e17aed28fede590c751a59918b5902aee6be",
+              "repository": "sandbox/tasks/terminal-bench-2/regex-log/agent_ready"
+            },
+            "grader_ready": null
+          },
+          "path": "regex-log",
+          "task_id": "regex-log",
+          "tests_tree_sha256": "33c1d3db3886d0f8245f9784b16e8cb81ea626fbed12b1bc05fddd0ec1177b0b",
+          "tree_sha256": "d2f7e6f52d0a550ef1712dd403aa6988468203fda151499244db2743d930606e"
+        },
+        {
+          "docker_image": "alexgshaw/sqlite-db-truncate:20251031",
+          "images": {
+            "agent_ready": null,
+            "grader_ready": null
+          },
+          "path": "sqlite-db-truncate",
+          "task_id": "sqlite-db-truncate",
+          "tests_tree_sha256": "caae854431a690051ac21fbd035efd55485fe56305507579a975ecf3a7955dbd",
+          "tree_sha256": "95011f7f9dcd1dd16aef6dcb093e2b74fe527f8659ee11eab4108fd751381dba"
+        },
+        {
+          "docker_image": "alexgshaw/train-fasttext:20251031",
+          "images": {
+            "agent_ready": {
+              "build_record_sha256": "a17b21b16bb00e96e24f885ef9fb43f3cb09e629bba73bf6fe4d6f9284726c8c",
+              "kind": "build",
+              "manifest_digest": "sha256:a95500e515eb3a807b5e4f9886d78e6524eea1e302a34c16ecae7cff7ffcffb1",
+              "repository": "sandbox/tasks/terminal-bench-2/train-fasttext/agent_ready"
+            },
+            "grader_ready": null
+          },
+          "path": "train-fasttext",
+          "task_id": "train-fasttext",
+          "tests_tree_sha256": "fc8a536e322b2150bc894fdbffb920b3103b49f2451bff90bb3203d9662febf2",
+          "tree_sha256": "96dd1194fa4a2f7c259441a3396cf0ef6e0399fc29ced8f1b0f6f72b5e85fd13"
+        }
+      ]
+    }
+  ]
+}

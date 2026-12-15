@@ -1,0 +1,31 @@
+{
+  "bundle": {
+    "bytes": 517509120,
+    "made_by": "a separate extraction tool, from the 104 grading images by digest (per task probe.json, workspace/, oracle/, source.json)",
+    "sha256": "4d0d2603ab350b2d84a15971542b4db1d33af302f2c11c0d566fa4f2217bd525",
+    "store": "4d0d2603ab350b2d84a15971542b4db1d33af302f2c11c0d566fa4f2217bd525.tar"
+  },
+  "hashes": {
+    "bytes": 510310,
+    "file": "hashes.json",
+    "made_by": "a separate networked tool (the PyPI JSON API, the PyTorch CPU index)",
+    "sha256": "3e1aa1645da02cea30498184ff90c75acb519b6adbb7ff862f2a64cde01881d7"
+  },
+  "schema": "chutes.nl2repo-pins.v1",
+  "set_id": "nl2repo-bench",
+  "upstream": {
+    "commit": "781a1da1ee41fb8edb0bed22f586d69111610edf",
+    "repository": "https://github.com/multimodal-art-projection/NL2RepoBench"
+  },
+  "wheels": {
+    "bytes": 64313,
+    "file": "wheels.json",
+    "made_by": "a separate build tool: per task a throwaway container of the base's recipe, the sdist by hash, the reviewed hash-pinned build requirements, no network, built twice",
+    "sha256": "2adf9d667ef53dbabe6e2630844eb574245f8e898b8fb3669280598f7f455369",
+    "wheels_tar": {
+      "bytes": 445890560,
+      "sha256": "70e43498b79cefca8fb6e2d1f1bdc0d649804ee3ad889119a0c6f23702aa4dfc",
+      "store": "70e43498b79cefca8fb6e2d1f1bdc0d649804ee3ad889119a0c6f23702aa4dfc.tar"
+    }
+  }
+}
