@@ -255,6 +255,9 @@ KNOWN_CODES = frozenset(
         # model without the signed-in user's credential, or the owner's resume of a batch paused
         # for it while the account holds none (400, not retryable: sign in with Chutes again).
         "chutes_credential_required",
+        # Installed-CLI root mode (client 0.8.6): a run, batch or estimate naming
+        # ``agent_mode`` outside its scope (422, not retryable; ``errors.AGENT_MODE_SCOPE``).
+        "agent_mode_scope",
         # Answered by the site itself, not the API, for a vms API key (``cvk_``) as the bearer
         # (credentials.KEY_ENV): the key unknown, expired or revoked (401); without the sandbox
         # scope, its account not admitted, or minted without Chutes models on a billed create or
@@ -416,6 +419,52 @@ TEE_CHOICES = (*TEE_TYPES, ANY_TEE)
 # The client-side TEE fault (the API never sends it): the sandbox's TEE, as its view or its
 # signed session names it, is not the one the create asked for.
 TEE_MISMATCH = "tee_mismatch"
+
+
+# A Harbor model run's agent timeout (the sandbox API's bounds, ``run_budget``).
+AGENT_TIMEOUT_MIN_SECONDS = 60
+AGENT_TIMEOUT_MAX_SECONDS = 14_400
+# A run's agent modes (``agent_mode``): installed-CLI root mode, a Harbor model run's installed
+# Claude Code running as root in each trial's own standard agent sandbox and calling the run's
+# model through the runner's model relay. The API takes it only for a Harbor ``claude-code``
+# model run, isolated, on TDX, with ``card_mode``, and no variant (else 422
+# ``agent_mode_scope``: ``errors.AGENT_MODE_SCOPE_REASONS``).
+INSTALLED_CLI_ROOT = "installed_cli_root"
+AGENT_MODES = (INSTALLED_CLI_ROOT,)
+
+
+def with_run_limits(
+    body: Mapping[str, Any],
+    *,
+    agent_timeout_seconds: int | None = None,
+    card_mode: bool = False,
+    agent_mode: str | None = None,
+) -> dict[str, Any]:
+    """``body`` (a run request, or a batch's ``run`` settings) with ``agent_timeout_seconds``,
+    ``card_mode`` and ``agent_mode`` set when given: a Harbor model run's agent timeout (60 to
+    14,400 s, every task's in place of its own), card_mode (true: each model call takes the
+    stack's longer per-call deadline) and its agent mode (``AGENT_MODES``). The API refuses
+    the first two on an oracle run or a qa set's run, and ``agent_mode`` outside its scope
+    (``AGENT_MODES``). Nothing given: ``body`` as it is."""
+    out = dict(body)
+    if agent_mode is not None:
+        if agent_mode not in AGENT_MODES:
+            raise ValueError(f"agent_mode is one of {', '.join(AGENT_MODES)}")
+        out["agent_mode"] = agent_mode
+    if agent_timeout_seconds is not None:
+        if (
+            isinstance(agent_timeout_seconds, bool)
+            or not isinstance(agent_timeout_seconds, int)
+            or not AGENT_TIMEOUT_MIN_SECONDS <= agent_timeout_seconds <= AGENT_TIMEOUT_MAX_SECONDS
+        ):
+            raise ValueError(
+                f"agent_timeout_seconds is an integer from {AGENT_TIMEOUT_MIN_SECONDS} to "
+                f"{AGENT_TIMEOUT_MAX_SECONDS}"
+            )
+        out["agent_timeout_seconds"] = agent_timeout_seconds
+    if card_mode:
+        out["card_mode"] = True
+    return out
 
 
 def tee_choice(value: Any, *, source: str = "tee") -> str:
@@ -2850,14 +2899,34 @@ class SandboxClient:
     # ------------------------------------------------------------------------ hosted runs
 
     async def start_run(
-        self, body: dict[str, Any], *, idempotency_key: str, tee: str | None = None
+        self,
+        body: dict[str, Any],
+        *,
+        idempotency_key: str,
+        tee: str | None = None,
+        agent_timeout_seconds: int | None = None,
+        card_mode: bool = False,
+        agent_mode: str | None = None,
     ) -> dict[str, Any]:
         """``POST /v1/runs`` under ``idempotency_key``, which a lost reply is sent again under:
         the run's view. ``tee``, when given, replaces the body's own: ``tdx``
         or ``sev-snp`` runs every trial in that TEE, and ``any`` (the API's default, sent as no
         ``tee``) in the TEE of the first runner ready in the stack's order. The run spec signs
         the TEE asked for and the TEE bound (``tee_requested``, ``tee_type`` in the view), and
-        the offline check holds every TD of the run to them."""
+        the offline check holds every TD of the run to them.
+
+        ``agent_timeout_seconds`` (60 to 14,400) and ``card_mode``, when given, set the body's
+        own (a Harbor model run's): the run's agent timeout replaces every task's own, and a
+        card_mode run's model calls each take the stack's longer per-call deadline; the spec
+        signs them in ``limits``. ``agent_mode`` (``AGENT_MODES``), when given, sets the body's
+        own: installed-CLI root mode, which the spec signs as ``agent_mode``. Without them the
+        body is sent as it is."""
+        body = with_run_limits(
+            body,
+            agent_timeout_seconds=agent_timeout_seconds,
+            card_mode=card_mode,
+            agent_mode=agent_mode,
+        )
         if tee is not None:
             body = {name: value for name, value in body.items() if name != "tee"}
             if tee_choice(tee) != ANY_TEE:
@@ -2871,18 +2940,44 @@ class SandboxClient:
     # A whole benchmark, or any selection larger than one run, as a queue of hosted runs
     # (``chutes_sandboxes.batch``; docs/INTEGRATE.md section 16).
 
-    async def estimate_batch(self, body: dict[str, Any]) -> dict[str, Any]:
+    async def estimate_batch(
+        self,
+        body: dict[str, Any],
+        *,
+        agent_timeout_seconds: int | None = None,
+        card_mode: bool = False,
+        agent_mode: str | None = None,
+    ) -> dict[str, Any]:
         from chutes_sandboxes import batch
 
-        return await batch.estimate_batch(self, body)
+        return await batch.estimate_batch(
+            self,
+            body,
+            agent_timeout_seconds=agent_timeout_seconds,
+            card_mode=card_mode,
+            agent_mode=agent_mode,
+        )
 
     async def create_batch(
-        self, body: dict[str, Any], *, idempotency_key: str, confirm: str | None = None
+        self,
+        body: dict[str, Any],
+        *,
+        idempotency_key: str,
+        confirm: str | None = None,
+        agent_timeout_seconds: int | None = None,
+        card_mode: bool = False,
+        agent_mode: str | None = None,
     ) -> dict[str, Any]:
         from chutes_sandboxes import batch
 
         return await batch.create_batch(
-            self, body, idempotency_key=idempotency_key, confirm=confirm
+            self,
+            body,
+            idempotency_key=idempotency_key,
+            confirm=confirm,
+            agent_timeout_seconds=agent_timeout_seconds,
+            card_mode=card_mode,
+            agent_mode=agent_mode,
         )
 
     async def batch_status(self, batch_id: str) -> dict[str, Any]:

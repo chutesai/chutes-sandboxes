@@ -215,7 +215,7 @@ The five steps of the site's Start page, each with the section that details it:
 
 ## 2. Install
 
-`chutes_sandboxes` is a wheel (`chutes_sandboxes-0.8.4-py3-none-any.whl` at this version) served
+`chutes_sandboxes` is a wheel (`chutes_sandboxes-0.8.6-py3-none-any.whl` at this version) served
 behind your site's sign-in; the site shows its file name and sha256 next to the download. It
 needs Python 3.12 and installs into the same environment as verifiers (0.3.1 or 0.4.0) or
 Harbor 0.25.0 (0.24.0 for the tasks section 4 names). The site serves the wheel, and
@@ -228,8 +228,8 @@ refused on these routes, and the site serves no wheel under `/dl/`. Compare the 
 shows, and install it only if the check passes:
 
 ```sh
-echo "<sha256 shown on the site>  chutes_sandboxes-0.8.4-py3-none-any.whl" | sha256sum -c &&
-  python -m pip install ./chutes_sandboxes-0.8.4-py3-none-any.whl
+echo "<sha256 shown on the site>  chutes_sandboxes-0.8.6-py3-none-any.whl" | sha256sum -c &&
+  python -m pip install ./chutes_sandboxes-0.8.6-py3-none-any.whl
 ```
 
 **The verify extra.** Checking an evidence export's TEE evidence offline (section 9, "Verifying an
@@ -252,7 +252,7 @@ Download it the same way, compare its sha256, then install both files together:
 
 ```sh
 echo "<sha256 shown on the site>  chutes_attest-0.8.5-py3-none-any.whl" | sha256sum -c &&
-  python -m pip install './chutes_sandboxes-0.8.4-py3-none-any.whl[verify]' \
+  python -m pip install './chutes_sandboxes-0.8.6-py3-none-any.whl[verify]' \
     ./chutes_attest-0.8.5-py3-none-any.whl
 ```
 
@@ -981,8 +981,10 @@ for a Harbor job.
 - **Patch transfer** is "patch graded in a clean grader TD by the benchmark's own evaluation".
   Only the candidate's patch crosses into a clean grader TD. The candidate's processes, files
   outside the diff and session state cannot affect grading. The patch itself runs under the
-  benchmark's own evaluation, so the verdict is exactly as strong as the official benchmark's
-  evaluation of that patch: a patch can still game weak tests, as with the official harness. For
+  benchmark's own evaluation in that TD, as root, before the verdict is read there: a patch can
+  game weak tests, as with the official harness, and its code can act on the TD it is graded in.
+  SWE-bench Verified's grading files are copied, made read-only and their digest checked before
+  and after the patch's code runs. For
   a task with online grading (next bullet) this holds with one difference: the grader TD can
   reach the task's hosts, and so can the patch's own code while it is graded, so what the patch
   runs can include what it fetches from those hosts, which is not in the exported diff.
@@ -2123,7 +2125,9 @@ python -m chutes_sandboxes.openshell seal --sandbox ID --policy POLICY.yaml \
     use.
   - **The relay token** is minted for each trial by the runner VM and sealed by it to the agent
     VM, after its own check of the agent's session and quote, then installed before the trial is
-    served. The service never sees it, and no record holds it or its digest.
+    served. The service never sees it, and no record holds it or its digest. (In installed-CLI
+    root mode, section 18, the token instead passes through the service in the agent's exec
+    request and sits in the workload's environment.)
   - **Records.** Each request on a model path is a recorded call in the runner's signed records,
     with the agent's request bytes and the bytes it received. A request whose record cannot be
     written is never sent upstream, and a reply whose record cannot be written is never
@@ -2473,3 +2477,45 @@ quota and rate limits. Runs on OpenRouter models use your OpenRouter key.
   the disclosure: R10 passes as "committed, not disclosed". You can disclose the account by sharing
   the file with the export. Verification fails (R10) when the account is not a `c1:` commitment,
   or the file names another run or does not recompute to it. No export carries a credential.
+
+## 18. Installed-CLI root mode
+
+A Harbor model run can ask for **installed-CLI root mode**: its agent is Claude Code, the pinned
+CLI each task's `openshell_ready` image holds, running as root in each trial's own standard agent
+VM (no OpenShell sandbox around it) and calling the run's model through the runner VM's model
+relay, the relay of the OpenShell variant (section 14). Grading is the set's own: in the agent's VM
+(`shared`) or in a clean grader VM (`patch_transfer`).
+
+- **Asking for it.** `run.agent_mode` is `installed_cli_root` on a run, a batch or an estimate,
+  with `card_mode` true: `SandboxClient.start_run(..., card_mode=True,
+  agent_mode="installed_cli_root")`, the same keywords on `estimate_batch` and `create_batch`, or
+  `python -m chutes_sandboxes.batch estimate|create BODY --card-mode --agent-mode
+  installed_cli_root`. The run's agent is `claude-code`; its model is a Chutes TEE model, or an
+  OpenRouter model with your OpenRouter key; the boundary is an isolated VM; the TEE is TDX (`any`
+  is taken as TDX); the run takes no `sandbox_variant`.
+- **Refusals.** Outside that scope the service answers 422 `agent_mode_scope` (not retryable) with
+  `details` `{field, reason}`; a batch or an estimate names `run.<field>`, or `selection` for its
+  set. The reasons, with their fields: `variant_not_standard` (`sandbox_variant`),
+  `harness_not_harbor`, `task_no_cli_image` and `grading_not_relay` (`set_id`),
+  `agent_not_root_mode` (`agent`), `model_run_only` and `model_not_tee` (`model`),
+  `boundary_not_isolated` (`boundary`), `tee_not_relay` (`tee`), `card_mode_required`
+  (`card_mode`), `spec_v6_only` (`agent_mode`) and `relay_plan_refused` (`egress`).
+  `chutes_sandboxes.errors.AGENT_MODE_SCOPE_REASONS` holds each reason's field and message.
+- **The trial.** The agent VM starts from the task's `openshell_ready` image. Claude Code runs one
+  non-interactive turn as root with the relay's address, the run's model, its context window and
+  output cap, and the relay's CA file (`NODE_EXTRA_CA_CERTS`). Its egress is the set's agent
+  allowlist plus the relay, which it reaches in the agent phase only.
+- **The relay token.** The runner VM mints a token for each trial once it has checked the trial's
+  agent VM, and places it in the environment of that agent's Claude Code exec only. The token
+  passes through the service in that exec request, and it sits in the workload's environment, so
+  the agent's own processes can read it. Its reach is bounded: the relay admits it for that trial
+  only, from a private address, bound to the first address that presents it, within the trial's
+  request and token caps, until the trial ends. If a second address presents it, the relay ends
+  the trial, which is then not scored ("the model gate latched"), and records the event. The
+  relay replaces the trial's own token in any request body before storing or forwarding it, so a
+  tool output that carries it does not end the trial. Any other run secret in a request still
+  does.
+- **Evidence.** The run's signed specification names `agent_mode`. The offline check holds the
+  run's VMs to it (J5, J12 and J14): the runner VM hosts the relay, and each agent VM names
+  `agent_mode` and has the specification's agent network with the relay. `verify` names the mode
+  in its line and in its report's `agent_mode`.

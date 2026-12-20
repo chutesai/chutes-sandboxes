@@ -112,7 +112,12 @@ import jsonschema
 
 from chutes_sandboxes.canonical import canonical_bytes, canonical_sha256
 from chutes_sandboxes.catalog import GENERATED, CatalogError, extract_generated
-from chutes_sandboxes.harbor_install import InstallRefused, InstallStep, install_step
+from chutes_sandboxes.harbor_install import (
+    InstallRefused,
+    InstallStep,
+    install_script,
+    install_step,
+)
 from chutes_sandboxes.tree import TreeError, tree_sha256
 from chutes_sandboxes_builder import oci
 from chutes_sandboxes_builder.build import (
@@ -134,6 +139,7 @@ from chutes_sandboxes_builder.leakexceptions import (
 )
 from chutes_sandboxes_builder.recipes import (
     WHEELHOUSE_2_TASKS,
+    Grade41Parser,
     Overlay,
     agent_ready,
     base_drift_pin,
@@ -145,6 +151,7 @@ from chutes_sandboxes_builder.recipes import (
     runs_as_root,
     swebench_multilingual,
     swebench_pro,
+    swebench_sanitize,
 )
 from chutes_sandboxes_builder.recipes.swebench_offline import identity_from_config
 from chutes_sandboxes_builder.record import (
@@ -162,9 +169,9 @@ _VM = re.compile(r"^sbx-tb-[0-9]{1,4}$")
 PLATFORM = "linux/amd64"
 # Each listed set's variant path; any other set builds ``base`` only.
 SET_VARIANTS: dict[str, tuple[str, ...]] = {
-    # openshell_ready: Terminal-Bench 2.0 first (recipes.openshell.SETS).
+    # openshell_ready: Terminal-Bench 2.0 and 2.1 (recipes.openshell.SETS).
     "terminal-bench-2": ("base", "agent_ready", "openshell_ready"),
-    "terminal-bench-2-1": ("base", "agent_ready"),
+    "terminal-bench-2-1": ("base", "agent_ready", "openshell_ready"),
     "swebench-verified": ("base", "agent_ready", "grader_ready"),
     "swebench-pro-v2": ("base", "agent_ready", "grader_ready"),
     "terminal-bench-3": ("base", "agent_ready", "grader_ready"),
@@ -691,10 +698,12 @@ def build_archive(
     archive: Path,
     scratch: Path,
     files: tuple[tuple[str, bytes], ...] = (),
+    build_log: list[str] | None = None,
 ) -> oci.OciImage:
     """Build ``dockerfile`` with rootless buildah and write a digest-preserving OCI archive.
     ``files`` (an overlay's bind-mounted context) are written into a fresh context directory of
-    their own; they reach the build only through ``RUN --mount``."""
+    their own; they reach the build only through ``RUN --mount``. ``build_log``, when given,
+    receives the build's standard output (its steps' own output included)."""
     scratch.mkdir(parents=True, exist_ok=True)
     file = scratch / f"{archive.stem}.Containerfile"
     file.write_text(dockerfile)
@@ -713,7 +722,7 @@ def build_archive(
     build_context.mkdir(parents=True, exist_ok=True)
     if archive.exists():
         archive.unlink()
-    ex.run(
+    output = ex.run(
         [
             "buildah",
             "build",
@@ -726,6 +735,8 @@ def build_archive(
             str(build_context),
         ]
     )
+    if build_log is not None:
+        build_log.append(output)
     ex.run(["buildah", "push", image_name, f"oci-archive:{archive}"])
     if not archive.is_file():
         raise CommandFailed(["buildah", "push"], 0, "no OCI archive was written")
@@ -768,6 +779,9 @@ def _overlay(
         if variant == "agent_ready":
             # task_id: a Terminal-Bench task's upstream-drift pin (recipes.TB_DRIFT_PINS);
             # base_user: the base image's User, restored after steps that run as root
+            # context: swebench-verified's sanitize step (recipes.swebench_sanitize)
+            if context:
+                return agent_ready(set_id, base_ref, task_id, base_user, context=context)
             return agent_ready(set_id, base_ref, task_id, base_user)
         if variant == "openshell_ready":
             # base_ref: the agent_ready image; base_user and workdir: its User and WorkingDir;
@@ -812,12 +826,12 @@ def install_preflight(ex: CommandExecutor, image_name: str, step: InstallStep) -
     }
 
 
-def openshell_fit(ex: CommandExecutor, archive: Path, workdir: str) -> None:
+def openshell_fit(ex: CommandExecutor, archive: Path, workdir: str, set_id: str) -> None:
     """The openshell_ready fit check (``recipes.openshell.FIT_SCRIPT``) as 1000:1000, networking
     disabled, in a container made from the OCI archive itself (``buildah from oci-archive:``), the
     archive whose manifest digest the record names, never a local tag; ``BuildRefused`` unless it
     reports ``fit-ok``."""
-    argv = openshell.fit_argv(workdir)
+    argv = openshell.fit_argv(workdir, set_id)
     container = ex.run(["buildah", "from", f"oci-archive:{archive}"]).strip().splitlines()[-1]
     try:
         try:
@@ -899,14 +913,14 @@ def _agent_ready_image(
 
 
 def _openshell_checks(
-    ex: CommandExecutor, archive: Path, agent: _AgentReadyImage
+    ex: CommandExecutor, archive: Path, agent: _AgentReadyImage, set_id: str
 ) -> dict[str, Any]:
     """The built openshell_ready image's fit check and its CLI executables' bytes; the record's
     ``openshell``. Any failure removes the archive and refuses the variant."""
     try:
-        openshell_fit(ex, archive, agent.workdir)
-        found = openshell.image_files(archive, openshell.binaries())
-        return openshell.statement(agent.digest, agent.workdir, found)
+        openshell_fit(ex, archive, agent.workdir, set_id)
+        found = openshell.image_files(archive, openshell.binaries(set_id))
+        return openshell.statement(agent.digest, agent.workdir, found, set_id)
     except ValueError as exc:  # oci.OciError included
         archive.unlink(missing_ok=True)
         raise BuildRefused(f"build_failed: {exc}") from None
@@ -1057,7 +1071,7 @@ def _plan_variant(
             under.bytes
             + b"# openshell_ready over agent_ready\n"
             + overlay.bytes
-            + openshell.rules_bytes()
+            + openshell.rules_bytes(spec.set_id)
         )
         build_args = {}
     else:
@@ -1092,7 +1106,7 @@ def _plan_variant(
         install=install if variant == "grader_ready" else None,
         identity=identity if variant == "grader_ready" else None,
         prefetch=prefetch if variant == "grader_ready" else None,
-        context=context if variant in ("grader_ready", "openshell_ready") else (),
+        context=context if variant in ("grader_ready", "openshell_ready", "agent_ready") else (),
         wheelhouse_2=wheelhouse_2 if variant == "grader_ready" else False,
         own=own if variant == "grader_ready" else None,
         base_user=base_user if variant in ("agent_ready", "openshell_ready") else None,
@@ -1196,18 +1210,40 @@ def build_task(
                 task_id, "grader_ready", "refused", f"build_failed: verifier: {exc}"
             )
     elif "grader_ready" in names:
-        # Test.sh's install step decides the wheelhouse and the preflight; a
-        # test.sh whose step cannot be extracted refuses grader_ready, for review.
+        # The install step (test.sh's, or the eval script's in a generated tree: install_script)
+        # decides the wheelhouse and the preflight; a script whose step cannot be extracted
+        # refuses grader_ready, for review.
         try:
-            install = install_step((task_dir / "tests" / "test.sh").read_bytes())
+            install = install_step(install_script(task_dir, spec.set_id).read_bytes())
         except (OSError, InstallRefused) as exc:
             names.remove("grader_ready")
             outcomes["grader_ready"] = TaskOutcome(
                 task_id, "grader_ready", "refused", f"build_failed: install step: {exc}"
             )
+        grade41 = task_dir / "tests" / "grade41.py"
+        if "grader_ready" in names and spec.set_id == "swebench-verified" and grade41.is_file():
+            # A generated tree (SWE-bench 4.1.0's grading): the parser environment is
+            # grade41.py's own (grader_ready.swebench41), from its header, which must be the
+            # recipe's byte for byte.
+            parser = Grade41Parser()
+            try:
+                header_ok = grade41.read_bytes().startswith(parser.header.encode())
+            except OSError:
+                header_ok = False
+            if header_ok:
+                prefetch = parser
+            else:
+                names.remove("grader_ready")
+                outcomes["grader_ready"] = TaskOutcome(
+                    task_id,
+                    "grader_ready",
+                    "refused",
+                    "build_failed: parser header: tests/grade41.py's is not the recipe's",
+                )
     if "grader_ready" in names and spec.set_id not in OWN_GRADER_SETS and not separate:
         # The instance identity (repo, version, environment_setup_commit) from
-        # tests/config.json, for the parser's recorded fetches; nothing else of it is used.
+        # tests/config.json: for the parser's recorded fetches, and for a generated tree only
+        # the owned build tree's rule (recipes.owned_build_tree); nothing else of it is used.
         try:
             config = json.loads((task_dir / "tests" / "config.json").read_text())
             identity = identity_from_config(config)
@@ -1216,9 +1252,15 @@ def build_task(
             outcomes["grader_ready"] = TaskOutcome(
                 task_id, "grader_ready", "refused", f"build_failed: instance identity: {exc}"
             )
-    if "grader_ready" in names and spec.set_id == "swebench-verified" and install is not None:
+    if (
+        "grader_ready" in names
+        and spec.set_id == "swebench-verified"
+        and install is not None
+        and install.pip_target is not None
+    ):
         # grader_ready version 4: a reference patch that changes the
-        # packaging files also fills the wheelhouse from the patched copy; bind-mounted only.
+        # packaging files also fills the wheelhouse from the patched copy; bind-mounted only
+        # (an install line without build isolation prefetches nothing).
         try:
             files = reference_prefetch_context(
                 (task_dir / "solution" / "solve.sh").read_bytes().decode("utf-8")
@@ -1229,7 +1271,7 @@ def build_task(
     if "openshell_ready" in names:
         # The pinned agent CLI tarballs, each checked against its pin before anything is built.
         try:
-            cli_files = openshell.context_files(spec.agent_cli_store)
+            cli_files = openshell.context_files(spec.agent_cli_store, spec.set_id)
         except ValueError as exc:
             names.remove("openshell_ready")
             outcomes["openshell_ready"] = TaskOutcome(
@@ -1242,6 +1284,18 @@ def build_task(
         and install is not None
         and not files
     )
+    # swebench-verified's agent_ready version 3: the sanitize step's files from the row.
+    sanitize_files: tuple[tuple[str, bytes], ...] = ()
+    if "agent_ready" in names and spec.set_id == "swebench-verified":
+        try:
+            sanitize_files = swebench_sanitize.context(
+                json.loads((task_dir / "tests" / "config.json").read_text())
+            )
+        except (OSError, ValueError) as exc:
+            names.remove("agent_ready")
+            outcomes["agent_ready"] = TaskOutcome(
+                task_id, "agent_ready", "refused", f"build_failed: sanitize inputs: {exc}"
+            )
     variants = [
         _plan_variant(
             spec,
@@ -1252,7 +1306,11 @@ def build_task(
             install,
             identity,
             prefetch,
-            cli_files if name == "openshell_ready" else files,
+            cli_files
+            if name == "openshell_ready"
+            else sanitize_files
+            if name == "agent_ready"
+            else files,
             wheelhouse_2,
             own,
         )
@@ -1358,6 +1416,7 @@ def _build_variants(
     outcomes: dict[str, TaskOutcome] = {}
     ledger = BuildLedger(spec.ledger_dir)
     for v in pending:
+        built_message = ""
         preflight: dict[str, Any] | None = None
         statement: dict[str, Any] | None = None
         agent: _AgentReadyImage | None = None
@@ -1365,7 +1424,9 @@ def _build_variants(
             if v.name == "agent_ready" and not runs_as_root(base_user):
                 # The overlay restores the base's user (recipes.agent_ready): planned again, so its
                 # recipe and build key cover its USER lines; build once still holds.
-                v = _plan_variant(spec, task_id, v.name, tree, base_text, base_user=base_user)
+                v = _plan_variant(
+                    spec, task_id, v.name, tree, base_text, context=v.context, base_user=base_user
+                )
                 cached = (
                     publish_cached(ledger, v.key, v.archive, v.record_path)
                     if ledger.done(v.key)
@@ -1441,7 +1502,7 @@ def _build_variants(
                     scratch=scratch,
                     files=overlay.context,
                 )
-                statement = _openshell_checks(ex, v.archive, agent)
+                statement = _openshell_checks(ex, v.archive, agent, spec.set_id)
             elif v.overlay is None:
                 assert base is not None
                 image = base
@@ -1459,6 +1520,7 @@ def _build_variants(
                     v.key.task_id,
                     v.base_user,
                 )
+                build_log: list[str] = []
                 image = build_archive(
                     ex,
                     dockerfile=overlay.dockerfile,
@@ -1467,7 +1529,16 @@ def _build_variants(
                     archive=v.archive,
                     scratch=scratch,
                     files=overlay.context,
+                    build_log=build_log,
                 )
+                if overlay.recipe_id == swebench_sanitize.RECIPE_ID:
+                    # The sanitize step's own summary goes into the outcome's message (the
+                    # driver's ledger keeps it); a build without one is refused.
+                    try:
+                        built_message = swebench_sanitize.summary("".join(build_log))
+                    except ValueError as exc:
+                        v.archive.unlink(missing_ok=True)
+                        raise BuildRefused(f"build_failed: sanitize: {exc}") from None
             if v.install is not None:
                 preflight = install_preflight(
                     ex, _local_name(spec.set_id, task_id, v.name), v.install
@@ -1531,7 +1602,7 @@ def _build_variants(
             task_id,
             v.name,
             "built",
-            "",
+            built_message,
             str(v.archive),
             str(v.record_path),
             image.manifest_digest,

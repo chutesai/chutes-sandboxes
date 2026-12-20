@@ -1015,7 +1015,7 @@ def _patch_transfer_candidate(seeding: Seeding, tmp_path: Path) -> tuple[str, Pa
             "tests_tree_sha256": "e" * 64,
             "docker_image": None,
             "images": images,
-            "has_install_step": generate._has_install_step(task_dir),  # the candidate's own
+            "has_install_step": generate._has_install_step(task_dir, SWE),  # the candidate's own
         }
     )
     assert _set(x2.candidate, SWE)["tasks"][-1]["has_install_step"] is True

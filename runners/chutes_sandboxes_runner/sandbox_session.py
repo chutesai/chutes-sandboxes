@@ -136,6 +136,16 @@ Run specs v6-v9 (``RUN_SPEC_VERSIONS``) carry the shapes of v5, v4, v2 and v3 wi
 budget's session start under ``session_start``; each takes its shape's rules (``run_spec_shape``),
 and producers emit only them. The harness and agent tables hold ``harbor`` and ``qa`` and their
 agents. Run specs v1-v5 and their reports verify as stored.
+
+Shared wave 7 adds installed-CLI root mode: a run spec of v5's shape may name ``agent_mode:
+"installed_cli_root"`` (``AGENT_MODES``; ``run_spec_v5_refusal``'s ``agent_mode_mismatch``). Its
+agent, an installed agent CLI (``ROOT_MODE_AGENTS``), runs in each trial's standard agent TD and
+calls the run's model through the runner TD's model relay. The run's runner TD is the relay's
+runner (a v5 runner session with its relay root, record v5 with ``relay_call``, as an OpenShell
+variant run's); each agent TD is a v4 session that names the same ``agent_mode``, signed, and
+carries plan v2: the spec's agent plan unchanged plus ``agent.relay`` (``root_mode_agent_plan``).
+J5, J12 and J14 hold the run to that. No other v4 session names ``agent_mode`` or carries plan v2,
+and every earlier document and report verifies as before.
 """
 
 from __future__ import annotations
@@ -2868,6 +2878,8 @@ TRIAL_CLASSES = ("completed", "failed", "platform_fault", "cancelled")
 QA_HARNESS = "qa"
 DIRECT_AGENT = "direct"
 AUTOMATIONBENCH_AGENT = "automationbench-api"
+# mini-swe-agent's own agent loop for SWE-bench, run in the runner TD (a Harbor model agent).
+MINI_SWE_AGENT = "mini-swe-agent"
 SEPARATE_VERIFIER = "separate_verifier"
 QA_RUNNER = "qa_runner"
 HARNESSES = ("harbor", QA_HARNESS)
@@ -2880,6 +2892,7 @@ RUN_AGENTS = (
     "oracle",
     DIRECT_AGENT,
     AUTOMATIONBENCH_AGENT,
+    MINI_SWE_AGENT,
 )
 GRADING_MODES = ("shared", "patch_transfer", SEPARATE_VERIFIER, QA_RUNNER)
 DEADLINE_SOURCES = ("runner_clock", "api_signal")
@@ -3491,8 +3504,9 @@ MODEL_ATTESTATION_KEYS = (
 # A Chutes chute or instance id as a URL path and a header carry it (chutes-api's are UUIDs;
 # chutes-sandboxes ``e2ee.nonce.INSTANCE_ID``).
 _E2EE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,63}")
-# A Chutes invocation nonce (``secrets.token_urlsafe(24)``; header-safe characters only).
-_INVOCATION_NONCE = re.compile(r"[A-Za-z0-9_-]{16,128}")
+# A Chutes invocation nonce, opaque: ``secrets.token_urlsafe(24)``, alone or after its minute
+# bucket and a dot (``{unix_time // 60}.{token}``); header-safe characters only.
+_INVOCATION_NONCE = re.compile(r"[A-Za-z0-9._-]{16,128}")
 RUN_FINISH_STATUSES = ("completed", "failed", "cancelled")
 _DETAIL_CODE = re.compile(r"[a-z][a-z0-9_]{0,63}")
 _URL_HOST = re.compile(r"https://([a-z0-9.-]+)(/[!-~]*)?")
@@ -6487,14 +6501,18 @@ def validate_session_v4(session: Any) -> Mapping[str, Any]:
     in the memory rule) take the row of the member version whose reserved memory
     ``resources.control_reserve.memory_bytes`` signs (``session_member_version``,
     ``member_shape_row``); ``cotenants_of`` holds that version to the member's ledger. A session
-    of a member v1 keeps every rule and value it had."""
+    of a member v1 keeps every rule and value it had.
+
+    Shared wave 7: an isolated agent session may also name ``agent_mode`` (installed-CLI root
+    mode), and then its plan is plan v2 with the model relay (``_v4_agent_mode_ok``); without
+    ``agent_mode`` a v4 session's plan is never plan v2."""
     return _v3_typed("session", _session_v4_ok, session)
 
 
 def _session_v4_ok(
     session: Any, *, member_version: int | None = None
 ) -> Mapping[str, Any]:
-    _keys(session, SESSION_KEYS_V4, "session")
+    _keys(session, SESSION_KEYS_V4 + _agent_mode_keys(session), "session")
     _require(session["schema"] == SESSION_SCHEMA_V4, "session.schema")
     _require(is_uuid4(session["sandbox_id"]), "session.sandbox_id is a lowercase uuid4")
     _v3_ids_ok(session)
@@ -6590,6 +6608,8 @@ def _session_v4_ok(
     _v3_task_image_ok(session["task_image"], role)
     _v3_process_ok(session["process"], role)
     _v3_egress_ok(session)
+    # Shared wave 7: plan v2 only with installed-CLI root mode's ``agent_mode``.
+    _v4_agent_mode_ok(session)
     _v3_keys_ok(session["keys"], role)
     for name in ("agent_version", "sandboxd_version"):
         _str(session[name], f"session.{name}", max_len=128)
@@ -12143,6 +12163,7 @@ RUN_SPEC_V5_REFUSALS = (
     "billing_mismatch",
     "parallel_trials_out_of_range",
     "trial_rerun_mismatch",
+    "agent_mode_mismatch",
 )
 # Run spec v5's optional ``billing``: which account pays for the run's model calls, evidence
 # for verify and the export, never a credential. Present only for a run whose calls a Chutes
@@ -12359,7 +12380,13 @@ def run_spec_v5_refusal(spec: Any) -> str | None:
       ``account`` 1-128 printable ASCII characters without whitespace (``billing_ok``);
     * ``parallel_trials_out_of_range``: ``parallel_trials`` is 1-20, and 1 for ``qa``;
     * ``trial_rerun_mismatch`` (shared wave 6): ``trial_rerun_rule``, when present, is not one of
-      ``TRIAL_RERUN_RULES``.
+      ``TRIAL_RERUN_RULES``;
+    * ``agent_mode_mismatch`` (shared wave 7): ``agent_mode``, when present, is not
+      ``installed_cli_root`` (``AGENT_MODES``) for a ``harbor`` model run of an installed agent
+      CLI (``ROOT_MODE_AGENTS``), isolated, on a TEE whose runner hosts the model relay
+      (``RELAY_TEE_TYPES``), graded ``shared`` or ``patch_transfer`` (``GRADING_MODES_V3``, the
+      modes the relay's runner chain records). Such an agent without ``agent_mode`` is
+      ``agent_not_for_harness``.
 
     The JSON schema checks the fields' shapes; this is the rule J14 adds for a run spec of v5's
     shape (v5 or v6, ``run_spec_shape``). Not such a spec: ``harness_mode_mismatch``."""
@@ -12369,6 +12396,8 @@ def run_spec_v5_refusal(spec: Any) -> str | None:
     mode = _dig(spec, "set", "grading_mode")
     agent = spec.get("agent")
     qa = harness == QA_HARNESS
+    # Shared wave 7: an installed agent CLI is a standard run's agent in root mode only.
+    root = AGENT_MODE_KEY in spec
     if (
         harness not in HARNESSES
         or mode not in GRADING_MODES
@@ -12377,10 +12406,10 @@ def run_spec_v5_refusal(spec: Any) -> str | None:
     ):
         return "harness_mode_mismatch"
     if (
-        agent not in RUN_AGENTS
+        agent not in RUN_AGENTS + (ROOT_MODE_AGENTS if root else ())
         or (qa and agent not in (DIRECT_AGENT, ORACLE_AGENT))
         or (agent == DIRECT_AGENT and not qa)
-        or (agent == AUTOMATIONBENCH_AGENT and harness != "harbor")
+        or (agent in (AUTOMATIONBENCH_AGENT, MINI_SWE_AGENT) and harness != "harbor")
     ):
         return "agent_not_for_harness"
     set_doc = spec.get("set")
@@ -12438,6 +12467,18 @@ def run_spec_v5_refusal(spec: Any) -> str | None:
         return "parallel_trials_out_of_range"
     if "trial_rerun_rule" in spec and spec["trial_rerun_rule"] not in TRIAL_RERUN_RULES:
         return "trial_rerun_mismatch"
+    if root and not (
+        spec[AGENT_MODE_KEY] in AGENT_MODES
+        and harness == "harbor"
+        and agent in ROOT_MODE_AGENTS
+        and spec.get("model") is not None
+        and _same(spec.get("boundary"), {"mode": "isolated"})
+        and spec.get("tee_type") in RELAY_TEE_TYPES
+        # The relay's runner chain (record v5) records a trial's grading mode of
+        # ``GRADING_MODES_V3`` only.
+        and mode in GRADING_MODES_V3
+    ):
+        return "agent_mode_mismatch"
     return None
 
 
@@ -13436,6 +13477,40 @@ class _Check:
         except (KeyError, TypeError, SessionError):
             return False
 
+    def _root_mode_agent_ok(
+        self, session: Mapping[str, Any], spec_plan: Any, create: Mapping[str, Any]
+    ) -> bool:
+        """J5 for an agent TD of a run in installed-CLI root mode (shared wave 7): the v4
+        session names the spec's ``agent_mode``; the runner posted the spec's agent plan
+        (``create.plan_sha256``); the session's plan is the plan v2 ``root_mode_agent_plan``
+        makes of it with the session's relay, which names ``RELAY_ROOT_NAME`` on
+        ``MODEL_RELAY_PORT``; and the run's runner TD hosts the model relay (its v5 runner session
+        names a relay root, which its boot key signed)."""
+        spec = self.spec or {}
+        try:
+            plan = session["egress"]["plan"]
+            relay = plan["agent"]["relay"]
+            runner = self.runner_session
+            return (
+                spec_root_mode(spec)
+                and session["schema"] == SESSION_SCHEMA_V4
+                and session["role"] == "agent"
+                and session.get(AGENT_MODE_KEY) == spec.get(AGENT_MODE_KEY)
+                and isinstance(spec_plan, Mapping)
+                and spec_plan.get("schema") == EGRESS_PLAN_SCHEMA_V1
+                and create.get("plan_sha256") == canonical_sha256(spec_plan)
+                and _same(plan, root_mode_agent_plan(spec_plan, relay))
+                and relay["name"] == RELAY_ROOT_NAME
+                and type(relay["port"]) is int
+                and relay["port"] == MODEL_RELAY_PORT
+                and isinstance(runner, Mapping)
+                and runner.get("schema") == SESSION_SCHEMA_V5
+                and runner_session(runner)
+                and is_hex64(_dig(runner, "keys", "relay_root_spki_sha256"))
+            )
+        except (KeyError, TypeError, SessionError):
+            return False
+
     def j5(self, trial_id: str) -> tuple:
         j2 = self.maps[trial_id]
         for sandbox_id in self._trial_sandboxes(trial_id):
@@ -13467,12 +13542,16 @@ class _Check:
             if session["schema"] == SESSION_SCHEMA_V5:
                 # The OpenShell variant: the session's plan is the one the spec's derives.
                 plan_checks = [self._variant_agent_ok(session, plans.get(role), create)]
+            elif role == "agent" and spec_root_mode(self.spec):
+                # Installed-CLI root mode (shared wave 7): the spec's plan with the relay.
+                plan_checks = [self._root_mode_agent_ok(session, plans.get(role), create)]
             else:
                 plan_checks = [
                     create.get("plan_sha256") == session["egress"]["plan_sha256"],
                     plans.get(role) is not None
                     and canonical_sha256(plans[role])
                     == session["egress"]["plan_sha256"],
+                    AGENT_MODE_KEY not in session,
                 ]
             checks = [
                 data["session_sha256"] == session_sha256(session),
@@ -14194,7 +14273,10 @@ class _Check:
         ``sev-snp``, allowed by the request (equal to it, or either under ``any``); every TD of the
         run with a verified session is a TD of the spec's session version (v3 under v2's shape, v4
         under v3's, v5 under v4's, v4 under v5's: ``RUN_SESSION_SCHEMAS``) whose session
-        ``tee_type`` is the spec's (any other TD fails). A spec of no such shape fails."""
+        ``tee_type`` is the spec's (any other TD fails). A spec of no such shape fails.
+
+        Shared wave 7: a run in installed-CLI root mode (``spec_root_mode``) has the model
+        relay's runner, whose TD is v5; its other TDs are v4 as v5's shape has them."""
         spec = self.spec
         if not isinstance(spec, Mapping):
             return "fail", self._at_runner()
@@ -14209,10 +14291,18 @@ class _Check:
             or requested not in (tee, "any")
         ):
             return "fail", self._at_runner()
+        root = spec_root_mode(spec)
         for sandbox_id, session in self._run_tds():
-            if session["schema"] != sessions[schema] or session["tee_type"] != tee:
+            expected = sessions[schema]
+            if root and self._runner_td(sandbox_id, session):
+                expected = SESSION_SCHEMA_V5
+            if session["schema"] != expected or session["tee_type"] != tee:
                 return "fail", _at(sandbox_id, None)
         return "pass", None
+
+    def _runner_td(self, sandbox_id: str, session: Mapping[str, Any]) -> bool:
+        """Whether a TD of the run is its runner TD (by id, or by its session's role)."""
+        return sandbox_id == self.runner_sid or session["role"] == RUNNER_ROLE
 
     # J14 (run) -------------------------------------------------------------------------------
 
@@ -14289,7 +14379,11 @@ class _Check:
         Run spec v5 (shared wave 5) is held to run spec v3's rules over v4 TDs, with every grading
         mode of ``GRADING_MODES`` (v3 and v4 sign ``GRADING_MODES_V3``) and
         ``run_spec_v5_refusal``. Run specs v6-v9 are held to the rules of their shape
-        (``run_spec_shape``)."""
+        (``run_spec_shape``).
+
+        Shared wave 7: in a run of v5's shape in installed-CLI root mode (``spec_root_mode``) the
+        runner TD is the model relay's, v5 and isolated, and every agent TD names the spec's
+        ``agent_mode``; in every other run of v3's or v5's shape no TD names one."""
         spec = self.spec
         self.j14_missing = []
         if not isinstance(spec, Mapping):
@@ -14301,6 +14395,7 @@ class _Check:
         boundary = spec.get("boundary")
         variant = shape == RUN_SPEC_SCHEMA_V4
         v5 = shape == RUN_SPEC_SCHEMA_V5
+        root = v5 and spec_root_mode(spec)
         if (
             shape not in (RUN_SPEC_SCHEMA_V3, RUN_SPEC_SCHEMA_V4, RUN_SPEC_SCHEMA_V5)
             or not (
@@ -14329,15 +14424,23 @@ class _Check:
         shared = boundary["mode"] == "shared_vm"
         tds = []
         for sandbox_id, session in self._run_tds():
+            runner_td = self._runner_td(sandbox_id, session)
             if session["schema"] != (
-                SESSION_SCHEMA_V5 if variant else SESSION_SCHEMA_V4
+                SESSION_SCHEMA_V5
+                if variant or (root and runner_td)
+                else SESSION_SCHEMA_V4
             ):
                 return "fail", _at(sandbox_id, None)
             mode = session["boundary"]["mode"]
-            if sandbox_id == self.runner_sid or session["role"] == RUNNER_ROLE:
+            if runner_td:
                 if mode != "isolated":
                     return "fail", _at(sandbox_id, None)
                 continue
+            # Shared wave 7: ``agent_mode`` on exactly a root-mode run's agent TDs.
+            if not variant and session.get(AGENT_MODE_KEY) != (
+                spec.get(AGENT_MODE_KEY) if root and session["role"] == "agent" else None
+            ):
+                return "fail", _at(sandbox_id, None)
             if variant and session["role"] != "agent":
                 return "fail", _at(sandbox_id, None)  # a variant trial has no grader TD
             if mode != ("shared_vm" if shared else "isolated"):
@@ -19262,3 +19365,139 @@ def _check_relay_binding(
         f"the relay's name is {RELAY_ROOT_NAME}, the name the relay root constrains",
     )
     return root
+
+
+# =============================================================================================
+# Shared wave 7: installed-CLI root mode. A standard run (a run spec of v5's shape) may name
+# ``agent_mode: "installed_cli_root"``: its agent, an installed agent CLI (``ROOT_MODE_AGENTS``),
+# runs in each trial's own agent TD with the task image's posture and calls the run's model
+# through the runner TD's model relay, with the trial's relay token in its environment. The run's
+# runner TD is the relay's runner: a v5 runner session naming its relay root, whose chain is
+# record v5 with ``relay_call`` (the OpenShell variant's runner session, unchanged). Each agent TD
+# is a v4 session that names ``agent_mode`` (``start_sandbox`` asks for it explicitly) and carries
+# plan v2: the spec's agent plan unchanged plus ``agent.relay`` (``root_mode_agent_plan``), whose
+# relay name is reached only in the agent phase and only at the relay's address and port. A
+# grader TD, a console and every other agent TD name no ``agent_mode`` and never carry plan v2.
+# =============================================================================================
+
+AGENT_MODE_KEY = "agent_mode"
+INSTALLED_CLI_ROOT = "installed_cli_root"
+AGENT_MODES = (INSTALLED_CLI_ROOT,)
+# The installed agent CLIs root mode runs.
+ROOT_MODE_AGENTS = ("claude-code",)
+# The model relay's port on the runner TD (sandboxd's ``runner_link.RELAY_PORT``).
+MODEL_RELAY_PORT = 18443
+# The TEEs whose runner TD can host the model relay (a v5 runner session's TEEs).
+RELAY_TEE_TYPES = OPENSHELL_TEE_TYPES
+ROOT_MODE_RELAY_KEYS = ("address", "name", "port")
+
+
+def _agent_mode_keys(session: Any) -> tuple:
+    """``(AGENT_MODE_KEY,)`` when a session document names ``agent_mode``, else ``()``: the
+    optional key of v4's closed key set."""
+    return (
+        (AGENT_MODE_KEY,)
+        if isinstance(session, Mapping) and AGENT_MODE_KEY in session
+        else ()
+    )
+
+
+def root_mode_session(session: Any) -> bool:
+    """Whether a session is an agent TD's in installed-CLI root mode: v4, role ``agent``,
+    ``agent_mode`` ``installed_cli_root``. Its plan is plan v2 (``validate_session_v4``), which
+    sandboxd tells the TD's egress service to accept."""
+    return (
+        isinstance(session, Mapping)
+        and session.get("schema") == SESSION_SCHEMA_V4
+        and session.get("role") == "agent"
+        and session.get(AGENT_MODE_KEY) == INSTALLED_CLI_ROOT
+    )
+
+
+def spec_root_mode(spec: Any) -> bool:
+    """Whether a run spec asks for installed-CLI root mode: v5's shape with ``agent_mode``
+    ``installed_cli_root``. Its other rules are ``run_spec_v5_refusal``'s."""
+    return (
+        isinstance(spec, Mapping)
+        and run_spec_shape(spec) == RUN_SPEC_SCHEMA_V5
+        and spec.get(AGENT_MODE_KEY) == INSTALLED_CLI_ROOT
+    )
+
+
+def root_mode_relay_ok(relay: Any, where: str = "relay") -> Mapping[str, Any]:
+    """A root-mode agent's relay ``{address, name, port}``: the relay root's name
+    (``RELAY_ROOT_NAME``), ``MODEL_RELAY_PORT`` and an IPv4 address in canonical form in RFC 1918
+    space (``RELAY_ADDRESS_NETWORKS``: the runner TD's VPC address). Raises SessionError."""
+    item = _keys(relay, ROOT_MODE_RELAY_KEYS, where)
+    _require(item["name"] == RELAY_ROOT_NAME, f"{where}.name is {RELAY_ROOT_NAME}")
+    _require(
+        type(item["port"]) is int and item["port"] == MODEL_RELAY_PORT,
+        f"{where}.port is {MODEL_RELAY_PORT}",
+    )
+    try:
+        address = ipaddress.IPv4Address(item["address"])
+    except (ValueError, TypeError):
+        raise SessionError(f"{where}.address is an IPv4 address") from None
+    _require(
+        item["address"] == str(address)
+        and any(address in network for network in RELAY_ADDRESS_NETWORKS),
+        f"{where}.address is the runner TD's VPC address (RFC 1918)",
+    )
+    return item
+
+
+def _v4_agent_mode_ok(session: Mapping[str, Any]) -> None:
+    """A v4 session's ``agent_mode`` and the plan it allows: present only on an isolated
+    ``agent`` session on a TEE of ``RELAY_TEE_TYPES``, with a value of ``AGENT_MODES``, and then
+    its plan is plan v2 whose relay is ``root_mode_relay_ok``'s; a v4 session without it never
+    carries plan v2. The plan's own rules are the egress plan module's, which the TD ran before
+    it signed."""
+    plan = session["egress"]["plan"]
+    if AGENT_MODE_KEY not in session:
+        _require(
+            plan.get("schema") != EGRESS_PLAN_SCHEMA_V2,
+            "session.egress.plan is plan v2 only for a root-mode agent (agent_mode)",
+        )
+        return
+    _require(
+        session[AGENT_MODE_KEY] in AGENT_MODES,
+        f"session.agent_mode is one of {', '.join(AGENT_MODES)}",
+    )
+    _require(session["role"] == "agent", "session.agent_mode belongs to an agent TD")
+    _require(
+        session["boundary"]["mode"] == "isolated",
+        "session.agent_mode belongs to an isolated agent TD",
+    )
+    _require(
+        session["tee_type"] in RELAY_TEE_TYPES,
+        "session.agent_mode belongs to a TEE whose runner hosts the model relay",
+    )
+    _require(
+        plan.get("schema") == EGRESS_PLAN_SCHEMA_V2,
+        "a root-mode agent's session.egress.plan is chutes.sandbox-egress-plan.v2",
+    )
+    root_mode_relay_ok(_dig(plan, "agent", "relay"), "session.egress.plan.agent.relay")
+
+
+def root_mode_agent_plan(
+    spec_plan: Mapping[str, Any], relay: Mapping[str, Any]
+) -> dict:
+    """The plan v2 a root-mode agent TD's session carries: the spec's agent plan (run spec
+    ``egress.plans.agent``, which the runner posts at create) as it is, with the schema
+    ``chutes.sandbox-egress-plan.v2`` and ``agent.relay`` the relay's ``{address, name,
+    port}``. Its setup, agent and grading rules are the spec's, unchanged. Raises KeyError or
+    TypeError for a malformed input."""
+    plan = json.loads(json.dumps(dict(spec_plan)))
+    agent = plan["agent"]
+    if not isinstance(agent, dict):
+        raise TypeError("the plan's agent phase is an object")
+    plan["schema"] = EGRESS_PLAN_SCHEMA_V2
+    plan["agent"] = {
+        **agent,
+        "relay": {
+            "address": relay["address"],
+            "name": relay["name"],
+            "port": relay["port"],
+        },
+    }
+    return plan

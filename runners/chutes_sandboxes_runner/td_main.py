@@ -20,7 +20,12 @@ One run per TD life:
    ``phase_budgets``, every task's timeouts, attempts, tree and ``budget`` and the run's
    ``limits`` are recomputed with ``budgets.py`` at the spec's ``parallel_trials``, which must be
    from 1 to ``min(20, tasks)`` (the run's own choice; an installed agent CLI is timed
-   as its harness's model agent, as the sandbox API times it); a Harbor patch-transfer spec's
+   as its harness's model agent, as the sandbox API times it) and at the spec's
+   ``limits.agent_timeout_seconds`` when it carries one (every task's ``A_t``); the run limits
+   (``run_limit_problems``): ``limits.agent_timeout_seconds`` (60 to 14,400 s), ``limits.card_mode``
+   with ``limits.call_deadline_seconds`` (540 to 1,800 s) are a Harbor model run's only, and a
+   model run's ``budget.trial`` lies within the sandbox API's trial-cap bounds; a Harbor
+   patch-transfer spec's
    grader plan is the ``none`` plan or a grading network's (``grader_plan_problems``);
    a model run of a set that names ``agents`` uses one of them (``agent_problems``; an
    oracle run is unaffected). Any difference stops the run ``spec_mismatch`` before any trial
@@ -33,7 +38,9 @@ One run per TD life:
    decision (J13's); a TEE model's instances are attested before any trial (``attest``)
    and ``run_limits`` names the run's measurement list
    (``model_attestation``); no instance passed → ``model_attestation_failed`` or
-   ``model_attestation_unavailable``, no trial; then every chat call is end-to-end encrypted.
+   ``model_attestation_unavailable``, no trial; then every chat call is end-to-end encrypted. A
+   variant run's Chutes model that the list does not mark TEE stops the run
+   ``model_attestation_unavailable`` (``stopped_detail`` ``VariantModelNotTee``), no trial.
 6. **The trials** (``child.run_trials``) with attempt deadlines (the spec's ``budget``) and the
    **run-deadline cut** on the first of the runner's own clock (``received_ns +
    run_deadline_seconds + 60 s``), ``deadline_run_id`` or a ``run_deadline_passed`` refusal: the
@@ -51,6 +58,14 @@ One run per TD life:
    with the run. The relay records
    each call in this chain (record v5) and each trial's token is sealed at its agent TD's binding
    (``binding``).
+   **Installed-CLI root mode** (a v5 runner session runs a run spec of v5's shape naming
+   ``agent_mode``: ``root_mode``): the spec and the runner session against this image
+   (``root_mode.spec_problems``: a Harbor card-mode model run of Claude Code, isolated, on TDX,
+   a runner session hosting the relay), then the model relay as the variant's starts with root
+   mode's options (private addresses only, each token bound to its first address, a trial's own
+   token replaced in its request bodies); each trial's token is minted at its agent TD's binding
+   and placed only in that agent's Claude Code exec (``root_mode``). The trials are otherwise the
+   standard Harbor path.
    **A QA run** (a run spec v5 with ``set.harness`` ``qa``, ``qa_trials``): the QA
    spec checks (``qa_trials.spec_problems`` instead of the budget recomputation, which needs the
    pack's judge counts) and the judge's credential (``JudgeKeyUnavailable``); the pack fetched
@@ -104,7 +119,7 @@ from chutes_sandboxes.catalog import LABELS
 from chutes_sandboxes.client import RUNNER_POOL, ApiError, TransportFailure
 from chutes_sandboxes.credentials import HOLDER
 from chutes_sandboxes.errors import ChutesRequestError
-from chutes_sandboxes_runner import agents, budgets
+from chutes_sandboxes_runner import agents, budgets, root_mode
 from chutes_sandboxes_runner import records as rec
 from chutes_sandboxes_runner import sandbox_session as ss
 from chutes_sandboxes_runner import variant as variant_mod
@@ -317,6 +332,8 @@ def recompute_spec(spec: Mapping[str, Any], record: Mapping[str, Any]) -> list[s
     agent = budget_agent(harness, spec["agent"])
     set_id = spec["set"]["set_id"]
     phases = record.get("phase_budgets")
+    # The run's agent timeout (A_t of every task), checked by ``run_limit_problems``.
+    override = (spec.get("limits") or {}).get(AGENT_TIMEOUT_KEY)
     need(record.get("harness") == harness, "harness")
     need(phases == budgets.phase_budgets(), "record.phase_budgets")
     need(spec.get("phase_budgets") == phases, "phase_budgets")
@@ -348,6 +365,7 @@ def recompute_spec(spec: Mapping[str, Any], record: Mapping[str, Any]) -> list[s
                 harness=harness,
                 grading_mode=mode,
                 phases=phases or budgets.PHASE_BUDGETS,
+                agent_timeout=override,
             )
             need(
                 task.get("budget")
@@ -365,6 +383,7 @@ def recompute_spec(spec: Mapping[str, Any], record: Mapping[str, Any]) -> list[s
             grading_mode=mode,
             phases=phases or budgets.PHASE_BUDGETS,
             parallel=parallel,
+            agent_timeout=override,
         )
         limits = spec.get("limits") or {}
         need(limits.get("worst_case_seconds") == bound.worst_case_seconds, "worst_case_seconds")
@@ -374,20 +393,87 @@ def recompute_spec(spec: Mapping[str, Any], record: Mapping[str, Any]) -> list[s
     return problems
 
 
+# A run's limits beyond the four every spec signs (the sandbox API's ``runner_td.RUN_LIMIT_KEYS``),
+# present only when the run names them.
+AGENT_TIMEOUT_KEY = "agent_timeout_seconds"
+CARD_MODE_KEY = "card_mode"
+CALL_DEADLINE_KEY = "call_deadline_seconds"
+
+
+def _bounded(value: Any, low: int, high: int) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
+
+
+def run_limit_problems(spec: Mapping[str, Any]) -> list[str]:
+    """The run limits the spec signs, bounded exactly as the sandbox API bounds them; empty when
+    they agree. ``limits.agent_timeout_seconds`` (60 to 14,400) and ``limits.card_mode`` (true,
+    with ``limits.call_deadline_seconds`` from 540 to 1,800, and only with it) belong to a Harbor
+    model run only; a model run's ``budget.trial`` is 1 to 10,000 requests and 1 to 400,000,000
+    tokens (the API's trial-cap settings; no longer only their defaults)."""
+    problems: list[str] = []
+    item = spec.get("set") if isinstance(spec.get("set"), Mapping) else {}
+    limits = spec.get("limits") if isinstance(spec.get("limits"), Mapping) else {}
+    harbor_model = item.get("harness") == "harbor" and spec.get("agent") != "oracle"
+    if AGENT_TIMEOUT_KEY in limits and not (
+        harbor_model
+        and _bounded(
+            limits[AGENT_TIMEOUT_KEY],
+            budgets.AGENT_TIMEOUT_MIN_SECONDS,
+            budgets.AGENT_TIMEOUT_MAX_SECONDS,
+        )
+    ):
+        problems.append(f"limits.{AGENT_TIMEOUT_KEY}")
+    if (CARD_MODE_KEY in limits or CALL_DEADLINE_KEY in limits) and not (
+        harbor_model
+        and limits.get(CARD_MODE_KEY) is True
+        and _bounded(
+            limits.get(CALL_DEADLINE_KEY),
+            budgets.CALL_DEADLINE_MIN_SECONDS,
+            budgets.CALL_DEADLINE_MAX_SECONDS,
+        )
+    ):
+        problems.append(f"limits.{CARD_MODE_KEY}")
+    budget = spec.get("budget")
+    if isinstance(budget, Mapping):
+        trial = budget.get("trial") if isinstance(budget.get("trial"), Mapping) else {}
+        if not all(
+            _bounded(trial.get(unit), 1, budgets.TRIAL_BUDGET_MAX[unit])
+            for unit in budgets.TRIAL_BUDGET_MAX
+        ):
+            problems.append("budget.trial")
+    return problems
+
+
+def call_deadline_of(spec: Mapping[str, Any]) -> int | None:
+    """A card_mode run's per-call model deadline (``limits.call_deadline_seconds``); None for every
+    other run (its gate keeps the 540 s ``model_call_deadline``)."""
+    limits = spec.get("limits") if isinstance(spec.get("limits"), Mapping) else {}
+    if limits.get(CARD_MODE_KEY) is not True:
+        return None
+    value = limits.get(CALL_DEADLINE_KEY)
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
 def agent_problems(spec: Mapping[str, Any]) -> list[str]:
     """``[AGENT_NOT_ALLOWED]`` when the run's set names ``agents`` (run spec v5's ``set.agents``,
     the installed list's set entry copied) and a model run's ``agent`` is not among them, else
     ``[]``. An oracle run is unaffected; a set without ``agents`` restricts nothing but a set's own
     agent (``budgets.NAMED_MODEL_AGENTS``), which runs only a set that names it; a malformed
     ``agents`` (not 1 to 8 distinct names) is refused for any agent, as the shared module's
-    ``run_spec_v5_refusal`` does. Checked first at intake, so such a run stops before any trial
-    with the cause named (``AgentNotAllowed``)."""
+    ``run_spec_v5_refusal`` does; a named agent of one grading mode (``budgets.NAMED_AGENT_MODES``:
+    mini-swe-agent, patch transfer) on a set of another is refused. Checked first at intake, so
+    such a run stops before any trial with the cause named (``AgentNotAllowed``)."""
     item = spec.get("set") if isinstance(spec.get("set"), Mapping) else {}
+    agent = spec.get("agent")
+    mode = budgets.NAMED_AGENT_MODES.get(agent) if isinstance(agent, str) else None
+    if mode is not None and item.get("grading_mode") != mode:
+        # mini-swe-agent runs only a patch-transfer set, as the API refuses it elsewhere.
+        return [AGENT_NOT_ALLOWED]
     if "agents" not in item:
-        # A set's own agent (the function-calling ``automationbench-api``) runs only a set that
-        # names it, as the API refuses it elsewhere (``runs.check_agent``).
+        # A set's own agent (the function-calling ``automationbench-api``, mini-swe-agent) runs
+        # only a set that names it, as the API refuses it elsewhere (``runs.check_agent``).
         own = {name for names in budgets.NAMED_MODEL_AGENTS.values() for name in names}
-        return [AGENT_NOT_ALLOWED] if spec.get("agent") in own else []
+        return [AGENT_NOT_ALLOWED] if agent in own else []
     allowed = item["agents"]
     if not (
         isinstance(allowed, list)
@@ -421,8 +507,8 @@ def grader_plan_problems(spec: Mapping[str, Any]) -> list[str]:
 def budget_agent(harness: str, agent: str) -> str:
     """The agent the run's budgets time (the sandbox API's ``runner_td.budget_agent``): an
     installed agent CLI of a variant run, and a model agent a set names
-    (``budgets.NAMED_MODEL_AGENTS``: the function-calling ``automationbench-api``), are timed as
-    their harness's model agent (the same task timeouts)."""
+    (``budgets.NAMED_MODEL_AGENTS``: the function-calling ``automationbench-api`` and
+    mini-swe-agent), are timed as their harness's model agent (the same task timeouts)."""
     if agent in agents.AGENTS or agent in budgets.NAMED_MODEL_AGENTS.get(harness, ()):
         return budgets.MODEL_AGENTS.get(harness, agent)
     return agent
@@ -595,9 +681,15 @@ BOUNDARY_SHAPES = (ss.RUN_SPEC_SCHEMA_V3, ss.RUN_SPEC_SCHEMA_V4, ss.RUN_SPEC_SCH
 def tee_problems(spec: Mapping[str, Any], session: Mapping[str, Any]) -> list[str]:
     """The run spec's version against the runner session's: a v4 session runs a run spec v3 or
     v5 and a v3 session only a run spec v2, whose resolved TEE is the session's own and is allowed
-    by the request (J12); a v2 session runs only a run spec v1. Names of the failed checks."""
+    by the request (J12); a v2 session runs only a run spec v1. A v5 session runs a run spec v4,
+    or one of v5's shape in installed-CLI root mode (``root_mode``), and no other. Names of the
+    failed checks."""
     schema = str(session.get("schema"))
-    if ss.run_spec_shape(spec) not in SHAPES_OF_SESSION.get(schema, (ss.RUN_SPEC_SCHEMA,)):
+    if root_mode.is_root_spec(spec):
+        # Installed-CLI root mode: a run of v5's shape on the relay's v5 runner session only.
+        if schema != ss.SESSION_SCHEMA_V5:
+            return ["spec version"]
+    elif ss.run_spec_shape(spec) not in SHAPES_OF_SESSION.get(schema, (ss.RUN_SPEC_SCHEMA,)):
         return ["spec version"]
     if schema not in SHAPES_OF_SESSION:
         return []
@@ -631,6 +723,9 @@ def boundary_problems(spec: Mapping[str, Any], session: Mapping[str, Any]) -> li
         refusal = ss.run_spec_v5_refusal(spec)
         if refusal is not None:
             problems.append(f"run spec v5: {refusal}")
+        if root_mode.is_root_spec(spec):
+            # Installed-CLI root mode against this image and the relay's runner session.
+            problems += [f"root mode: {name}" for name in root_mode.spec_problems(spec, session)]
     if shape == ss.RUN_SPEC_SCHEMA_V4:
         # The OpenShell variant (J14's run spec v4 rules from the runner's side): isolated, the
         # variant, an installed CLI with the digests this image pins; a v5 runner session.
@@ -899,6 +994,7 @@ async def prepare(
 
         if not renewal.is_bearer(handover.get("provider_key")):
             problems.append("billing credential")
+    problems += run_limit_problems(spec)
     if harness == ss.QA_HARNESS:
         problems += qa_trials.spec_problems(spec, record)
     else:
@@ -958,8 +1054,12 @@ async def prepare(
         transport=env.provider_transport,
         wall=env.wall,
         # A QA run's gate (``qa_trials``): its calls at once, the spec's call deadline,
-        # the run's rate share, the pack's key scan and the accepts' request digests.
-        call_deadline=spec["set"]["qa"]["call_deadline_seconds"] if qa is not None else None,
+        # the run's rate share, the pack's key scan and the accepts' request digests. A card_mode
+        # run's gate takes its spec's ``limits.call_deadline_seconds``; every other run's the 540 s
+        # ``CALL_DEADLINE``.
+        call_deadline=(
+            spec["set"]["qa"]["call_deadline_seconds"] if qa is not None else call_deadline_of(spec)
+        ),
         rate=rate if model["provider"] == "chutes" else None,
         key_scan=pack.scan if pack is not None else None,
         request_digests=qa is not None,
@@ -1005,6 +1105,18 @@ async def prepare(
             limit = None if window is None else (window if cap is None else min(cap, window))
         if model["provider"] == "chutes":
             stopped, attestation = await attest_model(env, run, handover, gate, body)
+            if stopped is None and attestation is None and root_mode.relay_run(spec):
+                # The TD's own list does not mark the model TEE (the API admitted it on its id
+                # or the catalog): a run through the model relay (the variant's, a root-mode
+                # run's) calls a Chutes model only end to end encrypted, so it stops here,
+                # before any trial, rather than run trials whose every call the relay refuses.
+                LOG.warning(
+                    "model_attestation_unavailable: the run's own model list does not mark the "
+                    "variant run's Chutes model TEE"
+                )
+                from chutes_sandboxes_runner import attest
+
+                stopped, stopped_by = attest.UNAVAILABLE, VariantModelNotTee()
     if judge_gate is not None and judge_provider == "chutes" and stopped is None:
         judge_body = body
         if model["provider"] != "chutes":
@@ -1027,7 +1139,7 @@ async def prepare(
             run.stop.stop("model_context_unknown")
             return
         gate.context_window = limit
-        if variant_mod.is_variant_spec(spec):
+        if root_mode.relay_run(spec):
             # The installed agent CLI reaches the gate through the model relay only.
             await start_variant_relay(env, run, handover, recorder, api, model["model"])
             return
@@ -1043,7 +1155,7 @@ async def prepare(
             run_gate=gate,
             judge_gate=judge_gate,
         )
-    elif variant_mod.is_variant_spec(spec):
+    elif root_mode.relay_run(spec):
         run.stop.stop("spec_mismatch", variant_mod.RelayUnavailable())
 
 
@@ -1132,13 +1244,19 @@ async def start_variant_relay(
     ``spec_mismatch`` when it cannot serve. The relay's TLS key joins every secret scan first
     (the env guard, the log redaction, the gate's requests and answers, the run's sandbox calls),
     as the credential and the provider key do. The relay listens on the socket the handover
-    passed (``take_relay_listener``), which it then owns; closed here when it cannot serve."""
+    passed (``take_relay_listener``), which it then owns; closed here when it cannot serve. A
+    root-mode run's relay (``root_mode.start_relay``) takes root mode's options, and its trials'
+    agents trust the relay root the runner session names (``config["relay_root_pem"]``)."""
     listener = take_relay_listener(env.sink)
+    root = root_mode.is_root_spec(run.spec)
     try:
         material = variant_mod.relay_material(handover)
         if material is not None:
             register_secrets(run, variant_mod.relay_secrets(material))
-        relay = await variant_mod.start_relay(
+        if root and root_mode.relay_root_pem(handover["session"]) is None:
+            raise variant_mod.RelayUnavailable("the runner session names no relay root")
+        starter = root_mode.start_relay if root else variant_mod.start_relay
+        relay = await starter(
             spec=run.spec,
             session=handover["session"],
             material=material,
@@ -1159,6 +1277,8 @@ async def start_variant_relay(
         run.stop.stop("spec_mismatch", exc)
         return
     run.bindings.variant = relay
+    if root:
+        run.config["relay_root_pem"] = root_mode.relay_root_pem(handover["session"])
 
 
 def take_relay_listener(sink: Any) -> Any:
@@ -1180,6 +1300,12 @@ def register_secrets(run: RunContext, values: Sequence[str]) -> None:
             run.gate.add_secret(value)
         if run.bindings is not None:
             run.bindings.secrets = tuple(run.bindings.secrets) + (value.encode("utf-8"),)
+
+
+class VariantModelNotTee(Exception):
+    """A variant run of a Chutes model whose own recorded model list does not mark the model TEE:
+    the relay could only refuse every call, so the run stops ``model_attestation_unavailable``
+    before any trial, with this class as its ``stopped_detail``."""
 
 
 class ChutesCredentialUnavailable(Exception):

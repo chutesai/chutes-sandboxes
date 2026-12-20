@@ -418,11 +418,12 @@ async def gate_run(
     trial: str | None = "trial-1",
     monotonic: Any = None,
     sleep: Any = None,
+    jitter: Any = None,
 ) -> GateRun:
     """The runner TD's gate as ``td_main`` builds it (provider ``chutes``, the synthetic key and
     credential), its records on ``SyntheticSandboxd`` after ``run_open``, its bodies in
     ``MemoryStore``; ``trial`` started when given; ``monotonic`` and ``sleep`` its call path's
-    (a test's virtual time; the event loop's by default)."""
+    (a test's virtual time; the event loop's by default); ``jitter`` its retry jitter's draw."""
     from chutes_sandboxes_runner import gate as gm
 
     sink = SyntheticSandboxd()
@@ -443,6 +444,7 @@ async def gate_run(
         transport=transport or mock,
         monotonic=monotonic,
         sleep=sleep,
+        jitter=jitter,
     )
     if trial is not None:
         gate.start_trial(trial)

@@ -27,6 +27,13 @@ URL and the run's model (``installed_cli.agent_kwargs``), creates its agent sand
 spec's agent plan as the create's egress plan, and is graded in its agent's TD after the grade
 handoff: a set whose grading mode is not ``shared`` is refused before any create.
 
+**Installed-CLI root mode** (``root_mode``; ``HarborTrialSpec.agent_mode``): the trial is the
+standard path (its plans, its grader for patch transfer, the set's grading mode) with Claude Code
+as its agent, given to Harbor by import path (``installed_cli.ROOT_IMPORT_PATHS``), and its agent
+sandbox's create names ``agent_mode`` and posts the spec's agent plan (the sandbox's plan is then
+that plan with the relay, which the pre-use check holds it to). A grader's create never does. A set
+graded by a separate verifier is refused before any create (``root_mode.GRADING_MODES``).
+
 **In the runner TD** the trial's client is the run's recording client
 (``binding.RunnerClient``): the agent environment is ``RunnerEnvironment``, which takes that client
 from ``RUN_CLIENT`` instead of building its own, so every operation of the trial (the grader's
@@ -70,6 +77,7 @@ from chutes_sandboxes.harbor_install import (
     INSTALL_EVIDENCE_EXEMPT_SETS,
     InstallRefused,
     InstallStep,
+    install_script,
     install_step,
 )
 from chutes_sandboxes_runner import budgets
@@ -98,6 +106,11 @@ ALLOWED_AGENTS = frozenset({"terminus-2", "automationbench-api"})
 # import path as the installed CLIs are (``installed_cli.IMPORT_PATHS``): the function-calling
 # agent (``tool_agent``). Its trial grades in its agent's sandbox (``shared``).
 FUNCTION_AGENTS = {"automationbench-api": "chutes_sandboxes_runner.tool_agent:AutomationBenchApi"}
+# mini-swe-agent's own agent loop in the runner TD (``mini_agent``), by import path: Harbor's own
+# ``mini-swe-agent`` agent (its name wins over an import path) installs the CLI in the task's
+# sandbox and calls the model from there. Its trial is a patch transfer whose patch is the agent's
+# submission (``PatchTransferVerifier(patch_source="submission")``).
+MINI_AGENTS = {"mini-swe-agent": "chutes_sandboxes_runner.mini_agent:MiniSweAgent"}
 PATCH_TRANSFER_SETS = frozenset({"swebench-verified"})
 _SECTION = re.compile(r"^\s*\[\s*([A-Za-z0-9_.\-\"]+)\s*\]\s*(#.*)?$")
 _NETWORK_KEYS = ("network_mode", "allowed_hosts", "allow_internet")
@@ -361,11 +374,12 @@ def grader_install_check(work: Path, mode: str, agent_name: str, set_id: str) ->
     patch-transfer task (hosted model runs are unchanged), except on a set of
     ``INSTALL_EVIDENCE_EXEMPT_SETS`` (SWE-bench Multilingual);
     ``None`` for a test.sh without an install line, and for an exempt set's task. Raises
-    ``InstallRefused`` for a test.sh whose step cannot be extracted."""
+    ``InstallRefused`` for a test.sh whose step cannot be extracted. A generated SWE-bench
+    Verified tree's step is its eval script's (``install_script``)."""
     if mode != "patch_transfer" or agent_name != "oracle" or set_id in INSTALL_EVIDENCE_EXEMPT_SETS:
         return None
-    test_sh = work / "tests" / "test.sh"
-    return install_step(test_sh.read_bytes()) if test_sh.is_file() else None
+    script = install_script(work, set_id)
+    return install_step(script.read_bytes()) if script.is_file() else None
 
 
 # ------------------------------------------------------------------------------- the trial
@@ -408,6 +422,13 @@ class HarborTrialSpec:
     # The child's cancel event: once set, the adapters leave every DELETE to the child, which
     # posts `cancelled` first.
     cancel: asyncio.Event | None = None
+    # The run's agent timeout (the spec's ``limits.agent_timeout_seconds``): Harbor's
+    # ``override_timeout_sec`` for every task, in place of the task's own, and the agent timeout
+    # the sandbox lifetime counts. None: the task's own.
+    agent_timeout_sec: int | None = None
+    # Installed-CLI root mode (the spec's ``agent_mode``): the agent sandbox's create names it and
+    # the agent is the installed CLI's root driver. None: a standard or variant trial.
+    agent_mode: str | None = None
 
 
 @dataclass
@@ -420,11 +441,14 @@ class HarborTrialOutcome:
     install_record: dict[str, Any] | None = None
 
 
-def installed_import_path(agent_name: str) -> str | None:
+def installed_import_path(agent_name: str, agent_mode: str | None = None) -> str | None:
     """The installed-CLI driver class of a variant run's agent (``installed_cli.IMPORT_PATHS``),
-    or None for Harbor's own agents (terminus-2, the oracle). Imported where Harbor is."""
+    or of a root-mode run's (``installed_cli.ROOT_IMPORT_PATHS``, with ``agent_mode``), or None
+    for Harbor's own agents (terminus-2, the oracle). Imported where Harbor is."""
     from chutes_sandboxes_runner import installed_cli
 
+    if agent_mode is not None:
+        return installed_cli.ROOT_IMPORT_PATHS.get(agent_name)
     return installed_cli.IMPORT_PATHS.get(agent_name)
 
 
@@ -442,6 +466,30 @@ def function_agent_kwargs(task_cfg: dict[str, Any], kwargs: dict[str, Any]) -> d
         return tool_agent.trial_kwargs(task_cfg, kwargs)
     except tool_agent.ToolAgentRefused as exc:
         raise FunctionAgentRefused(str(exc)) from None
+
+
+def mini_exit_detail(exit_status: Any) -> dict[str, Any] | None:
+    """mini-swe-agent's exit, in the trial result: an exit without a submission (the step limit,
+    repeated format errors, the window, the agent timeout) is an ``agent_error`` detail naming it
+    (its patch is empty and the trial is graded unresolved); none for ``Submitted``."""
+    if not isinstance(exit_status, str) or exit_status == "Submitted":
+        return None
+    return detail(
+        "runner", "agent_error", message=f"mini-swe-agent exit {exit_status[:64]}: no submission"
+    )
+
+
+def mini_agent_kwargs(work: Path, kwargs: dict[str, Any]) -> dict[str, Any]:
+    """mini-swe-agent's kwargs with the task's ``problem_statement`` (tests/config.json of the
+    runner's copy, the SWE-bench row), read before any create; a task without one is refused as
+    the function-calling agent's is (``FunctionAgentRefused``)."""
+    from chutes_sandboxes_runner import mini_agent
+
+    try:
+        statement = mini_agent.problem_statement(work)
+    except (OSError, ValueError) as exc:
+        raise FunctionAgentRefused(f"no problem statement: {type(exc).__name__}") from None
+    return {**kwargs, "problem_statement": statement}
 
 
 def separate_verifier_task(config: Mapping[str, Any]) -> bool:
@@ -644,12 +692,22 @@ async def _run_harbor_trial(
         shutil.rmtree(work, ignore_errors=True)
         details.append(detail("runner", "harness_error", message=f"task_unsupported: {exc}"))
         return finish(ClaimInputs(harness="harbor", extra_detail=details))
-    installed = installed_import_path(spec.agent_name)
+    installed = installed_import_path(spec.agent_name, spec.agent_mode)
     function_agent = FUNCTION_AGENTS.get(spec.agent_name)
+    mini_agent = MINI_AGENTS.get(spec.agent_name)
     agent_kwargs = dict(spec.agent_kwargs)
     try:
         task_cfg = refuse_unsupported(work, spec.agent_name, allowed_agents, mode)
-        if installed is not None and mode != "shared":
+        if spec.agent_mode is not None and installed is None:
+            raise TaskRefused(
+                "harness_unsupported", f"agent {spec.agent_name!r} has no root-mode driver"
+            )
+        if spec.agent_mode is not None and mode not in ("shared", "patch_transfer"):
+            # Root mode's runner chain records a trial graded shared or by patch transfer only.
+            raise TaskRefused(
+                "task_unsupported", "a root-mode trial is graded shared or by patch transfer"
+            )
+        if installed is not None and spec.agent_mode is None and mode != "shared":
             # The variant grades in its agent's TD after the grade handoff; no grader sandbox.
             raise TaskRefused(
                 "task_unsupported", "an installed agent CLI's trial grades in its agent's TD"
@@ -657,6 +715,10 @@ async def _run_harbor_trial(
         if function_agent is not None and mode != "shared":
             raise TaskRefused(
                 "task_unsupported", "the function-calling agent's trial grades in its sandbox"
+            )
+        if mini_agent is not None and mode != "patch_transfer":
+            raise TaskRefused(
+                "task_unsupported", "mini-swe-agent's trial is graded by patch transfer"
             )
         # 3. Rewrite network fields only.
         toml_path = work / "task.toml"
@@ -670,6 +732,8 @@ async def _run_harbor_trial(
         task_cfg = tomllib.loads(toml_path.read_text())
         if function_agent is not None:
             agent_kwargs = function_agent_kwargs(task_cfg, agent_kwargs)
+        if mini_agent is not None:
+            agent_kwargs = mini_agent_kwargs(work, agent_kwargs)
     except ChutesRequestError as exc:
         details.append(detail("runner", "harness_error", message=f"{exc.error_code}: refused"))
         return finish(ClaimInputs(harness="harbor", extra_detail=details))
@@ -686,6 +750,9 @@ async def _run_harbor_trial(
     build_timeout = float(timeouts["build"])
     task_agent_timeout = (task_cfg.get("agent") or {}).get("timeout_sec")
     agent_timeout = float(timeouts["agent"])
+    if spec.agent_timeout_sec is not None:
+        # The run's agent timeout replaces every task's own (the spec's budgets are at it).
+        agent_timeout = float(spec.agent_timeout_sec)
     task_verifier_timeout = float(timeouts["verifier"])
     try:
         install_check = grader_install_check(work, mode, spec.agent_name, set_doc["set_id"])
@@ -766,6 +833,9 @@ async def _run_harbor_trial(
     }
     if not spec.console:
         env_kwargs["run"] = {"run_id": spec.run_id, "trial_id": spec.trial_id, "role": "agent"}
+    if spec.agent_mode is not None:
+        # Root mode: the agent sandbox's create names it (a grader's never does).
+        env_kwargs["agent_mode"] = spec.agent_mode
     if spec.variant is not None and spec.egress_plan is not None:
         env_kwargs["openshell_variant"] = {
             "sandbox_variant": spec.variant.get("sandbox_variant"),
@@ -791,9 +861,11 @@ async def _run_harbor_trial(
                 "ca_bundle": spec.ca_bundle,
                 "grading_exec_timeout_sec": task_verifier_timeout,
                 "install_check": install_check.as_dict() if install_check else None,
+                # mini-swe-agent's patch is its submission, not the /testbed diff.
+                "patch_source": "submission" if mini_agent is not None else "diff",
             },
         )
-    import_path = installed or function_agent
+    import_path = installed or function_agent or mini_agent
     agent = AgentConfig(
         # An installed CLI by import path only: Harbor's own claude-code and codex agents (its
         # names win over an import path) would install the CLI and hand it a model key. The
@@ -803,8 +875,11 @@ async def _run_harbor_trial(
         model_name=spec.model_name,
         kwargs=agent_kwargs,
         # A task without an agent timeout would run unbounded under Harbor; it gets the value
-        # the sandbox lifetime counts (each T is the timeout Harbor applies).
-        override_timeout_sec=None if task_agent_timeout else agent_timeout,
+        # the sandbox lifetime counts (each T is the timeout Harbor applies). The run's agent
+        # timeout is every task's.
+        override_timeout_sec=(
+            agent_timeout if spec.agent_timeout_sec is not None or not task_agent_timeout else None
+        ),
     )
     config = TrialConfig(
         task=TaskConfig(path=work),
@@ -869,6 +944,10 @@ async def _run_harbor_trial(
         await gate.finish_trial()
 
     agent_id = getattr(env, "sandbox_id", None) if env is not None else None
+    if mini_agent is not None and env is not None:
+        exit_detail = mini_exit_detail(getattr(env, "agent_exit_status", None))
+        if exit_detail is not None:
+            details.append(exit_detail)
     # A create whose outcome stayed unknown never establishes pre-start.
     unresolved = bool(getattr(env, "create_unresolved", False)) if env is not None else False
     if agent_id is not None:

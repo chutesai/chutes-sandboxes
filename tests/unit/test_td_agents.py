@@ -157,3 +157,53 @@ async def test_a_v5_model_run_of_another_agent_stops_naming_the_cause(tmp_path) 
     assert td.seen("trial") == [] and td.provider_seen == []
     manifest = td.finish_body()["manifest"]
     assert (manifest["stopped"], manifest["stopped_detail"]) == ("spec_mismatch", "AgentNotAllowed")
+
+
+# ------------------------------------------- the run's window and output cap; the set's CLI version
+
+
+def test_claude_code_env_names_the_runs_window_and_cap_only_when_given() -> None:
+    from chutes_sandboxes_runner import agents as ag
+
+    base = ag.claude_code_env("https://relay:18443", "m")
+    assert "CLAUDE_CODE_AUTO_COMPACT_WINDOW" not in base
+    assert "CLAUDE_CODE_MAX_OUTPUT_TOKENS" not in base
+    card = ag.claude_code_env(
+        "https://relay:18443", "m", context_window=131072, max_output_tokens=32768
+    )
+    assert card["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] == "131072"
+    assert card["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "32768"
+    assert {
+        k: v
+        for k, v in card.items()
+        if not k.startswith("CLAUDE_CODE_AUTO") and k != "CLAUDE_CODE_MAX_OUTPUT_TOKENS"
+    } == base
+
+
+def test_the_claude_code_version_is_the_sets_images() -> None:
+    from chutes_sandboxes_builder.recipes import openshell
+    from chutes_sandboxes_runner import agents as ag
+
+    for set_id in openshell.SETS:
+        (claude,) = [c for c in openshell.agent_clis(set_id) if c.name == "claude-code"]
+        assert ag.cli_version("claude-code", set_id) == claude.version
+        assert ag.CLAUDE_CODE_VERSIONS[set_id] == claude.version
+    assert ag.cli_version("claude-code", "terminal-bench-2-1") == "2.1.126"
+    assert ag.cli_version("codex", "terminal-bench-2-1") == "0.169.1"
+
+
+def test_installed_claude_code_passes_the_window_and_cap(tmp_path) -> None:
+    from chutes_sandboxes_runner import installed_cli as ic
+
+    kw = ic.agent_kwargs(
+        "claude-code",
+        "m",
+        context_window=131072,
+        max_output_tokens=32768,
+        set_id="terminal-bench-2-1",
+    )
+    cli = ic.ClaudeCodeCli(tmp_path, None, **kw)
+    env = cli.environment()
+    assert env["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] == "131072"
+    assert env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "32768"
+    assert cli.version() == "2.1.126"

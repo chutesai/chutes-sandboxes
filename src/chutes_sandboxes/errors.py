@@ -95,6 +95,86 @@ def is_chutes_billing_not_granted(error_code: Any, details: Any) -> bool:
     )
 
 
+# The API's refusal of a run, a batch or an estimate naming ``agent_mode`` outside its scope
+# (installed-CLI root mode): 422 ``agent_mode_scope``, not retryable, ``details {field, reason}``
+# with the message of its reason; nothing is created. A batch names ``run.<field>``, and
+# ``selection`` for its set (``AGENT_MODE_SCOPE_BATCH_FIELDS``).
+AGENT_MODE_SCOPE = "agent_mode_scope"
+AGENT_MODE_SCOPE_STATUS = 422
+# reason -> (field, message), the sandbox API's rows.
+AGENT_MODE_SCOPE_REASONS: dict[str, tuple[str, str]] = {
+    "variant_not_standard": (
+        "sandbox_variant",
+        "Installed-CLI root mode is a standard run: it takes no sandbox variant",
+    ),
+    "harness_not_harbor": ("set_id", "Installed-CLI root mode runs Harbor sets only"),
+    "agent_not_root_mode": ("agent", "Installed-CLI root mode runs the claude-code agent only"),
+    "model_run_only": ("model", "Installed-CLI root mode is for a model run"),
+    "model_not_tee": (
+        "model",
+        "Installed-CLI root mode calls Chutes TEE models only "
+        "(or an OpenRouter model with your OpenRouter key)",
+    ),
+    "boundary_not_isolated": ("boundary", "Installed-CLI root mode runs in isolated VMs only"),
+    "tee_not_relay": ("tee", "Installed-CLI root mode runs on TDX only (tee tdx or any)"),
+    "card_mode_required": ("card_mode", "Installed-CLI root mode needs card_mode true"),
+    "spec_v6_only": (
+        "agent_mode",
+        "Installed-CLI root mode is offered only while this stack signs run spec v6",
+    ),
+    "relay_plan_refused": (
+        "egress",
+        "The run's agent network cannot take the model relay that installed-CLI root mode needs",
+    ),
+    "task_no_cli_image": (
+        "set_id",
+        "Installed-CLI root mode needs each task's image that holds the agent CLI",
+    ),
+    "grading_not_relay": (
+        "set_id",
+        "Installed-CLI root mode runs sets graded in the trial's own grader VM "
+        "(shared or patch transfer) only",
+    ),
+}
+# A batch's fields: ``run.<field>``, its set's ``selection``.
+AGENT_MODE_SCOPE_BATCH_FIELDS = {"set_id": "selection"}
+# The API's refusals of a sandbox create (the runner's), 400 ``invalid_request`` with
+# ``details.reason``: ``agent_mode`` on a create that is not a root-mode run's agent sandbox, a
+# root-mode run's agent create without it, or with an ``egress`` other than its run spec's agent
+# plan (``egress`` is the spec's ``egress.plans.agent``, byte-equal; the sandbox's plan is then that
+# plan with the relay).
+AGENT_MODE_CREATE_REASONS = ("agent_mode_not_allowed", "agent_mode_required", "agent_plan_mismatch")
+
+
+def agent_mode_scope_field(reason: str, *, batch: bool = False) -> str | None:
+    """The ``details.field`` the API names for an ``agent_mode_scope`` ``reason`` (a run's, or with
+    ``batch`` a batch's or an estimate's), or None for a reason it does not give."""
+    row = AGENT_MODE_SCOPE_REASONS.get(reason)
+    if row is None:
+        return None
+    field = row[0]
+    if not batch:
+        return field
+    return AGENT_MODE_SCOPE_BATCH_FIELDS.get(field, f"run.{field}")
+
+
+def agent_mode_scope_message(details: Any) -> str | None:
+    """The message of an ``agent_mode_scope`` refusal's ``details`` (its ``reason``'s), or None."""
+    reason = details.get("reason") if isinstance(details, dict) else None
+    row = AGENT_MODE_SCOPE_REASONS.get(reason) if isinstance(reason, str) else None
+    return row[1] if row is not None else None
+
+
+def is_agent_mode_scope(error_code: Any, details: Any = None) -> bool:
+    """Whether an API refusal is the root-mode scope refusal above: its code and, when
+    ``details`` is given, one of its reasons."""
+    if error_code != AGENT_MODE_SCOPE:
+        return False
+    if details is None:
+        return True
+    return isinstance(details, dict) and details.get("reason") in AGENT_MODE_SCOPE_REASONS
+
+
 class ChutesSandboxError(Exception):
     """Base class: ``{error_code, message, sandbox_id, request_id, retryable}``."""
 

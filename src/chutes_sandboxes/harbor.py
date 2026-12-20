@@ -92,6 +92,7 @@ from chutes_sandboxes.archives import (
 from chutes_sandboxes.canonical import canonical_sha256
 from chutes_sandboxes.catalog import CatalogUnsigned, listed_task_source, served_sets
 from chutes_sandboxes.client import (
+    AGENT_MODES,
     ANY_TEE,
     BOUNDARY_MISMATCH,
     BOUNDARY_MODES,
@@ -279,6 +280,7 @@ class ChutesEnvironment(BaseEnvironment):
         agent_grader: str | None = None,
         trust_domain: str | None = None,
         openshell_variant: dict[str, Any] | None = None,
+        agent_mode: str | None = None,
         **kwargs: Any,
     ) -> None:
         for name in kwargs:
@@ -369,6 +371,14 @@ class ChutesEnvironment(BaseEnvironment):
         self._openshell_variant = (
             dict(openshell_variant) if isinstance(openshell_variant, dict) else None
         )
+        # The hosted runner's installed-CLI root mode (``AGENT_MODES``): the agent sandbox's
+        # create names it; a run's agent sandbox only, never a grader's or a separate
+        # verifier's (``_create_agent_mode``).
+        if agent_mode is not None and (agent_mode not in AGENT_MODES or run is None):
+            raise ChutesRequestError(
+                "invalid_request", "agent_mode is installed_cli_root, for a run's agent sandbox"
+            )
+        self._agent_mode = agent_mode
         self._build_ref: dict[str, str] | str | None = (
             dict(build_ref) if isinstance(build_ref, dict) else build_ref or None
         )
@@ -745,6 +755,17 @@ class ChutesEnvironment(BaseEnvironment):
             and variant.get("agent_plan_sha256") == canonical_sha256(self._hosted_plan)
         )
 
+    def _create_agent_mode(self) -> bool:
+        """Whether this environment's create names ``agent_mode``: a run's agent sandbox in
+        installed-CLI root mode, never a grader or a separate verifier's environment (which Harbor
+        builds with the agent environment's kwargs)."""
+        return (
+            self._agent_mode is not None
+            and self._verifier_of is None
+            and self._attach is None
+            and (self._run or {}).get("role") == "agent"
+        )
+
     def _variant_before_handoff(self) -> bool:
         """Whether this is an OpenShell variant run's agent sandbox before its grade handoff.
         The API refuses an exec ``user`` there (400 ``invalid_request``, reason
@@ -1051,6 +1072,8 @@ class ChutesEnvironment(BaseEnvironment):
         body["lifetime_seconds"] = self._lifetime
         if self._run is not None:
             body["run"] = dict(self._run)
+        if self._create_agent_mode():
+            body["agent_mode"] = self._agent_mode
         if self._tee is not None and self._tee != ANY_TEE:
             body["tee"] = self._tee
         if self._boundary.shared:
@@ -2346,6 +2369,14 @@ BASELINE_COMMAND = (
 # Harbor's verifier timeout when a task sets none: the grader install exec's bound when the
 # runner passes no task verifier timeout.
 DEFAULT_VERIFIER_TIMEOUT_SEC = 600
+# Where a patch-transfer trial's patch comes from: the /testbed diff from the baseline tree, or the
+# agent's submission (``submission``: an agent that submits its patch, as mini-swe-agent's
+# SWE-bench runner takes ``submission`` as the prediction). A submission is put in the agent
+# sandbox by the agent and printed by one recorded exec (``agent_env.submission_record``: that
+# exec's outcome seq, the bytes' sha256 and length; ``{"empty": True}`` when the agent ended
+# without one, which transfers an empty patch).
+PATCH_SOURCES = ("diff", "submission")
+EMPTY_PATCH_COMMAND = ":"
 APPLY_COMMANDS = (
     "git apply --verbose {p}",
     "git apply --verbose --reject {p}",
@@ -2381,6 +2412,7 @@ class PatchTransferVerifier(BaseVerifier):
         ca_bundle: str | None = None,
         grading_exec_timeout_sec: float | None = None,
         install_check: InstallStep | dict[str, Any] | None = None,
+        patch_source: str = "diff",
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
@@ -2388,6 +2420,9 @@ class PatchTransferVerifier(BaseVerifier):
             raise ChutesRequestError(
                 "task_unsupported", "patch transfer runs only on a ChutesEnvironment"
             )
+        if patch_source not in PATCH_SOURCES:
+            raise ChutesRequestError("task_unsupported", "unknown patch source")
+        self._patch_source = patch_source
         self.grader_sandbox_id = grader_sandbox_id
         self._api_url = api_url
         self._ca_bundle = ca_bundle
@@ -2410,40 +2445,16 @@ class PatchTransferVerifier(BaseVerifier):
         if agent_id is None:
             raise ChutesScoredFailure("patch_chain", "no agent sandbox")
         client = agent._client_or_new()
-        tree = agent.patch_baseline_tree
-        if tree is None:
-            raise ChutesScoredFailure("patch_chain", "no /testbed baseline was recorded at start")
-        # 1. Patch: the diff from the baseline tree to the final state, one recorded exec; raw
-        # bytes by digest (never the inline UTF-8 text).
-        argv = [
-            "bash",
-            "-c",
-            f"cd /testbed && {TEMP_INDEX} && git read-tree {tree} && git add -A"
-            f" && git diff --cached --binary {tree}",
-        ]
-        try:
-            result = await client.exec(
-                agent_id,
-                argv,
-                timeout_seconds=PATCH_STEP_TIMEOUT,
-                exec_id=new_key().replace("-", ""),
-            )
-        except (ApiError, TransportFailure) as exc:
-            raise ChutesScoredFailure("patch_chain", f"patch exec failed: {exc}") from None
-        if (
-            result.get("timed_out")
-            or result.get("output_limit_exceeded")
-            or result.get("exit_code") != 0
-        ):
-            raise ChutesScoredFailure("patch_chain", "the patch exec did not complete")
-        digest = result["stdout_sha256"]
+        if self._patch_source == "submission":
+            digest, agent_exec_seq = await self._submission_exec(client, agent, agent_id)
+        else:
+            digest, agent_exec_seq = await self._diff_exec(client, agent, agent_id)
         try:
             patch = await client.outputs(agent_id, digest)
         except (ApiError, TransportFailure) as exc:
             raise ChutesScoredFailure("patch_chain", f"stored output unavailable: {exc}") from None
         if hashlib.sha256(patch).hexdigest() != digest:
             raise ChutesScoredFailure("patch_chain", "patch digest mismatch")
-        agent_exec_seq = (result.get("records") or {}).get("outcome_seq")
         # 2. Transfer into the grader, then delete the agent sandbox. The PUT needs the patch's
         # directory, which grader images lack: one exec creates it.
         patch_dir = shlex.quote(str(PurePosixPath(PATCH_PATH).parent))
@@ -2540,6 +2551,58 @@ class PatchTransferVerifier(BaseVerifier):
         self._copy_binding(agent, grader)
         await grader.stop(delete=True)
         return result
+
+    async def _diff_exec(
+        self, client: SandboxClient, agent: ChutesEnvironment, agent_id: str
+    ) -> tuple[str, Any]:
+        """The diff from the baseline tree to /testbed's final state, one recorded exec: its
+        stdout's digest and outcome seq (raw bytes by digest, never the inline UTF-8 text)."""
+        tree = agent.patch_baseline_tree
+        if tree is None:
+            raise ChutesScoredFailure("patch_chain", "no /testbed baseline was recorded at start")
+        argv = [
+            "bash",
+            "-c",
+            f"cd /testbed && {TEMP_INDEX} && git read-tree {tree} && git add -A"
+            f" && git diff --cached --binary {tree}",
+        ]
+        return await self._patch_exec(client, agent_id, argv)
+
+    async def _submission_exec(
+        self, client: SandboxClient, agent: ChutesEnvironment, agent_id: str
+    ) -> tuple[str, Any]:
+        """The agent's submission: the exec the agent ran to print it (``submission_record``),
+        or, for an agent that ended without one, one recorded exec that prints nothing (an empty
+        patch, graded unresolved without running the tests)."""
+        record = getattr(agent, "submission_record", None)
+        if not isinstance(record, dict):
+            raise ChutesScoredFailure("patch_chain", "the agent left no submission record")
+        if record.get("empty") is True:
+            return await self._patch_exec(client, agent_id, ["bash", "-c", EMPTY_PATCH_COMMAND])
+        digest, seq = record.get("sha256"), record.get("exec_seq")
+        if not isinstance(digest, str) or len(digest) != 64 or not isinstance(seq, int):
+            raise ChutesScoredFailure("patch_chain", "the submission record is malformed")
+        return digest, seq
+
+    async def _patch_exec(
+        self, client: SandboxClient, agent_id: str, argv: list[str]
+    ) -> tuple[str, Any]:
+        try:
+            result = await client.exec(
+                agent_id,
+                argv,
+                timeout_seconds=PATCH_STEP_TIMEOUT,
+                exec_id=new_key().replace("-", ""),
+            )
+        except (ApiError, TransportFailure) as exc:
+            raise ChutesScoredFailure("patch_chain", f"patch exec failed: {exc}") from None
+        if (
+            result.get("timed_out")
+            or result.get("output_limit_exceeded")
+            or result.get("exit_code") != 0
+        ):
+            raise ChutesScoredFailure("patch_chain", "the patch exec did not complete")
+        return result["stdout_sha256"], (result.get("records") or {}).get("outcome_seq")
 
     async def _install_exec(self, client: SandboxClient, agent: ChutesEnvironment) -> None:
         """One recorded exec of test.sh's prefix in the grader, as test.sh's user; the task's

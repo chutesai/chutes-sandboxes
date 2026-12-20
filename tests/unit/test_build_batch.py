@@ -21,6 +21,7 @@ from chutes_sandboxes_builder.batch import (
     summary,
 )
 from chutes_sandboxes_builder.build import recipe_sha256
+from chutes_sandboxes_builder.recipes import swebench_sanitize
 from chutes_sandboxes_builder.record import validate_record
 from chutes_sandboxes_builder.trusted import ArtifactRefused, receive, verify_artifact
 
@@ -311,18 +312,20 @@ def test_every_catalog_set_has_a_variant_path_with_recipes() -> None:
     from chutes_sandboxes_builder.recipes import openshell
 
     # openshell_ready: over an agent_ready image's WorkingDir, with the pinned tarballs' names.
-    clis = tuple((t.name, b"") for t in openshell.tarballs())
     for set_doc in load_catalog()["sets"]:
         path = SET_VARIANTS[set_doc["set_id"]]
         assert path[0] == "base"
         for variant in path[1:]:
             shell = variant == "openshell_ready"
+            clis = (
+                tuple((t.name, b"") for t in openshell.tarballs(set_doc["set_id"])) if shell else ()
+            )
             overlay = _overlay(
                 set_doc["set_id"],
                 variant,
                 "sandbox/x/base@sha256:" + "0" * 64,
                 identity=SWE_IDENTITY if variant == "grader_ready" else None,
-                context=clis if shell else (),
+                context=clis,
                 workdir="/app" if shell else None,
             )
             assert overlay.dockerfile.startswith("FROM sandbox/x/base@sha256:")
@@ -333,6 +336,7 @@ def test_every_catalog_set_has_a_variant_path_with_recipes() -> None:
 SWE_SET = "swebench-verified"
 SWE_TASK = "pytest-dev__pytest-5809"
 SWE_BASE = "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-5809:latest"
+SWE_BASE_COMMIT = "8aba863a634f40560e25055d179220f0eefabe9a"
 # The instance identity in the task's config.json (a SWE-bench Verified row).
 SWE_IDENTITY = {
     "repo": "pytest-dev/pytest",
@@ -361,6 +365,8 @@ def _swe_upstream(
     test_sh: bytes = TEST_SH,
     identity: dict | None = None,
     solve_sh: str | None = None,
+    eval_sh: bytes | None = None,
+    grade41: bytes | None = None,
 ) -> tuple[dict, Path]:
     """A local SWE-bench Verified task (Dockerfile only, like the pinned dataset's tasks)."""
     repo = tmp_path / "swe-upstream"
@@ -373,10 +379,16 @@ def _swe_upstream(
     (task / "task.toml").write_text("[verifier]\ntimeout_sec = 3000\n[environment]\ncpus = 1\n")
     (task / "environment" / "Dockerfile").write_text(f"FROM {SWE_BASE}\nWORKDIR /testbed\n")
     (task / "tests" / "test.sh").write_bytes(test_sh)
+    if eval_sh is not None:
+        (task / "tests" / "eval.sh").write_bytes(eval_sh)
+    if grade41 is not None:
+        (task / "tests" / "grade41.py").write_bytes(grade41)
     (task / "tests" / "config.json").write_text(
         json.dumps(
             {
                 **(SWE_IDENTITY if identity is None else identity),
+                # every SWE-bench row names its base commit (agent_ready's sanitize step reads it)
+                "base_commit": SWE_BASE_COMMIT,
                 "test_patch": "diff --git a/t.py b/t.py\n+assert the_fix()\n",
                 "FAIL_TO_PASS": '["t.py::test_the_fix"]',
             }
@@ -695,6 +707,75 @@ def test_an_unextractable_install_step_refuses_grader_ready_for_review(tmp_path)
     ]
 
 
+# A generated tree's eval script (SWE-bench 4.1.0's form); its test.sh (TEST_SH) installs nothing.
+SWE_EVAL_SH = (
+    b"#!/bin/bash\nset -uxo pipefail\nsource /opt/miniconda3/bin/activate\n"
+    b"conda activate testbed\ncd /testbed\ngit status\n%s\n"
+    b"git checkout abc tests/t.py\ngit apply -v - <<'EOF_114329324912'\n"
+    b"diff --git a/t.py b/t.py\n+assert the_fix()\nEOF_114329324912\npytest tests/t.py\n"
+)
+
+
+def test_a_generated_tree_s_eval_script_decides_the_wheelhouse_and_the_preflight(tmp_path) -> None:
+    from chutes_sandboxes.harbor_install import install_step
+
+    eval_sh = SWE_EVAL_SH % b"python -m pip install -e .[test]"
+    catalog, _ = _swe_upstream(tmp_path, TEST_SH, eval_sh=eval_sh)
+    ex = FakeBuildExecutor()
+    outcomes = run_batch(_swe_spec(tmp_path, catalog, ["grader_ready"]), ex)
+    assert [(o.variant, o.status) for o in outcomes] == [("grader_ready", "built")], outcomes
+    step = install_step(eval_sh)
+    _, run, _ = _preflight_calls(ex)
+    assert run == ["buildah", "run", "--network=none", run[3], "--", *step.argv()]
+    assert outcomes[0].preflight["prefix_sha256"] == step.prefix_sha256
+    assert "wheelhouse.py '.[test]'" in ex.containerfiles[-1]
+    assert "PIP_NO_INDEX=1 PIP_FIND_LINKS=/opt/chutes/wheelhouse" in ex.containerfiles[-1]
+
+
+def test_a_no_build_isolation_install_prefetches_nothing_and_keeps_the_preflight(tmp_path) -> None:
+    """scikit-learn's line builds with the testbed's own packages: no wheelhouse prefetch (not even
+    the reference's, for a reference that changes setup.py), the offline variables and the
+    offline preflight as for every other line."""
+    line = b"python -m pip install -v --no-use-pep517 --no-build-isolation -e ."
+    catalog, _ = _swe_upstream(
+        tmp_path, TEST_SH, eval_sh=SWE_EVAL_SH % line, solve_sh=_solve_sh(("setup.py",))
+    )
+    ex = FakeBuildExecutor()
+    outcomes = run_batch(_swe_spec(tmp_path, catalog, ["grader_ready"]), ex)
+    assert [(o.variant, o.status) for o in outcomes] == [("grader_ready", "built")], outcomes
+    assert outcomes[0].preflight["exit_code"] == 0 and len(_preflight_calls(ex)) == 3
+    grader_file = ex.containerfiles[-1]
+    assert "wheelhouse.py" not in grader_file and not ex.mounted
+    assert "PIP_NO_INDEX=1 PIP_FIND_LINKS=/opt/chutes/wheelhouse" in grader_file
+
+
+def test_a_generated_tree_builds_grade41s_parser_environment(tmp_path) -> None:
+    """A generated tree (tests/grade41.py beside its eval script): grader_ready.swebench41, whose
+    parser environment is made from grade41.py's header; no swebench package and no recorded
+    fetches; a grade41.py with another header refuses grader_ready."""
+    from chutes_sandboxes_builder.recipes import swebench41_parser_header
+
+    committed = Path(__file__).resolve().parents[2] / "catalog/bench/swebench-verified/grade41.py"
+    eval_sh = SWE_EVAL_SH % b"python -m pip install -e ."
+    catalog, _ = _swe_upstream(
+        tmp_path / "a", TEST_SH, eval_sh=eval_sh, grade41=committed.read_bytes()
+    )
+    ex = FakeBuildExecutor()
+    (outcome,) = run_batch(_swe_spec(tmp_path / "a", catalog, ["grader_ready"]), ex)
+    assert outcome.status == "built", outcome
+    grader_file = ex.containerfiles[-1]
+    assert "uv run parser.py record" not in grader_file
+    assert "cd /; uv run parser.py; rm -f /parser.py" in grader_file
+    assert outcome.preflight["exit_code"] == 0  # the eval script's install step, as before
+
+    old = b'# /// script\n# dependencies = ["swebench==4.0.3"]\n# ///\n'
+    catalog, _ = _swe_upstream(tmp_path / "b", TEST_SH, eval_sh=eval_sh, grade41=old)
+    ex = FakeBuildExecutor()
+    (refused,) = run_batch(_swe_spec(tmp_path / "b", catalog, ["grader_ready"]), ex)
+    assert refused.status == "refused" and "parser header" in refused.message
+    assert swebench41_parser_header().encode() not in old
+
+
 def test_a_test_sh_without_an_install_line_has_no_preflight(tmp_path) -> None:
     catalog, _ = _swe_upstream(tmp_path)
     ex = FakeBuildExecutor(preflight_exit=1)  # would refuse, if it ran
@@ -996,7 +1077,9 @@ def test_a_reference_patch_that_changes_packaging_fills_the_wheelhouse_bind_moun
     agent = f"sandbox/tasks/{SWE_SET}/{SWE_TASK}/agent_ready"
     diff = solve.split("<< '__SOLUTION__'\n", 1)[1].split("__SOLUTION__\n", 1)[0]
     assert ex.mounted[grader] == {"gold.patch": diff.encode()}
-    assert agent not in ex.mounted
+    # agent_ready mounts only its sanitize step's files, never the reference patch
+    assert sorted(ex.mounted[agent]) == sorted(swebench_sanitize.FILES)
+    assert ex.mounted[agent]["base_commit"] == SWE_BASE_COMMIT.encode()
     grader_file = ex.containerfiles[2]
     assert "RUN --mount=type=bind,target=/opt/chutes/prefetch " in grader_file
     assert "patch --batch --fuzz=5 -p1 -i /opt/chutes/prefetch/gold.patch" in grader_file
@@ -1052,3 +1135,46 @@ def test_a_named_task_builds_grader_ready_version_5(tmp_path, monkeypatch) -> No
         records[named] = [json.loads(Path(o.record).read_text())["recipe_sha256"] for o in outcomes]
     assert records[True][0] == records[False][0]  # agent_ready unchanged
     assert records[True][1] != records[False][1]
+
+
+# ------------------------------------------------------- the sanitize step's provenance
+
+
+def test_the_sanitize_summary_is_the_agent_ready_outcome_message(tmp_path) -> None:
+    catalog, _ = _swe_upstream(tmp_path)
+    ex = FakeBuildExecutor()
+    outcomes = run_batch(_swe_spec(tmp_path, catalog, ["agent_ready"]), ex)
+    (agent,) = outcomes
+    assert agent.status == "built", outcomes
+    assert agent.message.startswith("sanitize commits_reachable=40 tags_deleted=2 refs_deleted=1")
+    assert "vendored_removed=1" in agent.message and "line_sha256=" in agent.message
+    assert "pip_nonfunctional=0" in agent.message and "non-functional" not in agent.message
+
+
+def test_a_non_functional_pip_is_noted_in_the_outcome_message(tmp_path) -> None:
+    catalog, _ = _swe_upstream(tmp_path)
+    ex = FakeBuildExecutor()
+    ex.sanitize_line = ex.sanitize_line.replace(
+        '"pip_nonfunctional":[]', '"pip_nonfunctional":["/p/python"]'
+    )
+    (agent,) = run_batch(_swe_spec(tmp_path, catalog, ["agent_ready"]), ex)
+    assert agent.status == "built", agent
+    assert "pip_nonfunctional=1 pip: non-functional (vendored requests removed) line_sha256=" in (
+        agent.message
+    )
+
+
+def test_an_agent_ready_build_without_the_sanitize_line_is_refused(tmp_path) -> None:
+    catalog, _ = _swe_upstream(tmp_path)
+    ex = FakeBuildExecutor()
+    ex.sanitize_line = "no summary here"
+    (agent,) = run_batch(_swe_spec(tmp_path, catalog, ["agent_ready"]), ex)
+    assert agent.status == "refused" and "no SANITIZE line" in agent.message
+    assert not list((tmp_path / "out").glob("*.agent_ready.oci.tar"))
+
+
+def test_the_summary_refuses_a_line_that_is_not_the_steps():
+    with pytest.raises(ValueError):
+        swebench_sanitize.summary('SANITIZE {"base": "x"}')
+    with pytest.raises(ValueError):
+        swebench_sanitize.summary("SANITIZE not json")

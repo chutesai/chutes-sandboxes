@@ -1247,17 +1247,45 @@
         "properties": {
           "agent": {
             "default": "terminus-2",
-            "description": "terminus-2 (default), oracle, claude-code or codex (the OpenShell variant), automationbench-api for a set that names it, or direct for a qa set's batch (each run a QA run with run.qa)",
+            "description": "terminus-2 (default), oracle, claude-code or codex (the OpenShell variant), automationbench-api for a set that names it, mini-swe-agent for a set graded by patch transfer that names it, or direct for a qa set's batch (each run a QA run with run.qa)",
             "enum": [
               "terminus-2",
               "oracle",
               "claude-code",
               "codex",
               "automationbench-api",
+              "mini-swe-agent",
               "direct"
             ],
             "title": "Agent",
             "type": "string"
+          },
+          "agent_mode": {
+            "anyOf": [
+              {
+                "const": "installed_cli_root",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "installed_cli_root: every run of the batch in installed-CLI root mode, as a single run's agent_mode (the same rules: a Harbor set graded shared or by patch transfer whose tasks have an openshell_image, agent claude-code, a model, an isolated boundary, card_mode true, no sandbox_variant, TDX, tee any taken as tdx). A refusal is 422 agent_mode_scope whose details.field is run.<field> (selection for the set)",
+            "title": "Agent Mode"
+          },
+          "agent_timeout_seconds": {
+            "anyOf": [
+              {
+                "maximum": 14400.0,
+                "minimum": 60.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Every run's agent timeout in seconds, from 60 to 14,400 (4 h), replacing every task's own: the batch's split, its runs' worst-case bounds and the estimate's ceilings and expected time are computed with it. Omitted: each task's own. Refused for an oracle batch and a qa set's batch",
+            "title": "Agent Timeout Seconds"
           },
           "boundary": {
             "description": "The run's boundary, signed in its run spec. {\"mode\": \"isolated\"} (default): every agent and grader sandbox runs in its own VM. {\"mode\": \"shared_vm\", \"scope\": \"trial\" | \"run\", \"slot_class\": ..., \"agent_grader_opt_in\": ...}: the sandboxes of one trial (scope trial) or of the whole run (scope run, an oracle run only) share VMs of one trust domain. A model agent shares a VM with its own trial's grader only when agent_grader_opt_in is true; such a trial is labelled \"Grader shared a VM with the agent\" and is never counted for leaderboard claims. Every container in a shared VM can reach every other container of its trust domain in that VM if one escapes its container: share only code you trust as one domain (your own graders, helpers and samples), never agents you are evaluating or code from others",
@@ -1287,6 +1315,12 @@
                 "type": "null"
               }
             ]
+          },
+          "card_mode": {
+            "default": false,
+            "description": "Every run's model calls get the stack's longer per-call deadline (1,800 s by default), as a single run's card_mode. Refused for an oracle batch and a qa set's batch",
+            "title": "Card Mode",
+            "type": "boolean"
           },
           "egress": {
             "anyOf": [
@@ -2527,17 +2561,45 @@
         "properties": {
           "agent": {
             "default": "terminus-2",
-            "description": "terminus-2 (default) or oracle; claude-code and codex are the installed agents, which need sandbox_variant \"openshell\"; direct (one model call per sample) is a qa set's model run; automationbench-api is AutomationBench's function-calling agent, for a set that names it. A set whose agents field names its agents takes only those for a model run (400 invalid_request, reason agent_not_allowed)",
+            "description": "terminus-2 (default) or oracle; claude-code and codex are the installed agents, which need sandbox_variant \"openshell\"; direct (one model call per sample) is a qa set's model run; automationbench-api is AutomationBench's function-calling agent, for a set that names it; mini-swe-agent is mini-swe-agent's own agent loop, for a set graded by patch transfer that names it. A set whose agents field names its agents takes only those for a model run (400 invalid_request, reason agent_not_allowed)",
             "enum": [
               "terminus-2",
               "oracle",
               "claude-code",
               "codex",
               "direct",
-              "automationbench-api"
+              "automationbench-api",
+              "mini-swe-agent"
             ],
             "title": "Agent",
             "type": "string"
+          },
+          "agent_mode": {
+            "anyOf": [
+              {
+                "const": "installed_cli_root",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "installed_cli_root: the run's agent, the installed claude-code CLI, runs as root in each trial's own standard agent sandbox from the task's openshell_image (the image that holds the CLI) and calls the run's model through the runner TD's model relay, each trial with its own relay token, which reaches the agent's environment through the sandbox API in the agent's exec; graders and the run's other sandboxes are a standard run's. Only for a Harbor set graded shared or by patch transfer whose tasks have an openshell_image, agent claude-code, a model run (an OpenRouter model with your OpenRouter key, or a Chutes TEE model billed to your Chutes account), an isolated boundary, card_mode true and no sandbox_variant, on TDX: tee any is taken as tdx (the run's tee_requested is tdx). Signed as the run spec's agent_mode. Anything else is 422 agent_mode_scope. Omitted: the agent runs as the run's agent always has",
+            "title": "Agent Mode"
+          },
+          "agent_timeout_seconds": {
+            "anyOf": [
+              {
+                "maximum": 14400.0,
+                "minimum": 60.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A Harbor model run's agent timeout in seconds, from 60 to 14,400 (4 h): it replaces every task's own agent timeout, and the run's worst-case bound is computed with it (400 invalid_request when a run of these tasks at it does not fit). Omitted: each task's own. Refused for an oracle run and a qa set's run",
+            "title": "Agent Timeout Seconds"
           },
           "boundary": {
             "description": "The run's boundary, signed in its run spec. {\"mode\": \"isolated\"} (default): every agent and grader sandbox runs in its own VM. {\"mode\": \"shared_vm\", \"scope\": \"trial\" | \"run\", \"slot_class\": ..., \"agent_grader_opt_in\": ...}: the sandboxes of one trial (scope trial) or of the whole run (scope run, an oracle run only) share VMs of one trust domain. A model agent shares a VM with its own trial's grader only when agent_grader_opt_in is true; such a trial is labelled \"Grader shared a VM with the agent\" and is never counted for leaderboard claims. Every container in a shared VM can reach every other container of its trust domain in that VM if one escapes its container: share only code you trust as one domain (your own graders, helpers and samples), never agents you are evaluating or code from others",
@@ -2567,6 +2629,12 @@
                 "type": "null"
               }
             ]
+          },
+          "card_mode": {
+            "default": false,
+            "description": "A Harbor model run whose model calls each get the stack's longer per-call deadline (1,800 s by default), signed in its spec as limits.call_deadline_seconds; every other run's calls keep 540 s. Default false. Refused for an oracle run and a qa set's run",
+            "title": "Card Mode",
+            "type": "boolean"
           },
           "client_nonce": {
             "anyOf": [
@@ -2658,7 +2726,7 @@
           },
           "sandbox_variant": {
             "default": "standard",
-            "description": "standard (default) or openshell: the run's agent sandboxes run its installed agent (claude-code or codex) under OpenShell v0.1.10, NVIDIA’s agent sandbox, its model calls through the runner TD's model relay; such runs are labelled harness=<agent>+openshell, graded in the agent's TD in a fresh container from its final filesystem, and never counted beside standard runs. An openshell run calls an OpenRouter model with your OpenRouter key (model_key) and is labelled not attested; a Chutes model or model_credential is 400 invalid_request, reason variant_model_scope",
+            "description": "standard (default) or openshell: the run's agent sandboxes run its installed agent (claude-code or codex) under OpenShell v0.1.10, NVIDIA’s agent sandbox, its model calls through the runner TD's model relay; such runs are labelled harness=<agent>+openshell, graded in the agent's TD in a fresh container from its final filesystem, and never counted beside standard runs. An openshell run calls an OpenRouter model with your OpenRouter key (model_key), labelled not attested, or a Chutes TEE model billed to your Chutes account (model_credential), called end to end encrypted; a Chutes model that is not a TEE model is 400 invalid_request, reason variant_model_scope",
             "enum": [
               "standard",
               "openshell"
@@ -2702,6 +2770,19 @@
       "CreateSandboxRequest": {
         "additionalProperties": false,
         "properties": {
+          "agent_mode": {
+            "anyOf": [
+              {
+                "const": "installed_cli_root",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The runner's create of the agent sandbox of a run in installed-CLI root mode names installed_cli_root, with the run spec's agent plan as egress: the sandbox's plan is that plan with the run's model relay (the runner TD's address, port 18443). Required there, refused on every other create (400 invalid_request, field agent_mode)",
+            "title": "Agent Mode"
+          },
           "boundary": {
             "default": "isolated",
             "description": "isolated (default): the sandbox runs alone in its own VM (Isolated VM). shared_vm: the sandbox runs as one container of a VM that only the caller's trust domain trust_domain uses (Shared VM), in a slot of class slot_class. Every container in a shared VM can reach every other container of its trust domain in that VM if one escapes its container: share only code you trust as one domain (your own graders, helpers and samples), never agents you are evaluating or code from others. A run-owned sandbox takes its run's boundary and carries none of these fields (400 boundary_refused, reason set_by_run)",
@@ -7412,10 +7493,24 @@
               "claude-code",
               "codex",
               "direct",
-              "automationbench-api"
+              "automationbench-api",
+              "mini-swe-agent"
             ],
             "title": "Agent",
             "type": "string"
+          },
+          "agent_mode": {
+            "anyOf": [
+              {
+                "const": "installed_cli_root",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "installed_cli_root: the run's claude-code agent ran as root in each trial's own standard agent sandbox, its model calls through the runner TD's model relay (signed as its spec's agent_mode); null: the agent ran as the run's agent always has",
+            "title": "Agent Mode"
           },
           "agent_network": {
             "anyOf": [
@@ -7427,6 +7522,18 @@
               }
             ],
             "description": "The first of the run's tasks (in its task order) whose entry carries one: {label: public_internet, reason}: the entry of the catalog the run was created under marks the task as one whose agent needs public internet, and why. Display only: the agent's network is the run's allowlist. null when the entry has none"
+          },
+          "agent_timeout_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The run's agent timeout, which replaced every task's own (signed in its spec's limits); null: each task's own",
+            "title": "Agent Timeout Seconds"
           },
           "batch_id": {
             "anyOf": [
@@ -7470,6 +7577,12 @@
               }
             ],
             "title": "Boundary"
+          },
+          "card_mode": {
+            "default": false,
+            "description": "Whether the run's model calls had the longer per-call deadline (its spec's limits.call_deadline_seconds)",
+            "title": "Card Mode",
+            "type": "boolean"
           },
           "client_nonce": {
             "anyOf": [
@@ -12380,11 +12493,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Entity"
           },
           "429": {
             "content": {
@@ -12509,11 +12622,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Entity"
           },
           "429": {
             "content": {
@@ -17599,11 +17712,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Entity"
           },
           "429": {
             "content": {

@@ -609,7 +609,8 @@ def test_the_install_evidence_exempts_swebench_multilingual_only(tmp_path) -> No
     swev = _task_with(tmp_path / "v", SWEV_TEST_SH)
     # test.sh's own reading is unchanged: an install line counts, and a refused one still does
     # (fail closed); the candidate's has_install_step takes it on every set but the exempt one
-    assert generate._has_install_step(swev) is generate._has_install_step(multilingual) is True
+    assert generate._has_install_step(swev, "swebench-verified") is True
+    assert generate._has_install_step(multilingual, "swebench-verified") is True
     for set_id in ("swebench-verified", "swebench-pro-v2", "nl2repo-bench", "a-future-set"):
         assert generate._candidate_install_step(set_id, swev) is True
         assert generate._candidate_install_step(set_id, multilingual) is True
@@ -655,6 +656,26 @@ def test_the_oracle_grader_install_exec_skips_the_exempt_set_only(tmp_path) -> N
         assert grader_install_check(swev, "patch_transfer", "oracle", set_id) is not None
     assert grader_install_check(swev, "patch_transfer", "terminus-2", "swebench-verified") is None
     assert grader_install_check(swev, "shared", "oracle", "swebench-verified") is None
+
+
+def test_a_generated_swebench_verified_tree_s_install_step_is_its_eval_script_s(tmp_path) -> None:
+    """A generated SWE-bench Verified tree (test.sh runs SWE-bench 4.1.0's tests/eval.sh): the
+    candidate's has_install_step and the oracle's grader install exec read the eval script's
+    install line; the committed runner test.sh has none of its own."""
+    from chutes_sandboxes_runner.harbor_run import grader_install_check
+
+    runner = Path(__file__).resolve().parents[2] / "catalog/bench/swebench-verified/test.sh"
+    task = _task_with(tmp_path / "g", runner.read_bytes())
+    assert install_step(runner.read_bytes()) is None
+    assert generate._has_install_step(task, "swebench-verified") is False
+    (task / "tests/eval.sh").write_bytes(SWEV_TEST_SH)
+    assert generate._has_install_step(task, "swebench-verified") is True
+    assert generate._candidate_install_step("swebench-verified", task) is True
+    step = grader_install_check(task, "patch_transfer", "oracle", "swebench-verified")
+    assert step is not None and step.prefix == install_step(SWEV_TEST_SH).prefix
+    # another set's tree never reads an eval script
+    assert generate._has_install_step(task, "nl2repo-bench") is False
+    assert grader_install_check(task, "patch_transfer", "oracle", "nl2repo-bench") is None
 
 
 def test_the_committed_candidates_install_steps_are_swebench_verifieds() -> None:

@@ -317,8 +317,8 @@ def test_a_patch_transfer_entry_carries_its_pinned_install_step(pins: Pins, tmp_
     twice = tmp_path / "twice" / "tests" / "test.sh"
     twice.parent.mkdir(parents=True)
     twice.write_text("#!/bin/bash\npython -m pip install -e .\npython -m pip install -e .\n")
-    assert generate._has_install_step(twice.parent.parent) is True
-    assert generate._has_install_step(tmp_path / "no-tests") is False
+    assert generate._has_install_step(twice.parent.parent, SWE) is True
+    assert generate._has_install_step(tmp_path / "no-tests", SWE) is False
 
 
 def test_identical_inputs_give_identical_bytes(pins: Pins) -> None:

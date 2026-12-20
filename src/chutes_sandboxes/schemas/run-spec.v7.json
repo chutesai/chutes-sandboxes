@@ -309,6 +309,24 @@
         }
       }
     },
+    "billing": {
+      "$comment": "Optional: which account pays for the run's model calls (evidence for verify and the export, never a credential, token or key; producers check that). Present only for a variant run of a Chutes TEE model, billed to the signed-in user's Chutes account: a salted commitment to that user's Chutes user id, c1: followed by the lowercase hex sha256 of the run's 32-byte salt and the user id (the salt and the id reach only the run's owner); absent for an OpenRouter run",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "account"
+      ],
+      "properties": {
+        "provider": {
+          "const": "chutes"
+        },
+        "account": {
+          "type": "string",
+          "pattern": "^[\\x21-\\x7e]{1,128}$"
+        }
+      }
+    },
     "budget": {
       "oneOf": [
         {
@@ -359,7 +377,31 @@
         },
         "run_deadline_seconds": {
           "$ref": "#/$defs/seconds"
+        },
+        "agent_timeout_seconds": {
+          "$comment": "A Harbor model run's agent timeout: every task's agent timeout (A_t) in place of its own; present only when the run names one",
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 14400
+        },
+        "card_mode": {
+          "$comment": "A card_mode run: its model calls each take call_deadline_seconds; present only for such a run, with call_deadline_seconds",
+          "const": true
+        },
+        "call_deadline_seconds": {
+          "$comment": "A card_mode run's per-call model deadline (the runner's gate), in place of the 540 s model_call_deadline phase budget",
+          "type": "integer",
+          "minimum": 540,
+          "maximum": 1800
         }
+      },
+      "dependentRequired": {
+        "card_mode": [
+          "call_deadline_seconds"
+        ],
+        "call_deadline_seconds": [
+          "card_mode"
+        ]
       }
     },
     "phase_budgets": {

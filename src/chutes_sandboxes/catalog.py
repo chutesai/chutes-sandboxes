@@ -422,7 +422,8 @@ def _check_openshell_image(where: str, item: dict[str, Any], task: dict[str, Any
 
 def run_agent_image(task: Mapping[str, Any], *, variant: bool) -> Any:
     """A listed task's image entry for a run's agent: its ``openshell_image`` for an
-    OpenShell variant run (None when the task has none), else its ``image``."""
+    OpenShell variant run or one in installed-CLI root mode (``variant``: a run whose agent is an
+    installed CLI the image holds; None when the task has none), else its ``image``."""
     return task.get(OPENSHELL_IMAGE) if variant else task.get("image")
 
 

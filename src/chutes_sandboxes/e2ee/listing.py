@@ -11,7 +11,10 @@
 - ``parse_listing``: the answer of ``GET /e2e/instances/{chute_id}`` (chutes-api
   ``api/e2e/router.py``): up to five E2E-capable instances, each with its ``instance_id``, its
   ML-KEM-768 public key ``e2e_pubkey`` (base64 of 1,184 bytes) and single-use invocation nonces
-  (``secrets.token_urlsafe(24)``), valid for ``nonce_expires_in`` seconds. The listing names no
+  (``secrets.token_urlsafe(24)``, alone or after its minute bucket and a dot:
+  ``{unix_time // 60}.{token}``), valid for ``nonce_expires_in`` seconds. A nonce is opaque: it is
+  checked to be header-safe and sent back exactly as listed. Keys an instance carries besides
+  these (``config_id``, ``version``) are information only and are not read. The listing names no
   chute; the caller states the ``chute_id`` it asked for (the recorded request's).
 
 Every parse is strict (bounded size, strict JSON, every field typed); a malformed answer raises
@@ -35,9 +38,10 @@ MAX_MODEL_LIST_BYTES = 16 * 1024 * 1024  # the gate's per-body bound
 MAX_LISTING_BYTES = 1024 * 1024  # the relay's bound for the listing route
 MAX_INSTANCES = 64  # chutes-api returns at most 5
 MAX_NONCES = 256  # chutes-api issues 10 per instance
-# A Chutes invocation nonce: secrets.token_urlsafe(24) is 32 URL-safe characters; it travels in
-# the X-E2E-Nonce header, so only header-safe characters are accepted.
-INVOCATION_NONCE = re.compile(r"[A-Za-z0-9_-]{16,128}")
+# A Chutes invocation nonce: secrets.token_urlsafe(24) is 32 URL-safe characters, alone or after
+# its minute bucket and a dot (8 digits today: 41 characters). It travels in the X-E2E-Nonce
+# header, so only header-safe characters are accepted; it is otherwise opaque.
+INVOCATION_NONCE = re.compile(r"[A-Za-z0-9._-]{16,128}")
 CHUTE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,63}")
 
 

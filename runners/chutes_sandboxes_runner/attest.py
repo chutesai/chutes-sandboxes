@@ -38,7 +38,14 @@ the run stops before any trial (fail closed).
 
 **Per call** (``choose``, under one lock for the run's concurrent trials): an instance whose
 verdict passed, still listed with the key it was verified under, and an unused single-use
-invocation nonce of the current listing. A listing whose nonces are spent, about to expire or
+invocation nonce of the current listing. Among those the call ranks last, as preferences only,
+an instance in its own ``avoid`` (one that answered it 502 or at capacity) and then one in the
+run's capacity back-off (``at_capacity``). Next comes the instance that answered the trial's
+previous call (``GateState.last_instance``), so a trial's successive calls stay on one instance
+while it serves them; after a 502 or a capacity answer the call goes on to another instance, and
+the trial's next call prefers the one that answered. Then the one the run chose least recently,
+instances never chosen first, in a random order (``Deps.draw``), so the run's trials spread
+over every attested instance listed. A listing whose nonces are spent, about to expire or
 refused by the invoke route (403) is refreshed (a trial-level ``e2e_instances`` call). An instance or key first seen in a later
 listing is used only after its own verdict: the chute's keyless evidence route again, with the
 same run nonce (the program key is used only on the listing and invoke), then its collateral,
@@ -93,7 +100,14 @@ an instance failure, none of its later wire attempts goes to an instance cooling
 instance that failed that call (``choose``'s ``others_only`` and ``exclude``, which the gate
 keeps for the whole logical call: it raises ``NO_OTHER_INSTANCE`` instead). When
 every attested instance listed is cooling down, any other call goes to the one whose cool-down
-ends first (the listing's order among equal ends), with an unused nonce.
+ends first (equal ends ranked as in "Per call"), with an unused nonce.
+
+**At capacity** (``at_capacity``): an instance the invoke route answered 429 "Instance is at
+maximum capacity" for (it holds the chute's concurrency, or itself answered 429) is no instance
+failure: it is not cooled down and its verdict stands. For ``CAPACITY_BACKOFF_SECONDS`` the run's
+calls prefer every other attested instance to it (``_pick``); it is still used when no other is
+listed. The gate sends that call again at once to another attested instance that is free and has
+an unused nonce (``has_other``), or, with none, after its retry wait.
 
 **Gone, then listed again**:
 an instance the invoke route answered 404, 409 or 410 for (``drop``) is out of the
@@ -142,6 +156,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import random
 import re
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
@@ -235,6 +250,9 @@ LISTING_RATE_BILLED = 3
 # run's wall (1-2 h expected), so an instance cooled down for a long reply that missed the
 # deadline is back within a quarter hour. With no other attested instance it changes nothing.
 COOL_DOWN_SECONDS = 900.0
+# How long the run's calls prefer other instances to one the invoke route answered at capacity
+# (``at_capacity``): a few seconds, as a slot frees when any call on it ends; never a cool-down.
+CAPACITY_BACKOFF_SECONDS = 5.0
 # How long a call that found no usable instance waits before it looks again
 # (module docstring, "A call waits for an instance"): one listing interval at the billed rate, so a
 # waiting call never asks for listings faster than a billed run may make them; the run's listing
@@ -311,6 +329,9 @@ class Deps:
     quote_identity: Callable[[bytes], tuple[str, str]] = e2ee_collateral.quote_identity
     monotonic: Callable[[], float] = time.monotonic
     sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep
+    # One draw per candidate of a pick: the random order among instances that rank equal
+    # (``ModelAttestation._pick``).
+    draw: Callable[[], float] = random.random
 
 
 def load_verifiers(deps: Deps | None = None) -> tuple[Any, Any]:
@@ -577,6 +598,12 @@ class ModelAttestation:
         self.generation = 0
         # Instance -> the monotonic time its cool-down ends (``cool``).
         self.cooling: dict[str, float] = {}
+        # Instance -> the monotonic time its capacity back-off ends (``at_capacity``).
+        self.busy: dict[str, float] = {}
+        # Instance -> the run's count of choices when it was last chosen (``_pick``: the least
+        # recently chosen first).
+        self.picked: dict[str, int] = {}
+        self.picks = 0
         self.used: set[str] = set()
         # The run's evidence requests (``EvidencePacer``: the budget and the rate).
         self.pacer = EvidencePacer(monotonic=self.deps.monotonic, sleep=self.deps.sleep)
@@ -1156,6 +1183,46 @@ class ModelAttestation:
             return False
         return self.deps.monotonic() < until or self.listed_at < until
 
+    def capacity(self, instance_id: str) -> None:
+        """The invoke route answered the instance at capacity (module docstring, "At capacity"):
+        the run's calls prefer other instances to it for ``CAPACITY_BACKOFF_SECONDS`` from now.
+        No cool-down, no verdict change."""
+        self.busy[instance_id] = self.deps.monotonic() + CAPACITY_BACKOFF_SECONDS
+        LOG.warning(
+            "instance %s answered at capacity; other instances first for %.0f s",
+            instance_id,
+            CAPACITY_BACKOFF_SECONDS,
+        )
+
+    def at_capacity(self, instance_id: str) -> bool:
+        """The instance's capacity back-off (``capacity``) has not ended."""
+        until = self.busy.get(instance_id)
+        return until is not None and self.deps.monotonic() < until
+
+    def has_other(
+        self,
+        avoid: set[str] | frozenset[str],
+        exclude: set[str] | frozenset[str] = frozenset(),
+    ) -> bool:
+        """Whether the current, fresh listing names an attested instance (with the key it was
+        verified under) that is not gone, not cooling down, not at capacity, in neither ``avoid``
+        nor ``exclude``, and that has an unused nonce: one a call answered at capacity may go to
+        at once, which ``choose`` then picks (``_pick`` ranks it first). A stale listing names
+        none (the call waits, and its next look lists again)."""
+        listing = self.listing
+        if listing is None or not self._fresh():
+            return False
+        return any(
+            (item.instance_id, item.e2e_pubkey) in self.verified
+            and not self.is_gone(item.instance_id)
+            and not self.cooling_down(item.instance_id)
+            and not self.at_capacity(item.instance_id)
+            and item.instance_id not in avoid
+            and item.instance_id not in exclude
+            and any(token not in self.used for token in item.nonces)
+            for item in listing.instances
+        )
+
     def refresh(self) -> None:
         """The invoke route refused a nonce (403: invalid, expired or already used): the current
         listing's nonces are no longer taken as live, so the next call takes a fresh
@@ -1173,13 +1240,16 @@ class ModelAttestation:
         avoid: set[str],
         others_only: bool = False,
         exclude: frozenset[str] | set[str] = frozenset(),
+        prefer: str | None = None,
     ) -> Choice | None:
-        """An attested instance of the current, fresh listing with an unused nonce, one not in
-        ``avoid`` when there is one, and never one in ``exclude`` (the instances that failed the
-        call). One cooling down (``cooling_down``) only when no other attested
-        instance is listed, and never for ``others_only`` (a call that has had an instance
-        failure); then the one whose cool-down ends first (a stable sort, so the
-        listing's order among equal ends)."""
+        """An attested instance of the current, fresh listing with an unused nonce, never one in
+        ``exclude`` (the instances that failed the call). One cooling down (``cooling_down``)
+        only when no other attested instance is listed, and never for ``others_only`` (a call that
+        has had an instance failure); then the one whose cool-down ends first. Among the
+        candidates: one not in ``avoid`` first, then one not at capacity (``at_capacity``), then
+        (all cooling down) the earliest-ending cool-down, then ``prefer`` (the instance that
+        answered the trial's previous call), then the least recently chosen by the run (module
+        docstring, "Per call"), a random draw (``Deps.draw``) breaking ties."""
         if not self._fresh():
             return None
         assert self.listing is not None
@@ -1197,15 +1267,33 @@ class ModelAttestation:
             token = next((t for t in item.nonces if t not in self.used), None)
             if token is not None:
                 (cooling if cooled else usable).append((item, token, evidence_call))
-        if not usable and not others_only and not other_listed:
+        cooled_only = not usable and not others_only and not other_listed
+        if cooled_only:
             # Every attested instance listed is cooling down: the earliest-ending cool-down
             # first, so a new call does not follow the listing's random order back to the
             # instance that failed last.
-            usable = sorted(cooling, key=lambda entry: self.cooling[entry[0].instance_id])
+            usable = cooling
         if not usable:
             return None
-        preferred = [u for u in usable if u[0].instance_id not in avoid] or usable
-        item, token, evidence_call = preferred[0]
+
+        draws = {entry[0].instance_id: self.deps.draw() for entry in usable}
+
+        def rank(
+            entry: tuple[ListedInstance, str, str],
+        ) -> tuple[bool, bool, float, bool, int, float]:
+            instance = entry[0].instance_id
+            return (
+                instance in avoid,
+                self.at_capacity(instance),
+                self.cooling[instance] if cooled_only else 0.0,
+                instance != prefer,
+                self.picked.get(instance, -1),
+                draws[instance],
+            )
+
+        item, token, evidence_call = min(usable, key=rank)
+        self.picks += 1
+        self.picked[item.instance_id] = self.picks
         self.used.add(token)
         return Choice(
             chute_id=self.chute_id,
@@ -1373,7 +1461,7 @@ class ModelAttestation:
         absent or takes one of the budget's requests without an answer, so the loop ends."""
         loop = asyncio.get_running_loop()
         trial = (state.trial_id, state.attempt)
-        choice = self._pick(avoid, others_only, exclude)
+        choice = self._pick(avoid, others_only, exclude, state.last_instance)
         if choice is not None:
             call.relisting = None
             return choice
@@ -1399,7 +1487,7 @@ class ModelAttestation:
                     return failure
                 raise failure
             listing = listed
-            choice = self._pick(avoid, others_only, exclude)
+            choice = self._pick(avoid, others_only, exclude, state.last_instance)
             if choice is not None:
                 return choice
             if not self._undecided(listing, call.absent):
@@ -1430,7 +1518,7 @@ class ModelAttestation:
             if deadline - loop.time() <= 0:
                 # The round took the rest of the call's deadline: named as the deadline.
                 raise AttestationUnavailable(DEADLINE_BEFORE_INSTANCE)
-            choice = self._pick(avoid, others_only, exclude)
+            choice = self._pick(avoid, others_only, exclude, state.last_instance)
             if choice is not None:
                 return choice
         return self._unusable(others_only, exclude)

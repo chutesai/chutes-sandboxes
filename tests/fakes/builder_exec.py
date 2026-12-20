@@ -65,6 +65,15 @@ class FakeBuildExecutor:
         # tag -> {name: bytes}. Such files are mounted for the build and are in no layer
         # (SWE-bench Pro V2's prefetch patches, for example).
         self.mounted: dict[str, dict[str, bytes]] = {}
+        # What a sanitize step prints (``recipes.swebench_sanitize``); a test may blank it.
+        self.sanitize_line = (
+            'SANITIZE {"base":"' + "8" * 40 + '","base_ts":1,"head":"' + "9" * 40 + '",'
+            '"setup_commit":"' + "9" * 40 + '","setup_content":["tox.ini"],'
+            '"tags_deleted":2,"refs_deleted":1,'
+            '"commits_reachable":40,"package":{"removed":[{"path":"/x","version":"2"}],'
+            '"kept":[],"vendored_removed":["/p/_vendor/requests"],"pip_checked":["/p/python"]},'
+            '"pip_nonfunctional":[]}'
+        )
 
     def run(
         self,
@@ -110,6 +119,9 @@ class FakeBuildExecutor:
             if self.leak:
                 layer["tests/test.sh"] = b"#!/bin/bash\necho leaked\n"
             self.images[tag] = [layer]
+            if "sanitize.sh" in text:
+                # the sanitize step's own summary line, as the real step prints it
+                return "STEP 3/3: RUN --mount=type=bind,...\n" + self.sanitize_line + "\nCOMMIT\n"
             return ""
         if argv[:2] == ["buildah", "push"]:
             target = argv[3]
@@ -205,7 +217,9 @@ def _agent_cli_step(files: dict[str, bytes]) -> dict[str, bytes | None]:
     """What the openshell_ready step writes from its bind-mounted tarballs (recipes.openshell.steps):
     each package's files under its destination, a ``member`` tarball's one file at its destination."""
     layer: dict[str, bytes | None] = {}
-    for t in openshell.tarballs():
+    seen: set[str] = set()
+    every = [t for s in openshell.SETS for t in openshell.tarballs(s)]
+    for t in (t for t in every if t.name in files and not (t.name in seen or seen.add(t.name))):
         with tarfile.open(fileobj=io.BytesIO(files[t.name]), mode="r:gz") as tf:
             for member in tf.getmembers():
                 if not member.isfile():

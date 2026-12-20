@@ -527,6 +527,7 @@ def test_vectors_hold_the_brief_rows():
             harness=run["harness"],
             grading_mode=run["grading_mode"],
             parallel=run["parallel_trials_requested"],
+            agent_timeout=run.get("agent_timeout_seconds"),
         )
         assert bound.worst_case_seconds == run["worst_case_seconds"]
         assert run["parallel_trials"] == bound.parallel_trials
@@ -642,3 +643,93 @@ def test_the_vectors_carry_the_separate_verifier():
         for row in doc["parallel_trials"]
         if row["grading_mode"] == "separate_verifier"
     } == {("terminus-2", 6), ("oracle", 4)}
+
+
+# ------------------------------------------------------------------ the run's agent timeout
+
+POVRAY = {"build": 600, "setup": 360, "agent": 12000, "verifier": 12000}
+
+
+def test_the_agent_timeout_is_every_tasks_a_t():
+    """A run's ``limits.agent_timeout_seconds`` replaces each task's own agent timeout in ``d_t``
+    (``f_t`` has no agent phase), so in ``w_t`` and ``W``; the task's other timeouts stay."""
+    own = b.task_budget(TB2_900, 2, agent="terminus-2", harness="harbor", grading_mode="shared")
+    flat = b.task_budget(
+        TB2_900,
+        2,
+        agent="terminus-2",
+        harness="harbor",
+        grading_mode="shared",
+        agent_timeout=14_400,
+    )
+    assert flat.attempt_seconds - own.attempt_seconds == 14_400 - 900
+    assert flat.failed_attempt_seconds == own.failed_attempt_seconds
+    assert (flat.attempt_seconds, flat.work_seconds) == (17_970, 20_040)
+    longest = b.task_budget(
+        POVRAY, 2, agent="terminus-2", harness="harbor", grading_mode="shared", agent_timeout=14_400
+    )
+    assert (longest.attempt_seconds, longest.work_seconds) == (29_070, 31_140)
+    shorter = b.task_budget(
+        POVRAY, 2, agent="terminus-2", harness="harbor", grading_mode="shared", agent_timeout=60
+    )
+    assert shorter.attempt_seconds == longest.attempt_seconds - (14_400 - 60)
+    for n, worst, admitted in ((15, 82_740, True), (16, 86_748, False)):
+        bound = b.run_bound(
+            tasks(TB2_900, n),
+            agent="terminus-2",
+            harness="harbor",
+            grading_mode="shared",
+            parallel=5,
+            agent_timeout=14_400,
+        )
+        assert (bound.worst_case_seconds, bound.admitted) == (worst, admitted)
+    parts = b.split_runs(
+        tasks(TB2_900, 89),
+        agent="terminus-2",
+        harness="harbor",
+        grading_mode="shared",
+        parallel=5,
+        agent_timeout=14_400,
+    )
+    assert [len(part) for part in parts] == [15, 15, 15, 15, 15, 14]
+
+
+@pytest.mark.parametrize("value", [59, 14_401, 0, True, 900.0, "900"])
+def test_an_agent_timeout_outside_60_to_14400_is_refused(value):
+    with pytest.raises(b.BudgetError):
+        b.check_agent_timeout(value)
+    with pytest.raises(b.BudgetError):
+        b.task_budget(
+            TB2_900,
+            2,
+            agent="terminus-2",
+            harness="harbor",
+            grading_mode="shared",
+            agent_timeout=value,
+        )
+
+
+def test_the_vectors_carry_runs_and_splits_at_an_agent_timeout():
+    """The cases that name ``agent_timeout_seconds`` carry it after ``grading_mode``; every other
+    case renders as before (no key)."""
+    document = json.loads(VECTORS.read_text(encoding="utf-8"))
+    named = [run for run in document["runs"] if "agent_timeout_seconds" in run]
+    assert {run["agent_timeout_seconds"] for run in named} >= {60, 14_400}
+    assert {run["admitted"] for run in named} == {True, False}
+    for run in named:
+        keys = list(run)
+        assert keys[keys.index("grading_mode") + 1] == "agent_timeout_seconds"
+    splits = [split for split in document["splits"] if "agent_timeout_seconds" in split]
+    assert {split["name"] for split in splits} >= {"tb21-model-4h-89-p5"}
+    assert "agent_timeout_seconds" in document["rules"]
+
+
+def test_mini_swe_agent_is_a_named_model_agent_of_patch_transfer():
+    assert "mini-swe-agent" in b.NAMED_MODEL_AGENTS["harbor"]
+    assert b.NAMED_AGENT_MODES == {"mini-swe-agent": "patch_transfer"}
+    timed = b.task_budget(
+        SWE, 2, agent="mini-swe-agent", harness="harbor", grading_mode="patch_transfer"
+    )
+    assert timed == b.task_budget(
+        SWE, 2, agent="terminus-2", harness="harbor", grading_mode="patch_transfer"
+    )

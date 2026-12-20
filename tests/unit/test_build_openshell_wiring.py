@@ -16,16 +16,20 @@ from tests.unit import test_build_openshell as shell_tests
 def store(tmp_path, monkeypatch) -> Path:
     """The stand-in tarballs' store, the pins moved to their bytes (test_build_openshell's)."""
     data = shell_tests._tarball_bytes()
-    clis = tuple(
-        dataclasses.replace(
-            cli,
-            binary_sha256=shell_tests._sha(shell_tests.BINARY_BYTES[cli.name]),
-            tarballs=tuple(
-                dataclasses.replace(t, sha256=shell_tests._sha(data[t.name])) for t in cli.tarballs
-            ),
+    clis = {
+        set_id: tuple(
+            dataclasses.replace(
+                cli,
+                binary_sha256=shell_tests._sha(shell_tests.BINARY_BYTES[cli.name]),
+                tarballs=tuple(
+                    dataclasses.replace(t, sha256=shell_tests._sha(data[t.name]))
+                    for t in cli.tarballs
+                ),
+            )
+            for cli in set_clis
         )
-        for cli in openshell.AGENT_CLIS
-    )
+        for set_id, set_clis in openshell.AGENT_CLIS.items()
+    }
     monkeypatch.setattr(openshell, "AGENT_CLIS", clis)
     root = tmp_path / "agent-clis"
     root.mkdir()

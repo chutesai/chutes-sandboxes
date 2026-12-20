@@ -1579,6 +1579,15 @@ def _variant_spec(spec: dict) -> None:
     validate_run_spec(spec)
 
 
+def _openrouter_variant_spec(spec: dict) -> None:
+    """``_variant_spec`` of an OpenRouter model: these tests' runs are about the relay, and a
+    variant run of a Chutes model the TD's list does not mark TEE stops before any trial
+    (``td_main.VariantModelNotTee``)."""
+    _variant_spec(spec)
+    spec["model"]["provider"] = "openrouter"
+    validate_run_spec(spec)
+
+
 def _variant_runner(root: Any) -> Callable[[dict], None]:
     """A variant run's runner session: v5, the runner role, its boot SPKI and, given a relay root
     (``tests.fakes.relay_root.RelayRoot``; shared module revision 3.1), the root it names, issued
@@ -1650,7 +1659,7 @@ async def test_a_variant_runner_serves_its_run_spec_v4_through_the_relay(
         tmp_path,
         golden="GT-01",
         corpus="v4",
-        spec_edit=_variant_spec,
+        spec_edit=_openrouter_variant_spec,
         session_edit=_variant_runner(root),
         runner=runner,
     )
@@ -1718,7 +1727,7 @@ async def test_a_variant_runner_serves_on_the_listener_its_handover_passed(
         tmp_path,
         golden="GT-01",
         corpus="v4",
-        spec_edit=_variant_spec,
+        spec_edit=_openrouter_variant_spec,
         session_edit=_variant_runner(root),
         runner=runner,
     )
@@ -1744,7 +1753,7 @@ async def test_a_variant_run_whose_handover_passed_no_listener_stops_before_any_
         tmp_path,
         golden="GT-01",
         corpus="v4",
-        spec_edit=_variant_spec,
+        spec_edit=_openrouter_variant_spec,
         session_edit=_variant_runner(root),
         runner=hang(),
     )
@@ -1769,9 +1778,14 @@ async def test_a_passed_listener_a_run_never_serves_on_is_closed_with_the_run(tm
             golden="GT-01",
             corpus="v4",
             spec_edit=(
-                (lambda s: (_variant_spec(s), s["openshell"].update(run_relay_profile_sha256=HEX)))
+                (
+                    lambda s: (
+                        _openrouter_variant_spec(s),
+                        s["openshell"].update(run_relay_profile_sha256=HEX),
+                    )
+                )
                 if case == "spec mismatch"
-                else _variant_spec
+                else _openrouter_variant_spec
             ),
             session_edit=_variant_runner(root),
             runner=hang(),
@@ -1799,7 +1813,7 @@ async def test_a_variant_run_whose_relay_cannot_serve_stops_before_any_trial(
         tmp_path,
         golden="GT-01",
         corpus="v4",
-        spec_edit=_variant_spec,
+        spec_edit=_openrouter_variant_spec,
         session_edit=_variant_runner(root),
         runner=hang(),
     )

@@ -36,7 +36,7 @@ def test_integrate_passes_scope_check() -> None:
 def test_sections_in_order_without_status_lines() -> None:
     text = INTEGRATE.read_text()
     titles = re.findall(r"^## (\d+)\. (.+)$", text, flags=re.MULTILINE)
-    assert [int(n) for n, _ in titles] == list(range(1, 18))
+    assert [int(n) for n, _ in titles] == list(range(1, 19))
     assert titles[0][1].lower().startswith("step 1")
     assert [t for _, t in titles][1:] == [
         "Install",
@@ -55,6 +55,7 @@ def test_sections_in_order_without_status_lines() -> None:
         "Batches (whole-benchmark runs)",
         "QA runs",
         "Billing",
+        "Installed-CLI root mode",
     ]
     assert not re.search(r"^(Status|Evidence): ", text, re.MULTILINE)
 
@@ -348,7 +349,7 @@ def test_the_install_snippet_keeps_the_password_out_of_argv() -> None:
     assert "sha256sum -c" in check and check.endswith(" &&")
     assert "chutes_attest-0.8.5-py3-none-any.whl" in check
     assert pip.strip() == (
-        "python -m pip install './chutes_sandboxes-0.8.4-py3-none-any.whl[verify]' \\"
+        "python -m pip install './chutes_sandboxes-0.8.6-py3-none-any.whl[verify]' \\"
     )
     assert attest.strip() == "./chutes_attest-0.8.5-py3-none-any.whl"
     assert "CHUTES_SANDBOX_TOKEN" not in extra
@@ -1848,7 +1849,7 @@ def test_two_builds_at_different_times_are_byte_identical(tmp_path: Path) -> Non
         if path.is_file():
             os.utime(path, (later, later))
     two = _wheel(repo, tmp_path / "two", tmp_path / "cache-two")
-    assert one.name == two.name == "chutes_sandboxes-0.8.4-py3-none-any.whl"
+    assert one.name == two.name == "chutes_sandboxes-0.8.6-py3-none-any.whl"
     assert one.read_bytes() == two.read_bytes()
     epoch = bsa.source_date_epoch(repo, "HEAD")
     assert epoch == calendar.timegm((2026, 10, 1, 0, 0, 0))
@@ -1875,17 +1876,17 @@ def test_the_wheel_holds_only_the_client_package_with_mit_metadata(site_wheel: P
     import chutes_sandboxes
 
     expected = bsa.project(REPO_ROOT)
-    assert expected["version"] == chutes_sandboxes.__version__ == "0.8.4"
+    assert expected["version"] == chutes_sandboxes.__version__ == "0.8.6"
     assert bsa.check_wheel(site_wheel.read_bytes(), expected) == []
     with zipfile.ZipFile(site_wheel) as archive:
         names = archive.namelist()
-        metadata = archive.read("chutes_sandboxes-0.8.4.dist-info/METADATA").decode()
-        carried = archive.read("chutes_sandboxes-0.8.4.dist-info/licenses/LICENSE")
+        metadata = archive.read("chutes_sandboxes-0.8.6.dist-info/METADATA").decode()
+        carried = archive.read("chutes_sandboxes-0.8.6.dist-info/licenses/LICENSE")
         shield = archive.read(
-            "chutes_sandboxes-0.8.4.dist-info/licenses/LICENSE-PolyForm-Shield-1.0.0"
+            "chutes_sandboxes-0.8.6.dist-info/licenses/LICENSE-PolyForm-Shield-1.0.0"
         )
     assert all(
-        n.startswith(("chutes_sandboxes/", "chutes_sandboxes-0.8.4.dist-info/")) for n in names
+        n.startswith(("chutes_sandboxes/", "chutes_sandboxes-0.8.6.dist-info/")) for n in names
     )
     assert not [n for n in names if "runner" in n or "builder" in n]
     assert "chutes_sandboxes/client.py" in names
@@ -2138,7 +2139,7 @@ def _rewritten(wheel: Path, change) -> bytes:
             "License-Expression",
         ),
         (
-            lambda f: {k: v.replace(b"Version: 0.8.4", b"Version: 0.1.0") for k, v in f.items()},
+            lambda f: {k: v.replace(b"Version: 0.8.6", b"Version: 0.1.0") for k, v in f.items()},
             "METADATA Version",
         ),
         (
@@ -2175,7 +2176,7 @@ def test_check_refuses_a_wheel_that_is_not_the_client_package(site_wheel, change
 def test_the_manifest_lists_the_wheel_and_check_verifies_it(tmp_path, site_wheel) -> None:
     out = tmp_path / "a"
     manifest = _build(out, site_wheel)
-    rel = "wheel/chutes_sandboxes-0.8.4-py3-none-any.whl"
+    rel = "wheel/chutes_sandboxes-0.8.6-py3-none-any.whl"
     listed = {item["path"]: item["sha256"] for item in manifest["artifacts"]}
     assert listed[rel] == _sha256(site_wheel) == _sha256(out / rel)
     assert bsa.check(out) == []
@@ -2183,7 +2184,7 @@ def test_the_manifest_lists_the_wheel_and_check_verifies_it(tmp_path, site_wheel
     problems = bsa.check(out)
     assert any("sha256 differs" in p for p in problems)
     assert any("outside chutes_sandboxes/" in p for p in problems)
-    with pytest.raises(SystemExit, match="not version 0.8.4"):
+    with pytest.raises(SystemExit, match="not version 0.8.6"):
         _build(tmp_path / "b", tmp_path / "chutes_sandboxes-0.1.0-py3-none-any.whl")
 
 

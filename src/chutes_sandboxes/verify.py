@@ -164,7 +164,8 @@ and audience, ``issued_at <= spec.created_at < expires_at``, with a sequence in 
 are the spec's ``set.catalog_statement_sha256``; ``catalog/sets.json`` is exactly the task list it
 signs (and, for a model run, the spec's ``set.catalog_sha256``); every trial's task is in the
 spec's set of that signed list; and every spec task of a trial task's id pins the signed entry's
-``image`` as its agent image (an OpenShell variant run's: its ``openshell_image``) and its
+``image`` as its agent image (an OpenShell variant run's, and one's in installed-CLI root mode:
+its ``openshell_image``) and its
 ``grader_image`` as its grader image (the same repository
 and manifest digest; for a build entry a build pin with its record sha, for an import entry an
 import pin; no pin where the entry has no image). A model run's spec binds that signed list, so a
@@ -2964,9 +2965,7 @@ def _r3(bundle: Bundle, run: VerifiedRun) -> Check:
     if unsigned_images:
         tasks, many = _task_names(unsigned_images)
         entry = "entries'" if many else "entry's"
-        agent_field = (
-            catalog.OPENSHELL_IMAGE if variant_ineligible_reason(spec) is not None else "image"
-        )
+        agent_field = catalog.OPENSHELL_IMAGE if cli_image_run(spec) else "image"
         images_clause = (
             f"{tasks} {'are' if many else 'is'} in the signed set {set_id} with images the "
             f"spec pins that are not the signed {entry} {agent_field} and grader_image"
@@ -3125,10 +3124,10 @@ def _same_image(signed: Any, pinned: Any) -> bool:
 
 def _pins_signed_images(spec: dict[str, Any], entry: dict[str, Any]) -> bool:
     """Whether every run spec task of the entry's ``task_id`` pins the signed entry's agent image
-    (its ``image``; for an OpenShell variant run its ``openshell_image``,
-    ``catalog.run_agent_image``) as its agent image and its ``grader_image`` as its grader image
-    (a task the spec pins no images for pins none)."""
-    agent = catalog.run_agent_image(entry, variant=variant_ineligible_reason(spec) is not None)
+    (its ``image``; for an OpenShell variant run or one in installed-CLI root mode its
+    ``openshell_image``, ``catalog.run_agent_image``, ``cli_image_run``) as its agent image and its
+    ``grader_image`` as its grader image (a task the spec pins no images for pins none)."""
+    agent = catalog.run_agent_image(entry, variant=cli_image_run(spec))
     pins: list[dict[str, Any]] = []
     for item in spec.get("tasks") or []:
         if isinstance(item, dict) and item.get("task_id") == entry.get("task_id"):
@@ -3165,6 +3164,25 @@ ONLINE_GRADING_INELIGIBLE_TEXT = (
 INELIGIBLE_VARIANT = "sandbox_variant"
 VARIANT_RUN_TEXT = "OpenShell variant run, kept on its own board, not for leaderboard claims"
 ONLINE_GRADING_VARIANT_TEXT = "online grading, not leaderboard-eligible (an OpenShell variant run)"
+# A run in installed-CLI root mode (a run spec of v5's shape naming ``agent_mode``, the shared
+# module's ``spec_root_mode``; client 0.8.6): its line says ``ROOT_MODE_RUN_TEXT`` and the
+# report names its ``agent_mode``. J5, J12 and J14 hold its TDs to the mode.
+ROOT_MODE_RUN_TEXT = (
+    "installed-CLI root mode: the agent CLI ran as root in each trial's own agent sandbox, "
+    "through the runner's model relay"
+)
+
+
+def run_agent_mode(spec: Any) -> str | None:
+    """The run spec's ``agent_mode`` when it asks for installed-CLI root mode, else None."""
+    return spec.get(ss.AGENT_MODE_KEY) if ss.spec_root_mode(spec) else None
+
+
+def cli_image_run(spec: Any) -> bool:
+    """Whether a run's agent image is its tasks' ``openshell_image`` (the ``openshell_ready``
+    build holding the pinned agent CLIs): an OpenShell variant run's, and a run's in installed-CLI
+    root mode."""
+    return variant_ineligible_reason(spec) is not None or run_agent_mode(spec) is not None
 
 
 def spec_grader_plan(spec: dict[str, Any]) -> Any:
@@ -3872,6 +3890,8 @@ class VerifyReport:
         # trials.
         online = plan_hosts(online_grader_plan(run.spec))
         variant = f"; {VARIANT_RUN_TEXT}" if variant_ineligible_reason(run.spec) else ""
+        if run_agent_mode(run.spec) is not None:
+            variant += f"; {ROOT_MODE_RUN_TEXT}"
         return (
             f"{head}; {run_boundary_label(run.spec)}{variant}; {nonce}): {self.counts()}; "
             f"{build}; runner chain complete to its signed close, no {rules} rule fails, evidence "
@@ -3937,6 +3957,8 @@ class VerifyReport:
                 else None
             ),
             "agent": self.run.spec.get("agent") if self.run is not None else None,
+            # Client 0.8.6: installed-CLI root mode's ``agent_mode`` the spec signs, or null.
+            "agent_mode": run_agent_mode(self.run.spec) if self.run is not None else None,
             # Shared module revision 6: the in-run re-run rule the spec signs (or null), and each
             # task's final attempt (``ss.trial_final_attempt`` over the signed results).
             "trial_rerun_rule": self.run.trial_rerun_rule if self.run is not None else None,

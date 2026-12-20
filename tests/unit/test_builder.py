@@ -714,3 +714,50 @@ def test_check_repo_finds_nothing() -> None:
     finally:
         sys.path.pop(0)
     assert check_repo.main(["--root", str(REPO_ROOT)]) == 0
+
+
+def test_a_generated_trees_grader_ready_makes_grade41s_parser_environment() -> None:
+    """grader_ready.swebench41: the parser environment from grade41.py's header (no swebench,
+    no recorded fetches; the identity decides only the owned build tree's step, which this
+    repository's does not take); versions 1-3 follow grader_ready.swebench's 3-5."""
+    import base64
+    import re
+
+    from chutes_sandboxes_builder.recipes import Grade41Parser, swebench41_parser_header
+
+    base = "sandbox/tasks/swebench-verified/x/base@" + D
+    plain = grader_ready("swebench-verified", base, ".", IDENTITY, prefetch=Grade41Parser())
+    assert (plain.recipe_id, plain.recipe_version) == ("grader_ready.swebench41", 1)
+    text = plain.dockerfile
+    assert "parser.py record" not in text and "swebench_offline" not in text
+    assert "cd /; uv run parser.py; rm -f /parser.py\n" in text
+    encoded = re.search(r"echo (\S+) \| base64 -d > /parser.py", text).group(1)
+    stub = base64.b64decode(encoded).decode()
+    assert stub.startswith(swebench41_parser_header()) and "import" not in stub
+    assert "swebench" not in stub
+    assert "ENV PIP_NO_INDEX=1 PIP_FIND_LINKS=/opt/chutes/wheelhouse" in text
+    assert "ENV UV_OFFLINE=1" in text and "wheelhouse.py '.'" in text
+    ref = grader_ready(
+        "swebench-verified",
+        base,
+        ".",
+        IDENTITY,
+        prefetch=Grade41Parser(),
+        context=(("gold.patch", b"diff"),),
+    )
+    assert (ref.recipe_id, ref.recipe_version) == ("grader_ready.swebench41", 2)
+    second = grader_ready(
+        "swebench-verified", base, ".", IDENTITY, prefetch=Grade41Parser(), wheelhouse_2=True
+    )
+    assert (second.recipe_id, second.recipe_version) == ("grader_ready.swebench41", 3)
+    # the pinned trees' form is unchanged
+    old = grader_ready("swebench-verified", base, ".", IDENTITY)
+    assert (old.recipe_id, old.recipe_version) == ("grader_ready.swebench", 3)
+    with pytest.raises(ValueError):
+        grader_ready(
+            "swebench-verified", base, ".", IDENTITY, prefetch=Grade41Parser(header="# x\n")
+        )
+    with pytest.raises(ValueError, match="instance identity"):
+        grader_ready("swebench-verified", base, ".", None, prefetch=Grade41Parser())
+    with pytest.raises(ValueError):
+        grader_ready("swebench-verified", base, ".", IDENTITY, prefetch=object())

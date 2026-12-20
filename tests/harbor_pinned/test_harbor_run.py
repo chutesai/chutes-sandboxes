@@ -1021,6 +1021,70 @@ async def test_task_without_agent_timeout_gets_the_lifetime_value(
     )
 
 
+@pytest.mark.parametrize("own", [True, False], ids=["task-timeout", "no-task-timeout"])
+async def test_the_runs_agent_timeout_is_harbors_override_for_every_task(
+    runner_env, tmp_path, monkeypatch, own
+) -> None:
+    """The spec's ``limits.agent_timeout_seconds`` (``HarborTrialSpec.agent_timeout_sec``) is
+    Harbor's ``override_timeout_sec`` whether or not the task sets its own, and the agent timeout
+    the sandbox lifetime counts."""
+    from harbor.trial.trial import Trial
+
+    seen = {}
+    original = Trial.create.__func__
+
+    async def capture(cls, config, *a, **kw):
+        seen["config"] = config
+        return await original(cls, config, *a, **kw)
+
+    monkeypatch.setattr(Trial, "create", classmethod(capture))
+    task = make_task(tmp_path / "tasks", name="run-agent-timeout")
+    if not own:
+        toml = task / "task.toml"
+        toml.write_text(toml.read_text().replace("[agent]\ntimeout_sec = 120.0\n", "[agent]\n"))
+    out = await run_harbor_trial(
+        _spec(task, tmp_path, TB_SET, [], agent_timeout_sec=14_400),
+        client=await _client(runner_env),
+        gate=None,
+        allowed_agents=ORACLE,
+    )
+    assert out.result["class"] == "completed", out.result["detail"]
+    assert seen["config"].agent.override_timeout_sec == 14_400.0
+    (sbx,) = runner_env.sandboxes.values()
+    assert sbx.create_body["lifetime_seconds"] == lifetime_seconds(
+        build_timeout_sec=600, agent_timeout_sec=14_400, verifier_timeout_sec=120 + 600
+    )
+
+
+async def test_a_task_timeout_is_kept_without_the_runs_agent_timeout(
+    runner_env, tmp_path, monkeypatch
+) -> None:
+    """Without the spec's agent timeout a task's own stays Harbor's (no override)."""
+    from harbor.trial.trial import Trial
+
+    seen = {}
+    original = Trial.create.__func__
+
+    async def capture(cls, config, *a, **kw):
+        seen["config"] = config
+        return await original(cls, config, *a, **kw)
+
+    monkeypatch.setattr(Trial, "create", classmethod(capture))
+    task = make_task(tmp_path / "tasks", name="own-agent-timeout")
+    out = await run_harbor_trial(
+        _spec(task, tmp_path, TB_SET, []),
+        client=await _client(runner_env),
+        gate=None,
+        allowed_agents=ORACLE,
+    )
+    assert out.result["class"] == "completed", out.result["detail"]
+    assert seen["config"].agent.override_timeout_sec is None
+    (sbx,) = runner_env.sandboxes.values()
+    assert sbx.create_body["lifetime_seconds"] == lifetime_seconds(
+        build_timeout_sec=600, agent_timeout_sec=120, verifier_timeout_sec=120 + 600
+    )
+
+
 async def test_missing_record_seq_posts_failed_instead_of_crashing(runner_env, tmp_path) -> None:
     """The sandbox API omits X-Sandbox-Record-Seq; the barrier fails and a valid `failed` result
     is still built."""

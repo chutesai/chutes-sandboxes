@@ -120,7 +120,7 @@ def _prompt():
 
 
 def test_the_batch_rules_take_the_new_agents():
-    assert br.AGENTS[-2:] == ("direct", "automationbench-api")
+    assert br.AGENTS[-3:] == ("direct", "automationbench-api", "mini-swe-agent")
     assert set(br.AGENTS) >= set(ss.RUN_AGENTS) | set(ss.RUN_AGENTS_V5)
 
 

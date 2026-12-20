@@ -226,9 +226,33 @@ class TrialContext:
     cancel: asyncio.Event | None = None  # set on cancel, before the trial task is cancelled
     task: Mapping[str, Any] = field(default_factory=dict)  # the spec's task
     started_at: str = ""
+    # A card_mode run (the spec's ``limits.card_mode``) and its per-call model deadline in seconds
+    # (``limits.call_deadline_seconds``); None and False for every other run, whose calls keep the
+    # 540 s ``model_call_deadline``.
+    call_deadline: float | None = None
+    card_mode: bool = False
+    # The run's agent timeout (``limits.agent_timeout_seconds``): every task's Harbor agent
+    # timeout; None: each task's own.
+    agent_timeout: int | None = None
 
 
 TrialRunner = Callable[[TrialContext], Awaitable[dict[str, Any]]]
+
+
+def run_limits(spec: Mapping[str, Any]) -> dict[str, Any]:
+    """A trial context's run limits from the verified spec's ``limits``: ``call_deadline`` and
+    ``card_mode`` (a card_mode run's ``call_deadline_seconds``, else None and False) and
+    ``agent_timeout`` (``agent_timeout_seconds``, else None). The spec was checked at intake
+    (``td_main.run_limit_problems``)."""
+    limits = spec.get("limits") if isinstance(spec.get("limits"), Mapping) else {}
+    card = limits.get("card_mode") is True
+    deadline = limits.get("call_deadline_seconds") if card else None
+    timeout = limits.get("agent_timeout_seconds")
+    return {
+        "call_deadline": float(deadline) if isinstance(deadline, int) else None,
+        "card_mode": card,
+        "agent_timeout": timeout if isinstance(timeout, int) else None,
+    }
 
 
 @dataclass
@@ -570,7 +594,13 @@ async def run_trials(run: RunContext, runner: TrialRunner) -> RunReport:
             run.cancel,
             task,
             started_at,
+            **run_limits(spec),
         )
+        call_deadline = getattr(ctx, "call_deadline", None)
+        card_mode = bool(getattr(ctx, "card_mode", False))
+        if trial_gate is not None and (call_deadline is not None or card_mode):
+            # A card-mode trial: its gate's own call deadline, and the relay's context rule.
+            trial_gate.trial_mode(call_deadline=call_deadline, card_mode=card_mode)
         return ctx
 
     async def cut_trial(ctx: TrialContext) -> None:
@@ -855,11 +885,14 @@ def catalog_images(set_doc: dict[str, Any], task_id: str) -> dict[str, ImageSour
 
 
 # The installed agent CLIs of the OpenShell variant (``agents.AGENTS``; run spec v4): their trials
-# run the installed-CLI driver (``installed_cli``) through the model relay.
+# run the installed-CLI driver (``installed_cli``) through the model relay; Claude Code also in
+# installed-CLI root mode (a run spec of v5's shape naming ``agent_mode``; ``root_mode``).
 INSTALLED_AGENTS = frozenset({"claude-code", "codex"})
 # The function-calling agent (``tool_agent``): its model calls go through the trial's gate
 # route as Terminus-2's do, with the set's baked system prompt and tools.
 FUNCTION_AGENT = "automationbench-api"
+# mini-swe-agent (``mini_agent``): its model calls go through the trial's gate route too.
+MINI_AGENT = "mini-swe-agent"
 
 
 def terminus_kwargs(gate: Any, max_output_tokens: int) -> dict[str, Any]:
@@ -903,7 +936,25 @@ def default_runner(config: dict[str, Any]) -> TrialRunner:
         model_name = f"openai/{model['model']}" if model else None
         egress_plan = None
         variant = None
-        if agent in INSTALLED_AGENTS:
+        agent_mode = None
+        if agent in INSTALLED_AGENTS and ss.spec_root_mode(ctx.spec):
+            # Installed-CLI root mode: the installed CLI as root in the trial's standard agent TD,
+            # through the run's model relay; the trial is otherwise the standard Harbor path
+            # (its plans, grader and grading mode the set's).
+            from chutes_sandboxes_runner import installed_cli
+
+            agent_kwargs = installed_cli.root_agent_kwargs(
+                agent,
+                model["model"],
+                relay_root_pem=str(config.get("relay_root_pem") or ""),
+                context_window=getattr(ctx.gate, "context_window", None),
+                max_output_tokens=int(model["max_output_tokens"]),
+                set_id=(ctx.spec.get("set") or {}).get("set_id"),
+                call_deadline=getattr(ctx, "call_deadline", None),
+            )
+            model_name = None
+            agent_mode = ss.INSTALLED_CLI_ROOT
+        elif agent in INSTALLED_AGENTS:
             # The OpenShell variant: the installed CLI reaches the run's model through the relay
             # only; its create's plan is the run spec's agent plan (installed_cli).
             from chutes_sandboxes_runner import installed_cli
@@ -912,6 +963,9 @@ def default_runner(config: dict[str, Any]) -> TrialRunner:
                 agent,
                 model["model"],
                 context_window=getattr(ctx.gate, "context_window", None),
+                max_output_tokens=int(model["max_output_tokens"]),
+                set_id=(ctx.spec.get("set") or {}).get("set_id"),
+                call_deadline=getattr(ctx, "call_deadline", None),
             )
             model_name = None
             egress_plan = ((ctx.spec.get("egress") or {}).get("plans") or {}).get("agent")
@@ -925,6 +979,18 @@ def default_runner(config: dict[str, Any]) -> TrialRunner:
                     "sandbox_variant": ctx.spec["sandbox_variant"],
                     "openshell": ctx.spec.get("openshell"),
                 }
+        elif agent == MINI_AGENT:
+            from chutes_sandboxes_runner import mini_agent
+
+            card = bool(getattr(ctx, "card_mode", False))
+            agent_kwargs = mini_agent.agent_kwargs(
+                getattr(ctx.gate, "url", None),
+                model["model"],
+                int(model["max_output_tokens"]),
+                context_tokens=getattr(ctx.gate, "context_window", None) if card else None,
+                call_deadline=getattr(ctx, "call_deadline", None),
+            )
+            model_name = None
         elif agent == FUNCTION_AGENT:
             from chutes_sandboxes_runner import tool_agent
 
@@ -952,9 +1018,12 @@ def default_runner(config: dict[str, Any]) -> TrialRunner:
             cancel=ctx.cancel,
             egress_plan=egress_plan,
             variant=variant,
+            agent_mode=agent_mode,
             # A patch-transfer trial's grader is created with the signed spec's grader plan
             # (harbor_run checks it before any create).
             grader_plan=((ctx.spec.get("egress") or {}).get("plans") or {}).get("grader"),
+            # The run's agent timeout: Harbor's override for every task, and the sandbox lifetime.
+            agent_timeout_sec=ctx.agent_timeout,
         )
         allowed = frozenset({agent})
         outcome = await run_harbor_trial(

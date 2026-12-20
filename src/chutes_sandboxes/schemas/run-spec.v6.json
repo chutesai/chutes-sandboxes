@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "chutes.sandbox-run-spec.v6",
-  "title": "Run spec v6 (run spec v5's shape with the phase-budget key session_start, the harnesses harbor and qa, and Harbor's task timeouts only. Run spec v5: run spec v3 plus parallel_trials 1-20, the qa harness (set.qa, item tasks, qa {samples, sampling, judge, parallel_calls, calls_per_minute}, no sandbox members), the separate_verifier grading mode, the automationbench-api and direct agents and the set's agents; its TDs are the standard runner session v4 and v4 sandbox sessions; computed by the sandbox API at dispatch, run_spec_sha256 = sha256(canonical(spec)))",
+  "title": "Run spec v6 (run spec v5's shape with the phase-budget key session_start, the harnesses harbor and qa, and Harbor's task timeouts only. Run spec v5: run spec v3 plus parallel_trials 1-20, the qa harness (set.qa, item tasks, qa {samples, sampling, judge, parallel_calls, calls_per_minute}, no sandbox members), the separate_verifier grading mode, the automationbench-api and direct agents and the set's agents; its TDs are the standard runner session v4 and v4 sandbox sessions; computed by the sandbox API at dispatch, run_spec_sha256 = sha256(canonical(spec)); a run in installed-CLI root mode (agent_mode, the claude-code agent) has the model relay's runner session v5 instead)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -183,8 +183,14 @@
         "terminus-2",
         "oracle",
         "direct",
-        "automationbench-api"
+        "automationbench-api",
+        "mini-swe-agent",
+        "claude-code"
       ]
+    },
+    "agent_mode": {
+      "$comment": "Installed-CLI root mode: the run's agent, an installed agent CLI, runs as root in each trial's own standard agent TD and calls the run's model through the runner TD's model relay; present only for such a run (its other rules are the shared module's run_spec_v5_refusal: a harbor model run, isolated, on tdx)",
+      "const": "installed_cli_root"
     },
     "tasks": {
       "type": "array",
@@ -346,7 +352,31 @@
         },
         "run_deadline_seconds": {
           "$ref": "#/$defs/seconds"
+        },
+        "agent_timeout_seconds": {
+          "$comment": "A Harbor model run's agent timeout: every task's agent timeout (A_t) in place of its own; present only when the run names one",
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 14400
+        },
+        "card_mode": {
+          "$comment": "A card_mode run: its model calls each take call_deadline_seconds; present only for such a run, with call_deadline_seconds",
+          "const": true
+        },
+        "call_deadline_seconds": {
+          "$comment": "A card_mode run's per-call model deadline (the runner's gate), in place of the 540 s model_call_deadline phase budget",
+          "type": "integer",
+          "minimum": 540,
+          "maximum": 1800
         }
+      },
+      "dependentRequired": {
+        "card_mode": [
+          "call_deadline_seconds"
+        ],
+        "call_deadline_seconds": [
+          "card_mode"
+        ]
       }
     },
     "phase_budgets": {
@@ -1128,6 +1158,89 @@
                 "type": "object"
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "$comment": "An installed agent CLI is a run's agent in installed-CLI root mode only, and root mode's agent is claude-code",
+      "if": {
+        "properties": {
+          "agent": {
+            "const": "claude-code"
+          }
+        },
+        "required": [
+          "agent"
+        ]
+      },
+      "then": {
+        "required": [
+          "agent_mode"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "agent_mode"
+          ]
+        }
+      }
+    },
+    {
+      "$comment": "Installed-CLI root mode (agent_mode) is a Harbor model run graded shared or by patch transfer (the grading modes the model relay's runner chain records), isolated, on tdx, with card_mode: the shared module's run_spec_v5_refusal (agent_mode_mismatch) and the sandbox API's agent_mode_scope",
+      "if": {
+        "required": [
+          "agent_mode"
+        ]
+      },
+      "then": {
+        "required": [
+          "model"
+        ],
+        "properties": {
+          "set": {
+            "properties": {
+              "harness": {
+                "const": "harbor"
+              },
+              "grading_mode": {
+                "enum": [
+                  "shared",
+                  "patch_transfer"
+                ]
+              }
+            },
+            "required": [
+              "harness",
+              "grading_mode"
+            ]
+          },
+          "model": {
+            "type": "object"
+          },
+          "boundary": {
+            "properties": {
+              "mode": {
+                "const": "isolated"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "tee_type": {
+            "const": "tdx"
+          },
+          "limits": {
+            "properties": {
+              "card_mode": {
+                "const": true
+              }
+            },
+            "required": [
+              "card_mode"
+            ]
           }
         }
       }

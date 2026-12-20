@@ -318,6 +318,7 @@ from chutes_sandboxes.catalog import (  # noqa: E402
 from chutes_sandboxes.harbor_install import (  # noqa: E402
     INSTALL_EVIDENCE_EXEMPT_SETS,
     InstallRefused,
+    install_script,
     install_step,
 )
 from chutes_sandboxes.qa import CONVERTER_VERSION  # noqa: E402
@@ -376,14 +377,15 @@ def load_records(paths: Iterable[str | Path]) -> dict[tuple[str, str, str], tupl
 # ---------------------------------------------------------------------------- the sets
 
 
-def _has_install_step(task_dir: Path) -> bool:
-    """Whether the task's test.sh at the pin has an install line,
-    by ``install_step``; one the extraction refuses still counts (fail closed)."""
-    test_sh = task_dir / "tests" / "test.sh"
-    if not test_sh.is_file():
+def _has_install_step(task_dir: Path, set_id: str) -> bool:
+    """Whether the task's install script at the pin (``install_script``: test.sh, or the eval
+    script a generated SWE-bench Verified tree carries) has an install line, by ``install_step``;
+    one the extraction refuses still counts (fail closed)."""
+    script = install_script(task_dir, set_id)
+    if not script.is_file():
         return False
     try:
-        return install_step(test_sh.read_bytes()) is not None
+        return install_step(script.read_bytes()) is not None
     except InstallRefused:
         return True
 
@@ -392,7 +394,7 @@ def _candidate_install_step(set_id: str, task_dir: Path) -> bool:
     """A patch-transfer candidate entry's ``has_install_step``: ``_has_install_step``, except false
     on a set of ``INSTALL_EVIDENCE_EXEMPT_SETS`` (SWE-bench Multilingual; an exemption list, so a
     new set keeps the rule fail closed)."""
-    return set_id not in INSTALL_EVIDENCE_EXEMPT_SETS and _has_install_step(task_dir)
+    return set_id not in INSTALL_EVIDENCE_EXEMPT_SETS and _has_install_step(task_dir, set_id)
 
 
 def _harbor_set(

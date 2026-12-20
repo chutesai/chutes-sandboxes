@@ -88,10 +88,11 @@ async def test_a_404_burst_on_every_instance_no_longer_latches_six_parallel_tria
 ) -> None:
     """The pattern, six trials at once: every listing names both attested instances with fresh
     nonces, first the one Chutes' edge answers 404 for that listing's nonces (A for the first
-    listing's, B for the second's, A for the third's, B for the fourth's). Each 404 takes its
-    instance out only until the next listing, the call is resent at once to the other, and every
-    trial's every call completes: nothing latches, every 404 is a recorded ``failed`` attempt
-    followed by the call's next wire attempt on the other instance, and J6 and J13 pass."""
+    listing's, B for the second's, A for the third's, B for the fourth's). The calls spread over
+    both instances, so every listing made has its 404. Each 404 takes its instance out only until
+    the next listing, the call is resent at once to the other, and every trial's every call
+    completes: nothing latches, every 404 is a recorded ``failed`` attempt followed by the call's
+    next wire attempt on the other instance, and J6 and J13 pass."""
     chutes = make_chutes(2, nonces_per_instance=20)
     a, b = IDS
     order = {1: [a, b], 2: [b, a], 3: [a, b], 4: [b, a]}
@@ -126,7 +127,9 @@ async def test_a_404_burst_on_every_instance_no_longer_latches_six_parallel_tria
     chats = of(td, "chat")
     results = outcomes(td)
     gone = [c for c in chats if results[c["call_id"]]["http_status"] == 404]
-    assert len(gone) >= 4  # every listing of the burst had its 404
+    # Every listing made had its 404 (at least two listings: the first 404 asks for one).
+    listed = {int(TOKEN_LISTING.search(c["e2ee"]["nonce"]).group(1)) for c in gone}
+    assert chutes.listings >= 2 and listed == set(range(1, chutes.listings + 1))
     assert {c["e2ee"]["instance_id"] for c in gone} == {a, b}
     completed = [c for c in chats if results[c["call_id"]]["status"] == "completed"]
     assert len(completed) == 6 * 4

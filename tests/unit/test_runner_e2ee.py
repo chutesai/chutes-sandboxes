@@ -16,6 +16,7 @@ import asyncio
 import base64
 import copy
 import gzip
+import itertools
 import json
 from collections.abc import Callable
 from typing import Any
@@ -121,6 +122,14 @@ def transport(chutes: FakeChutes) -> httpx.MockTransport:
     return httpx.MockTransport(handler)
 
 
+def in_order() -> Callable[[], float]:
+    """``Deps.draw`` as rising draws: instances that rank equal are taken in the listing's
+    order, so a test can name the instance each call goes to (the run's random draw is
+    tests/unit/test_runner_e2ee_429.py's)."""
+    count = itertools.count()
+    return lambda: float(next(count))
+
+
 def deps(chutes: FakeChutes, clock: Clock | None = None, **kw: Any) -> attest.Deps:
     return attest.Deps(
         now=lambda: AT,
@@ -129,6 +138,7 @@ def deps(chutes: FakeChutes, clock: Clock | None = None, **kw: Any) -> attest.De
         quote_identity=intel_pcs.quote_identity,
         monotonic=clock or Clock(),
         sleep=kw.pop("sleep", _nosleep),
+        draw=kw.pop("draw", None) or in_order(),
         **kw,
     )
 
@@ -840,6 +850,48 @@ async def test_spent_nonces_are_refreshed_by_a_new_listing(tmp_path, monkeypatch
     assert found["run"] == "pass" and set(found["trials"].values()) == {"pass"}
 
 
+async def test_a_bucketed_nonce_is_sent_and_recorded_exactly_as_listed(
+    tmp_path, monkeypatch
+) -> None:
+    """Chutes' minute-bucket nonces: every listed nonce is ``{unix_time // 60}.{token}`` and each
+    instance also carries ``config_id`` and ``version``. The listing parses (the extra keys are
+    not read), each call sends its listed nonce unchanged in ``X-E2E-Nonce``, the chat records
+    name it exactly, and the run's records verify (J13)."""
+    chutes = make_chutes(nonces_per_instance=2)
+    plain = chutes.listing
+
+    def bucketed() -> bytes:
+        value = json.loads(plain())
+        for item in value["instances"]:
+            tokens = [f"29963249.{token}" for token in item["nonces"]]
+            for old, new in zip(item["nonces"], tokens, strict=True):
+                chutes.issued[new] = chutes.issued.pop(old)
+            item.update(
+                nonces=tokens,
+                config_id="00000000-0000-4000-8000-0000000000c1",
+                version="00000000-0000-5000-8000-0000000000e1",
+            )
+        return json.dumps(value).encode()
+
+    monkeypatch.setattr(chutes, "listing", bucketed)
+    sent: list[str] = []
+    inner = transport(chutes)
+
+    async def recording(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/e2e/invoke":
+            sent.append(request.headers["X-E2E-Nonce"])
+        return await inner.handle_async_request(request)
+
+    td = await e2ee_td(tmp_path, chutes, calls=2, provider_transport=httpx.MockTransport(recording))
+    await asyncio.wait_for(td.start(), 60)
+    assert td.finish_body()["state"] == "completed"
+    nonces = [c["e2ee"]["nonce"] for c in of(td, "chat")]
+    assert len(nonces) == 2 and sent == nonces and chutes.used == set(nonces)
+    assert all(n.startswith("29963249.") and chutes.issued[n] for n in nonces)
+    found = j13(td, monkeypatch)
+    assert found["run"] == "pass" and set(found["trials"].values()) == {"pass"}
+
+
 async def test_a_listing_about_to_expire_is_refreshed(tmp_path) -> None:
     clock = Clock()
     chutes = make_chutes()
@@ -935,6 +987,48 @@ async def test_a_429_is_resent_and_charged_nothing(tmp_path, monkeypatch, status
     found = j13(td, monkeypatch)
     assert found["findings"] == [] and found["run"] == "pass"
     assert set(found["trials"].values()) == {"pass"}
+
+
+async def test_an_nginx_429_page_on_the_encrypted_path_is_resent_and_no_call_failed(
+    tmp_path, monkeypatch
+) -> None:
+    """The invoke route's gateway answering its HTML 429 page (``text/html``, no JSON, no blob
+    to open) is a 429 as any other: stored as received, charged nothing, waited out with the
+    gate's jitter on the wait (0.02 s here, plus up to 25 %) and resent, and the trial completes;
+    its ``model_calls`` counts one call and no failed call."""
+    from tests.unit.test_gate_retry import NGINX_429
+
+    monkeypatch.setattr(gate_module, "retry_delay_from", lambda *a, **k: 0.02)
+    monkeypatch.setattr(gate_module, "RETRY_JITTER", 0.25)
+    jittered = gate_module.jittered
+    waits: list[tuple[float, float]] = []
+
+    def spy(delay: float, draw: float) -> float:
+        waits.append((delay, jittered(delay, draw)))
+        return waits[-1][1]
+
+    monkeypatch.setattr(gate_module, "jittered", spy)
+    chutes = make_chutes()
+    chutes.invoke_answers.append(
+        httpx.Response(429, headers={"content-type": "text/html"}, content=NGINX_429)
+    )
+    td = await e2ee_td(tmp_path, chutes)
+    await asyncio.wait_for(td.start(), 60)
+    assert td.finish_body()["state"] == "completed"
+    first, second = of(td, "chat")
+    assert first["logical_call_id"] == second["logical_call_id"]
+    refused = outcomes(td)[first["call_id"]]
+    assert (refused["status"], refused["http_status"]) == ("failed", 429)
+    assert refused["e2ee"] == gate_module.E2EE_UNOPENED
+    assert body(td, refused["response_sha256"]) == NGINX_429
+    assert outcomes(td)[second["call_id"]]["status"] == "completed"
+    ((delay, waited),) = waits
+    assert delay == 0.02 and 0.02 <= waited <= 0.025
+    stored = {digest: len(data) for (_, digest), data in td.sandbox_api.bodies.items()}
+    trial = first["trial_id"]
+    assert ss.model_call_charges(td.records, trial, stored=stored)["tokens"] == 10
+    counted = ss.model_calls_aggregate(td.records, trial)
+    assert (counted["calls"], counted["failed_calls"]) == (1, 0)
 
 
 async def test_a_persistent_529_latches_the_trial_naming_529(tmp_path, monkeypatch) -> None:
@@ -1903,7 +1997,9 @@ async def test_the_cool_down_ends_only_with_a_listing_fetched_after_it(tmp_path)
     """The cool-down (``attest.COOL_DOWN_SECONDS``, 900 s) on the listing's own clock: the
     instance that answered 500 is not chosen while it lasts, nor after it ends until a listing
     fetched since then names it again with the key it was verified under; then it is chosen
-    again (it is listed first) on its standing verdict, with no new evidence call."""
+    again on its standing verdict, with no new evidence call. The trial's calls stay on the
+    other instance, which answered them, so from the third call on that one is at capacity
+    (its back-off): the third call still goes to it, the fourth to the first instance."""
     clock = Clock()
     chutes = make_chutes(2)
     chutes.invoke_answers.append(
@@ -1918,8 +2014,10 @@ async def test_the_cool_down_ends_only_with_a_listing_fetched_after_it(tmp_path)
         clock.now += cooled - 1  # cooling; the listing is stale and refreshed
         await gate.chat([{"role": "user", "content": "two"}])
         clock.now += 2  # the cool-down is over; the listing was fetched before it ended
+        gate.e2ee.capacity(IDS[1])
         await gate.chat([{"role": "user", "content": "three"}])
         clock.now += 60  # a listing fetched after it ended
+        gate.e2ee.capacity(IDS[1])
         await gate.chat([{"role": "user", "content": "four"}])
         await gate.finish_trial()
         return trial_result(ctx, "failed")

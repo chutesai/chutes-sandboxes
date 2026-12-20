@@ -159,7 +159,7 @@ def _files(ex: FakeBuildExecutor, task_id: str, variant: str) -> str:
 
 def test_the_variant_paths_and_recipes_of_the_new_sets() -> None:
     assert SET_VARIANTS[PRO] == ("base", "agent_ready", "grader_ready")
-    assert SET_VARIANTS[TB21] == ("base", "agent_ready")
+    assert SET_VARIANTS[TB21] == ("base", "agent_ready", "openshell_ready")
     base = "sandbox/x/base@sha256:" + "0" * 64
     tb2, tb21 = recipes.agent_ready("terminal-bench-2", base), recipes.agent_ready(TB21, base)
     # The TB sets keep the apt lists, under their own recipe id.

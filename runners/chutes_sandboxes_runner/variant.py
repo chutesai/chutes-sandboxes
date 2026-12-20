@@ -466,6 +466,16 @@ def spec_problems(spec: Mapping[str, Any], *, port: int = agents.RELAY_PORT) -> 
     return problems
 
 
+def trial_request_bound(spec: Mapping[str, Any]) -> int:
+    """The relay's per-trial request bound: the spec's ``budget.trial`` requests (the sandbox
+    API's ``SANDBOX_TRIAL_BUDGET_REQUESTS``, checked at intake), else the relay's default."""
+    trial = (spec.get("budget") or {}).get("trial") or {}
+    requests = trial.get("requests") if isinstance(trial, Mapping) else None
+    if isinstance(requests, int) and not isinstance(requests, bool) and requests >= 1:
+        return requests
+    return rl.TRIAL_REQUEST_BOUND
+
+
 async def start_relay(
     *,
     spec: Mapping[str, Any],
@@ -480,13 +490,18 @@ async def start_relay(
     listen: tuple[str, int] | None = None,
     bound: tuple[str, int] | None = None,
     context: ssl.SSLContext | None = None,
+    source_networks: Any = None,
+    bind_token_source: bool = False,
+    redact_own_token: bool = False,
 ) -> RunnerRelay:
     """The run's relay, listening (module docstring): ``material`` the handover's ``relay``
     (``relay_material``), ``sock`` the listening socket the handover passed, which the relay
     then owns. Tests only: ``listen``, a listener of their own when no socket is passed;
     ``bound``, the address the passed socket is bound to instead of the handover's address and
     the relay port; ``context``, a context of their own instead of the material's TLS.
-    ``RelayUnavailable`` when it cannot serve (the caller closes ``sock``)."""
+    ``source_networks``, ``bind_token_source``, ``redact_own_token``: the relay's options
+    (``relay.Relay``; off for the variant, root mode's own). ``RelayUnavailable`` when it cannot serve (the caller closes
+    ``sock``)."""
     agent = agents.AGENTS.get(str(spec.get("agent")))
     if agent is None:
         raise RelayUnavailable("the run's agent is not an installed agent CLI")
@@ -498,7 +513,14 @@ async def start_relay(
         check_listener(sock, bound or (str(material["address"]), agents.RELAY_PORT))
     if context is None:
         context = relay_ssl_context(material, session)
-    relay = rl.Relay(model=model, log=rl.RecordRelayLog(recorder, store))
+    relay = rl.Relay(
+        model=model,
+        log=rl.RecordRelayLog(recorder, store),
+        request_bound=trial_request_bound(spec),
+        source_networks=source_networks,
+        bind_token_source=bind_token_source,
+        redact_own_token=redact_own_token,
+    )
     try:
         if sock is not None:
             server = await rl.start(relay, sock=sock, ssl_context=context)

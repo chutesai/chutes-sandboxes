@@ -239,8 +239,9 @@ head at once and a keep-alive every 15 s until the reply (up to the gate's 540 s
   (`openshell.seal_relay_token`: the session, Intel DCAP over Intel's collateral for the quote,
   and the variant release in the runner's own pin table, with the runner's own relay and the
   run's grading rules), then installed through the credentials route before the trial is served;
-  sandbox-api never sees it, and no record holds it or its digest. It joins every secret scan of
-  the run. The collateral is the one sandbox-api captured for the quote at admission and serves in
+  sandbox-api never sees it, and no record holds it or its digest. (In installed-CLI root mode,
+  INTEGRATE.md section 18, the token instead passes through sandbox-api in the agent's exec
+  request and sits in the workload's environment.) It joins every secret scan of the run. The collateral is the one sandbox-api captured for the quote at admission and serves in
   the same attestation view (`collateral.documents`, the documents the agent TD's export carries):
   D4 checks Intel's signatures on it under the pinned Intel root and judges the quote under it at
   that moment, so its source needs no trust, and the runner TD makes no connection for it (a

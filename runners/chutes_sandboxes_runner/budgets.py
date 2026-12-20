@@ -25,7 +25,10 @@ with ``S_t = max(g, build)`` (the agent sandbox's start budget is the same 1,200
 the grader's running wait, ``harbor_run.START_BUDGET_SEC``), ``A_t = agent``,
 ``V_t = verifier + finalize_allowance`` plus ``verifier`` again for an ``agent: "oracle"``
 patch-transfer trial (the grader install exec);
-``w_t = d_t + (attempts_allowed − 1) × f_t``. A separate verifier's trial
+``w_t = d_t + (attempts_allowed − 1) × f_t``. A Harbor model run's ``agent_timeout_seconds``
+(``limits.agent_timeout_seconds``, 60 to 14,400 s) is ``A_t`` for every task of the run in place of
+the task's own agent timeout, as Harbor's ``override_timeout_sec`` replaces it
+(``agent_timeout``). A separate verifier's trial
 runs its two sandboxes one after the other: the grader's capacity
 wait, create and start (``c + r + g``) follow the agent phase, so a pre-start attempt never
 reaches them (``f_t`` is shared's), and its agent timeouts run to 8 h (Terminal-Bench 3.0-4.1).
@@ -91,6 +94,16 @@ RUN_DEADLINE_OFFSET_SECONDS = 2280
 DEADLINE_SKEW_SECONDS = 60  # the runner's own clock cuts this long after its soft deadline
 HARD_DEADLINE_GRACE_SECONDS = 960  # run_hard_deadline_at = run_deadline_at + 960 (cut+skew+resend)
 LIFETIME_SECONDS = 86400  # the runner TD's lifetime; the API refuses W above it
+# A Harbor model run's ``limits.agent_timeout_seconds``: A_t of every task of the run.
+AGENT_TIMEOUT_MIN_SECONDS = 60
+AGENT_TIMEOUT_MAX_SECONDS = 14_400
+# A card_mode run's ``limits.call_deadline_seconds`` (the sandbox API's
+# ``SANDBOX_CARD_CALL_DEADLINE_SECONDS`` bounds): at least the 540 s model_call_deadline.
+CALL_DEADLINE_MIN_SECONDS = 540
+CALL_DEADLINE_MAX_SECONDS = 1800
+# A model run's ``budget.trial`` (the sandbox API's ``SANDBOX_TRIAL_BUDGET_REQUESTS`` and
+# ``SANDBOX_TRIAL_BUDGET_TOKENS`` bounds; 500 requests and 20M tokens by default).
+TRIAL_BUDGET_MAX = {"requests": 10_000, "tokens": 400_000_000}
 MAX_RUN_TASKS = 20  # SL-01's 1–20 tasks per run
 HOSTED_ATTEMPTS_ALLOWED = 2
 # A run's parallel_trials is 1 to min(MAX_PARALLEL_TRIALS, its tasks) (run spec v5); a
@@ -120,10 +133,16 @@ GRADING_MODES = ("shared", "patch_transfer", "separate_verifier")
 AGENTS = ("terminus-2", "oracle")
 MODEL_AGENTS = {"harbor": "terminus-2"}
 # The other model agents a set may name (its ``agents``): AutomationBench's
-# function-calling agent. Each is timed as its harness's model agent (the same task timeouts and
-# setup bound u, which bounds any Harbor agent's setup), so the budgets and their vectors do not
-# depend on it and the sandbox API times it the same way (``td_main.budget_agent``).
-NAMED_MODEL_AGENTS: dict[str, tuple[str, ...]] = {"harbor": ("automationbench-api",)}
+# function-calling agent and mini-swe-agent's own agent loop. Each is timed as its harness's model
+# agent (the same task timeouts and setup bound u, which bounds any Harbor agent's setup), so the
+# budgets and their vectors do not depend on it and the sandbox API times it the same way
+# (``td_main.budget_agent``).
+NAMED_MODEL_AGENTS: dict[str, tuple[str, ...]] = {
+    "harbor": ("automationbench-api", "mini-swe-agent")
+}
+# A named model agent that runs only sets of one grading mode (the sandbox API's
+# ``runner_td.SET_AGENT_MODES``).
+NAMED_AGENT_MODES = {"mini-swe-agent": "patch_transfer"}
 HARBOR_TIMEOUT_KEYS = ("build", "setup", "agent", "verifier")
 # The sandbox-role members one trial holds at once, by grading mode (a run's
 # limits.max_sandbox_members is this times its p).
@@ -235,6 +254,22 @@ def _timeouts(timeouts: Any, harness: str) -> dict[str, int]:
     return {key: _int(timeouts[key], f"timeouts.{key}", minimum=1) for key in keys}
 
 
+def check_agent_timeout(value: Any) -> int | None:
+    """A run's ``agent_timeout_seconds``: None, or an integer from 60 to 14,400."""
+    if value is None:
+        return None
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int)
+        or not AGENT_TIMEOUT_MIN_SECONDS <= value <= AGENT_TIMEOUT_MAX_SECONDS
+    ):
+        raise BudgetError(
+            f"agent_timeout_seconds must be an integer from {AGENT_TIMEOUT_MIN_SECONDS} "
+            f"to {AGENT_TIMEOUT_MAX_SECONDS}"
+        )
+    return value
+
+
 # ------------------------------------------------------------------------- a task's timeouts
 # The runner build record's generator and ``harbor_run`` at trial time read a
 # task's timeouts with these functions, so the record and the runner cannot disagree silently.
@@ -292,11 +327,16 @@ def task_budget(
     harness: str,
     grading_mode: str,
     phases: Mapping[str, Any] = PHASE_BUDGETS,
+    agent_timeout: int | None = None,
 ) -> TaskBudget:
-    """``d_t``, ``f_t`` and ``w_t`` of one task for this run kind."""
+    """``d_t``, ``f_t`` and ``w_t`` of one task for this run kind; ``agent_timeout`` (the run's
+    ``limits.agent_timeout_seconds``) is ``A_t`` in place of the task's own agent timeout."""
     _mode(agent, harness, grading_mode)
     ph = check_phases(phases)
     t = _timeouts(timeouts, harness)
+    override = check_agent_timeout(agent_timeout)
+    if override is not None:
+        t["agent"] = override
     attempts = _int(attempts_allowed, "attempts_allowed", minimum=1)
     q, k, y = ph["pre_trial"], ph["teardown"], ph["result_post"]
     start = q + max(ph["grader_start"], t["build"]) + ph["setup"]
@@ -341,11 +381,13 @@ def run_bound(
     grading_mode: str,
     phases: Mapping[str, Any] = PHASE_BUDGETS,
     parallel: int | None = None,
+    agent_timeout: int | None = None,
 ) -> RunBound:
     """The run bound ``W`` for a selection; each task is ``{timeouts, attempts_allowed}`` (the
     runner build record's ``tasks[]`` entry or the spec's ``tasks[]``; other keys are ignored).
     ``parallel`` is the run's ``parallel_trials`` (``run_parallel_trials``: the request's,
-    checked, else the default for the run's kind and size)."""
+    checked, else the default for the run's kind and size); ``agent_timeout`` the run's
+    ``limits.agent_timeout_seconds`` (every task's ``A_t``), or None."""
     if not tasks:
         raise BudgetError("a run has at least one task")
     p = run_parallel_trials(agent, harness, grading_mode, len(tasks), parallel)
@@ -358,6 +400,7 @@ def run_bound(
             harness=harness,
             grading_mode=grading_mode,
             phases=ph,
+            agent_timeout=agent_timeout,
         )
         for task in tasks
     )
@@ -374,12 +417,14 @@ def split_runs(
     phases: Mapping[str, Any] = PHASE_BUDGETS,
     max_tasks: int = MAX_RUN_TASKS,
     parallel: int | None = None,
+    agent_timeout: int | None = None,
 ) -> list[list[int]]:
     """Partition a selection, in order, into runs: each run is the longest prefix of what is left
     whose ``W`` is at most the lifetime and that holds at most ``max_tasks`` tasks. Returns
     index lists. A task that does not fit a run alone is refused. ``parallel`` is the
     selection's ``parallel_trials`` (1 to 20, or None for the default): each run takes
-    ``min(parallel, its tasks)`` (``split_parallel``)."""
+    ``min(parallel, its tasks)`` (``split_parallel``); ``agent_timeout`` is every task's
+    ``A_t`` (the run's ``agent_timeout_seconds``), or None."""
     _int(max_tasks, "max_tasks", minimum=1)
     if parallel is not None:
         _int(parallel, "parallel_trials", minimum=1)
@@ -394,6 +439,7 @@ def split_runs(
             grading_mode=grading_mode,
             phases=phases,
             parallel=split_parallel(parallel, len(indices)),
+            agent_timeout=agent_timeout,
         )
 
     runs: list[list[int]] = []
@@ -498,6 +544,55 @@ _RUN_CASES: list[tuple[str, str, str, str, list[tuple[dict[str, int], int, int]]
     ("deepswe-model-20", "terminus-2", "harbor", "separate_verifier", [(_DEEPSWE, 2, 20)], None),
 ]
 
+# (name, agent, harness, grading_mode, [(timeouts, count), ...], parallel_trials requested or
+# None, agent_timeout_seconds): runs whose agent timeout replaces every task's own (A_t), from the
+# minimum and a shortened one to the 4 h maximum, in each grading mode, with the runs on each side
+# of the bound.
+_OVERRIDE_RUN_CASES: list[
+    tuple[str, str, str, str, list[tuple[dict[str, int], int, int]], int | None, int]
+] = [
+    ("tb2-model-900-20-at60", "terminus-2", "harbor", "shared", [(_TB2_900, 2, 20)], None, 60),
+    (
+        "tb2-model-mixed-at600",
+        "terminus-2",
+        "harbor",
+        "shared",
+        [(_TB2_POVRAY, 2, 1), (_TB2_SAM, 2, 1), (_TB2_900, 2, 5)],
+        None,
+        600,
+    ),
+    (
+        "tb21-model-4h-18-p15",
+        "terminus-2",
+        "harbor",
+        "shared",
+        [(_TB2_POVRAY, 2, 1), (_TB2_SAM, 2, 1), (_TB2_3600, 2, 2), (_TB2_900, 2, 14)],
+        15,
+        14400,
+    ),
+    (
+        "tb21-model-4h-povray-1",
+        "terminus-2",
+        "harbor",
+        "shared",
+        [(_TB2_POVRAY, 2, 1)],
+        None,
+        14400,
+    ),
+    ("tb21-model-4h-900-15-p5", "terminus-2", "harbor", "shared", [(_TB2_900, 2, 15)], 5, 14400),
+    ("tb21-model-4h-900-16-p5", "terminus-2", "harbor", "shared", [(_TB2_900, 2, 16)], 5, 14400),
+    ("swe-model-6-p3-at7200", "terminus-2", "harbor", "patch_transfer", [(_SWE, 2, 6)], 3, 7200),
+    (
+        "tb34-model-8h-4-p3-at3600",
+        "terminus-2",
+        "harbor",
+        "separate_verifier",
+        [(_TB34_8H, 2, 4)],
+        3,
+        3600,
+    ),
+]
+
 # (name, agent, harness, grading_mode, timeouts, attempts_allowed, n, parallel_trials requested or
 # None): selections split in order, each run at min(p, its tasks).
 _SPLIT_CASES = [
@@ -509,6 +604,12 @@ _SPLIT_CASES = [
     ("tb2-oracle-900-45", "oracle", "harbor", "shared", _TB2_900, 2, 45, None),
     ("tb34-model-8h-7-p3", "terminus-2", "harbor", "separate_verifier", _TB34_8H, 2, 7, 3),
     ("deepswe-model-30", "terminus-2", "harbor", "separate_verifier", _DEEPSWE, 2, 30, None),
+]
+
+# The same with the run's agent timeout (agent_timeout_seconds) replacing every task's own.
+_OVERRIDE_SPLIT_CASES = [
+    ("tb21-model-4h-89-p5", "terminus-2", "harbor", "shared", _TB2_900, 2, 89, 5, 14400),
+    ("tb21-model-4h-89-p15", "terminus-2", "harbor", "shared", _TB2_900, 2, 89, 15, 14400),
 ]
 
 # (name, agent, harness, grading_mode, n, parallel_trials requested): requests refused.
@@ -527,6 +628,12 @@ def _expand(groups: list[tuple[dict[str, int], int, int]]) -> list[dict[str, Any
     return [{"task_id": f"t{i + 1:02d}", **task} for i, task in enumerate(tasks)]
 
 
+def _override_key(agent_timeout: int | None) -> dict[str, int]:
+    """A vector's ``agent_timeout_seconds`` key, present only when the case names one (so the cases
+    without one render as before)."""
+    return {} if agent_timeout is None else {"agent_timeout_seconds": agent_timeout}
+
+
 def _run_vector(
     name: str,
     agent: str,
@@ -534,13 +641,22 @@ def _run_vector(
     mode: str,
     tasks: list[dict[str, Any]],
     requested: int | None,
+    agent_timeout: int | None = None,
 ):
-    bound = run_bound(tasks, agent=agent, harness=harness, grading_mode=mode, parallel=requested)
+    bound = run_bound(
+        tasks,
+        agent=agent,
+        harness=harness,
+        grading_mode=mode,
+        parallel=requested,
+        agent_timeout=agent_timeout,
+    )
     return {
         "name": name,
         "agent": agent,
         "harness": harness,
         "grading_mode": mode,
+        **_override_key(agent_timeout),
         "parallel_trials_requested": requested,
         "parallel_trials": bound.parallel_trials,
         "max_sandbox_members": max_sandbox_members(mode, bound.parallel_trials),
@@ -572,12 +688,21 @@ def vectors() -> dict[str, Any]:
     runs = [
         _run_vector(name, agent, harness, mode, _expand(groups), requested)
         for name, agent, harness, mode, groups, requested in _RUN_CASES
+    ] + [
+        _run_vector(name, agent, harness, mode, _expand(groups), requested, agent_timeout)
+        for name, agent, harness, mode, groups, requested, agent_timeout in _OVERRIDE_RUN_CASES
     ]
     splits = []
-    for name, agent, harness, mode, timeouts, attempts, n, requested in _SPLIT_CASES:
+    split_cases = [(*case, None) for case in _SPLIT_CASES] + list(_OVERRIDE_SPLIT_CASES)
+    for name, agent, harness, mode, timeouts, attempts, n, requested, override in split_cases:
         tasks = _expand([(timeouts, attempts, n)])
         parts = split_runs(
-            tasks, agent=agent, harness=harness, grading_mode=mode, parallel=requested
+            tasks,
+            agent=agent,
+            harness=harness,
+            grading_mode=mode,
+            parallel=requested,
+            agent_timeout=override,
         )
         rows = []
         for part in parts:
@@ -587,6 +712,7 @@ def vectors() -> dict[str, Any]:
                 harness=harness,
                 grading_mode=mode,
                 parallel=split_parallel(requested, len(part)),
+                agent_timeout=override,
             )
             rows.append(
                 {
@@ -601,6 +727,7 @@ def vectors() -> dict[str, Any]:
                 "agent": agent,
                 "harness": harness,
                 "grading_mode": mode,
+                **_override_key(override),
                 "timeouts": dict(timeouts),
                 "attempts_allowed": attempts,
                 "tasks": n,
@@ -640,6 +767,8 @@ def vectors() -> dict[str, Any]:
             "parallel_trials",
             "split": "in order, the longest prefix with admitted and at most 20 tasks; each run "
             "at min(parallel_trials_requested, its tasks), or its default without one",
+            "agent_timeout_seconds": "when a case names it, every task's agent timeout (A_t) in "
+            "place of the task's own; the tasks' timeouts are as recorded",
         },
         "phase_budgets": phase_budgets(),
         "run_overhead_parts": dict(RUN_OVERHEAD_PARTS),

@@ -175,7 +175,8 @@ async def test_messages_text_tools_and_results_translate_to_one_chat_call() -> N
     sent = gate.bodies[0]
     assert sent["model"] == MODEL and sent["max_tokens"] == 32000 and sent["stop"] == ["END"]
     assert sent["tool_choice"] == "required" and sent["parallel_tool_calls"] is False
-    assert sent["messages"][0] == {"role": "system", "content": "be brief\n\nreally"}
+    # System blocks join with nothing between them, as vLLM's Messages endpoint joins them.
+    assert sent["messages"][0] == {"role": "system", "content": "be briefreally"}
     assert sent["messages"][2]["tool_calls"][0]["function"] == {
         "name": "Bash",
         "arguments": '{"command":"ls"}',

@@ -43,10 +43,34 @@ the run's provider. Custody: model keys enter only the verified runner TD.
   504 or 529 a ``failed`` outcome with its stored body followed by the next wire attempt of the
   same ``logical_call_id`` while the deadline allows, any other failure latching the trial at
   once. The provider's gateway answers 502 and 504 transiently,
-  and Chutes answers 529 when overloaded.
+  and Chutes answers 529 when overloaded. The status alone decides: a gateway's HTML 429 page
+  (no JSON body) is a 429 like any other. Each chat call's retry wait takes a bounded random
+  jitter on top (``jittered``: up to ``RETRY_JITTER`` of the wait, never past ``RETRY_WAIT_CAP``
+  and never below the wait, so a ``Retry-After`` still holds), so trials refused together do not
+  all come back together. A resend that then completes leaves its logical call completed: the
+  trial's ``model_calls`` counts a call failed only when no wire attempt of it completed.
   A trial latched by a 529 that lasted to the deadline (or to the trial's end
   during its wait) keeps that cause (``GateState.latch_cause``), and its result's message names
   it (``GateState.overloaded_cause``).
+- **An encrypted call's 429s** (Chutes' invoke route answers three kinds, ``refusal_kind``):
+  each attempt's outcome names its kind in ``error_code`` (``upstream_429_nginx_html``,
+  ``_api_user_json``, ``_api_instance_json`` or ``_other``; the shared module allows any detail
+  code there) and the runner journal says it with the instance, so a pilot reads which limit binds
+  from the chain alone; the stored body is the kind's evidence. The edge's per-address page and
+  the per-user limit wait and are resent as every 429 is (jittered, within the deadline). An
+  instance at capacity is no instance failure: no cool-down and no run-wide hold; the run prefers
+  other instances to it for a few seconds (``attest.ModelAttestation.capacity``) and the call
+  goes at once to another attested instance that has not answered it so and is free with an
+  unused nonce (``has_other``), never at once to one that already did; with none it waits as
+  for any 429, after which each may take it again. So a call makes at most one attempt per
+  instance between two waits, and its waits (2, 4, 8, 16, then 30 s) and its deadline bound the
+  rest. No instance served a capacity answer, so its attempt takes none of the trial's or the
+  run's requests (its reservation, tokens and request, is given back; the chain still records
+  the attempt, and the shared settlement charges what it charges): a saturated chute never
+  spends the trial's request cap, and the call ends at its deadline as "upstream 429 after N"
+  (a provider cause, ``provider_overloaded``), never as a budget latch. Every resend is a wire
+  attempt of the same logical call, so a call that then completes is no failed call. The
+  plaintext path's outcomes keep ``upstream_429``.
 - **A Chutes TEE model**: ``e2ee`` is the run's
   ``attest.ModelAttestation``, set before any trial once the TD's own recorded model list marks
   the model TEE and an instance passed I1-I7. Every chat call is then the same plaintext body,
@@ -131,7 +155,8 @@ the run's provider. Custody: model keys enter only the verified runner TD.
     refused once its trial has latched (checked before it is written and again right before its
     accept is appended), so no attempt of a trial is written after the trial's latch.
   - ``call_deadline``: the gate's logical-call deadline (``CALL_DEADLINE``, 540 s, for agent runs
-    and the judge; a QA run's own calls take the spec's ``set.qa.call_deadline_seconds``, 1,800 s).
+    and the judge; a QA run's own calls take the spec's ``set.qa.call_deadline_seconds``, 1,800 s;
+    a card-mode trial's gate the spec's ``limits.call_deadline_seconds``, ``trial_mode``).
   - ``rate`` (``RateShare``): the run's share of the stack-wide QA call rate, taken by every wire
     attempt on the Chutes key, resends included, before it is written; a share that cannot come
     before the call's deadline ends the call as a hold that long does.
@@ -186,6 +211,7 @@ import contextlib
 import copy
 import json
 import logging
+import random
 import re
 import ssl
 import uuid
@@ -236,8 +262,22 @@ RESENT_NAMED_STATUSES = tuple(sorted(RETRY_STATUSES - {OVERLOADED}))
 _RESENT_CAUSE = re.compile(
     r"\bupstream (?:" + "|".join(str(status) for status in RESENT_NAMED_STATUSES) + r")\b"
 )
+# The 429 kinds Chutes' invoke route answers (``refusal_kind``): the edge's per-address limit
+# (nginx's HTML page, the ingress llm.chutes.ai shares), chutes-api's per-instance limit (JSON
+# ``detail`` "Instance is at maximum capacity, try again later": the instance holds the chute's
+# concurrency, or itself answered 429), any other JSON ``detail`` (the per-user limit, a quota),
+# and anything else. An encrypted call's 429 outcome names its kind in ``error_code``
+# (``upstream_429_<kind>``) and in the runner journal; its body is stored by digest as always.
+NGINX_HTML = "nginx_html"
+API_USER_JSON = "api_user_json"
+API_INSTANCE_JSON = "api_instance_json"
+OTHER_429 = "other"
+INSTANCE_CAPACITY_DETAIL = "Instance is at maximum capacity"
+MAX_CLASSIFIED_BYTES = 64 * 1024  # a 429 body larger than this is ``other``, never parsed
 CALL_DEADLINE = 540.0  # seconds from a call's arrival, every attempt and wait included
 RETRY_WAIT_CAP = 30.0  # each wait, from Retry-After or the backoff, and each run-wide hold
+# A chat call's retry wait takes up to this fraction of itself again at random (``jittered``).
+RETRY_JITTER = 0.25
 # The answers whose Retry-After holds the whole run's new model calls (``RunHold``): a rate
 # limit (the provider's, or the user's OpenRouter key's) and Chutes' "overloaded".
 HOLD_STATUSES = frozenset({429, OVERLOADED})
@@ -688,6 +728,9 @@ class GateState:
     # (``attest.ModelAttestation.choose``, which may wait until the call's deadline). A seal while
     # one of them waits names the wait (``ModelGate._seal``: only once it has waited).
     instance_waits: list[InstanceWait] = field(default_factory=list)
+    # The attested instance that answered this trial's latest encrypted call, which its next call
+    # prefers (``attest.ModelAttestation._pick``); None before the first answer.
+    last_instance: str | None = None
 
     @property
     def overloaded_cause(self) -> str | None:
@@ -1043,6 +1086,7 @@ class ModelGate:
         request_digests: bool = False,
         model_role: str | None = None,
         concurrent: bool = False,
+        jitter: Callable[[], float] | None = None,
     ) -> None:
         if provider not in PROVIDER_BASE_URLS:
             raise ValueError(f"no fixed URL for provider {provider!r}")
@@ -1092,6 +1136,8 @@ class ModelGate:
         # instance reads the loop's clock against the call's deadline.
         self._clock = monotonic or _loop_time
         self._sleep = sleep or asyncio.sleep
+        # The draw in [0, 1) of each chat retry wait's jitter (``jittered``); a test gives its own.
+        self._jitter = jitter or random.random
         # The run-wide hold of new model calls after a 429 or 529 with Retry-After; every
         # gate ``for_trial`` gives shares it.
         self.hold = RunHold()
@@ -1109,6 +1155,9 @@ class ModelGate:
         self.purpose = purpose
         # None: the module's ``CALL_DEADLINE``, read at each call.
         self.call_deadline = float(call_deadline) if call_deadline is not None else None
+        # A card-mode trial's gate (``trial_mode``): the model relay answers its calls under the
+        # card's rule (``relay.card_decision``). The gate itself reads it nowhere.
+        self.card_mode = False
         self.rate = rate
         self.key_scan: list[str] | None = list(key_scan) if key_scan is not None else None
         self.request_digests = request_digests
@@ -1226,6 +1275,18 @@ class ModelGate:
         self._trial_gates[path] = gate
         gate.url = f"{self._origin}/t/{path}/v1" if self._origin else None
         return gate
+
+    def trial_mode(self, *, call_deadline: float | None = None, card_mode: bool = False) -> None:
+        """A trial gate's own settings from the run spec's ``limits``, set on the gate
+        ``for_trial`` gave before the trial's first call: ``call_deadline``, the trial's
+        logical-call deadline in seconds instead of ``CALL_DEADLINE`` (a card-mode run's 1,800 s;
+        None keeps the gate's), and ``card_mode``, which the model relay reads (the card's
+        context rule). Neither reaches the run's gate or another trial's."""
+        if call_deadline is not None:
+            if isinstance(call_deadline, bool) or not call_deadline > 0:
+                raise ValueError("a call deadline is positive")
+            self.call_deadline = float(call_deadline)
+        self.card_mode = bool(card_mode)
 
     def judge_gate(
         self,
@@ -2044,10 +2105,11 @@ class ModelGate:
                 if faults > MAX_PROMPT_RETRIES:
                     self._latch(state, "model_provider_error", f"{refusal} after {wire}")
                     raise GateRefused(502, "model_provider_error", answered)
-            delay = (
+            delay = jittered(
                 _backoff(wire)
                 if reply is None
-                else retry_delay_from(reply.status, reply.retry_after, wire)
+                else retry_delay_from(reply.status, reply.retry_after, wire),
+                self._jitter(),
             )
             if self._clock() + delay >= deadline:
                 self._latch(state, "model_provider_error", f"{refusal} after {wire}")
@@ -2215,6 +2277,10 @@ class ModelGate:
         # until a later listing names them (``attest.ModelAttestation.drop``) and never sent this
         # call again.
         gone_here: set[str] = set()
+        # The instances that answered this call at capacity since its last retry wait: the call
+        # goes at once to another attested instance while one is listed, never back to these.
+        full: set[str] = set()
+        capacity_waits = 0  # the call's retry waits after a capacity answer (their backoff)
         billing_resends = 0  # The call's resends with a renewed key
         while True:
             wire += 1
@@ -2273,7 +2339,7 @@ class ModelGate:
                             session.choose(
                                 state,
                                 deadline,
-                                avoid,
+                                avoid | full,
                                 others_only=bool(failed),
                                 exclude=frozenset(failed | gone_here),
                                 waiting=waiting,
@@ -2427,7 +2493,7 @@ class ModelGate:
                     await self._record_unsent(state, call_id, exc.cause, e2ee=E2EE_UNOPENED)
                     refusal = NOT_SENT
                     prompt_retries += 1
-                    delay = _backoff(wire)
+                    delay = jittered(_backoff(wire), self._jitter())
                     if prompt_retries > MAX_PROMPT_RETRIES or self._clock() + delay >= deadline:
                         self._latch(state, "model_provider_error", f"{refusal} after {wire}")
                         raise GateRefused(502, "model_provider_error", f"upstream: {NOT_SENT}")
@@ -2483,12 +2549,48 @@ class ModelGate:
             finally:
                 state.open_calls -= 1
             if isinstance(action, dict):
+                # The trial's next call prefers the instance that answered this one.
+                state.last_instance = choice.instance_id
                 return action
             kind, refusal = action
             if kind == "billing":
                 # Sent again at once with a renewed key (a fresh nonce), or latched by name.
                 billing_resends += 1
                 await self._billing_answer(state, reply.status, wire, used, billing_resends)
+                continue
+            if kind == "capacity":
+                # The instance is at capacity: no instance failure, no cool-down, no run-wide
+                # hold. The run prefers other instances to it for a short back-off, and the
+                # call goes at once to another attested instance that has not answered it so;
+                # with none, it waits as for any 429 (below), then may try them all again.
+                session.capacity(choice.instance_id)
+                # Never at once back to an instance that already answered this call at capacity
+                # since its last wait (``choose`` may still give one when no other is free).
+                again = choice.instance_id in full
+                full.add(choice.instance_id)
+                if not again and session.has_other(avoid | full, failed | gone_here):
+                    LOG.warning(
+                        "model gate: trial %s: instance %s at capacity; the call goes at once "
+                        "to another attested instance",
+                        state.trial_id,
+                        choice.instance_id,
+                    )
+                    continue
+                full.clear()
+                capacity_waits += 1
+                delay = jittered(
+                    retry_delay_from(reply.status, reply.retry_after, capacity_waits),
+                    self._jitter(),
+                )
+                if self._clock() + delay >= deadline:
+                    self._latch(state, "model_provider_error", f"{refusal} after {wire}")
+                    raise GateRefused(
+                        502, "model_provider_error", f"upstream answered {reply.status}"
+                    )
+                with _retry_wait(state, refusal):
+                    await self._in_trial(
+                        state, self._sleep(delay), "the trial ended during the retry wait"
+                    )
                 continue
             self._hold_after(state, reply)
             if kind == "instance":
@@ -2512,7 +2614,9 @@ class ModelGate:
                 continue
             if kind == "avoid":
                 avoid.add(choice.instance_id)
-            delay = retry_delay_from(reply.status, reply.retry_after, wire)
+            delay = jittered(
+                retry_delay_from(reply.status, reply.retry_after, wire), self._jitter()
+            )
             if self._clock() + delay >= deadline:
                 self._latch(state, "model_provider_error", f"{refusal} after {wire}")
                 raise GateRefused(502, "model_provider_error", f"upstream answered {reply.status}")
@@ -2537,7 +2641,9 @@ class ModelGate:
         """An encrypted call's answer (``_complete_e2ee``): the reply (a dict), a resend
         ``(kind, refusal)`` with ``kind`` ``now``, ``wait``, ``avoid`` (wait, and prefer
         another instance), ``instance`` (an instance failure: at once, to another attested
-        instance) or ``billing`` (a billed run's 401 or 402, ``_billing_answer``), or
+        instance), ``capacity`` (a 429 naming the instance at capacity: at once to another
+        attested instance, else a wait) or ``billing`` (a billed run's 401 or 402,
+        ``_billing_answer``), or
         ``GateRefused`` after the trial's latch. A 200 answer's blob is
         opened (AEAD, then the bounded decompression); the decrypted reply is scanned, stored as
         the ``model_response`` and checked, I8 included. Other answers are stored as received
@@ -2574,19 +2680,36 @@ class ModelGate:
                 )
                 await self._latch_record(state, "store_failed", logical, "harness_error")
                 raise GateRefused(502, "model_provider_error", "the response was not stored")
+            # A 429's kind (``refusal_kind``) in its outcome's error code and the journal.
+            kind = refusal_kind(reply.body, reply.headers) if reply.status == 429 else None
             await self._outcome(
                 call_id,
                 status="failed",
                 response=reply.body,
-                error_code=f"upstream_{reply.status}",
+                error_code=f"upstream_{reply.status}" + (f"_{kind}" if kind else ""),
                 e2ee=E2EE_UNOPENED,
                 **base,
             )
             refusal = f"upstream {reply.status}"
+            if kind is not None:
+                LOG.warning(
+                    "model gate: trial %s: upstream 429 (%s) from instance %s, wire attempt %d",
+                    state.trial_id,
+                    kind,
+                    choice.instance_id,
+                    wire,
+                )
             if self.renewal is not None and reply.status in BILLING_STATUSES:
                 return "billing", refusal  # A billed run's 401 or 402
             if reply.status in ss.KNOWN_REFUSAL_STATUSES:
                 self._settle_tokens(state, reserve, 0)  # a refusal before processing
+                if kind == API_INSTANCE_JSON:
+                    # The instance is at capacity: another attested instance may take the call.
+                    # No instance served it, so it takes none of the trial's or the run's
+                    # requests (module docstring): its request is given back too.
+                    state.trial_requests -= 1
+                    state.run.requests -= 1
+                    return "capacity", refusal
                 return "wait", refusal
             if reply.status == 504:
                 return "wait", refusal
@@ -3256,6 +3379,49 @@ def retry_delay_from(
     """``retry_delay`` for a reply read as raw bytes (the gate streams; headers kept apart)."""
     response = httpx.Response(status, headers={"Retry-After": retry_after} if retry_after else {})
     return retry_delay(response, attempt, now)
+
+
+def refusal_kind(body: bytes, headers: Mapping[str, str] | None = None) -> str:
+    """The kind of a 429 answer from its stored body (and ``Content-Type``), so a pilot can tell
+    which limit binds (``NGINX_HTML``'s comment): a JSON object whose ``detail`` opens with
+    ``INSTANCE_CAPACITY_DETAIL`` is ``API_INSTANCE_JSON``, one with any other text ``detail`` is
+    ``API_USER_JSON``, an HTML page (by its type or its opening) is ``NGINX_HTML``, and anything
+    else (no body, other JSON, a body over ``MAX_CLASSIFIED_BYTES``) is ``OTHER_429``. Reads only
+    the bytes; nothing is logged of them."""
+    if not body or len(body) > MAX_CLASSIFIED_BYTES:
+        return OTHER_429
+    try:
+        document = json.loads(body)
+    except (ValueError, RecursionError):
+        document = None
+    if isinstance(document, dict):
+        detail = document.get("detail")
+        if isinstance(detail, str):
+            if detail.startswith(INSTANCE_CAPACITY_DETAIL):
+                return API_INSTANCE_JSON
+            return API_USER_JSON
+        return OTHER_429
+    if document is not None:
+        return OTHER_429
+    content_type = ""
+    for name, value in (headers or {}).items():
+        if name.lower() == "content-type":
+            content_type = value.lower()
+    opening = body.lstrip()[:64].lower()
+    if "text/html" in content_type or opening.startswith((b"<html", b"<!doctype html")):
+        return NGINX_HTML
+    return OTHER_429
+
+
+def jittered(delay: float, draw: float) -> float:
+    """A chat call's retry wait with its jitter (module docstring): ``delay`` plus ``draw`` (from
+    [0, 1), clamped to [0, 1]) times ``RETRY_JITTER`` of it, at most ``RETRY_WAIT_CAP``. Never below
+    ``delay`` (a ``Retry-After`` the wait honours, or a wait a test set), so the jitter only ever
+    adds; a wait already at the cap stays at it."""
+    if not delay > 0:
+        return delay
+    share = min(max(draw, 0.0), 1.0) * RETRY_JITTER
+    return max(delay, min(delay * (1.0 + share), RETRY_WAIT_CAP))
 
 
 def _backoff(attempt: int) -> float:

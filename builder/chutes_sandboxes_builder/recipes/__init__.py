@@ -10,7 +10,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from chutes_sandboxes_builder.recipes import nl2repo, openshell, swebench_multilingual, swebench_pro
+from chutes_sandboxes_builder.recipes import (
+    nl2repo,
+    openshell,
+    swebench_multilingual,
+    swebench_pro,
+    swebench_sanitize,
+)
 from chutes_sandboxes_builder.recipes.swebench_offline import IDENTITY, identity_from_config
 
 
@@ -375,7 +381,12 @@ def base_drift_pin(set_id: str, task_id: str, dockerfile: str) -> str:
 # base image's configuration ``User`` (``batch``: read from the archive of the base the builder has
 # just built). On a base that runs as root (``User`` unset, ``root`` or ``0``, with any group)
 # the overlay is the same bytes as before, under the same recipe id and version.
-_ROOT_RUN_RECIPES = ("agent_ready.terminal_bench", "agent_ready.harbor", "agent_ready.swebench_pro")
+_ROOT_RUN_RECIPES = (
+    "agent_ready.terminal_bench",
+    "agent_ready.harbor",
+    "agent_ready.swebench_pro",
+    swebench_sanitize.RECIPE_ID,
+)
 _USER = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*(?::[A-Za-z0-9_][A-Za-z0-9_.-]*)?")
 
 
@@ -385,11 +396,21 @@ def runs_as_root(user: str | None) -> bool:
 
 
 def agent_ready(
-    set_id: str, base_ref: str, task_id: str | None = None, base_user: str | None = None
+    set_id: str,
+    base_ref: str,
+    task_id: str | None = None,
+    base_user: str | None = None,
+    context: tuple[tuple[str, bytes], ...] = (),
 ) -> Overlay:
     """The set's agent_ready overlay over ``base_ref``; ``base_user`` is the base image's
-    configuration ``User`` (``None`` or a root user: the overlay as it always was)."""
-    overlay = _agent_ready(set_id, base_ref, task_id)
+    configuration ``User`` (``None`` or a root user: the overlay as it always was). ``context``:
+    swebench-verified's sanitize step's files (``swebench_sanitize.context``), which make its
+    version 3; without them it is version 2, as before."""
+    overlay = (
+        _agent_ready(set_id, base_ref, task_id, context)
+        if context
+        else _agent_ready(set_id, base_ref, task_id)
+    )
     if runs_as_root(base_user) or overlay.recipe_id not in _ROOT_RUN_RECIPES:
         return overlay
     assert base_user is not None
@@ -422,7 +443,7 @@ def openshell_ready(
     if set_id not in openshell.SETS:
         raise ValueError(f"no openshell_ready recipe for {set_id!r}")
     head = _from(agent_ready_ref)
-    step = openshell.steps(workdir, context)
+    step = openshell.steps(workdir, context, set_id)
     if runs_as_root(user):
         text = head + step
     else:
@@ -435,7 +456,22 @@ def openshell_ready(
     return Overlay(openshell.RECIPE_ID, openshell.RECIPE_VERSION, text, {}, context)
 
 
-def _agent_ready(set_id: str, base_ref: str, task_id: str | None = None) -> Overlay:
+def _agent_ready(
+    set_id: str,
+    base_ref: str,
+    task_id: str | None = None,
+    context: tuple[tuple[str, bytes], ...] = (),
+) -> Overlay:
+    if context and set_id != "swebench-verified":
+        raise ValueError(f"no agent_ready context for {set_id!r}")
+    if set_id == "swebench-verified" and context:
+        swebench_sanitize.check_context(context)
+        return Overlay(
+            swebench_sanitize.RECIPE_ID,
+            swebench_sanitize.RECIPE_VERSION,
+            _from(base_ref) + _TMUX + swebench_sanitize.step(),
+            context=context,
+        )
     if set_id in TERMINAL_BENCH_SETS:
         pin = TB_DRIFT_PINS.get((set_id, task_id)) if task_id is not None else None
         if pin is not None:
@@ -589,9 +625,67 @@ def swebench_parser_header() -> str:
     return f'# /// script\n# requires-python = ">=3.11"\n# dependencies = [{deps}]\n# ///\n'
 
 
+# swebench-verified's generated trees (graded by SWE-bench 4.1.0, ``catalog/bench_swev41.py``):
+# test.sh runs the tree's tests/grade41.py as /parser.py, whose header names the third-party
+# modules 4.1.0's vendored grading code imports, pinned at the versions swebench 4.0.3's
+# environment resolved to, and no swebench package (an installed swebench's files equal the
+# vendored ones, which the leak check refuses in an image).
+SWEBENCH41_PARSER_DEPS = [
+    "datasets==2.16.1",
+    "fastcore==1.10.5",
+    "python-dotenv==1.2.4",
+    "requests==2.34.2",
+    "unidiff==1.0.1",
+    "chardet==7.7.0",
+]
+
+
+def swebench41_parser_header() -> str:
+    """grade41.py's inline-script metadata block, byte for byte."""
+    deps = "".join(f'#     "{d}",\n' for d in SWEBENCH41_PARSER_DEPS)
+    return f'# /// script\n# requires-python = ">=3.11"\n# dependencies = [\n{deps}# ]\n# ///\n'
+
+
+@dataclass(frozen=True)
+class Grade41Parser:
+    """A generated swebench-verified tree's grader_ready parser environment
+    (``grader_ready.swebench41``): made from grade41.py's header (``swebench41_parser_header``),
+    with no swebench package and no recorded fetches (grade41.py builds its test spec itself)."""
+
+    header: str = field(default_factory=swebench41_parser_header)
+
+
 # grader_ready version 3: run as /parser.py in the networked
 # build, it records make_test_spec's fetches and serves them in the parser's environment only.
 SWEBENCH_OFFLINE_SCRIPT = Path(__file__).with_name("swebench_offline.py")
+
+# A generated swebench-verified tree whose task image carries a build tree owned by ids outside a
+# grader sandbox's user namespace: matplotlib from config version 3.4 unpacks qhull's source
+# tarball into /testbed/build/qhull-2020.2 with the tarball's own owner (197609:197121). Root in
+# the grader can read that tree but cannot remove it, so test.sh's restore of /testbed before the
+# second scoring run fails. Its grader_ready.swebench41 gives the tree to root, one step before
+# the parser's (versions 4-6: versions 1-3 with that step), and checks that nothing under /testbed
+# is then owned by an id above 65535 (outside a grader sandbox's map); every other task's recipe
+# is unchanged.
+OWNED_BUILD_TREE = "/testbed/build/qhull-2020.2"
+OWNED_BUILD_TREE_REPO = "matplotlib/matplotlib"
+OWNED_BUILD_TREE_SINCE = (3, 4)
+OWNED_BUILD_TREE_STEP = (
+    f"RUN set -eux; test -d {OWNED_BUILD_TREE}; chown -R -h root:root {OWNED_BUILD_TREE}; "
+    'left=$(find /testbed \\( -uid +65535 -o -gid +65535 \\) -print -quit); test -z "$left"\n'
+)
+
+
+def owned_build_tree(identity: dict[str, str] | None) -> bool:
+    """Whether a generated tree's grader_ready takes the build tree's owner step: its instance
+    identity names ``OWNED_BUILD_TREE_REPO`` at a config version of ``OWNED_BUILD_TREE_SINCE`` or
+    later (a version that is not dotted numbers is not one)."""
+    if identity is None or identity.get("repo") != OWNED_BUILD_TREE_REPO:
+        return False
+    parts = str(identity.get("version", "")).split(".")
+    if not all(part.isdigit() for part in parts):
+        return False
+    return tuple(int(part) for part in parts) >= OWNED_BUILD_TREE_SINCE
 
 
 def grader_ready(
@@ -614,7 +708,14 @@ def grader_ready(
     and ``UV_OFFLINE=1`` are unchanged. Version 4 is version 3 with one more
     wheelhouse step, from a copy of /testbed patched with the reference patch (``context``, the
     bind-mounted ``gold.patch`` of ``reference_prefetch_context``); it needs ``pip_target``. Version 5
-    (``wheelhouse_2``, for ``WHEELHOUSE_2_TASKS`` only) is version 3 with ``WHEELHOUSE_SCRIPT_2``."""
+    (``wheelhouse_2``, for ``WHEELHOUSE_2_TASKS`` only) is version 3 with ``WHEELHOUSE_SCRIPT_2``.
+
+    A generated tree's (``prefetch`` a ``Grade41Parser``: its test.sh runs tests/grade41.py as
+    /parser.py) is ``grader_ready.swebench41``, versions 1-3 being versions 3-5 above with the
+    parser environment made from grade41.py's header instead (no swebench package, no recorded
+    fetches); its ``identity`` decides only the owned build tree's step: for a task the rule names
+    (``owned_build_tree``), versions 4-6 are versions 1-3 with ``OWNED_BUILD_TREE_STEP`` first.
+    Every swebench-verified grader needs the identity."""
     import base64
 
     if set_id == swebench_pro.SET_ID:
@@ -635,6 +736,9 @@ def grader_ready(
             "grader_ready is for swebench-verified, swebench-pro-v2, swebench-multilingual and "
             "nl2repo-bench only"
         )
+    grade41 = isinstance(prefetch, Grade41Parser)
+    if prefetch is not None and not grade41:
+        raise ValueError("swebench-verified's grader_ready takes no prefetch but Grade41Parser")
     if identity is None:
         raise ValueError("grader_ready needs the task's instance identity (tests/config.json)")
     reference = bool(context)
@@ -644,26 +748,48 @@ def grader_ready(
         raise ValueError(
             "grader_ready version 5 is for an install line without a reference prefetch"
         )
-    identity = identity_from_config(identity)  # strict patterns: safe as quoted arguments
-    source = SWEBENCH_OFFLINE_SCRIPT.read_bytes()
-    if not source.startswith(swebench_parser_header().encode()):
-        raise ValueError("swebench_offline.py must carry test.sh's parser metadata")
-    script = base64.b64encode(source).decode()
-    args = " ".join(f"'{identity[key]}'" for key in IDENTITY)
+    if grade41:
+        # A generated tree: the parser environment is grade41.py's, made from its header with a
+        # body that imports nothing; nothing is recorded (grade41.py fetches nothing).
+        if prefetch.header != swebench41_parser_header():
+            raise ValueError("the grade41 parser header is not swebench41_parser_header()")
+        stub = prefetch.header + 'print("parser environment ready")\n'
+        parser = (
+            "RUN set -eux; export PATH=/root/.local/bin:$PATH; "
+            f"echo {base64.b64encode(stub.encode()).decode()} | base64 -d > /parser.py; "
+            "cd /; uv run parser.py; rm -f /parser.py\n"
+        )
+    else:
+        identity = identity_from_config(identity)  # strict patterns: safe as quoted arguments
+        source = SWEBENCH_OFFLINE_SCRIPT.read_bytes()
+        if not source.startswith(swebench_parser_header().encode()):
+            raise ValueError("swebench_offline.py must carry test.sh's parser metadata")
+        script = base64.b64encode(source).decode()
+        args = " ".join(f"'{identity[key]}'" for key in IDENTITY)
+        parser = (
+            "RUN set -eux; export PATH=/root/.local/bin:$PATH; "
+            f"echo {script} | base64 -d > /parser.py; "
+            f"cd /; uv run parser.py record {args}; rm -f /parser.py\n"
+        )
+    owned = grade41 and owned_build_tree(identity)
     body = (
-        "RUN set -eux; export PATH=/root/.local/bin:$PATH; "
-        f"echo {script} | base64 -d > /parser.py; "
-        f"cd /; uv run parser.py record {args}; rm -f /parser.py\n"
+        (OWNED_BUILD_TREE_STEP if owned else "")
+        + parser
         + _wheelhouse(
             pip_target, reference, WHEELHOUSE_SCRIPT_2 if wheelhouse_2 else WHEELHOUSE_SCRIPT
         )
         + "ENV UV_OFFLINE=1\n"
     )
+    # grader_ready.swebench41 versions 1-3 are grader_ready.swebench's 3-5 with grade41.py's
+    # parser environment; 4-6 are 1-3 with the owned build tree's step.
+    recipe, offset = ("grader_ready.swebench41", -2) if grade41 else ("grader_ready.swebench", 0)
+    if owned:
+        offset += 3
     if wheelhouse_2:
-        return Overlay("grader_ready.swebench", 5, _from(base_ref) + body)
+        return Overlay(recipe, 5 + offset, _from(base_ref) + body)
     if reference:
-        return Overlay("grader_ready.swebench", 4, _from(base_ref) + body, context=context)
-    return Overlay("grader_ready.swebench", 3, _from(base_ref) + body)
+        return Overlay(recipe, 4 + offset, _from(base_ref) + body, context=context)
+    return Overlay(recipe, 3 + offset, _from(base_ref) + body)
 
 
 def swebench_pro_grader(

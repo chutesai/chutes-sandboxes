@@ -4,11 +4,17 @@
 its install line, unchanged, so the shell options, ``cd /testbed``, the conda activation and
 every repo-specific setup command before the install line (a Django locale, say) are kept.
 Nothing after the install line (the test-file reset, the test patch, the tests) is included.
-``None`` when test.sh has no install line. The pinned scripts' install lines take five forms
+``None`` when test.sh has no install line. The pinned scripts' install lines take six forms
 (``pip install -e .``, ``-e .[test]`` with or without ``--verbose``, ``-e .[dev]``,
-``pip install .`` and ``setup.py install``); any other install line, two install lines, or an
-install line after the test patch is refused (``InstallRefused``) and reported for review: the
-task is ``build_failed``.
+``pip install .``, ``setup.py install`` and scikit-learn's
+``pip install -v --no-use-pep517 --no-build-isolation -e .``); any other install line, two install
+lines, or an install line after the test patch is refused (``InstallRefused``) and reported for
+review: the task is ``build_failed``.
+
+A task of an ``EVAL_SCRIPT_SETS`` set whose tree carries the benchmark's own eval script
+(``tests/eval.sh``, which its test.sh runs: SWE-bench Verified graded by SWE-bench 4.1.0) takes its
+install step from eval.sh, by the same extraction (``install_script``); its test.sh has no install
+line of its own.
 
 The same function serves the builder's preflight (grader_ready recipe version 2) and the
 grader install exec of the patch-transfer verifier, in both seeding modes; it is in the client
@@ -28,6 +34,7 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 # The sets exempt from the grader install evidence
@@ -36,11 +43,19 @@ from typing import Any
 # (``install_step`` refuses all 300), and whose builds and installs run in the graded eval itself.
 INSTALL_EVIDENCE_EXEMPT_SETS: tuple[str, ...] = ("swebench-multilingual",)
 
-# The forms of the pinned dataset's install lines, each with the pip target it installs.
-_FORMS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"python -m pip install -e \.(?P<extra>\[(?:test|dev)\])?(?: --verbose)?"), "-e"),
-    (re.compile(r"python -m pip install \.(?: --verbose)?"), ""),
-    (re.compile(r"python setup\.py install"), ""),
+# The sets whose task trees may carry the benchmark's own eval script, ``tests/eval.sh``, which
+# test.sh runs; a tree that has one takes its install step from it.
+EVAL_SCRIPT_SETS: tuple[str, ...] = ("swebench-verified",)
+
+# The forms of the pinned dataset's install lines, each with whether the build prefetches for it:
+# every form but scikit-learn's builds in pip's isolated environment (its build requirements come
+# from the index, so the wheelhouse holds them); scikit-learn's ``--no-build-isolation`` line
+# builds with the testbed environment's own packages and fetches nothing.
+_FORMS: tuple[tuple[re.Pattern[str], bool], ...] = (
+    (re.compile(r"python -m pip install -e \.(?P<extra>\[(?:test|dev)\])?(?: --verbose)?"), True),
+    (re.compile(r"python -m pip install \.(?: --verbose)?"), True),
+    (re.compile(r"python setup\.py install"), True),
+    (re.compile(r"python -m pip install -v --no-use-pep517 --no-build-isolation -e \."), False),
 )
 # Any line that installs: a pip or setup.py install, whatever its form.
 _ANY_INSTALL = re.compile(
@@ -77,13 +92,14 @@ class InstallStep:
         return ["bash", "-c", self.prefix_text]
 
     @property
-    def pip_target(self) -> str:
+    def pip_target(self) -> str | None:
         """What the install line installs, for the build's wheelhouse prefetch: ``.`` or
-        ``.[test]`` / ``.[dev]``."""
-        for pattern, _ in _FORMS:
+        ``.[test]`` / ``.[dev]``; ``None`` for a line without build isolation (nothing to
+        prefetch)."""
+        for pattern, prefetch in _FORMS:
             match = pattern.fullmatch(self.install_line)
             if match:
-                return "." + (match.groupdict().get("extra") or "")
+                return "." + (match.groupdict().get("extra") or "") if prefetch else None
         raise InstallRefused(f"unknown install line form: {self.install_line[:120]!r}")
 
     def as_dict(self) -> dict[str, Any]:
@@ -154,6 +170,15 @@ def install_step(test_sh: bytes) -> InstallStep | None:
         install_line=install_line,
         prefix_sha256=hashlib.sha256(prefix).hexdigest(),
     )
+
+
+def install_script(task_dir: Path, set_id: str) -> Path:
+    """The script whose install line is the task's install step: ``tests/eval.sh`` for a task of an
+    ``EVAL_SCRIPT_SETS`` set whose tree has one, else ``tests/test.sh``."""
+    tests = Path(task_dir) / "tests"
+    if set_id in EVAL_SCRIPT_SETS and (tests / "eval.sh").is_file():
+        return tests / "eval.sh"
+    return tests / "test.sh"
 
 
 def install_supports(record: dict[str, Any] | None, *, has_install_step: bool) -> bool:

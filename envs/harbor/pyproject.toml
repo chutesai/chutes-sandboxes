@@ -10,6 +10,10 @@ dependencies = [
     # --no-dev) carries them. chutes-attest comes from the reviewed
     # wheel the root pyproject's tool.uv.sources names, by the sha256 this lock records.
     "chutes-sandboxes[e2ee]",
+    # mini-swe-agent's agent loop and models for the runner's hosted mini-swe-agent
+    # (chutes_sandboxes_runner.mini_agent). Its batch runner, inspector and interactive UI are not
+    # used, so their dependencies are left out (override-dependencies below).
+    "mini-swe-agent==2.4.6",
 ]
 
 [dependency-groups]
@@ -22,6 +26,13 @@ dev = [
 [tool.uv]
 package = false
 default-groups = ["dev"]
+# mini-swe-agent requires these for its batch runner and terminal UI only; the runner imports
+# neither (a requirement whose marker never holds is left out of the lock).
+override-dependencies = [
+    "datasets; sys_platform == 'never'",
+    "textual; sys_platform == 'never'",
+    "prompt-toolkit; sys_platform == 'never'",
+]
 
 [tool.uv.sources]
 chutes-sandboxes = { path = "../..", editable = true }

@@ -36,10 +36,11 @@ phase matches the name, any port), and the caller adds ``limit`` when its name t
 The broker admits a connection only for a rule of the current phase that matches the name and
 lists the port. ``bootstrap`` and ``closed`` allow nothing.
 
-Plan v2 (the OpenShell variant's hosted agent sandbox) is ``chutes.sandbox-egress-plan.v2``: v1
-with every rule and refusal unchanged plus the hosted agent sandbox's model relay as ``agent.relay
-= {name, address, port}`` (required in v2, never in another phase). ``validate_plan`` accepts v2
-only when its caller says so (``allow_v2``: a v5 session with role ``agent``), so no v1 document's
+Plan v2 (the OpenShell variant's hosted agent sandbox, and an agent sandbox in installed-CLI root
+mode) is ``chutes.sandbox-egress-plan.v2``: v1 with every rule and refusal unchanged plus the
+agent sandbox's model relay as ``agent.relay = {name, address, port}`` (required in v2, never in
+another phase). ``validate_plan`` accepts v2 only when its caller says so (``allow_v2``: a v5
+session with role ``agent``, or a v4 agent session naming ``agent_mode``), so no v1 document's
 meaning, and no caller that validates user plans, changes. The relay:
 
 * ``name`` is an SL-12 name (``not_hostname``) that no rule of any phase matches (a repeated

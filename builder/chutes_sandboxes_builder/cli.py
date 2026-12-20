@@ -94,7 +94,7 @@ def _cmd_overlay(args: argparse.Namespace) -> int:
         if not args.workdir or not args.agent_cli_store:
             raise BuildInputError("openshell_ready needs --workdir and --agent-cli-store")
         try:
-            files = openshell.context_files(Path(args.agent_cli_store))
+            files = openshell.context_files(Path(args.agent_cli_store), args.set)
             overlay = openshell_ready(args.set, args.base_ref, args.workdir, files, args.base_user)
         except ValueError as exc:
             raise BuildInputError(str(exc)) from None

@@ -171,6 +171,18 @@ def _capacity_wait_unset(monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture(autouse=True)
+def _exact_retry_waits(monkeypatch: pytest.MonkeyPatch):
+    """Every test's model gate waits exactly the retry wait it chose (no random jitter), so
+    tests that count attempts against a deadline stay exact; the jitter's own tests set
+    ``RETRY_JITTER`` back. An environment without the runner package has no gate."""
+    try:
+        from chutes_sandboxes_runner import gate
+    except ImportError:
+        return
+    monkeypatch.setattr(gate, "RETRY_JITTER", 0.0)
+
+
+@pytest.fixture(autouse=True)
 def _tee_unset(monkeypatch: pytest.MonkeyPatch):
     """Every test starts with no TEE choice in the environment: direct
     creates ask for ``any`` unless a test sets one."""

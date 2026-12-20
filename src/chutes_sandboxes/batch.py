@@ -6,6 +6,7 @@ run, as a queue of ordinary hosted runs on the sandbox API.
         [--task-list FILE] [--qa-pack DIR]                      # a QA set: the items, from your pack
     python -m chutes_sandboxes.batch estimate BODY.json         # what the batch would run and use
     python -m chutes_sandboxes.batch create BODY.json [--key KEY] [--confirm SHA256]
+        [--agent-timeout SECONDS] [--card-mode]                 # estimate too: the run settings
     python -m chutes_sandboxes.batch status BATCH_ID
     python -m chutes_sandboxes.batch tasks BATCH_ID [--state S] [--cause C]
     python -m chutes_sandboxes.batch pause|resume BATCH_ID [--confirm SHA256]
@@ -124,10 +125,47 @@ def with_rerun_rule(body: Mapping[str, Any]) -> dict[str, Any]:
     return out
 
 
-async def estimate_batch(client: Any, body: dict[str, Any]) -> dict[str, Any]:
+def with_run_limits(
+    body: Mapping[str, Any],
+    *,
+    agent_timeout_seconds: int | None = None,
+    card_mode: bool = False,
+    agent_mode: str | None = None,
+) -> dict[str, Any]:
+    """``body`` with its ``run`` settings' ``agent_timeout_seconds``, ``card_mode`` and
+    ``agent_mode`` set when given (``client.with_run_limits``: every run's agent timeout, 60 to
+    14,400 s, card_mode, and installed-CLI root mode); the estimate folds the agent timeout into
+    its split, ceilings and expected time. Nothing given: ``body`` as it is."""
+    from chutes_sandboxes.client import with_run_limits as run_limits
+
+    if agent_timeout_seconds is None and not card_mode and agent_mode is None:
+        return dict(body)
+    run = run_limits(
+        body.get("run") or {},
+        agent_timeout_seconds=agent_timeout_seconds,
+        card_mode=card_mode,
+        agent_mode=agent_mode,
+    )
+    return {**body, "run": run}
+
+
+async def estimate_batch(
+    client: Any,
+    body: dict[str, Any],
+    *,
+    agent_timeout_seconds: int | None = None,
+    card_mode: bool = False,
+    agent_mode: str | None = None,
+) -> dict[str, Any]:
     """``POST /v1/batches/estimate``: quantities only; nothing is created. A body that names no
-    ``rerun_rule`` is estimated under ``DEFAULT_RERUN_RULE``."""
-    body = with_rerun_rule(body)
+    ``rerun_rule`` is estimated under ``DEFAULT_RERUN_RULE``; ``agent_timeout_seconds``,
+    ``card_mode`` and ``agent_mode`` set the body's run settings (``with_run_limits``)."""
+    body = with_run_limits(
+        with_rerun_rule(body),
+        agent_timeout_seconds=agent_timeout_seconds,
+        card_mode=card_mode,
+        agent_mode=agent_mode,
+    )
     return _decoded(await client.request("POST", f"{ROUTE}/estimate", json=body))
 
 
@@ -137,13 +175,22 @@ async def create_batch(
     *,
     idempotency_key: str,
     confirm: str | None = None,
+    agent_timeout_seconds: int | None = None,
+    card_mode: bool = False,
+    agent_mode: str | None = None,
 ) -> dict[str, Any]:
     """``POST /v1/batches`` under ``idempotency_key`` (a keyed route: a lost reply is sent again
     under it and finds the same batch). ``confirm`` is the ``estimate_sha256`` of a current
     estimate of this body, needed above the confirmation threshold (409
     ``confirmation_required`` carries a fresh estimate in its details otherwise). A body that
-    names no ``rerun_rule`` is created under ``DEFAULT_RERUN_RULE``."""
-    body = with_rerun_rule(body)
+    names no ``rerun_rule`` is created under ``DEFAULT_RERUN_RULE``; ``agent_timeout_seconds``,
+    ``card_mode`` and ``agent_mode`` set the body's run settings (``with_run_limits``)."""
+    body = with_run_limits(
+        with_rerun_rule(body),
+        agent_timeout_seconds=agent_timeout_seconds,
+        card_mode=card_mode,
+        agent_mode=agent_mode,
+    )
     if confirm is not None:
         body = {**body, "confirm": {"estimate_sha256": confirm}}
     return _decoded(await client.request("POST", ROUTE, json=body, idempotency_key=idempotency_key))
@@ -381,6 +428,8 @@ async def fetch_disclosure(
 
 
 def _parser() -> argparse.ArgumentParser:
+    from chutes_sandboxes.client import AGENT_MODES
+
     parser = argparse.ArgumentParser(prog=PROG, description="Batches of hosted runs.")
     commands = parser.add_subparsers(dest="command", required=True)
     pin = commands.add_parser("pin", help="the catalog pin, and a set's repositories")
@@ -395,6 +444,26 @@ def _parser() -> argparse.ArgumentParser:
     create.add_argument("body")
     create.add_argument("--key", help="the idempotency key (default: a new one, printed)")
     create.add_argument("--confirm", help="a current estimate's estimate_sha256")
+    for command in (estimate, create):
+        command.add_argument(
+            "--agent-timeout",
+            type=int,
+            metavar="SECONDS",
+            help="every run's agent timeout, 60 to 14,400 (sets run.agent_timeout_seconds)",
+        )
+        command.add_argument(
+            "--card-mode",
+            action="store_true",
+            help="every run's model calls take the longer per-call deadline (run.card_mode)",
+        )
+        command.add_argument(
+            "--agent-mode",
+            choices=AGENT_MODES,
+            help=(
+                "installed_cli_root: Claude Code as root in each trial's own agent sandbox, "
+                "through the run's model relay (sets run.agent_mode; with --card-mode)"
+            ),
+        )
     for name in ("status", "manifest", "pause"):
         commands.add_parser(name).add_argument("batch_id")
     resume = commands.add_parser("resume")
@@ -448,14 +517,28 @@ async def _run(args: argparse.Namespace) -> int:
             _pin, raw = await catalog_pin(client)
             _print(resolve_selection(_read_json(args.selection), raw, qa_pack))
         elif args.command == "estimate":
-            _print(await estimate_batch(client, _read_json(args.body)))
+            _print(
+                await estimate_batch(
+                    client,
+                    _read_json(args.body),
+                    agent_timeout_seconds=args.agent_timeout,
+                    card_mode=args.card_mode,
+                    agent_mode=args.agent_mode,
+                )
+            )
         elif args.command == "create":
             key = args.key or f"batch-{uuid.uuid4()}"
             if not args.key:
                 print(f"idempotency key: {key}", file=sys.stderr)
             _print(
                 await create_batch(
-                    client, _read_json(args.body), idempotency_key=key, confirm=args.confirm
+                    client,
+                    _read_json(args.body),
+                    idempotency_key=key,
+                    confirm=args.confirm,
+                    agent_timeout_seconds=args.agent_timeout,
+                    card_mode=args.card_mode,
+                    agent_mode=args.agent_mode,
                 )
             )
         elif args.command == "status":

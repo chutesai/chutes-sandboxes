@@ -9,8 +9,10 @@ from pathlib import Path
 import pytest
 
 from chutes_sandboxes.harbor_install import (
+    EVAL_SCRIPT_SETS,
     InstallRefused,
     InstallStep,
+    install_script,
     install_step,
     install_supports,
 )
@@ -59,7 +61,38 @@ FORMS = {
     "python -m pip install -e .[dev]": ".[dev]",
     "python -m pip install .": ".",
     "python setup.py install": ".",
+    # scikit-learn's line builds without isolation: nothing to prefetch
+    "python -m pip install -v --no-use-pep517 --no-build-isolation -e .": None,
 }
+# SWE-bench 4.1.0's eval script (make_eval_script_list's form): the install line before the test
+# files' reset and the heredoc test patch.
+EVAL_SH = (
+    "#!/bin/bash\n"
+    "set -uxo pipefail\n"
+    "source /opt/miniconda3/bin/activate\n"
+    "conda activate testbed\n"
+    "cd /testbed\n"
+    "git config --global --add safe.directory /testbed\n"
+    "cd /testbed\n"
+    "git status\n"
+    "git show\n"
+    "git -c core.fileMode=false diff 0123456789abcdef0123456789abcdef01234567\n"
+    "source /opt/miniconda3/bin/activate\n"
+    "conda activate testbed\n"
+    "{install}\n"
+    "git checkout 0123456789abcdef0123456789abcdef01234567 tests/test_x.py\n"
+    "git apply -v - <<'EOF_114329324912'\n"
+    "diff --git a/tests/test_x.py b/tests/test_x.py\n"
+    "--- a/tests/test_x.py\n"
+    "+++ b/tests/test_x.py\n"
+    "@@ -1 +1,2 @@\n"
+    "+def test_y(): pass\n"
+    "EOF_114329324912\n"
+    ": '>>>>> Start Test Output'\n"
+    "pytest -rA tests/test_x.py\n"
+    ": '>>>>> End Test Output'\n"
+    "git checkout 0123456789abcdef0123456789abcdef01234567 tests/test_x.py\n"
+)
 
 
 def _test_sh(install: str | None, *, setup: str = "", tail: str = TAIL) -> bytes:
@@ -195,3 +228,37 @@ def test_the_prefix_keeps_the_django_setup_the_install_needs(tmp_path: Path) -> 
     activation_only = (CANARY + PREAMBLE + "        python -m pip install -e .").encode()
     bare = _run_bash(_testbed_root(tmp_path / "bare"), activation_only.decode())
     assert bare.exit_code != 0 and b"LANG=C.UTF-8" in bare.stderr
+
+
+@pytest.mark.parametrize("line", sorted(FORMS))
+def test_the_eval_script_gives_the_prefix_through_its_install_line(line: str) -> None:
+    data = EVAL_SH.format(install=line).encode()
+    step = install_step(data)
+    assert step is not None and step.install_line == line and step.pip_target == FORMS[line]
+    assert step.prefix == data[: data.index(line.encode()) + len(line)]
+    assert b"git checkout" not in step.prefix and b"git apply" not in step.prefix
+
+
+def _tree(tmp_path: Path, *, test_sh: bytes, eval_sh: bytes | None) -> Path:
+    tests = tmp_path / "task" / "tests"
+    tests.mkdir(parents=True)
+    (tests / "test.sh").write_bytes(test_sh)
+    if eval_sh is not None:
+        (tests / "eval.sh").write_bytes(eval_sh)
+    return tests.parent
+
+
+def test_a_generated_swebench_verified_tree_takes_its_step_from_the_eval_script(tmp_path) -> None:
+    assert EVAL_SCRIPT_SETS == ("swebench-verified",)
+    runner = b"#!/bin/bash\ntimeout 1800 /bin/bash /eval.sh > /logs/verifier/out.txt 2>&1\n"
+    eval_sh = EVAL_SH.format(install="python -m pip install -e .").encode()
+    task = _tree(tmp_path / "gen", test_sh=runner, eval_sh=eval_sh)
+    assert install_step(runner) is None  # the runner script installs nothing itself
+    assert install_script(task, "swebench-verified") == task / "tests" / "eval.sh"
+    step = install_step(install_script(task, "swebench-verified").read_bytes())
+    assert step is not None and step.install_line == "python -m pip install -e ."
+    # any other set, and a pinned tree without an eval script, keep test.sh
+    for set_id in ("swebench-pro-v2", "nl2repo-bench", "a-future-set"):
+        assert install_script(task, set_id) == task / "tests" / "test.sh"
+    pinned = _tree(tmp_path / "pin", test_sh=_test_sh("python -m pip install -e ."), eval_sh=None)
+    assert install_script(pinned, "swebench-verified") == pinned / "tests" / "test.sh"

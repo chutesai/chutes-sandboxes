@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from harbor.agents.base import BaseAgent
 from harbor.models.trial.config import (
     AgentConfig,
     EnvironmentConfig,
@@ -343,3 +344,117 @@ async def test_non_chutes_environment_refused(tmp_path) -> None:
         PatchTransferVerifier(
             grader_sandbox_id="g", task=None, trial_paths=None, environment=Dummy()
         )
+
+
+# ---------------------------------------------------------------- the submission as the patch
+
+SUBMITTED = (
+    "diff --git a/calc.py b/calc.py\n"
+    "--- a/calc.py\n"
+    "+++ b/calc.py\n"
+    "@@ -1,2 +1,2 @@\n"
+    " def f():\n"
+    "-    return 1\n"
+    "+    return 2\n"
+)
+
+
+class SubmitAgent(BaseAgent):
+    """An agent that edits /testbed (the fix and a stray file) and submits a patch of the fix only,
+    as mini-swe-agent's SWE-bench runner submits ``patch.txt``: the hosted adapter's own
+    ``_put_submission`` puts it in the sandbox and prints it."""
+
+    def __init__(self, logs_dir, model_name=None, *, mode: str = "submit", **kwargs):
+        super().__init__(logs_dir, model_name, **kwargs)
+        self.mode = mode
+
+    @staticmethod
+    def name() -> str:
+        return "submit-test"
+
+    def version(self) -> str | None:
+        return "1"
+
+    async def setup(self, environment) -> None:
+        return None
+
+    async def run(self, instruction, environment, context) -> None:
+        from chutes_sandboxes_runner.mini_agent import MiniSweAgent
+
+        await environment.exec(
+            "sed -i 's/return 1/return 2/' /testbed/calc.py && echo stray > /testbed/repro.py"
+        )
+        if self.mode == "empty":
+            environment.submission_record = {"empty": True}
+        elif self.mode == "submit":
+            environment.submission_record = await MiniSweAgent._put_submission(
+                None, environment, SUBMITTED
+            )
+
+
+async def _run_submission(stack, tmp_path, mode: str):
+    stack.on_create = _seed_repo
+    base = _base_commit(stack, _seed_repo)
+    task = make_task(
+        tmp_path / "tasks",
+        name="swe-task",
+        solve_sh=SOLVE_SH,
+        test_sh=TEST_SH,
+        tests_extra={"config.json": json.dumps({"base_commit": base}).encode()},
+    )
+    grader_id = await _grader(stack)
+    config = TrialConfig(
+        task=TaskConfig(path=task),
+        trials_dir=tmp_path / "trials",
+        agent=AgentConfig(
+            import_path="tests.harbor_pinned.test_patch_transfer:SubmitAgent", kwargs={"mode": mode}
+        ),
+        environment=EnvironmentConfig(
+            import_path="chutes_sandboxes.harbor:ChutesEnvironment",
+            kwargs={"patch_baseline": True},
+        ),
+        verifier=VerifierConfig(
+            import_path="chutes_sandboxes.harbor:PatchTransferVerifier",
+            kwargs={"grader_sandbox_id": grader_id, "patch_source": "submission"},
+        ),
+    )
+    trial = await Trial.create(config)
+    result = await trial.run()
+    return result, grader_id
+
+
+async def test_the_submission_is_the_patch_not_the_testbed_diff(chutes_env, tmp_path) -> None:
+    result, grader_id = await _run_submission(chutes_env, tmp_path, "submit")
+    assert result.exception_info is None, result.exception_info
+    assert result.verifier_result.rewards == {"reward": 1.0}
+    patch = (chutes_env.sandboxes[grader_id].root / "tmp/chutes/patch.diff").read_bytes()
+    assert patch == SUBMITTED.encode()  # the stray repro.py is not transferred
+    agent_id = _agent_id(chutes_env, grader_id)
+    diffs = [
+        r
+        for r in chutes_env.calls("POST", "/v1/sandboxes/{id}/exec")
+        if agent_id in r["path"] and b"git diff --cached" in r["body"]
+    ]
+    assert diffs == []
+
+
+async def test_an_empty_submission_transfers_an_empty_patch(chutes_env, tmp_path) -> None:
+    result, grader_id = await _run_submission(chutes_env, tmp_path, "empty")
+    assert result.verifier_result.rewards == {"reward": 0.0}
+    assert (chutes_env.sandboxes[grader_id].root / "tmp/chutes/patch.diff").read_bytes() == b""
+    applies = [
+        r for r in chutes_env.calls("POST", "/v1/sandboxes/{id}/exec") if b"git apply" in r["body"]
+    ]
+    assert applies == []
+
+
+async def test_no_submission_record_is_a_scored_failure(chutes_env, tmp_path) -> None:
+    result, _ = await _run_submission(chutes_env, tmp_path, "none")
+    assert result.verifier_result is None
+    assert result.exception_info.exception_type == "ChutesScoredFailure"
+
+
+def test_the_patch_sources() -> None:
+    from chutes_sandboxes.harbor import PATCH_SOURCES
+
+    assert PATCH_SOURCES == ("diff", "submission")

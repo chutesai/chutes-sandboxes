@@ -1,6 +1,7 @@
 """The ``openshell_ready`` variant (recipe ``openshell_ready.terminal_bench``, version 1): a task's
 agent_ready image made fit for a hosted OpenShell agent sandbox (``hosted-policy-v1``), with the pinned
-agent CLIs at their pinned paths. Terminal-Bench 2.0 only for now (``SETS``).
+agent CLIs at their pinned paths. Terminal-Bench 2.0 and 2.1 (``SETS``), each with its own CLI
+pins (``AGENT_CLIS``).
 
 What OpenShell (v0.1.10) requires of the workload image:
 
@@ -28,7 +29,9 @@ What OpenShell (v0.1.10) requires of the workload image:
   are created as empty root-owned directories when absent (``/lib64`` or ``/opt`` on a small base);
   ``/proc`` and the devices are the runtime's mounts. ``/tmp`` is mode 1777 (read-write in the
   policy; Codex's ``CODEX_HOME`` is under it).
-- **The CLIs.** Claude Code 2.1.327 and Codex 0.169.1 from their npm tarballs (``AGENT_CLIS``),
+- **The CLIs.** The set's Claude Code and Codex from their npm tarballs (``AGENT_CLIS``:
+  Terminal-Bench 2.0 Claude Code 2.1.327, Terminal-Bench 2.1 Claude Code 2.1.126, Codex 0.169.1
+  for both),
   installed as ``npm install -g`` lays them out, without Node (the native executables run on their
   own): each package's tree under ``/usr/local/lib/node_modules``, Claude Code's native executable
   copied over its ``bin/claude.exe`` placeholder (what its ``install.cjs`` does), Codex's platform
@@ -66,7 +69,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-SETS = ("terminal-bench-2",)
+SETS = ("terminal-bench-2", "terminal-bench-2-1")
 VARIANT = "openshell_ready"
 RECIPE_ID = "openshell_ready.terminal_bench"
 RECIPE_VERSION = 1
@@ -167,61 +170,94 @@ _CODEX = f"{NODE_MODULES}/@openai/codex"
 # (registry.npmjs.org), each checked there against its sha512 integrity when it was pinned; the
 # executables' sha256s are those tarballs' members, as an ``npm install -g`` of the same versions
 # installed them.
-AGENT_CLIS: tuple[AgentCli, ...] = (
-    AgentCli(
-        name="claude-code",
-        version="2.1.327",
-        binary=f"{_CLAUDE}/bin/claude.exe",
-        binary_sha256="343c744baa14bfd38286a7cb90871051f04379956da6c5b803a9e66019a76ac9",
-        tarballs=(
-            Tarball(
-                "claude-code-2.1.327.tgz",
-                "d8379a092ea36fd8654d78bd883957c1da984d671a30c89ad68b7a66cb650037",
-                "@anthropic-ai/claude-code@2.1.327",
-                _CLAUDE,
-            ),
-            Tarball(
-                "claude-code-linux-x64-2.1.327.tgz",
-                "689e2d16ad7beaeff567cb996b0046db47d33e25e3a3806b169080e6646437bc",
-                "@anthropic-ai/claude-code-linux-x64@2.1.327",
-                f"{_CLAUDE}/bin/claude.exe",
-                "package/claude",
-            ),
+CLAUDE_CODE_2_1_327 = AgentCli(
+    name="claude-code",
+    version="2.1.327",
+    binary=f"{_CLAUDE}/bin/claude.exe",
+    binary_sha256="343c744baa14bfd38286a7cb90871051f04379956da6c5b803a9e66019a76ac9",
+    tarballs=(
+        Tarball(
+            "claude-code-2.1.327.tgz",
+            "d8379a092ea36fd8654d78bd883957c1da984d671a30c89ad68b7a66cb650037",
+            "@anthropic-ai/claude-code@2.1.327",
+            _CLAUDE,
         ),
-    ),
-    AgentCli(
-        name="codex",
-        version="0.169.1",
-        binary=(
-            f"{_CODEX}/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex"
-        ),
-        binary_sha256="105102da93472e8641b839554c7713849817943a09f76db3f4ea333fd67ce8b5",
-        tarballs=(
-            Tarball(
-                "codex-0.169.1.tgz",
-                "747ac070bea119ca93640055f996d9aacdfb91a5c586205fcbb49f0391019931",
-                "@openai/codex@0.169.1",
-                _CODEX,
-            ),
-            Tarball(
-                "codex-0.169.1-linux-x64.tgz",
-                "4bda4d718be83d1655c77bd73bba17a1e0db732bd5aa04a7095e9ba58115b8a4",
-                "@openai/codex@0.169.1-linux-x64",
-                f"{_CODEX}/node_modules/@openai/codex-linux-x64",
-            ),
+        Tarball(
+            "claude-code-linux-x64-2.1.327.tgz",
+            "689e2d16ad7beaeff567cb996b0046db47d33e25e3a3806b169080e6646437bc",
+            "@anthropic-ai/claude-code-linux-x64@2.1.327",
+            f"{_CLAUDE}/bin/claude.exe",
+            "package/claude",
         ),
     ),
 )
+# Terminal-Bench 2.1's Claude Code: 2.1.126.
+CLAUDE_CODE_2_1_126 = AgentCli(
+    name="claude-code",
+    version="2.1.126",
+    binary=f"{_CLAUDE}/bin/claude.exe",
+    binary_sha256="fce96968d275161ff65a4c19fc6434efc6973d9f6d35dc3992a2ba0553cac18e",
+    tarballs=(
+        Tarball(
+            "claude-code-2.1.126.tgz",
+            "2b773dc4d2f67cf41f84d3327199cbb9db2c291c1877f1c1835686062ffdd4a0",
+            "@anthropic-ai/claude-code@2.1.126",
+            _CLAUDE,
+        ),
+        Tarball(
+            "claude-code-linux-x64-2.1.126.tgz",
+            "7e4a55bdc7a02c0f593a3fbf3cbd384420a0635171f9cdb3dacfb0cfe3ca591f",
+            "@anthropic-ai/claude-code-linux-x64@2.1.126",
+            f"{_CLAUDE}/bin/claude.exe",
+            "package/claude",
+        ),
+    ),
+)
+CODEX_0_169_1 = AgentCli(
+    name="codex",
+    version="0.169.1",
+    binary=(
+        f"{_CODEX}/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex"
+    ),
+    binary_sha256="105102da93472e8641b839554c7713849817943a09f76db3f4ea333fd67ce8b5",
+    tarballs=(
+        Tarball(
+            "codex-0.169.1.tgz",
+            "747ac070bea119ca93640055f996d9aacdfb91a5c586205fcbb49f0391019931",
+            "@openai/codex@0.169.1",
+            _CODEX,
+        ),
+        Tarball(
+            "codex-0.169.1-linux-x64.tgz",
+            "4bda4d718be83d1655c77bd73bba17a1e0db732bd5aa04a7095e9ba58115b8a4",
+            "@openai/codex@0.169.1-linux-x64",
+            f"{_CODEX}/node_modules/@openai/codex-linux-x64",
+        ),
+    ),
+)
+# Each set's CLIs, in context order. Terminal-Bench 2.0's are the 0.8.4 pins unchanged (its rules
+# bytes and recipe digests stay what they were).
+AGENT_CLIS: dict[str, tuple[AgentCli, ...]] = {
+    "terminal-bench-2": (CLAUDE_CODE_2_1_327, CODEX_0_169_1),
+    "terminal-bench-2-1": (CLAUDE_CODE_2_1_126, CODEX_0_169_1),
+}
 
 
-def tarballs() -> tuple[Tarball, ...]:
-    """Every pinned tarball, in ``AGENT_CLIS`` order (the context's order)."""
-    return tuple(t for cli in AGENT_CLIS for t in cli.tarballs)
+def agent_clis(set_id: str) -> tuple[AgentCli, ...]:
+    """The set's pinned CLIs; ``ValueError`` for a set without an openshell_ready recipe."""
+    if set_id not in SETS or set_id not in AGENT_CLIS:
+        raise ValueError(f"no openshell_ready recipe for {set_id!r}")
+    return AGENT_CLIS[set_id]
 
 
-def binaries() -> tuple[str, ...]:
-    """Each CLI's executable path."""
-    return tuple(cli.binary for cli in AGENT_CLIS)
+def tarballs(set_id: str) -> tuple[Tarball, ...]:
+    """Every pinned tarball of the set, in ``AGENT_CLIS`` order (the context's order)."""
+    return tuple(t for cli in agent_clis(set_id) for t in cli.tarballs)
+
+
+def binaries(set_id: str) -> tuple[str, ...]:
+    """Each of the set's CLI executable paths."""
+    return tuple(cli.binary for cli in agent_clis(set_id))
 
 
 def check_workdir(value: Any) -> str:
@@ -298,14 +334,14 @@ def _parents(workdir: str) -> list[str]:
     return ["/"] + ["/" + "/".join(parts[:i]) for i in range(1, len(parts))]
 
 
-def context_files(store: Path | None) -> tuple[tuple[str, bytes], ...]:
-    """Each pinned tarball from the agent CLI store (``<sha256>.tgz``, a regular file read without
+def context_files(store: Path | None, set_id: str) -> tuple[tuple[str, bytes], ...]:
+    """Each of the set's pinned tarballs from the agent CLI store (``<sha256>.tgz``, a regular file read without
     following a link), checked against its pin; ``ValueError`` names the first that is missing or
     differs. The result is the overlay's bind-mounted context, in ``tarballs()`` order."""
     if store is None:
         raise ValueError("no agent CLI store was given")
     files = []
-    for tarball in tarballs():
+    for tarball in tarballs(set_id):
         path = Path(store) / f"{tarball.sha256}.tgz"
         try:
             fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
@@ -328,15 +364,15 @@ def context_files(store: Path | None) -> tuple[tuple[str, bytes], ...]:
     return tuple(files)
 
 
-def steps(workdir: str, context: tuple[tuple[str, bytes], ...]) -> str:
+def steps(workdir: str, context: tuple[tuple[str, bytes], ...], set_id: str) -> str:
     """The overlay's one step (a ``RUN`` with the tarballs bind-mounted at ``CONTEXT_TARGET``), run as
     root. ``context`` must hold exactly the pinned tarballs' names, in order (``context_files``)."""
     workdir = check_workdir(workdir)
-    if tuple(name for name, _ in context) != tuple(t.name for t in tarballs()):
+    if tuple(name for name, _ in context) != tuple(t.name for t in tarballs(set_id)):
         raise ValueError("the openshell_ready context is not the pinned agent CLI tarballs")
     w = shlex.quote(workdir)
     cmds = ["set -eu", f"M={CONTEXT_TARGET}"]
-    for cli in AGENT_CLIS:
+    for cli in agent_clis(set_id):
         for t in cli.tarballs:
             dest = shlex.quote(t.dest)
             if t.member is None:
@@ -455,7 +491,7 @@ FIT_SCRIPT = (
 )
 
 
-def fit_argv(workdir: str) -> list[str]:
+def fit_argv(workdir: str, set_id: str) -> list[str]:
     """The fit check's command in the container, after ``--``."""
     return [
         "/bin/sh",
@@ -465,11 +501,11 @@ def fit_argv(workdir: str) -> list[str]:
         check_workdir(workdir),
         *IMAGE_PATHS,
         "--",
-        *binaries(),
+        *binaries(set_id),
     ]
 
 
-def rules_bytes() -> bytes:
+def rules_bytes(set_id: str) -> bytes:
     """The rules an openshell_ready image is built and checked under, as bytes the recipe covers
     (``batch``): the identity, the image paths, the reserved roots, the fit script and the CLI pins.
     A rule change is a new recipe digest, so a ledger hit never serves an image built under another."""
@@ -486,7 +522,7 @@ def rules_bytes() -> bytes:
                 "binary": c.binary,
                 "binary_sha256": c.binary_sha256,
             }
-            for c in AGENT_CLIS
+            for c in agent_clis(set_id)
         ],
     }
     return ("# openshell_ready rules\n# " + json.dumps(rules, sort_keys=True) + "\n").encode()
@@ -541,14 +577,14 @@ def image_files(archive: Path, paths: Iterable[str]) -> dict[str, str | None]:
 
 
 def statement(
-    agent_ready_digest: str, workdir: str, found: dict[str, str | None]
+    agent_ready_digest: str, workdir: str, found: dict[str, str | None], set_id: str
 ) -> dict[str, Any]:
     """The build record's ``openshell``: ``ValueError`` unless each CLI executable in the image
     (``image_files``) is its pinned bytes."""
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", agent_ready_digest or ""):
         raise ValueError("the agent_ready digest is not a sha256 digest")
     clis = []
-    for cli in AGENT_CLIS:
+    for cli in agent_clis(set_id):
         got = found.get(cli.binary)
         if got != cli.binary_sha256:
             raise ValueError(
@@ -577,15 +613,19 @@ def verify_statement(record: dict[str, Any], archive: Path, config: dict[str, An
     """The trusted side: the record's ``openshell`` must be what the archive shows (its WorkingDir
     from ``config``, each CLI executable's bytes, the pinned tarballs). The agent_ready digest is the
     builder's statement, checked for form only. ``ValueError`` on any difference."""
-    if record.get("set_id") not in SETS:
-        raise ValueError(f"no openshell_ready image for {record.get('set_id')!r}")
+    set_id = record.get("set_id")
+    if set_id not in SETS:
+        raise ValueError(f"no openshell_ready image for {set_id!r}")
     stated = record.get("openshell")
     if not isinstance(stated, dict):
         raise ValueError("the record has no openshell statement")
     inner = config.get("config") if isinstance(config, dict) else None
     workdir = inner.get("WorkingDir", "") if isinstance(inner, dict) else ""
     expected = statement(
-        str(stated.get("agent_ready_digest", "")), workdir, image_files(archive, binaries())
+        str(stated.get("agent_ready_digest", "")),
+        workdir,
+        image_files(archive, binaries(set_id)),
+        set_id,
     )
     if stated != expected:
         raise ValueError("the record's openshell statement is not what the archive holds")

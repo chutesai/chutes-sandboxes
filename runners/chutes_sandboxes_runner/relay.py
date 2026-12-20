@@ -3,6 +3,28 @@ the trial's agent TD, call the run's model through it, and only through it.
 
 Naming: this is the **model relay**, unrelated to the runner TD's API relay socket.
 
+In installed-CLI root mode (``root_mode``) the same relay serves Claude Code running as root in
+each trial's own standard agent TD, which sends the trial's token itself (no OpenShell between).
+Three of the relay's options are then on:
+
+- ``source_networks``: a connection whose peer is not an address in them (RFC 1918 space,
+  ``root_mode.PRIVATE_NETWORKS``) is closed before its TLS handshake. This check admits any private
+  address; the limit to the member subnet is the runner TD's measured firewall and the project's
+  VPC rule, not this check.
+- ``bind_token_source``: a trial's token is bound to the first peer address that presents it.
+  Another address presenting it ends the trial unscored: its gate latches with no cause the relay
+  names (``FOREIGN_LATCH_CAUSE``; the trial's result reads "the model gate latched", which the
+  batch rules count as not scored), every later request of the trial is refused (403), and the
+  request is recorded refused for the trial with the event in its ``relay_call`` accept's
+  ``ignored``: ``relay_token_foreign:<addresses>`` (the other addresses that presented it so far)
+  and ``relay_token_redacted_total:<count>`` (the trial's redactions so far).
+- ``redact_own_token``: every occurrence of a trial's own token in a request body it admits is
+  replaced by ``TOKEN_REDACTED`` before anything else reads the body (the stored ``relay_request``,
+  the translation, the gate's secret scan, upstream), and the count is recorded in the
+  ``relay_call`` accept's ``ignored`` as ``relay_token_redacted:<count>``. The agent's processes
+  can read the token (it is in the CLI's environment), so a tool result may carry it: the trial
+  goes on. Every other secret (another trial's token included) still latches at the gate.
+
 - **Endpoints**: ``POST /v1/messages`` (Anthropic Messages, any query string), ``POST
   /v1/responses`` (OpenAI Responses), ``POST /v1/chat/completions`` (passed through), each
   ``stream`` true or false; ``GET /v1/models`` (the run's model, both list shapes) and ``HEAD
@@ -21,13 +43,42 @@ Naming: this is the **model relay**, unrelated to the runner TD's API relay sock
   budgets), and the gate's reply translated back. A ``provider: chutes`` run reaches the gate only
   with its E2EE attestation in place (``gate.e2ee``): the variant's Chutes models are TEE models
   called end to end encrypted, never the plaintext path. OpenRouter's calls carry no ``e2ee``,
-  which is the "not attested" label.
+  which is the "not attested" label. A Messages ``system`` (top-level, or a system message in
+  ``messages``) is rendered as vLLM 0.35's Messages endpoint renders it, for every run: its text
+  blocks joined with nothing between them, Claude Code's per-request billing-header block
+  (``BILLING_HEADER``) and empty blocks left out, and no system message when nothing is left.
 - **Upstream is non-streaming.** A streaming request gets the stream's head at once (Messages:
   ``message_start`` and ``ping``; Responses: ``response.created`` and ``response.in_progress``),
   then a Messages ``ping`` event, or an SSE comment line on Responses and chat streams, every
   ``KEEPALIVE_SECONDS`` until the reply, then the rest synthesized from the complete reply. The
-  reply can take up to the gate's 540 s call deadline; the agent configuration
-  (``chutes_sandboxes_runner.agents``) pins each CLI's timeouts above it.
+  reply can take up to the trial gate's call deadline (540 s; a card-mode trial's own, 1,800 s);
+  the agent configuration (``chutes_sandboxes_runner.agents``) pins each CLI's timeouts above it.
+- **Reasoning** (Messages): a reply's reasoning (``gate.reasoning_of``: ``reasoning_content``,
+  else ``reasoning``) reaches the agent as one ``thinking`` block before the text and tool calls,
+  ``{type: thinking, thinking, signature}`` (``thinking_signature``), streamed as
+  ``content_block_start``, a ``thinking_delta``, a ``signature_delta`` and
+  ``content_block_stop``. An assistant turn's ``thinking`` blocks in a request go back to the model
+  as that chat message's ``reasoning_content``, joined in order as vLLM's Messages endpoint joins
+  them; ``redacted_thinking`` is dropped. A reply without reasoning translates exactly as before.
+- **Card mode** (a trial whose gate has ``card_mode``): the trial's calls answer as vLLM 0.35
+  serving the run's context window (``gate.context_window``) would (``card_decision``), from the
+  reply's ``usage``:
+  - prompt plus completion within the window: the reply is delivered (a sample that stopped
+    inside the clamp that server sets, window - prompt, is one of that server's);
+  - past it: the reply is not delivered, and the same request goes through the gate once more,
+    a logical call of its own, with ``max_tokens`` window - prompt (the gate's caps still apply);
+    that reply is delivered, whatever its length (nothing is sent again once the agent left a
+    stream; the CLIs' timeouts cover both calls, ``agents.timeout_ms``). The trial's records then
+    hold two completed ``model_call``s: the first with ``delivered`` null (the relay received it
+    and gave the agent nothing of it), the second delivering, and the ``relay_call`` outcome names
+    the second;
+  - a prompt over the window, or filling it: that server's 400 ``invalid_request_error`` (a
+    stream: its ``error`` event, the head already sent), recorded as a ``delivered`` call with
+    that status (the gate's call completed: nothing latches, no call failed). Claude Code
+    answers a stream's error event by sending the same request again without streaming; the
+    trial's next request whose chat body is the refused one's but for its sampling fields
+    (``repeat_key``) gets the same 400 at once, with no gate call (a ``refused`` call), so a
+    refusal costs one model call.
 - **Errors**: a trial the gate latched or sealed, a spent budget, a 529 that
   lasted to the deadline, no attested instance and an outcome the gate settled unknown are all 403
   (the gate latches the trial on each: Messages ``permission_error``, Responses and chat
@@ -57,8 +108,10 @@ Naming: this is the **model relay**, unrelated to the runner TD's API relay sock
   refused ``relay_call``, counted in the trial's request bound); a request on a connection of
   another trial is 403, its body under the same bound. A tied connection keeps HTTP/1.1
   keep-alive, waiting for its next request up to ``ADMITTED_IDLE_SECONDS`` (600 s, above the
-  gate's 540 s ``CALL_DEADLINE``), and its trial's request bodies are read within that, at most
-  16 MiB each. A connection that ends gives its place back. Run-wide: while more than
+  gate's 540 s ``CALL_DEADLINE``; for a trial whose gate has a call deadline of its own, that
+  deadline plus ``IDLE_MARGIN_SECONDS`` when longer: ``Relay.idle_seconds``), and its trial's
+  request bodies are read within that, at most 16 MiB each. A connection that ends gives its
+  place back. Run-wide: while more than
   ``UNADMITTED_CONNECTIONS`` (64) connections are unadmitted, a request carrying no trial's token
   on an unadmitted connection is answered 503 and its connection closed, its body unread and
   unrecorded, so only a token-free connection meets that answer; past ``UNADMITTED_CEILING``
@@ -79,6 +132,7 @@ import contextlib
 import dataclasses
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import secrets
@@ -107,12 +161,30 @@ KEEPALIVE_SECONDS = 15.0
 UNADMITTED_READ_SECONDS = 30.0
 UNADMITTED_BODY_BYTES = 1024 * 1024
 ADMITTED_IDLE_SECONDS = 600.0
+# A tied connection's wait above its trial's own call deadline (``Relay.idle_seconds``).
+IDLE_MARGIN_SECONDS = 60.0
 TRIAL_CONNECTIONS = 32
 UNADMITTED_CONNECTIONS = 64
 UNADMITTED_CEILING = 128
 UNADMITTED_PER_SOURCE = 16
 TOKEN_BYTES = 32
+# What replaces a trial's own token in a request body it admits (``Relay.redact_own_token``), and
+# the ``relay_call`` accept's ``ignored`` name that counts the replacements.
+TOKEN_REDACTED = "[relay-token]"  # noqa: S105 - a marker, not a credential
+TOKEN_REDACTED_NAME = "relay_token_redacted"  # noqa: S105 - a record name, not a credential
+# The ``ignored`` names of a trial's token presented from another address than the one it is bound
+# to (``Relay.bind_token_source``), and the gate's latch cause then (a cause the gate does not name
+# in the trial's result, so its message is the bare "the model gate latched").
+TOKEN_FOREIGN_NAME = "relay_token_foreign"  # noqa: S105 - a record name, not a credential
+TOKEN_REDACTED_TOTAL_NAME = "relay_token_redacted_total"  # noqa: S105 - a record name
+FOREIGN_LATCH_CAUSE = "relay token from another address"
 MAX_STOP_SEQUENCES = 4
+# Claude Code's first system block ("x-anthropic-billing-header: cc_version=...; cch=...;"), whose
+# value changes with every request: left out of the translation as vLLM 0.35's Messages endpoint
+# leaves it out (``vllm/entrypoints/anthropic/serving.py``: ``_convert_system_message`` and
+# ``_extract_system_text``, a text block whose text starts with it), which also keeps the
+# provider's prefix cache usable across a trial's calls.
+BILLING_HEADER = "x-anthropic-billing-header"
 SERVER_TOOL_PREFIXES = (
     "web_search",
     "web_fetch",
@@ -165,6 +237,26 @@ def mint_token() -> str:
 
 def _token_digest(token: str) -> bytes:
     return hashlib.sha256(token.encode("utf-8")).digest()
+
+
+def redact_token(body: bytes, token: str) -> tuple[bytes, int]:
+    """``body`` with every occurrence of ``token`` (its bytes as sent, base64url) replaced by
+    ``TOKEN_REDACTED``, and the count."""
+    needle = token.encode("utf-8")
+    count = body.count(needle) if needle else 0
+    if not count:
+        return body, 0
+    return body.replace(needle, TOKEN_REDACTED.encode("ascii")), count
+
+
+def in_networks(source: str | None, networks: Sequence[ipaddress.IPv4Network]) -> bool:
+    """Whether ``source`` (a peer address as the listener reads it) is an IPv4 address in one of
+    ``networks``; a missing or unparseable address is in none."""
+    try:
+        address = ipaddress.IPv4Address(source) if isinstance(source, str) else None
+    except ValueError:
+        address = None
+    return address is not None and any(address in network for network in networks)
 
 
 class RelayError(Exception):
@@ -233,7 +325,9 @@ def messages_to_chat(body: Any, model: str) -> tuple[dict[str, Any], list[str]]:
     )
     system = body.get("system")
     if system:
-        messages.append({"role": "system", "content": _system_text(system)})
+        text = _system_text(system)
+        if text:
+            messages.append({"role": "system", "content": text})
     turns = body.get("messages")
     if not isinstance(turns, list):
         raise _bad("messages is a list")
@@ -248,7 +342,9 @@ def messages_to_chat(body: Any, model: str) -> tuple[dict[str, Any], list[str]]:
         if turn["role"] == "system":
             # Claude Code 2.1.327 sends system text inside messages too (qualified locally):
             # a chat system message at its place.
-            messages.append({"role": "system", "content": _text_of(blocks, where)})
+            text = _inline_system_text(blocks, where)
+            if text:
+                messages.append({"role": "system", "content": text})
         elif turn["role"] == "user":
             messages += _user_turn(blocks, where)
         else:
@@ -288,6 +384,10 @@ def messages_to_chat(body: Any, model: str) -> tuple[dict[str, Any], list[str]]:
 
 
 def _system_text(system: Any) -> str:
+    """The top-level ``system`` as vLLM 0.35's Messages endpoint renders it
+    (``vllm/entrypoints/anthropic/serving.py``, ``_convert_system_message``): a string as it is;
+    a list's text blocks joined with nothing between them, each empty one and each opening with
+    ``BILLING_HEADER`` left out. ``""`` gives no system message."""
     if isinstance(system, str):
         return system
     if not isinstance(system, list):
@@ -296,8 +396,23 @@ def _system_text(system: Any) -> str:
     for block in system:
         if not isinstance(block, Mapping) or block.get("type") != "text":
             raise _bad("system holds only text blocks")
-        parts.append(str(block.get("text", "")))
-    return "\n\n".join(parts)
+        text = str(block.get("text", ""))
+        if text and not text.startswith(BILLING_HEADER):
+            parts.append(text)
+    return "".join(parts)
+
+
+def _inline_system_text(blocks: list[Any], where: str) -> str:
+    """A system message inside ``messages`` as vLLM 0.35's Messages endpoint renders it
+    (``_extract_system_text``): its text blocks joined with nothing between them, each empty one
+    and each opening with ``BILLING_HEADER`` left out (other block types refused, as
+    ``_text_of`` refuses them). ``""`` gives no message."""
+    _text_of(blocks, where)  # the blocks' check
+    return "".join(
+        block["text"]
+        for block in blocks
+        if block["text"] and not block["text"].startswith(BILLING_HEADER)
+    )
 
 
 def _user_turn(blocks: list[Any], where: str) -> list[dict[str, Any]]:
@@ -328,8 +443,11 @@ def _user_turn(blocks: list[Any], where: str) -> list[dict[str, Any]]:
 
 
 def _assistant_turn(blocks: list[Any], where: str) -> dict[str, Any]:
+    """An assistant turn as one chat message: its text, its tool calls and, when it holds
+    ``thinking`` blocks, their text as ``reasoning_content`` (module docstring, "Reasoning")."""
     text: list[str] = []
     calls: list[dict[str, Any]] = []
+    reasoning: list[str] = []
     for block in blocks:
         if not isinstance(block, Mapping):
             raise _bad(f"{where} holds a block that is not an object")
@@ -349,13 +467,24 @@ def _assistant_turn(blocks: list[Any], where: str) -> dict[str, Any]:
                     },
                 }
             )
-        elif kind in ("thinking", "redacted_thinking"):
+        elif kind == "thinking":
+            # vLLM's Messages endpoint: a block whose thinking is null adds nothing; its
+            # signature is not read (the relay's own, or any other, is never checked).
+            thinking = block.get("thinking")
+            if thinking is None:
+                continue
+            if not isinstance(thinking, str):
+                raise _bad(f"{where} holds a thinking block whose thinking is not text")
+            reasoning.append(thinking)
+        elif kind == "redacted_thinking":
             continue
         elif kind in ("image", "document"):
             raise _bad("images and documents are not offered by the relay")
         else:
             raise _bad(f"{where} holds a {kind!r} block")
     message: dict[str, Any] = {"role": "assistant", "content": "\n\n".join(text) if text else None}
+    if reasoning:
+        message["reasoning_content"] = "".join(reasoning)
     if calls:
         message["tool_calls"] = calls
     return message
@@ -375,13 +504,15 @@ def _messages_tool(tool: Any) -> dict[str, Any]:
 
 @dataclass
 class Reply:
-    """The gate's chat completion read as the relay delivers it."""
+    """The gate's chat completion read as the relay delivers it (``reasoning``: the message's
+    reasoning text, ``gate.reasoning_of``, or None)."""
 
     text: str
     calls: list[dict[str, Any]]
     finish: str
     prompt_tokens: int
     completion_tokens: int
+    reasoning: str | None = None
 
 
 def read_reply(data: Any) -> Reply:
@@ -414,11 +545,29 @@ def read_reply(data: Any) -> Reply:
         finish=str(choice.get("finish_reason") or "stop"),
         prompt_tokens=int(usage.get("prompt_tokens") or 0),
         completion_tokens=int(usage.get("completion_tokens") or 0),
+        reasoning=gate_module.reasoning_of(message),
     )
+
+
+def thinking_signature(thinking: str) -> str:
+    """A ``thinking`` block's ``signature``: the hex sha256 of the thinking text's UTF-8 bytes
+    (a lone surrogate passed through). Deterministic, and made of nothing but the text it comes
+    with: no key, token, trial or call input, so it reveals nothing the agent does not hold. The
+    relay never reads it back (an incoming block's text goes to the model whatever its
+    signature), so it carries no authority."""
+    return hashlib.sha256(thinking.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def messages_reply(reply: Reply, model: str, logical: str) -> dict[str, Any]:
     content: list[dict[str, Any]] = []
+    if reply.reasoning:
+        content.append(
+            {
+                "type": "thinking",
+                "thinking": reply.reasoning,
+                "signature": thinking_signature(reply.reasoning),
+            }
+        )
     if reply.text:
         content.append({"type": "text", "text": reply.text})
     for call in reply.calls:
@@ -472,22 +621,34 @@ def messages_rest(reply: Reply, model: str, logical: str) -> bytes:
     message = messages_reply(reply, model, logical)
     out = b""
     for index, block in enumerate(message["content"]):
-        if block["type"] == "text":
+        if block["type"] == "thinking":
+            # As vLLM's and Anthropic's streams: an empty thinking block, its text, then its
+            # signature.
+            start: dict[str, Any] = {"type": "thinking", "thinking": ""}
+            deltas: list[dict[str, Any]] = [
+                {"type": "thinking_delta", "thinking": block["thinking"]},
+                {"type": "signature_delta", "signature": block["signature"]},
+            ]
+        elif block["type"] == "text":
             start = {"type": "text", "text": ""}
-            delta = {"type": "text_delta", "text": block["text"]}
+            deltas = [{"type": "text_delta", "text": block["text"]}]
         else:
             start = {"type": "tool_use", "id": block["id"], "name": block["name"], "input": {}}
-            delta = {
-                "type": "input_json_delta",
-                "partial_json": json.dumps(block["input"], separators=(",", ":")),
-            }
+            deltas = [
+                {
+                    "type": "input_json_delta",
+                    "partial_json": json.dumps(block["input"], separators=(",", ":")),
+                }
+            ]
         out += sse(
             "content_block_start",
             {"type": "content_block_start", "index": index, "content_block": start},
         )
-        out += sse(
-            "content_block_delta", {"type": "content_block_delta", "index": index, "delta": delta}
-        )
+        for delta in deltas:
+            out += sse(
+                "content_block_delta",
+                {"type": "content_block_delta", "index": index, "delta": delta},
+            )
         out += sse("content_block_stop", {"type": "content_block_stop", "index": index})
     out += sse(
         "message_delta",
@@ -882,6 +1043,40 @@ def stream_error(protocol: str, error: RelayError) -> bytes:
     return sse("error", json.loads(error_body(protocol, error)))
 
 
+def card_decision(
+    prompt_tokens: int, completion_tokens: int, window: int
+) -> RelayError | int | None:
+    """A card-mode reply against a vLLM 0.35 server with ``--max-model-len window`` (module
+    docstring, "Card mode"): None when the reply stands; the ``max_tokens`` that server would have
+    served (window - prompt) when the reply ran past the window; or the 400 it answers before any
+    output. In vLLM 0.35 a prompt over the window is refused (``renderers/params.py``
+    ``_token_len_check``: the tokenizer stops at window + 1 tokens, so the message says "at least"
+    that), a prompt that fills it leaves ``max_tokens`` 0 (``entrypoints/serve/utils/api_utils.py``
+    ``get_max_tokens`` clamps to window - prompt; ``sampling_params.py`` refuses below 1), and
+    every other request is served with ``max_tokens`` clamped to window - prompt. A validation
+    error's text carries its parameter and value (``exceptions.py`` ``VLLMValidationError``).
+    Numbers only: no request or reply text."""
+    if prompt_tokens > window:
+        counted = window + 1
+        return RelayError(
+            400,
+            "invalid_request_error",
+            f"This model's maximum context length is {window} tokens. However, your prompt "
+            f"contains at least {counted} input tokens, which exceeds this limit even without "
+            "any output tokens. Please reduce the length of the input prompt. "
+            f"(parameter=input_tokens, value={counted})",
+        )
+    if prompt_tokens == window:
+        return RelayError(
+            400,
+            "invalid_request_error",
+            "max_tokens must be at least 1, got 0. (parameter=max_tokens, value=0)",
+        )
+    if prompt_tokens + completion_tokens <= window:
+        return None
+    return window - prompt_tokens
+
+
 # ------------------------------------------------------------------ the record
 
 
@@ -1000,7 +1195,9 @@ def _outcome(
 
 
 class TrialGate(Protocol):
-    """What the relay uses of a trial's ``ModelGate``."""
+    """What the relay uses of a trial's ``ModelGate``; also, read where the gate has them, its
+    ``call_deadline`` (``Relay.idle_seconds``), ``card_mode`` and ``context_window`` (the card's
+    rule, ``card_decision``)."""
 
     provider: str
     e2ee: Any
@@ -1028,6 +1225,33 @@ class RelayTrial:
     pending: set[asyncio.Future] = field(default_factory=set)
     # The listener's connections serving the trial now (``TRIAL_CONNECTIONS`` at most).
     connections: int = 0
+    # A card-mode trial's last context refusal: the refused request's ``repeat_key`` and the
+    # refusal (module docstring, "Card mode").
+    card_refused: tuple[str, RelayError] | None = None
+    # The trial's token, held only when the relay replaces it in request bodies
+    # (``Relay.redact_own_token``), and the replacements so far.
+    token: str | None = field(default=None, repr=False)
+    redactions: int = 0
+    # The peer address the token is bound to (``Relay.bind_token_source``: the first that
+    # presented it), and the other addresses that presented it.
+    source: str | None = None
+    foreign: set[str] = field(default_factory=set)
+
+
+# The chat fields that never enter the prompt, so never a card-mode refusal (``repeat_key``).
+SAMPLING_FIELDS = ("max_tokens", "temperature", "top_p", "stop")
+
+
+def repeat_key(chat: Mapping[str, Any]) -> str:
+    """What a card-mode refusal's repeat is matched on: the sha256 of the translated chat body's
+    canonical JSON (sorted keys) without its ``SAMPLING_FIELDS``. A refusal stands on the prompt
+    alone (vLLM 0.35 refuses a prompt over or filling the window whatever ``max_tokens`` asks),
+    so a repeat with another ``max_tokens`` is the same refusal. The protocol's ``stream`` never
+    enters the chat body, nor does Claude Code's per-request billing-header block
+    (``BILLING_HEADER``, left out of the translation)."""
+    shown = {name: value for name, value in chat.items() if name not in SAMPLING_FIELDS}
+    canonical = json.dumps(shown, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 @dataclass
@@ -1050,24 +1274,62 @@ class Response:
 
 class _Render:
     """The gate's ``reply_check``: renders the bytes the agent receives (the gate stores them as
-    ``model_delivered``) and refuses malformed tool arguments."""
+    ``model_delivered``) and refuses malformed tool arguments. With ``decide`` (a card-mode
+    call's rule, ``card_decision``): a reply it refuses renders as that refusal (``refused``: the
+    protocol's error bytes; kept in ``refusal``), so the gate's delivered bytes and the relay's
+    are the same; a reply that ran past the window renders nothing and keeps the ``max_tokens``
+    to send the request again with (``clamp``): the gate records that call completed with nothing
+    delivered, and the relay sends it again (``Relay._complete``)."""
 
-    def __init__(self, render: Callable[[Any], bytes], prefix: Callable[[], bytes]) -> None:
+    def __init__(
+        self,
+        render: Callable[[Any], bytes],
+        prefix: Callable[[], bytes],
+        decide: Callable[[Any], RelayError | int | None] | None = None,
+        refused: Callable[[RelayError], bytes] | None = None,
+    ) -> None:
         self._render = render
         self._prefix = prefix
+        self._decide = decide
+        self._refused = refused
         self.rendered: list[bytes] = []
         self.rest: bytes | None = None
         self.malformed = False
+        self.refusal: RelayError | None = None
+        self.clamp: int | None = None
+
+    def again(self) -> _Render:
+        """A render of the same reply form for the clamped re-send (no card decision)."""
+        return _Render(self._render, self._prefix)
 
     def __call__(self, data: Any) -> str | None:
-        try:
-            rest = self._render(data)
-        except RelayError as exc:
-            self.malformed = exc.message == MALFORMED_ARGUMENTS
-            return exc.message
+        decision = self._decide(data) if self._decide is not None else None
+        self.refusal, self.clamp = None, None
+        if isinstance(decision, int):
+            self.clamp = decision
+            self.rest = None
+            return None
+        if isinstance(decision, RelayError) and self._refused is not None:
+            rest = self._refused(decision)
+            self.refusal = decision
+        else:
+            try:
+                rest = self._render(data)
+            except RelayError as exc:
+                self.malformed = exc.message == MALFORMED_ARGUMENTS
+                return exc.message
         self.rest = rest
         self.rendered.append(self._prefix() + rest)
         return None
+
+
+@dataclass
+class _Delivery:
+    """The gate call whose reply the agent gets: its render and its logical call id (a card-mode
+    clamp's re-send takes the place of the first call)."""
+
+    render: _Render
+    logical: str
 
 
 NOT_RECORDED = "the relay could not record the call"
@@ -1093,8 +1355,20 @@ class Relay:
         unadmitted_connections: int = UNADMITTED_CONNECTIONS,
         unadmitted_ceiling: int = UNADMITTED_CEILING,
         unadmitted_per_source: int = UNADMITTED_PER_SOURCE,
+        source_networks: Sequence[ipaddress.IPv4Network] | None = None,
+        bind_token_source: bool = False,
+        redact_own_token: bool = False,
     ) -> None:
         self.model = model
+        # The networks a connection's peer must be in (``accept``), or None for any peer: an
+        # installed-CLI root-mode run's relay takes private addresses only
+        # (``root_mode.PRIVATE_NETWORKS``).
+        self.source_networks = tuple(source_networks) if source_networks is not None else None
+        # A trial's token bound to the first peer that presents it, and a trial's own token
+        # replaced in the bodies it admits (module docstring): root mode's options, off for the
+        # variant.
+        self.bind_token_source = bind_token_source
+        self.redact_own_token = redact_own_token
         self.log: RelayLog = log or MemoryRelayLog()
         self.keepalive_seconds = keepalive_seconds
         self.request_bound = request_bound
@@ -1122,7 +1396,9 @@ class Relay:
             raise ValueError("a relay token serves one trial")
         if any(trial.trial_id == trial_id for trial in self._trials.values()):
             raise ValueError("a trial has one relay token")
-        self._trials[digest] = RelayTrial(trial_id, digest, gate)
+        self._trials[digest] = RelayTrial(
+            trial_id, digest, gate, token=token if self.redact_own_token else None
+        )
 
     def close_trial(self, trial_id: str) -> None:
         """The trial's result is stored: its token is refused from now on (403)."""
@@ -1132,6 +1408,27 @@ class Relay:
 
     def serves(self, trial_id: str) -> bool:
         return any(trial.trial_id == trial_id for trial in self._trials.values())
+
+    def idle_seconds(self, trial: RelayTrial | None) -> float:
+        """How long a connection tied to ``trial`` waits for its next request and reads its
+        trial's bodies: ``admitted_idle_seconds``, or, when the trial's gate has a call deadline
+        of its own (a card-mode trial's), that deadline plus ``IDLE_MARGIN_SECONDS`` when
+        longer. Read at each wait, so it follows the gate's own setting."""
+        idle = self.admitted_idle_seconds
+        deadline = getattr(trial.gate, "call_deadline", None) if trial is not None else None
+        if isinstance(deadline, int | float) and not isinstance(deadline, bool) and deadline > 0:
+            return max(idle, float(deadline) + IDLE_MARGIN_SECONDS)
+        return idle
+
+    @staticmethod
+    def card_window(trial: RelayTrial) -> int | None:
+        """The window of a card-mode trial's context rule (its gate's ``card_mode`` and
+        ``context_window``, the run's ``run_limits.max_input_tokens``), else None."""
+        gate = trial.gate
+        if getattr(gate, "card_mode", False) is not True:
+            return None
+        window = getattr(gate, "context_window", None)
+        return window if type(window) is int and window > 0 else None
 
     async def drain(self, trial_id: str, timeout: float) -> bool:
         """Close the trial and wait, at most ``timeout`` seconds, until each of its calls has its
@@ -1147,7 +1444,41 @@ class Relay:
         _, left = await asyncio.wait(pending, timeout=timeout)
         return not left
 
-    def _trial(self, headers: Mapping[str, str]) -> RelayTrial | None:
+    def _trial(
+        self, headers: Mapping[str, str], connection: Connection | None = None
+    ) -> RelayTrial | None:
+        """The trial whose token the request carries, or None. With ``bind_token_source`` and a
+        listener ``connection``: the token is bound to the first peer address that presents it,
+        and another address presenting it ends the trial (``_foreign``)."""
+        trial = self._trial_of(headers)
+        if (
+            trial is None
+            or not self.bind_token_source
+            or connection is None
+            or connection.source is None
+        ):
+            return trial
+        if trial.source is None:
+            trial.source = connection.source
+        elif trial.source != connection.source:
+            self._foreign(trial, connection.source)
+        return trial
+
+    @staticmethod
+    def _foreign(trial: RelayTrial, source: str) -> None:
+        """A trial's token from another address than the one it is bound to: the address is
+        counted and the trial latches (its gate too, with ``FOREIGN_LATCH_CAUSE``), so every
+        request of the trial is refused from now on and its result is not scored."""
+        if source not in trial.foreign:
+            trial.foreign.add(source)
+            LOG.warning("model relay: trial %s's token from another address", trial.trial_id)
+        if not trial.latched and not trial.closed:
+            trial.latched = True
+            gate_module.ModelGate._latch(
+                trial.gate.state, "model_provider_error", FOREIGN_LATCH_CAUSE
+            )
+
+    def _trial_of(self, headers: Mapping[str, str]) -> RelayTrial | None:
         bearer = headers.get("authorization")
         api_key = headers.get("x-api-key")
         if (bearer is None) == (api_key is None):
@@ -1177,7 +1508,10 @@ class Relay:
         handshake), counted in the run's unadmitted connections and in its source's until a
         request carrying a trial's token ties it to that trial (``_attach``) or it ends
         (``release``); None when the run already holds ``unadmitted_ceiling`` of them, or its
-        source ``unadmitted_per_source`` (the listener closes it at once, before its handshake)."""
+        source ``unadmitted_per_source`` (the listener closes it at once, before its handshake),
+        or, when the relay has ``source_networks``, its source is not an address in them."""
+        if self.source_networks is not None and not in_networks(source, self.source_networks):
+            return None
         if self.unadmitted_connections >= self.unadmitted_ceiling:
             return None
         if source is not None and (
@@ -1203,7 +1537,7 @@ class Relay:
         """When a request's head is read, before its body: the trial its token names (None for
         none), and the refusal of tying its connection to that trial (the trial's connection cap,
         or a connection of another trial), else None, the connection then tied to it."""
-        trial = self._trial(headers)
+        trial = self._trial(headers, connection)
         if trial is None:
             return None, None
         return trial, self._attach(connection, trial)
@@ -1266,7 +1600,7 @@ class Relay:
             return Response(200, {"content-length": "0"})
         if protocol is None:
             if method == "GET" and path == "/v1/models":
-                trial = self._trial(headers)
+                trial = self._trial(headers, connection)
                 if trial is None:
                     return self._error(
                         CHAT,
@@ -1340,7 +1674,13 @@ class Relay:
         body: bytes,
         connection: Connection | None = None,
     ) -> Response:
-        trial = self._trial(headers)
+        trial = self._trial(headers, connection)
+        redacted = 0
+        if trial is not None and trial.token:
+            # A trial's own token in a body it admits (``redact_own_token``) is replaced before
+            # anything reads the body: the stored relay_request, the translation, the gate.
+            body, redacted = redact_token(body, trial.token)
+            trial.redactions += redacted
         if trial is None and self.unadmitted >= self.request_bound:
             LOG.warning("model relay: an unadmitted request past the run's bound, not recorded")
             return self._error(
@@ -1427,6 +1767,16 @@ class Relay:
             refusal = exc
         if refusal is None:
             accept.update(ignored=ignored, dropped_tools=dropped)
+        if redacted:
+            accept["ignored"] = [*accept["ignored"], f"{TOKEN_REDACTED_NAME}:{redacted}"]
+        if trial is not None and trial.foreign:
+            # The token from another address (``bind_token_source``): the event, on each of the
+            # trial's requests recorded from then on.
+            accept["ignored"] = [
+                *accept["ignored"],
+                f"{TOKEN_FOREIGN_NAME}:{len(trial.foreign)}",
+                f"{TOKEN_REDACTED_TOTAL_NAME}:{trial.redactions}",
+            ]
         if not await self._log_accept(trial, accept, body):
             return self._error(
                 protocol, RelayError(403, "permission_error", f"the trial latched: {NOT_RECORDED}")
@@ -1438,11 +1788,15 @@ class Relay:
                 # closes after the answer.
                 return self._closing(response)
             return response
+        key = self._card_key(trial, chat)
+        repeat = self._card_repeat(trial, key)
+        if repeat is not None:
+            return await self._refused(call_id, protocol, repeat)
         logical = "l-" + uuid.uuid4().hex[:12]
         if stream:
-            return self._streamed(call_id, protocol, trial, chat, logical, custom)
+            return self._streamed(call_id, protocol, trial, chat, logical, custom, key)
         return await self._tracked(
-            trial, self._whole(call_id, protocol, trial, chat, logical, custom)
+            trial, self._whole(call_id, protocol, trial, chat, logical, custom, key)
         )
 
     async def _log_accept(
@@ -1520,6 +1874,111 @@ class Relay:
 
         return render
 
+    def _card_rule(
+        self, trial: RelayTrial, protocol: str, stream: bool
+    ) -> tuple[
+        Callable[[Any], RelayError | int | None] | None,
+        Callable[[RelayError], bytes] | None,
+    ]:
+        """A card-mode trial's rule for one call (module docstring, "Card mode"): the decision
+        on a reply from its usage (``card_decision``) and a refusal's bytes (a stream's ``error``
+        event, else the protocol's error body); both None for any other trial."""
+        window = self.card_window(trial)
+        if window is None:
+            return None, None
+
+        def decide(data: Any) -> RelayError | int | None:
+            usage = data.get("usage") if isinstance(data, Mapping) else None
+            prompt = usage.get("prompt_tokens") if isinstance(usage, Mapping) else None
+            completion = usage.get("completion_tokens") if isinstance(usage, Mapping) else None
+            if type(prompt) is not int or type(completion) is not int:
+                return None
+            return card_decision(prompt, completion, window)
+
+        def refused(error: RelayError) -> bytes:
+            return stream_error(protocol, error) if stream else error_body(protocol, error)
+
+        return decide, refused
+
+    @staticmethod
+    async def _complete(
+        trial: RelayTrial,
+        chat: dict[str, Any],
+        delivery: _Delivery,
+        gone: Callable[[], bool] | None = None,
+    ) -> None:
+        """The call through the trial's gate. A card-mode reply that ran past the window
+        (``_Render.clamp``) is not delivered: the same request goes through the gate once more
+        as a logical call of its own with ``max_tokens`` window - prompt, the gate's caps still
+        applying, and that reply is the agent's (``delivery`` then names it), whatever its
+        length. No re-send for an agent that has gone (``gone``: a stream it closed); the
+        request then ends as any stream the agent left does."""
+        render = delivery.render
+        await trial.gate.complete(
+            chat, reply_check=render, logical_call_id=delivery.logical, via=ss.RELAY_VIA
+        )
+        if render.clamp is None:
+            return
+        if gone is not None and gone():
+            LOG.warning(
+                "model relay: trial %s: the reply ran past the card's window and the agent has "
+                "left; nothing is sent again",
+                trial.trial_id,
+            )
+            return
+        first = delivery.logical
+        delivery.render = render.again()
+        delivery.logical = "l-" + uuid.uuid4().hex[:12]
+        LOG.warning(
+            "model relay: trial %s: the reply ran past the card's window; its call %s is not "
+            "delivered and the request goes again as %s with max_tokens %d",
+            trial.trial_id,
+            first,
+            delivery.logical,
+            render.clamp,
+        )
+        await trial.gate.complete(
+            {**chat, "max_tokens": render.clamp},
+            reply_check=delivery.render,
+            logical_call_id=delivery.logical,
+            via=ss.RELAY_VIA,
+        )
+
+    @staticmethod
+    def _delivered_status(trial: RelayTrial, render: _Render, key: str | None) -> int:
+        """200, or a card-mode refusal's status (the call delivered that refusal, which the trial
+        keeps under the request's ``repeat_key`` for its repeat: ``_card_repeat``)."""
+        if render.refusal is None:
+            return 200
+        LOG.warning(
+            "model relay: trial %s: the card's context rule refused the reply: %s",
+            trial.trial_id,
+            render.refusal.message,
+        )
+        if key is not None:
+            trial.card_refused = (key, render.refusal)
+        return render.refusal.status
+
+    def _card_key(self, trial: RelayTrial, chat: Mapping[str, Any]) -> str | None:
+        """A card-mode trial's request's ``repeat_key``; None for any other trial (and for a
+        body too deep to serialize again: never matched, so it goes to the gate)."""
+        if self.card_window(trial) is None:
+            return None
+        try:
+            return repeat_key(chat)
+        except (RecursionError, ValueError, TypeError):
+            return None
+
+    @staticmethod
+    def _card_repeat(trial: RelayTrial, key: str | None) -> RelayError | None:
+        """A card-mode trial's request that repeats its last refused one (Claude Code sends a
+        stream's request again without streaming after the stream's error event): that refusal,
+        answered at once with no gate call; else None."""
+        refused = trial.card_refused
+        if key is None or refused is None:
+            return None
+        return refused[1] if refused[0] == key else None
+
     def _gate_error(self, trial: RelayTrial, render: _Render, exc: Exception) -> RelayError:
         state = trial.gate.state
         if render.malformed:
@@ -1539,32 +1998,42 @@ class Relay:
         chat: dict[str, Any],
         logical: str,
         custom: frozenset[str],
+        key: str | None = None,
     ) -> Response:
         created = int(self._clock())
-        render = _Render(self._renderer(protocol, logical, custom, created, False), lambda: b"")
+        decide, refused = self._card_rule(trial, protocol, False)
+        delivery = _Delivery(
+            _Render(
+                self._renderer(protocol, logical, custom, created, False),
+                lambda: b"",
+                decide,
+                refused,
+            ),
+            logical,
+        )
         try:
-            await trial.gate.complete(
-                chat, reply_check=render, logical_call_id=logical, via=ss.RELAY_VIA
-            )
+            await self._complete(trial, chat, delivery)
         except Exception as exc:  # noqa: BLE001 - every failure answers and is recorded
-            error = self._gate_error(trial, render, exc)
+            error = self._gate_error(trial, delivery.render, exc)
             await self._log_outcome(
-                call_id, _outcome("failed", error.status, error.kind, logical, None), None
+                call_id, _outcome("failed", error.status, error.kind, delivery.logical, None), None
             )
             return self._error(protocol, error)
+        render, called = delivery.render, delivery.logical
         data = render.rendered[-1]
+        status = self._delivered_status(trial, render, key)
         if not await self._log_outcome(
-            call_id, _outcome("delivered", 200, None, logical, data), data
+            call_id, _outcome("delivered", status, None, called, data), data
         ):
             # The reply is never delivered unrecorded: the trial latches, the agent gets a 500.
-            await self._latch_unrecorded(trial, logical)
+            await self._latch_unrecorded(trial, called)
             error = RelayError(500, "api_error", NOT_RECORDED)
             await self._log_outcome(
-                call_id, _outcome("failed", 500, error.kind, logical, None), None
+                call_id, _outcome("failed", 500, error.kind, called, None), None
             )
             return self._error(protocol, error)
         return Response(
-            200, {"content-type": "application/json", "content-length": str(len(data))}, data
+            status, {"content-type": "application/json", "content-length": str(len(data))}, data
         )
 
     def _streamed(
@@ -1575,6 +2044,7 @@ class Relay:
         chat: dict[str, Any],
         logical: str,
         custom: frozenset[str],
+        key: str | None = None,
     ) -> Response:
         created = int(self._clock())
         sequence = _Sequence()
@@ -1588,16 +2058,22 @@ class Relay:
             head = b""
             ping = b": keep-alive\n\n"
         sent: list[bytes] = []
-        render = _Render(
-            self._renderer(protocol, logical, custom, created, True, sequence),
-            lambda: b"".join(sent),
+        decide, refused = self._card_rule(trial, protocol, True)
+        delivery = _Delivery(
+            _Render(
+                self._renderer(protocol, logical, custom, created, True, sequence),
+                lambda: b"".join(sent),
+                decide,
+                refused,
+            ),
+            logical,
         )
 
         async def failed(error: RelayError) -> bytes:
             tail = stream_error(protocol, error)
             sent.append(tail)
             await self._log_outcome(
-                call_id, _outcome("failed", error.status, error.kind, logical, None), None
+                call_id, _outcome("failed", error.status, error.kind, delivery.logical, None), None
             )
             return tail
 
@@ -1608,19 +2084,21 @@ class Relay:
             try:
                 task.result()
             except Exception as exc:  # noqa: BLE001 - every failure answers and is recorded
-                return await failed(self._gate_error(trial, render, exc))
+                return await failed(self._gate_error(trial, delivery.render, exc))
+            render, called = delivery.render, delivery.logical
             if closed:
                 # The agent closed the stream before the reply: nothing more is delivered.
                 await self._log_outcome(
-                    call_id, _outcome("failed", 200, CLIENT_CLOSED, logical, None), None
+                    call_id, _outcome("failed", 200, CLIENT_CLOSED, called, None), None
                 )
                 return b""
             rest = render.rest or b""
             delivered = b"".join(sent) + rest
+            status = self._delivered_status(trial, render, key)
             if not await self._log_outcome(
-                call_id, _outcome("delivered", 200, None, logical, delivered), delivered
+                call_id, _outcome("delivered", status, None, called, delivered), delivered
             ):
-                await self._latch_unrecorded(trial, logical)
+                await self._latch_unrecorded(trial, called)
                 return await failed(RelayError(500, "api_error", NOT_RECORDED))
             sent.append(rest)
             return rest
@@ -1636,9 +2114,7 @@ class Relay:
                 settling.append(asyncio.ensure_future(settle()))
             return await asyncio.shield(settling[0])
 
-        task = asyncio.ensure_future(
-            trial.gate.complete(chat, reply_check=render, logical_call_id=logical, via=ss.RELAY_VIA)
-        )
+        task = asyncio.ensure_future(self._complete(trial, chat, delivery, lambda: closed))
         done: asyncio.Future = asyncio.get_running_loop().create_future()
         trial.pending.add(done)
         done.add_done_callback(trial.pending.discard)
@@ -1824,10 +2300,11 @@ async def serve_connection(
     handshake (``ssl_context``; None in the tests), then requests in turn until a stream ends it,
     the peer closes, a read outlasts its bound or a refusal closes it. Until a request carrying a
     trial's token ties it to that trial, everything (the handshake, every head and body) runs
-    within ``UNADMITTED_READ_SECONDS`` of the accept; a tied connection waits up to
-    ``ADMITTED_IDLE_SECONDS`` for each request. A request's trial is tied when its head is read,
-    before its body (``Relay.attach_head``): a body is read up to 16 MiB only for a request its own
-    trial's connection admits, else up to 1 MiB. Past the run's ceiling, or its source's bound,
+    within ``UNADMITTED_READ_SECONDS`` of the accept; a tied connection waits up to its trial's
+    idle wait (``Relay.idle_seconds``) for each request. A request's trial is tied when its head
+    is read, before its body (``Relay.attach_head``): a body is read up to 16 MiB only for a
+    request its own trial's connection admits, else up to 1 MiB. Past the run's ceiling, or its
+    source's bound,
     the connection is closed at once; past the unadmitted cap a request carrying no trial's token
     is answered 503."""
     loop = asyncio.get_running_loop()
@@ -1857,7 +2334,9 @@ async def serve_connection(
                 return
         while True:
             wait = (
-                relay.admitted_idle_seconds if connection.trial is not None else unadmitted_wait()
+                relay.idle_seconds(connection.trial)
+                if connection.trial is not None
+                else unadmitted_wait()
             )
             if wait <= 0:
                 return
@@ -1882,7 +2361,7 @@ async def serve_connection(
                 own = trial is not None and refusal is None
                 bound = MAX_BODY_BYTES if own else UNADMITTED_BODY_BYTES
                 if own:
-                    wait = relay.admitted_idle_seconds
+                    wait = relay.idle_seconds(trial)
                 elif connection.trial is None:
                     wait = unadmitted_wait()
                 else:

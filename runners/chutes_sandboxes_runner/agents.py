@@ -22,6 +22,11 @@
   "responses"``, ``env_key = "RUN_RELAY_TOKEN"``, ``stream_idle_timeout_ms`` 600000 (its default
   is below the gate's deadline) and pinned retries; ``--sandbox danger-full-access`` (its
   bubblewrap cannot work in our sandboxes; OpenShell is the sandbox).
+- **A card-mode run's call deadline** (the spec's ``limits.call_deadline_seconds``, 1,800 s):
+  both timeouts are twice that deadline plus ``TIMEOUT_MARGIN_SECONDS`` instead (``timeout_ms``):
+  a card-mode request can be one call past the window and its clamped re-send, each under the
+  deadline (``relay``'s "Card mode"), so
+  each stays above the trial gate's deadline; every other run's are the 600000 above.
 
 A CLI that gave up early and retried would make a new logical call, charged to the trial: the
 timeouts here are what the local qualification held each CLI to against a relay whose reply
@@ -30,6 +35,7 @@ came after more than 300 s (``tools/qualify_relay_clis.py``).
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -40,6 +46,8 @@ RELAY_PROVIDER = op.RELAY_PROVIDER
 RELAY_NAME = op.RELAY_NAME
 RELAY_PORT = 18443
 TIMEOUT_MS = 600_000
+# How far a CLI's timeouts stay above a run's own call deadline (``timeout_ms``).
+TIMEOUT_MARGIN_SECONDS = 60
 RELAY_PATHS = op.RELAY_RULES
 
 
@@ -68,6 +76,16 @@ def _cli(name: str, version: str) -> AgentCli:
 CLAUDE_CODE = _cli("claude-code", "2.1.327")
 CODEX = _cli("codex", "0.169.1")
 AGENTS = {agent.name: agent for agent in (CLAUDE_CODE, CODEX)}
+# The Claude Code each set's openshell_ready image holds (the builder's recipes.openshell
+# AGENT_CLIS; a test holds them equal).
+CLAUDE_CODE_VERSIONS = {"terminal-bench-2": "2.1.327", "terminal-bench-2-1": "2.1.126"}
+
+
+def cli_version(agent: str, set_id: str | None) -> str:
+    """The version of ``agent`` the set's image holds (Codex is the same in every set)."""
+    if agent == CLAUDE_CODE.name and set_id in CLAUDE_CODE_VERSIONS:
+        return CLAUDE_CODE_VERSIONS[set_id]
+    return AGENTS[agent].version
 
 
 def relay_profile(
@@ -92,10 +110,30 @@ def relay_url(relay_name: str, relay_port: int) -> str:
     return f"https://{relay_name}" + ("" if relay_port == 443 else f":{relay_port}")
 
 
-def claude_code_env(base_url: str, model: str) -> dict[str, str]:
+def timeout_ms(call_deadline: float | None = None) -> int:
+    """A CLI's model-call timeout in milliseconds (Claude Code's ``API_TIMEOUT_MS``, Codex's
+    ``stream_idle_timeout_ms``): ``TIMEOUT_MS`` (600 s, above the gate's 540 s), or, for a run
+    whose calls have a deadline of their own (``call_deadline`` seconds, a card-mode run's), two
+    such calls (a reply past the card's window and its clamped re-send, which the relay makes
+    for one request) plus ``TIMEOUT_MARGIN_SECONDS``, when longer."""
+    if call_deadline is None:
+        return TIMEOUT_MS
+    return max(TIMEOUT_MS, (2 * math.ceil(call_deadline) + TIMEOUT_MARGIN_SECONDS) * 1000)
+
+
+def claude_code_env(
+    base_url: str,
+    model: str,
+    *,
+    context_window: int | None = None,
+    max_output_tokens: int | None = None,
+    call_deadline: float | None = None,
+) -> dict[str, str]:
     """Claude Code's environment for the relay (never the key: OpenShell gives the workload its
-    placeholder)."""
-    return {
+    placeholder). ``context_window`` (the run's, from its recorded models lookup and its model-limit
+    cap) becomes its compaction window, ``max_output_tokens`` (the spec's) its output cap, and
+    ``call_deadline`` (a card-mode run's) sets ``API_TIMEOUT_MS`` (``timeout_ms``)."""
+    env = {
         "ANTHROPIC_BASE_URL": base_url,
         "ANTHROPIC_MODEL": model,
         "ANTHROPIC_SMALL_FAST_MODEL": model,
@@ -103,13 +141,18 @@ def claude_code_env(base_url: str, model: str) -> dict[str, str]:
         "ANTHROPIC_DEFAULT_SONNET_MODEL": model,
         "ANTHROPIC_DEFAULT_OPUS_MODEL": model,
         "CLAUDE_CODE_SUBAGENT_MODEL": model,
-        "API_TIMEOUT_MS": str(TIMEOUT_MS),
+        "API_TIMEOUT_MS": str(timeout_ms(call_deadline)),
         "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
         "DISABLE_TELEMETRY": "1",
         "DISABLE_ERROR_REPORTING": "1",
         "DISABLE_AUTOUPDATER": "1",
         "DISABLE_BUG_COMMAND": "1",
     }
+    if context_window is not None:
+        env["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] = str(int(context_window))
+    if max_output_tokens is not None:
+        env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = str(int(max_output_tokens))
+    return env
 
 
 def claude_code_argv(prompt: str) -> list[str]:

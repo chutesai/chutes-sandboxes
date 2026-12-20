@@ -15,6 +15,7 @@ import posixpath
 import shlex
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unicodedata
@@ -78,7 +79,7 @@ def _tgz(members: dict[str, bytes]) -> bytes:
 
 
 def _tarball_bytes() -> dict[str, bytes]:
-    """Stand-ins for the four npm tarballs, laid out as the registry's are (``package/``)."""
+    """Stand-ins for the npm tarballs of both sets' pins, laid out as the registry's are (``package/``)."""
     return {
         "claude-code-2.1.327.tgz": _tgz(
             {
@@ -88,6 +89,19 @@ def _tarball_bytes() -> dict[str, bytes]:
             }
         ),
         "claude-code-linux-x64-2.1.327.tgz": _tgz(
+            {
+                "package/package.json": b'{"name": "@anthropic-ai/claude-code-linux-x64"}\n',
+                "package/claude": BINARY_BYTES["claude-code"],
+            }
+        ),
+        "claude-code-2.1.126.tgz": _tgz(
+            {
+                "package/package.json": b'{"name": "@anthropic-ai/claude-code"}\n',
+                "package/bin/claude.exe": b"placeholder\n",
+                "package/install.cjs": b"// copies the platform executable\n",
+            }
+        ),
+        "claude-code-linux-x64-2.1.126.tgz": _tgz(
             {
                 "package/package.json": b'{"name": "@anthropic-ai/claude-code-linux-x64"}\n',
                 "package/claude": BINARY_BYTES["claude-code"],
@@ -118,14 +132,19 @@ def store(tmp_path, monkeypatch) -> Path:
     """The agent CLI store of the stand-in tarballs, the pins (``AGENT_CLIS``) moved to their bytes;
     names, versions, paths and destinations stay the real ones."""
     data = _tarball_bytes()
-    clis = tuple(
-        dataclasses.replace(
-            cli,
-            binary_sha256=_sha(BINARY_BYTES[cli.name]),
-            tarballs=tuple(dataclasses.replace(t, sha256=_sha(data[t.name])) for t in cli.tarballs),
+    clis = {
+        set_id: tuple(
+            dataclasses.replace(
+                cli,
+                binary_sha256=_sha(BINARY_BYTES[cli.name]),
+                tarballs=tuple(
+                    dataclasses.replace(t, sha256=_sha(data[t.name])) for t in cli.tarballs
+                ),
+            )
+            for cli in set_clis
         )
-        for cli in openshell.AGENT_CLIS
-    )
+        for set_id, set_clis in openshell.AGENT_CLIS.items()
+    }
     monkeypatch.setattr(openshell, "AGENT_CLIS", clis)
     root = tmp_path / "agent-clis"
     root.mkdir()
@@ -208,13 +227,14 @@ def test_the_recipe_holds_the_shared_policy_and_the_runners_pins() -> None:
     assert template["process"] == {"run_as_user": "1000", "run_as_group": "1000"}
     assert list(openshell.POLICY_READ_ONLY) == template["filesystem_policy"]["read_only"]
     assert list(openshell.POLICY_READ_WRITE) == template["filesystem_policy"]["read_write"]
-    assert {cli.name: cli.binary for cli in openshell.AGENT_CLIS} == op.AGENT_BINARIES
+    for set_clis in openshell.AGENT_CLIS.values():
+        assert {cli.name: cli.binary for cli in set_clis} == op.AGENT_BINARIES
     from chutes_sandboxes_runner import agents
 
-    assert {cli.name: cli.version for cli in openshell.AGENT_CLIS} == {
+    assert {cli.name: cli.version for cli in openshell.agent_clis(SET_ID)} == {
         name: agent.version for name, agent in agents.AGENTS.items()
     }
-    for cli in openshell.AGENT_CLIS:
+    for cli in (c for set_clis in openshell.AGENT_CLIS.values() for c in set_clis):
         assert all(t.package.split("@")[-1].startswith(cli.version) for t in cli.tarballs)
     assert openshell.IMAGE_PATHS == (
         "/bin",
@@ -248,7 +268,7 @@ def test_a_batch_builds_openshell_ready_over_its_agent_ready(tmp_path, store) ->
     assert pulls[-1][-1] == f"oci-archive:{agent.archive}"
     # the tarballs reach the build only bind-mounted, in no layer
     tag = f"sandbox/tasks/{SET_ID}/{TASK}/openshell_ready"
-    assert sorted(ex.mounted[tag]) == sorted(t.name for t in openshell.tarballs())
+    assert sorted(ex.mounted[tag]) == sorted(t.name for t in openshell.tarballs(SET_ID))
     layer_names = [m.name for layer in oci.iter_layers(Path(shell.archive)) for m in layer]
     assert not [n for n in layer_names if n.endswith(".tgz")]
     # the fit check: as the identity, offline, over the WorkingDir and each executable
@@ -257,8 +277,8 @@ def test_a_batch_builds_openshell_ready_over_its_agent_ready(tmp_path, store) ->
     # in a container of the written archive, whose digest the record names (never a local tag)
     assert ex.from_archives == [shell.archive]
     (fit,) = ex.fits
-    assert fit == openshell.fit_argv("/app")
-    assert fit[4] == "/app" and fit[-2:] == list(openshell.binaries())
+    assert fit == openshell.fit_argv("/app", SET_ID)
+    assert fit[4] == "/app" and fit[-2:] == list(openshell.binaries(SET_ID))
     # the record: its statement, from the archive's bytes
     assert record["variant"] == "openshell_ready" and record["tests_included"] is False
     assert record["image"]["repository"] == tag
@@ -274,13 +294,15 @@ def test_a_batch_builds_openshell_ready_over_its_agent_ready(tmp_path, store) ->
                 "binary_sha256": _sha(BINARY_BYTES[cli.name]),
                 "tarballs": [{"name": t.name, "sha256": t.sha256} for t in cli.tarballs],
             }
-            for cli in openshell.AGENT_CLIS
+            for cli in openshell.agent_clis(SET_ID)
         ],
     }
     assert "openshell" not in agent_record
     # the recipe: the base definition, the agent_ready overlay's bytes and its own
     (base_text,) = [f for f in ex.containerfiles if f.startswith("FROM python@sha256:")]
-    files = tuple((t.name, (store / f"{t.sha256}.tgz").read_bytes()) for t in openshell.tarballs())
+    files = tuple(
+        (t.name, (store / f"{t.sha256}.tgz").read_bytes()) for t in openshell.tarballs(SET_ID)
+    )
     under = recipes.agent_ready(
         SET_ID, f"sandbox/tasks/{SET_ID}/{TASK}/base@{BASE_DIGEST_PLACEHOLDER}", TASK, ""
     )
@@ -292,7 +314,7 @@ def test_a_batch_builds_openshell_ready_over_its_agent_ready(tmp_path, store) ->
         overlay=under.bytes
         + b"# openshell_ready over agent_ready\n"
         + over.bytes
-        + openshell.rules_bytes(),
+        + openshell.rules_bytes(SET_ID),
         build_args={},
     )
     assert record["recipe_sha256"] != agent_record["recipe_sha256"]
@@ -305,7 +327,7 @@ def test_the_recipe_covers_the_rules_the_image_is_built_and_checked_under(
     serves an image built under another rule."""
     _, _, _, outcomes = _run(tmp_path, store)
     first = _record(outcomes["openshell_ready"])["recipe_sha256"]
-    rules = openshell.rules_bytes()
+    rules = openshell.rules_bytes(SET_ID)
     for name, value in (
         ("FIT_SCRIPT", openshell.FIT_SCRIPT + "true\n"),
         ("CONTROL_ROOTS", (*openshell.CONTROL_ROOTS, "/run/another")),
@@ -313,7 +335,7 @@ def test_the_recipe_covers_the_rules_the_image_is_built_and_checked_under(
     ):
         with monkeypatch.context() as m:
             m.setattr(openshell, name, value)
-            assert openshell.rules_bytes() != rules, name
+            assert openshell.rules_bytes(SET_ID) != rules, name
     again = tmp_path / "again"
     again.mkdir()
     monkeypatch.setattr(openshell, "FIT_SCRIPT", openshell.FIT_SCRIPT + "true\n")
@@ -365,7 +387,7 @@ def test_a_failing_fit_check_refuses_openshell_ready_only(tmp_path, store) -> No
 
 @pytest.mark.parametrize("damage", ["none", "missing", "tampered", "symlink"])
 def test_the_store_must_hold_each_pinned_tarball(tmp_path, store, damage) -> None:
-    first = openshell.tarballs()[1]
+    first = openshell.tarballs(SET_ID)[1]
     path = store / f"{first.sha256}.tgz"
     given: Path | None = store
     if damage == "none":
@@ -399,9 +421,9 @@ def test_the_store_must_hold_each_pinned_tarball(tmp_path, store, damage) -> Non
 def test_an_executable_that_is_not_its_pin_refuses_openshell_ready(
     tmp_path, store, monkeypatch
 ) -> None:
-    clis = list(openshell.AGENT_CLIS)
+    clis = list(openshell.AGENT_CLIS[SET_ID])
     clis[1] = dataclasses.replace(clis[1], binary_sha256="0" * 64)
-    monkeypatch.setattr(openshell, "AGENT_CLIS", tuple(clis))
+    monkeypatch.setitem(openshell.AGENT_CLIS, SET_ID, tuple(clis))
     _, _, _, outcomes = _run(tmp_path, store)
     shell = outcomes["openshell_ready"]
     assert shell.status == "refused"
@@ -449,11 +471,15 @@ def test_over_an_agent_ready_that_runs_as_another_user_the_user_is_restored(
 
 
 def test_openshell_ready_is_terminal_bench_2s_and_needs_agent_ready(tmp_path, store) -> None:
-    assert [s for s, path in SET_VARIANTS.items() if "openshell_ready" in path] == [SET_ID]
-    assert openshell.SETS == (SET_ID,)
-    files = tuple((t.name, b"") for t in openshell.tarballs())
+    assert [s for s, path in SET_VARIANTS.items() if "openshell_ready" in path] == [
+        SET_ID,
+        "terminal-bench-2-1",
+    ]
+    assert openshell.SETS == (SET_ID, "terminal-bench-2-1")
+    assert set(openshell.AGENT_CLIS) == set(openshell.SETS)
+    files = tuple((t.name, b"") for t in openshell.tarballs(SET_ID))
     with pytest.raises(ValueError, match="no openshell_ready recipe"):
-        recipes.openshell_ready("terminal-bench-2-1", f"x@sha256:{'0' * 64}", "/app", files)
+        recipes.openshell_ready("terminal-bench-3", f"x@sha256:{'0' * 64}", "/app", files)
     url, commit, _ = _upstream(tmp_path)
     with pytest.raises(BuildInputError, match="list both"):
         run_batch(
@@ -482,7 +508,8 @@ def _shell_record(**over) -> dict:
         openshell=openshell.statement(
             "sha256:" + "3" * 64,
             "/app",
-            {cli.binary: cli.binary_sha256 for cli in openshell.AGENT_CLIS},
+            {cli.binary: cli.binary_sha256 for cli in openshell.agent_clis(SET_ID)},
+            SET_ID,
         ),
     )
     args.update(over)
@@ -812,9 +839,9 @@ def test_a_volume_overlapping_a_control_root_either_way_is_refused(root, volume)
 
 
 def test_the_step_is_one_shell_command_over_the_pinned_context() -> None:
-    files = tuple((t.name, b"") for t in openshell.tarballs())
+    files = tuple((t.name, b"") for t in openshell.tarballs(SET_ID))
     for workdir in ("/app", "/srv/task/work"):
-        step = openshell.steps(workdir, files)
+        step = openshell.steps(workdir, files, SET_ID)
         prefix = f"RUN --mount=type=bind,target={openshell.CONTEXT_TARGET} "
         assert step.startswith(prefix) and step.endswith("\n") and step.count("\n") == 1
         subprocess.run(["sh", "-n", "-c", step[len(prefix) :]], check=True)
@@ -822,9 +849,9 @@ def test_the_step_is_one_shell_command_over_the_pinned_context() -> None:
     assert step.index(openshell.unlink_step("/srv/task/work")) < step.index("chown -hR 1000:1000")
     assert "s#^\\([^:]*:[^:]*:1000:[^:]*:[^:]*:\\)[^:]*:#\\1/srv/task/work:#" in step
     with pytest.raises(ValueError, match="pinned agent CLI tarballs"):
-        openshell.steps("/app", files[:-1])
+        openshell.steps("/app", files[:-1], SET_ID)
     with pytest.raises(ValueError, match="pinned agent CLI tarballs"):
-        openshell.steps("/app", tuple(reversed(files)))
+        openshell.steps("/app", tuple(reversed(files)), SET_ID)
 
 
 def test_the_hardlink_break_leaves_no_inode_outside_the_workdir_to_the_chown(tmp_path) -> None:
@@ -1080,7 +1107,72 @@ def test_the_overlay_command_prints_the_openshell_ready_definition(store, capsys
     ref = f"{AGENT}@sha256:{'7' * 64}"
     argv = ["overlay", "--set", SET_ID, "--variant", "openshell_ready", "--base-ref", ref]
     assert cli_main([*argv, "--workdir", "/app", "--agent-cli-store", str(store)]) == 0
-    files = tuple((t.name, (store / f"{t.sha256}.tgz").read_bytes()) for t in openshell.tarballs())
+    files = tuple(
+        (t.name, (store / f"{t.sha256}.tgz").read_bytes()) for t in openshell.tarballs(SET_ID)
+    )
     assert capsys.readouterr().out == recipes.openshell_ready(SET_ID, ref, "/app", files).dockerfile
     assert cli_main(argv) == 3
     assert "openshell_ready needs --workdir and --agent-cli-store" in capsys.readouterr().err
+
+
+# ------------------------------------------------------------------------ Terminal-Bench 2.1
+
+TB21 = "terminal-bench-2-1"
+
+
+def test_terminal_bench_2s_rules_bytes_are_unchanged_by_the_per_set_pins() -> None:
+    """Terminal-Bench 2.0's openshell_ready rules (and so its recipe digests) are the 0.8.4 bytes:
+    adding Terminal-Bench 2.1's pins rebuilds none of its images."""
+    assert (
+        _sha(openshell.rules_bytes(SET_ID))
+        == "ed048c9c8eb9d5ca5affeffc2f9c80c1fbbfd77fe87518bad70d0c75ba818a80"
+    )
+
+
+def test_terminal_bench_2_1_pins_claude_code_2_1_126() -> None:
+    claude, codex = openshell.agent_clis(TB21)
+    assert (claude.name, claude.version) == ("claude-code", "2.1.126")
+    assert claude.binary_sha256 == (
+        "fce96968d275161ff65a4c19fc6434efc6973d9f6d35dc3992a2ba0553cac18e"
+    )
+    assert [(t.name, t.sha256) for t in claude.tarballs] == [
+        (
+            "claude-code-2.1.126.tgz",
+            "2b773dc4d2f67cf41f84d3327199cbb9db2c291c1877f1c1835686062ffdd4a0",
+        ),
+        (
+            "claude-code-linux-x64-2.1.126.tgz",
+            "7e4a55bdc7a02c0f593a3fbf3cbd384420a0635171f9cdb3dacfb0cfe3ca591f",
+        ),
+    ]
+    assert codex == openshell.agent_clis(SET_ID)[1]
+    assert openshell.rules_bytes(TB21) != openshell.rules_bytes(SET_ID)
+    with pytest.raises(ValueError, match="no openshell_ready recipe"):
+        openshell.agent_clis("terminal-bench-3")
+
+
+def test_terminal_bench_2_1_builds_openshell_ready_over_its_agent_ready(
+    tmp_path, store, monkeypatch
+) -> None:
+    """The same build as Terminal-Bench 2.0's, under Terminal-Bench 2.1's set id: the context is
+    its own pins' tarballs and the record states Claude Code 2.1.126."""
+    here = sys.modules[__name__]
+    static = here.load_catalog()
+
+    def with_tb21() -> dict:
+        catalog = copy.deepcopy(static)
+        (tb2,) = [s for s in catalog["sets"] if s["set_id"] == "terminal-bench-2"]
+        catalog["sets"].append({**copy.deepcopy(tb2), "set_id": TB21})
+        return catalog
+
+    monkeypatch.setattr(here, "load_catalog", with_tb21)
+    monkeypatch.setattr(here, "SET_ID", TB21)
+    monkeypatch.setattr(here, "AGENT", f"sandbox/tasks/{TB21}/{TASK}/agent_ready")
+    _, _, ex, outcomes = _run(tmp_path, store)
+    shell = outcomes["openshell_ready"]
+    assert shell.status == "built", shell.message
+    record = _record(shell)
+    assert record["set_id"] == TB21
+    assert [c["version"] for c in record["openshell"]["agent_clis"]] == ["2.1.126", "0.169.1"]
+    tag = f"sandbox/tasks/{TB21}/{TASK}/openshell_ready"
+    assert sorted(ex.mounted[tag]) == sorted(t.name for t in openshell.tarballs(TB21))

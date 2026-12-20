@@ -50,8 +50,9 @@ SCHEMA_V2_ID = "chutes.sandbox-trial-result.v2"
 PATCH_TRANSFER_CLAIM = (
     "Only the candidate's patch crosses into a clean grader TD. The candidate's processes, files "
     "outside the diff and session state cannot affect grading. The patch itself runs under the "
-    "benchmark's own evaluation, so the verdict is exactly as strong as the official benchmark's "
-    "evaluation of that patch: a patch can still game weak tests, as with the official harness."
+    "benchmark's own evaluation in that TD, as root, before the verdict is read there: a patch "
+    "can game weak tests, as with the official harness, and its code can act on the TD it is "
+    "graded in."
 )
 
 TD_CODES = frozenset(

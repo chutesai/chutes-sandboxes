@@ -102,8 +102,9 @@ CHILD_FIRST = "first"
 CHILD_RERUN = "rerun"
 CHILD_RESUBMIT = "resubmit"
 CHILD_KINDS = (CHILD_FIRST, CHILD_RERUN, CHILD_RESUBMIT)
-# Among them, the QA harness's ``direct`` agent and AutomationBench's function-calling
-# agent ``automationbench-api`` (the shared module's ``RUN_AGENTS``).
+# Among them, the QA harness's ``direct`` agent, AutomationBench's function-calling
+# agent ``automationbench-api`` and mini-swe-agent's own agent loop ``mini-swe-agent`` (the shared
+# module's ``RUN_AGENTS``).
 AGENTS = (
     "terminus-2",
     "oracle",
@@ -111,6 +112,7 @@ AGENTS = (
     "codex",
     "direct",
     "automationbench-api",
+    "mini-swe-agent",
 )
 QA_AGENT = "direct"
 TEE_REQUESTS = ("tdx", "sev-snp", "any")

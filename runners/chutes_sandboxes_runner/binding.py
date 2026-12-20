@@ -23,7 +23,12 @@ allocates, each with its own runner record:
    ``variant.RunnerRelay.problems`` (the hosted policy, the ``run-relay`` provider, the pin
    table's OpenShell release, the relay naming this runner), and the trial's relay token is
    sealed to it and installed (``RunnerRelay.admit``: the runner's own live attestation check)
-   before ``sandbox_bound``; either failing is ``binding_mismatch``. It passes:
+   before ``sandbox_bound``; either failing is ``binding_mismatch``. Under a run spec in
+   installed-CLI root mode (``root_mode``) an agent TD is a v4 session naming the spec's
+   ``agent_mode`` whose plan is the plan v2 of the spec's agent plan with this runner's relay
+   (``root_mode.RootModeRelay.problems``), and the trial's relay token is minted and opened on the
+   relay (``RootModeRelay.admit``) before ``sandbox_bound``; every other TD of any run names no
+   ``agent_mode``. It passes:
    ``sandbox_bound``, once, before the first operation (the recorder refuses an SL-08 operation
    on a sandbox before it). It fails: ``trial_latch {binding_mismatch, sandbox_id}``, then
    ``sandbox_unadmitted {binding_mismatch}``, and the sandbox is refused pre-start
@@ -35,8 +40,11 @@ allocates, each with its own runner record:
 4. **Cleanup**: the runner's delete (``close:<sandbox_id>``).
 
 The secret scan of sandbox calls: an upload's body and an exec's or process's argv and
-env values are scanned for the provider key and the run credential before the accept; a hit
-appends ``trial_latch {secret_in_body}`` and sends nothing. ``api_refused_details`` names, for a
+env values are scanned for the provider key and the run credential (and a root-mode trial's relay
+token) before the accept; a hit appends ``trial_latch {secret_in_body}`` and sends nothing. After
+that scan, the one exec a root-mode trial's token is placed in gets it
+(``root_mode.RootModeRelay.place_token``: its agent TD's Claude Code exec, whose env names the
+placeholder). ``api_refused_details`` names, for a
 trial's claim, the runner TD and the seq of each refused outcome (J7). ``LoopBridge`` lets
 another event loop (a session's own thread) append through the run's one recorder.
 """
@@ -205,6 +213,10 @@ def pre_use_problems(
         # The variant: the session's plan is the plan v2 the runner derives (the create posted
         # the spec's plan), and its OpenShell block binds to this runner's relay.
         problems += variant.problems(session, params) if variant is not None else ["relay"]
+    elif role == "agent" and ss.spec_root_mode(spec):
+        # Installed-CLI root mode: the spec's agent plan with this runner's relay, and the
+        # spec's agent_mode (the run's relay: ``root_mode.RootModeRelay``).
+        problems += variant.problems(session, params) if variant is not None else ["relay"]
     else:
         need(egress.get("plan_sha256") == params.get("plan_sha256"), "plan_sha256")
         need(
@@ -212,6 +224,7 @@ def pre_use_problems(
             and ss.canonical_sha256(plans[role]) == egress.get("plan_sha256"),
             "spec plan",
         )
+        need(ss.AGENT_MODE_KEY not in session, "agent_mode")
     need(params.get("process") == (session.get("process") or {}).get("requested"), "process")
     need(params.get("lifetime_seconds") == session.get("lifetime_max_seconds"), "lifetime")
     session_of_spec = ss.RUN_SESSION_SCHEMAS.get(str(spec.get("schema")))
@@ -489,11 +502,12 @@ class RunnerClient(SandboxClient):
         if (
             not problems
             and document is not None
-            and document.get("schema") == ss.SESSION_SCHEMA_V5
             and document.get("role") == "agent"
+            and (document.get("schema") == ss.SESSION_SCHEMA_V5 or ss.root_mode_session(document))
         ):
             # The variant's agent TD: the trial's relay token, sealed by this runner to the
-            # session it checked itself, installed before any use.
+            # session it checked itself, installed before any use. A root-mode agent TD: the
+            # trial's token minted and served (``root_mode.RootModeRelay.admit``).
             problems = (
                 await bindings.variant.admit(
                     self,
@@ -554,6 +568,10 @@ class RunnerClient(SandboxClient):
         self, sandbox_id: str, argv: list[str], *, env: Mapping[str, str] | None = None, **kw: Any
     ) -> dict[str, Any]:
         await self._scan(sandbox_id, *argv, *(env or {}).values())
+        # A root-mode trial's token, in its agent's Claude Code exec only (after the scan).
+        place = getattr(self.bindings.variant, "place_token", None)
+        if callable(place):
+            env = place(sandbox_id, env)
         return await super().exec(sandbox_id, argv, env=env, **kw)
 
     async def start_process(

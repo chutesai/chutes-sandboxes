@@ -1088,12 +1088,19 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
             "boundary",
             "trust_domain",
             "slot_class",
+            # Installed-CLI root mode: a run's agent sandbox (chutes-api's create takes it).
+            "agent_mode",
         }
         extra = set(body) - allowed
         if extra:
             return _err(400, "invalid_request", f"unknown field {sorted(extra)[0]}")
         if ("image" in body) == ("build_ref" in body):
             return _err(400, "invalid_request", "exactly one of image, build_ref")
+        if "agent_mode" in body and (
+            body["agent_mode"] != "installed_cli_root"
+            or (body.get("run") or {}).get("role") != "agent"
+        ):
+            return _err(422, "agent_mode_scope", "agent_mode is a run's agent sandbox's")
         tee = body.get("tee", "any")
         if tee not in ("tdx", "sev-snp", "any"):
             return _err(400, "invalid_request", "tee", details={"field": "tee"})
@@ -1433,6 +1440,7 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
                 "phase": sbx.phase,
                 "user": body.get("user"),
                 "argv": body.get("argv"),
+                "env": dict(body.get("env") or {}),
                 "refused": refused,
             }
         )
