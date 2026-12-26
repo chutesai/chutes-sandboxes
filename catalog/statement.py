@@ -6,8 +6,8 @@ writes them and never prints key material. Every output is create-only.
 
 **Before anything is signed** (``check``, and inside ``payload`` and ``sign``): a list in which a
 listed task has no passing reference run under its own plan is refused, naming the tasks
-(``reference_run_problems``). A task with a ``grading_network`` or a
-``storage_class`` needs its run's export for that: ``--exports <dir>`` with ``<sha256>.tar`` in it.
+(``reference_run_problems``). A task with a ``grading_network``, a ``grading_unanswered``, a
+``storage_class`` or a ``security_profile`` needs its run's export for that: ``--exports <dir>`` with ``<sha256>.tar`` in it.
 The export's key is derived again with the repository's runner package (``runners/``, or installed).
 
     python catalog/statement.py check --file catalog/sets.json [--exports <dir>]
@@ -180,11 +180,12 @@ def reference_run_problems(doc: Mapping[str, Any], exports: str | Path | None = 
     (``SETS_WITHOUT_REFERENCES`` aside): oracle evidence at the full reward, for its own images
     (``_check_evidence``), whose key names the plans this list gives the task now (``expected_plans``
     over the set's hosts and the entry's ``grading_network``). That is the list's own word, so a task
-    with a ``grading_network`` or a ``storage_class`` also needs its run's export,
+    with a ``grading_network``, a ``grading_unanswered``, a ``storage_class`` or a
+    ``security_profile`` also needs its export,
     ``<exports>/<sha256>.tar`` by the key's ``bundle_sha256``: verified, an oracle run of the set
     that holds the passing trial, its key derived from the export (the runner's ``oracle_key``, as
-    the generator derives it) equal to the list's, and its spec naming the task's storage class. An
-    export given for any other task is held to the same."""
+    the generator derives it) equal to the list's, and its spec naming the task's storage class and
+    security profile. An export given for any other task is held to the same."""
     problems: list[str] = []
     runs: dict[str, Any] = {}
     for item in doc["sets"]:
@@ -215,7 +216,13 @@ def _reference_problem(
         item["harness"], item["grading"]["mode"], allow, task
     ):
         return "its reference run had other network plans than the ones this list gives the task"
-    named = [name for name in ("grading_network", catalog.STORAGE_CLASS) if name in task]
+    values = (
+        "grading_network",
+        "grading_unanswered",
+        catalog.STORAGE_CLASS,
+        catalog.SECURITY_PROFILE,
+    )
+    named = [name for name in values if name in task]
     digest = key.get("bundle_sha256")
     path = None if exports is None or digest is None else exports / f"{digest}.tar"
     if path is None or not path.is_file():
@@ -238,6 +245,7 @@ def _export_problem(
     except ImportError:
         return "its reference run's export cannot be read here (no chutes_sandboxes_runner)"
     task_id, wanted = task["task_id"], task.get(catalog.STORAGE_CLASS)
+    profile = (task.get(catalog.SECURITY_PROFILE) or {}).get("name")
     key, ref = task["evidence"]["key"], str(task["evidence"]["ref"])
     digest = str(key["bundle_sha256"])
     if digest not in runs:
@@ -294,6 +302,17 @@ def _export_problem(
     if ran != {wanted}:
         named = ", ".join(sorted(str(value) for value in ran)) or "no"
         return f"its reference run used storage class {named}, not the listed {wanted}"
+    try:
+        profiles = {
+            ss.task_security_profile(entry)
+            for entry in run.spec.get("tasks") or []
+            if isinstance(entry, dict) and entry.get("task_id") == task_id
+        }
+    except ss.SessionError:
+        return "its reference run's spec names an unknown security profile"
+    if profiles != {profile}:
+        named = ", ".join(sorted(str(value) for value in profiles)) or "no"
+        return f"its reference run used security profile {named}, not the listed {profile}"
     return None
 
 

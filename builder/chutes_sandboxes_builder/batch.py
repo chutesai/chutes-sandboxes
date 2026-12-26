@@ -60,12 +60,12 @@ ever used here. Outcomes are per task and variant; the batch reports failure unl
 listed variant of every task produced (or had already produced) an image: it never claims a
 batch that built nothing.
 
-The variant path of each listed set (``SET_VARIANTS``): Harbor ``terminal-bench-2`` base,
-agent_ready and openshell_ready; ``terminal-bench-2-1`` base and agent_ready; ``swebench-verified``
-and ``swebench-pro-v2`` base, agent_ready and grader_ready; any other set base only. A variant
-outside a set's path is refused before anything runs.
+The variant path of each listed set is in ``SET_VARIANTS``: base and agent_ready, then
+openshell_ready for ``terminal-bench-2`` and ``terminal-bench-2-1``, and grader_ready for the sets
+whose row has it; any other set builds base only. A variant outside a set's path is refused before
+anything runs.
 
-openshell_ready (``recipes/openshell.py``; Terminal-Bench 2.0 only): the task's agent_ready image
+openshell_ready (``recipes/openshell.py``; Terminal-Bench 2.0 and 2.1): the task's agent_ready image
 made fit for a hosted OpenShell agent sandbox, built ``FROM <agent_ready name>@<agent_ready digest>``
 (the agent_ready archive of this batch, built now or served from the ledger, loaded into local
 storage as the base is), so a batch that lists it lists agent_ready too. The pinned agent CLI

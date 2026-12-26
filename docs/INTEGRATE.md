@@ -255,7 +255,7 @@ The five steps of the site's Start page, each with the section that details it:
 
 ## 2. Install
 
-`chutes_sandboxes` is a wheel (`chutes_sandboxes-0.8.12-py3-none-any.whl` at this version) served
+`chutes_sandboxes` is a wheel (`chutes_sandboxes-0.8.13-py3-none-any.whl` at this version) served
 behind your site's sign-in; the site shows its file name and sha256 next to the download. It
 needs Python 3.12 and installs into the same environment as verifiers (0.3.1 or 0.4.0) or
 Harbor 0.25.0 (0.24.0 for the tasks section 4 names). The site serves the wheel, and
@@ -268,8 +268,8 @@ refused on these routes, and the site serves no wheel under `/dl/`. Compare the 
 shows, and install it only if the check passes:
 
 ```sh
-echo "<sha256 shown on the site>  chutes_sandboxes-0.8.12-py3-none-any.whl" | sha256sum -c &&
-  python -m pip install ./chutes_sandboxes-0.8.12-py3-none-any.whl
+echo "<sha256 shown on the site>  chutes_sandboxes-0.8.13-py3-none-any.whl" | sha256sum -c &&
+  python -m pip install ./chutes_sandboxes-0.8.13-py3-none-any.whl
 ```
 
 **The verify extra.** Checking an evidence export's TEE evidence offline (section 9, "Verifying an
@@ -292,7 +292,7 @@ Download it the same way, compare its sha256, then install both files together:
 
 ```sh
 echo "<sha256 shown on the site>  chutes_attest-0.8.5-py3-none-any.whl" | sha256sum -c &&
-  python -m pip install './chutes_sandboxes-0.8.12-py3-none-any.whl[verify]' \
+  python -m pip install './chutes_sandboxes-0.8.13-py3-none-any.whl[verify]' \
     ./chutes_attest-0.8.5-py3-none-any.whl
 ```
 
@@ -629,7 +629,9 @@ graded = ChutesConfig(image="python:3.12-slim", allow=TESTS,
   sent in the sandbox's own form: `.` and `..` resolved on the path's text, and repeated and
   trailing `/` dropped, so an artifact a task declares as `/app/evalbench/` is sent as
   `/app/evalbench`. A path that is not absolute, that names `/`, or whose `..` climbs above `/`
-  is refused with `invalid_request` before any request, and the sandbox stays usable.
+  is refused with `invalid_request` before any request, and the sandbox stays usable. Only a
+  directory's upload may name `/`: Harbor puts a prebuilt-image task's `environment/` there when
+  neither the task nor its image names a workdir.
 - **Multi-step tasks.** One agent sandbox runs every step, and each step's verifier gets its own
   grader. The trial's reward is the last step's: a task of more than one step must set
   `multi_step_reward_strategy = "final"`, and only its last step may set `min_reward`. Under
@@ -967,7 +969,10 @@ for a Harbor job.
 - Capabilities are `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `FSETID`, `KILL`, `NET_BIND_SERVICE`,
   `SETFCAP`, `SETGID`, `SETPCAP` and `SETUID`: there is no `SYS_CHROOT`, `SYS_PTRACE` or
   `NET_RAW`, and `no-new-privileges` stops setuid elevation (sudo). Unlike Docker, a non-root
-  `process.user` also holds these ten as ambient capabilities (measured with podman 5.7).
+  `process.user` also holds these ten as ambient capabilities (measured with podman 5.7). A
+  benchmark task whose signed entry names a security profile has that one thing more in a hosted
+  run ([section 7](#7-grading-wording), "A task in a named security profile"); a sandbox you create
+  yourself has the standard profile always.
 - The image's ENTRYPOINT and CMD never run: the container runs `sleep infinity`, so `sleep`
   must exist in the image, and a process started with `log_path` needs `sh`. `VOLUME` and
   `HEALTHCHECK` are ignored.
@@ -1048,6 +1053,21 @@ for a Harbor job.
   ineligible_reason}`, `plan_sha256` the digest of the grader's plan, or `null` for offline
   grading, in the run view `GET /v1/runs/{id}`, in each trial row and in each trial's
   `result.json`), and in the offline check's line (section 9).
+- **An address left unanswered while grading.** Some tests need a connection that times out, and
+  inside a sandbox every address is answered: the egress service accepts each connection and then
+  closes the ones the plan does not allow. A patch-transfer task whose entry carries
+  `grading_unanswered`: `{"address": "10.255.255.1", "port": 80, "reason": "..."}` is graded with
+  one rule more in its grader TD's firewall, which drops every packet to that address and port. Its
+  grader reaches no host, as any offline grader. The grader's plan is
+  `chutes.sandbox-egress-plan.v3`, the offline plan with `unanswered: {address, port}`, and its
+  signed close counts the dropped packets (`unanswered` in `egress_summary`). No request can ask for
+  such a plan, for a sandbox or a run (`400 egress_policy_invalid`): it comes from the signed task
+  list alone. All tasks of one run must have the same grader plan (`grading_network_mixed`), so a
+  batch puts such tasks in runs of their own. Every trial of such a task has a grader TD of its own:
+  a run or batch of it on the OpenShell variant or in a shared VM is refused (`400
+  invalid_request`, `details.reason` `grading_unanswered_scope`), naming those tasks
+  (`details.tasks`, the first ten, and `details.count`). The trial view shows the address, the
+  port and the reason (`grading_unanswered`, else `null`).
 - **Not leaderboard-eligible: a grading host that can serve the project's source.** Egress rules
   are a host and its ports, not a path. Some hosts can serve a task project's own later source, so
   a grader that reaches one while it runs the agent's patch could fetch the fix: code hosts
@@ -1092,6 +1112,37 @@ for a Harbor job.
   offline check compares the three (section 9). It applies to hosted runs: a sandbox you create
   yourself for such a task takes the rule by image size. Clients before 0.8.11 refuse the
   evidence export of a run with such a task (rule J5).
+- **A task in a named security profile.** A task whose entry carries `security_profile`:
+  `{"name": "chroot-v1", "reason": "..."}` runs its agent sandbox in that profile instead of the
+  standard one ([section 6](#6-differences-from-docker)); the reason says why the task needs it.
+  - `chroot-v1` is the standard profile with the capability `SYS_CHROOT` and the `chroot` system
+    call: a process of the sandbox that holds the capability (root, or a non-root default user) may
+    change its own root directory to one inside the sandbox. Mounts, namespaces, device nodes,
+    `ptrace` and the rest stay refused.
+  - `traceme-v1` is the standard profile with one request of the `ptrace` system call,
+    `PTRACE_TRACEME`: a process may ask its own parent to trace it. Every other request stays
+    refused, so no process can attach to another or resume a traced one; a process can read the
+    memory of one it started, as in every profile. `clone` with `CLONE_PARENT` or `CLONE_PTRACE` is
+    refused as well. In this profile a command whose own process stops under its parent outside the
+    sandbox is killed and reported with signal 9; when another process of the sandbox ended it
+    first, its outcome is unknown (`outcome_unknown`). The offline check asks of a trial's signed
+    records that its reward was read from a reward file after the sandbox's last exec, and that this
+    exec ended by its own exit (R11). That this exec was the verifier's rests on the runner build,
+    which you pin with `--runner-digest`.
+
+  In both, `no-new-privileges` stays on and nothing outside the sandbox changes. Only a task graded
+  in the agent's sandbox carries the field, listed or excluded. It comes from the signed task list
+  for model and oracle runs alike, and no request can set it (a request that carries it is refused).
+  Such a task runs in a standard Isolated VM on TDX: a run or batch with one on SEV-SNP, in a Shared
+  VM or on the OpenShell variant is refused with `invalid_request`, `details.reason`
+  `security_profile_scope`, naming every such task at once (`details.tasks`, the first ten, and
+  `details.count`; `details.field` names the field to change, for a batch as in its body:
+  `run.tee`). With `tee: any` the run binds TDX and is held to TDX's capacity. The run specification
+  signs the name (`tasks[].security_profile`), and the views show it with its reason: a run's
+  `security_profiles` by task id, each trial's, and each task row's of a batch
+  (`security_profile`, `null` for the standard profile). Each sandbox's signed session names the
+  profile it ran in with its capabilities and seccomp digest, and the offline check compares them
+  all (section 9). Clients before 0.8.13 refuse the evidence export of a run with such a task.
 - **The image of an OpenShell variant run.** A task whose entry carries `openshell_image` (an
   image object as `image` is, never null) has its own build for the variant, made over its agent
   image: a hosted OpenShell variant run ([section 14](#14-the-openshell-sandbox-variant)) runs its
@@ -1356,9 +1407,9 @@ attestation in a browser.
 - **Who checks, now:** Chutes' API runs the match. `GET /v1/runs/{id}/evidence` exports a
   secret-free bundle so that it can be repeated independently; see `docs/EVIDENCE.md`.
   `python -m chutes_sandboxes.verify` repeats the checks on your machine, the TEE evidence
-  included (below). Code and pins are identified by digest. The 1.25.3 guest images are built
-  from public sources: chutesai/chutes-vm-images at 08225b33, whose sandbox runtime submodule is
-  chutesai/chutes-sandbox-runtime at ecae6764.
+  included (below). Code and pins are identified by digest. The 1.25.6 guest images are built
+  from public sources: chutesai/chutes-vm-images at e74027d6, whose sandbox runtime submodule is
+  chutesai/chutes-sandbox-runtime at 61b747a1.
 
 ### Verifying an export offline
 
@@ -1543,7 +1594,10 @@ the trials the benchmark's verifier graded, and counts the trials not scored by 
   ...>", its label has `leaderboard_eligible: false` and `ineligible_reason`
   `grading_host_can_serve_source`, and the report's `leaderboard_eligible` is `false`. A signed
   entry, listed or excluded, whose `grading_network` the list's own rules refuse fails the
-  check.
+  check. The run of a task with an address left unanswered (section 7) says "offline grading with
+  10.255.255.1:80 left unanswered" in its line and in each trial's `--details` line, and `--json`
+  gives each of its trials `{address, port, reason, packets}` (`grading_unanswered`, a key no other
+  run's report has): `packets` is the count its grader TD's signed close gives.
 - **The API's decisions.** The line counts each trial by the class the runner signed, and
   compares it with the class the API decided (`result.json`, which nothing signs: its `class`
   and its published result's). A decision more conservative than the signed class is a
@@ -2132,18 +2186,18 @@ python -m chutes_sandboxes.openshell seal --sandbox ID --policy POLICY.yaml \
   repeats every check, opens the envelope in a short-lived helper process and installs the values
   into its own OpenShell gateway. The workload sees `openshell:resolve:env:<KEY>` placeholders
   only; OpenShell substitutes a value only on the endpoints, binaries and placements its profile
-  binds it to. The client seals to the variant's members of image 1.25.3-os1
-  (`cpu-gcp-tdx-1.25.3-os1-4vcpu`, OpenShell v0.1.10) on the five GCE TDX firmware builds of the
-  release's signed firmware index (`c2d4fbbf`): its pin table lists each build's MRTD with the
-  RTMR0 values of that build. The table also lists the members of image 1.23.0-os1
-  (`cpu-gcp-tdx-1.23.0-os1-4vcpu`) on two of those builds (`624ac419` and `53c558fe`, of index
-  `1b4710f6`) for verification only: their
-  exports still verify, but they do not accept new credentials, and a seal to one (provider
-  credentials, or a hosted run's relay token) is refused at the first check with a reason naming
-  the image. A member of any other image is refused at the first check, and so is a member on any
-  other Google firmware build, including one the service admits automatically under its firmware
-  floor, until a client with that build's entry ships. The pin table names no release id, so a
-  re-registration of the variant (a new release id for the same image) does not affect this client.
+  binds it to. The client seals to the variant's members of images 1.25.6-os1
+  (`cpu-gcp-tdx-1.25.6-os1-4vcpu`) and 1.25.3-os1 (`cpu-gcp-tdx-1.25.3-os1-4vcpu`), both with
+  OpenShell v0.1.10, on six GCE TDX firmware builds, Google's build `867ee19c` of 2026-12-07 the
+  latest: its pin table lists each build's MRTD with the RTMR0 values of that build. The table also
+  lists the members of image 1.23.0-os1 (`cpu-gcp-tdx-1.23.0-os1-4vcpu`) on two of those builds
+  (`624ac419` and `53c558fe`, of index `1b4710f6`) for verification only: their exports still
+  verify, but they do not accept new credentials, and a seal to one (provider credentials, or a
+  hosted run's relay token) is refused at the first check with a reason naming the image. A member
+  of any other image is refused at the first check, and so is a member on any other Google firmware
+  build, including one the service admits automatically under its firmware floor, until a client
+  with that build's entry ships. The pin table names no release id, so a re-registration of the
+  variant (a new release id for the same image) does not affect this client.
 - **Verifying a variant export offline.** `python -m chutes_sandboxes.verify` (section 9) reads
   the format with sessions v5 (`chutes.sandbox-evidence-bundle.v4`), with each variant VM's
   OpenShell files named by their sha256. For a variant sandbox it adds nine checks to those every

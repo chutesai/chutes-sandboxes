@@ -25,6 +25,7 @@ import copy
 import datetime as dt
 import json
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from chutes_sandboxes import sandbox_session as ss
@@ -113,12 +114,44 @@ def root_mode_run(
     label: str = LABEL,
 ) -> dict[str, Any]:
     """The converted run's crosscheck view (module docstring)."""
-    golden = json.loads(GOLDEN.read_text())["view"]
+    return isolated_run(
+        GOLDEN,
+        root_spec,
+        root_agent_session,
+        edit=edit,
+        spec_edit=spec_edit,
+        relay_runner=relay_runner,
+        label=label,
+    )
+
+
+def isolated_run(
+    golden_path: Path,
+    to_spec: Callable[[dict[str, Any]], dict[str, Any]],
+    to_agent: Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]],
+    *,
+    edit: SessionEdit | None = None,
+    spec_edit: Callable[[dict[str, Any]], None] | None = None,
+    record_edit: Callable[[str, dict[str, Any]], None] | None = None,
+    relay_runner: bool = False,
+    label: str,
+    serving: dict[str, str] | None = None,
+    golden_edit: Callable[[dict[str, Any]], None] | None = None,
+) -> dict[str, Any]:
+    """The golden run at ``golden_path`` (its view first edited by ``golden_edit``) with a plain model (``evidence_v3._plain_model``) as an
+    isolated run of v4 sessions under test keys: its spec ``to_spec`` makes, its agent sessions
+    ``to_agent(session, the spec's agent plan)``; the runner's records re-signed over what
+    changed. ``record_edit(role, record)`` edits a sandbox's records before they are signed.
+    ``serving`` is given each sandbox's serving leaf."""
+    leaves = {} if serving is None else serving
+    golden = json.loads(golden_path.read_text())["view"]
+    if golden_edit is not None:
+        golden_edit(golden)
     view = copy.deepcopy(golden)
     names: dict[str, str] = {}
     golden_spec = ss.canonical_sha256(view["spec"])
     e3._plain_model(view, names)
-    spec = root_spec(view["spec"])
+    spec = to_spec(view["spec"])
     if spec_edit is not None:
         spec_edit(spec)
     names[golden_spec] = ss.canonical_sha256(spec)
@@ -130,7 +163,7 @@ def root_mode_run(
     for sandbox_id, entry in view["sandboxes"].items():
         role = entry["session"]["role"]
         transcript = e3.ed(f"{label} transcript {role}")
-        session, _leaf = e3.session_v4(
+        session, leaves[sandbox_id] = e3.session_v4(
             tee_type,
             vm,
             boundary=dict(ss.ISOLATED_BOUNDARY),
@@ -138,13 +171,15 @@ def root_mode_run(
             template=entry["session"],
         )
         if role == "agent":
-            session = root_agent_session(session, plans["agent"])
+            session = to_agent(session, plans["agent"])
         else:
             session = _replan(session, plans[role])
         if edit is not None:
             session = edit(role, session)
         names[ss.session_sha256(entry["session"])] = ss.session_sha256(session)
         bound_plans[sandbox_id] = session["egress"]["plan_sha256"]
+        for item in entry["records"] if record_edit is not None else ():
+            record_edit(role, item["record"])
         records = e3.chain_v4(
             tee_type,
             session,
@@ -161,7 +196,7 @@ def root_mode_run(
     runner_vm = e3.boot(f"{label} runner")
     runner_transcript = e3.ed(f"{label} runner transcript")
     runner = view["runner"]
-    runner_session, _leaf = e3.session_v4(
+    runner_session, leaves[runner["sandbox_id"]] = e3.session_v4(
         tee_type,
         runner_vm,
         boundary=dict(ss.ISOLATED_BOUNDARY),
@@ -186,6 +221,11 @@ def root_mode_run(
             record["data"] = {**record["data"], "boundary": {"mode": "isolated"}}
         if record["op"] == "run_open":
             record["data"] = {**record["data"], "agent": spec["agent"]}
+        if (record["op"], record["data"].get("op")) == ("sandbox_call", "create"):
+            # A create names the plan the spec signs for the sandbox's role.
+            params = record["data"]["params"]
+            named = ss.canonical_sha256(plans[params["run"]["role"]])
+            record["data"] = {**record["data"], "params": {**params, "plan_sha256": named}}
         if record["op"] == "sandbox_bound":
             # The runner binds the plan the session signs (the agent's plan v2); its create
             # named the spec's plan.

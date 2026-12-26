@@ -442,6 +442,9 @@ class HarborTrialSpec:
     # Installed-CLI root mode (the spec's ``agent_mode``): the agent sandbox's create names it and
     # the agent is the installed CLI's root driver. None: a standard or variant trial.
     agent_mode: str | None = None
+    # The security profile the spec signs for the trial's task (its agent sandbox runs in it).
+    # None: the standard one.
+    security_profile: str | None = None
 
 
 @dataclass
@@ -857,6 +860,10 @@ async def _run_harbor_trial(
     if spec.agent_mode is not None:
         # Root mode: the agent sandbox's create names it (a grader's never does).
         env_kwargs["agent_mode"] = spec.agent_mode
+    if spec.security_profile == ss.TRACEME_PROFILE:
+        # A process of this sandbox may outlive its reported end: a reward counts only after the
+        # verifier's own exit.
+        env_kwargs["verifier_exit_required"] = True
     if spec.variant is not None and spec.egress_plan is not None:
         env_kwargs["openshell_variant"] = {
             "sandbox_variant": spec.variant.get("sandbox_variant"),

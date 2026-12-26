@@ -488,6 +488,14 @@ def test_excluded_tasks_rules(x0) -> None:
         with pytest.raises(error):
             validate_catalog(x0)
     tb2["excluded_tasks"] = [_excluded(None, upstream="docker.io/x/y:1")]
+    tb2["excluded_tasks"] += [_excluded("a"), _excluded(None, upstream="docker.io/x/y:2")]
+    validate_catalog(x0)
+    for again in (_excluded("a", detail="y"), _excluded(None, upstream="docker.io/x/y:1")):
+        tb2["excluded_tasks"].append(again)
+        with pytest.raises(CatalogError, match="is excluded twice"):
+            validate_catalog(x0)
+        tb2["excluded_tasks"].pop()
+    tb2["excluded_tasks"] = [_excluded(None, upstream="docker.io/x/y:1")]
     validate_catalog(x0)
 
 

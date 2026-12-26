@@ -142,6 +142,7 @@ from chutes_sandboxes.errors import (
 )
 from chutes_sandboxes.harbor_e2ee import ChutesE2EEPlugin as ChutesE2EEPlugin
 from chutes_sandboxes.harbor_install import InstallStep
+from chutes_sandboxes.rewards import REWARD_NAMES
 
 LOG = logging.getLogger("chutes_sandboxes.harbor")
 TESTED_HARBOR = "0.25.0"
@@ -168,7 +169,6 @@ def deletes_deferred() -> bool:
 DEFAULT_LIFETIME = 7200
 VERIFIER_DIR = "/logs/verifier"
 TESTS_DIR = "/tests"
-REWARD_NAMES = ("reward.json", "reward.txt")
 MAX_DOWNLOAD_FILE = 1024**3
 # What ``ChutesEnvironment.last_exec`` keeps of an exec's answer (the API's operations.py): the
 # stdout's digest and size over all its bytes, and whether it was cut (stored cap, output limit).
@@ -281,6 +281,7 @@ class ChutesEnvironment(BaseEnvironment):
         trust_domain: str | None = None,
         openshell_variant: dict[str, Any] | None = None,
         agent_mode: str | None = None,
+        verifier_exit_required: bool = False,
         **kwargs: Any,
     ) -> None:
         for name in kwargs:
@@ -379,6 +380,10 @@ class ChutesEnvironment(BaseEnvironment):
                 "invalid_request", "agent_mode is installed_cli_root, for a run's agent sandbox"
             )
         self._agent_mode = agent_mode
+        # Whether the verifier's own exec must have ended by an exit for its reward to be read
+        # (``_check_verifier_exit``): the hosted runner sets it for a task in the security profile
+        # ``traceme-v1``.
+        self._verifier_exit_required = bool(verifier_exit_required)
         self._build_ref: dict[str, str] | str | None = (
             dict(build_ref) if isinstance(build_ref, dict) else build_ref or None
         )
@@ -1020,12 +1025,12 @@ class ChutesEnvironment(BaseEnvironment):
         # download tolerates it, so it is raised but never recorded.
         return self._fail(code, message, request_id, record=code not in REQUEST_SCOPED_CODES)
 
-    def _path(self, path: str) -> str:
+    def _path(self, path: str, *, root: bool = False) -> str:
         """``sandbox_path`` for a request of this environment. A refused path is raised before
         any request and is not recorded as the sandbox's failure: nothing was sent and the sandbox
         stays usable, as for a missing file (Harbor's best-effort artifact download goes on)."""
         try:
-            return sandbox_path(path)
+            return sandbox_path(path, root=root)
         except ChutesRequestError as exc:
             raise self._fail(exc.error_code, exc.message, record=False) from None
 
@@ -1773,7 +1778,7 @@ class ChutesEnvironment(BaseEnvironment):
         if self._hosted_grader:
             await self._forward(target_dir, directory=True, source=Path(source_dir))
             return
-        target_dir = self._path(target_dir)
+        target_dir = self._path(target_dir, root=True)
         sandbox_id = self._live()
         self._refuse_tests(target_dir)
         data = make_tar_gz(source_dir)
@@ -2041,8 +2046,21 @@ class ChutesEnvironment(BaseEnvironment):
     async def _after_download(self, source_dir: str, target_dir: Path | str) -> None:
         if self._path(source_dir) != VERIFIER_DIR or not self._grades_here:
             return
+        self._check_verifier_exit()
         await self._bind_reward(Path(target_dir))
         await self._barrier()
+
+    def _check_verifier_exit(self) -> None:
+        """With ``verifier_exit_required``, no reward is read unless the last exec, the verifier's
+        (Harbor reads the reward right after it and never its status), ended by its own exit. In
+        ``traceme-v1`` a process can be reported as ended while it is still there: sandboxd kills it
+        and records a signal, or an unknown outcome, which the exec itself raised."""
+        if not self._verifier_exit_required:
+            return
+        if self.last_exec is None or self.last_exec.get("exit_code") is None:
+            raise self._fail(
+                "harness_error", "the verifier did not end by its own exit: no reward is read"
+            )
 
     async def _bind_reward(self, target: Path) -> None:
         """Replace the host copies with exactly the file_get bytes; then the

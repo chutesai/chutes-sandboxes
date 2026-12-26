@@ -563,14 +563,54 @@ def grading_network_problem(value: Any, platform: Mapping[str, Any] | None = Non
     return grading_hosts_problem(value["hosts"], platform)
 
 
+# A patch-transfer task whose tests need one address that never answers (client 0.8.13): the signed
+# task list's optional task key ``grading_unanswered``, ``{address, port, reason}``. Its grader runs
+# offline, and its sandbox's firewall leaves a connection to that destination unanswered, so it
+# times out, where the broker would accept it and then refuse it. The destination is one of the
+# shared module's ``UNANSWERED``; nothing leaves the sandbox for it.
+GRADING_UNANSWERED = "grading_unanswered"
+
+
+def grading_unanswered_problem(value: Any) -> str | None:
+    """Why ``value`` is not a task's ``grading_unanswered``, or None: exactly ``{address, port,
+    reason}``, a destination of the shared module's ``UNANSWERED`` and 1 to 256 characters of
+    reason."""
+    if not isinstance(value, Mapping) or set(value) != {"address", "port", "reason"}:
+        return f"{GRADING_UNANSWERED} is exactly {{address, port, reason}}"
+    if ep.unanswered_of(_unanswered_plan(value)) is None:
+        known = ", ".join(f"{d['address']}:{d['port']}" for d in ep.UNANSWERED)
+        return f"{GRADING_UNANSWERED} is one of {known}"
+    reason = value["reason"]
+    if not isinstance(reason, str) or not 1 <= len(reason) <= GRADING_NETWORK_MAX_REASON:
+        return f"{GRADING_UNANSWERED}.reason is 1 to {GRADING_NETWORK_MAX_REASON} characters"
+    return None
+
+
+def _unanswered_plan(value: Mapping[str, Any]) -> Plan:
+    """The ``none`` plan with ``value``'s destination left unanswered (the shared module's plan
+    v3)."""
+    return {
+        **copy.deepcopy(NONE_PLAN),
+        "schema": ep.PLAN_SCHEMA_V3,
+        "unanswered": {"address": value.get("address"), "port": value.get("port")},
+    }
+
+
 def grader_plan(task: Mapping[str, Any]) -> Plan:
     """A patch-transfer task's grader plan, from its task-list or candidate
     entry: without ``grading_network`` the ``none`` plan, exactly as before; with it ``{schema,
     setup: null, agent: {allow: grading_network.hosts}, grading: null}``: the grader keeps its one
-    phase and never advances. One function for the generator (the evidence key's
-    ``plans.grader``), the seeding tool, the runner and the verifier. Raises ``ValueError`` for a
-    ``grading_network`` that names no hosts (an unchecked entry)."""
-    network = task.get(GRADING_NETWORK)
+    phase and never advances. With ``grading_unanswered`` the ``none`` plan that leaves its
+    destination unanswered (``_unanswered_plan``). One function for the generator (the evidence
+    key's ``plans.grader``), the seeding tool, the runner and the verifier. Raises ``ValueError``
+    for a ``grading_network`` that names no hosts, a ``grading_unanswered`` that names no known
+    destination, and an entry with both (an unchecked entry)."""
+    network, unanswered = task.get(GRADING_NETWORK), task.get(GRADING_UNANSWERED)
+    if unanswered is not None:
+        problem = grading_unanswered_problem(unanswered)
+        if network is not None or problem is not None:
+            raise ValueError(problem or f"{GRADING_NETWORK} and {GRADING_UNANSWERED}")
+        return _unanswered_plan(unanswered)
     if network is None:
         return copy.deepcopy(NONE_PLAN)
     hosts = network.get("hosts") if isinstance(network, Mapping) else None
@@ -581,11 +621,15 @@ def grader_plan(task: Mapping[str, Any]) -> Plan:
 
 def grading_network_of(plan: Any) -> list[Rule] | None:
     """The runner's check of a run spec's ``egress.plans.grader``: None for
-    the ``none`` plan, the hosts for the grading-network shape (``setup`` and ``grading`` null,
-    ``agent.allow`` a grading network's ``hosts``); either must pass the shared validator.
+    the ``none`` plan, with a destination left unanswered or not, the hosts for the grading-network
+    shape (``setup`` and ``grading`` null, ``agent.allow`` a grading network's ``hosts``); either
+    must pass the shared validator.
     Anything else is refused (``egress_policy_invalid``, reason ``grader_plan_shape``). No
     run-allowlist check: the run's allowlist is the agent's network, not the grader's."""
     problem = "not the none plan or a grading network's plan"
+    unanswered = ep.unanswered_of(plan)
+    if unanswered is not None and plan == _unanswered_plan(unanswered):
+        return None
     if (
         isinstance(plan, Mapping)
         and set(plan) == {"schema", *ep.PHASES}

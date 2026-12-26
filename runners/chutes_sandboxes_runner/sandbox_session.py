@@ -163,6 +163,13 @@ minimum (``opaque_minimum_problem``; a refusal for NVIDIA's own false verdict na
 too). An unknown layout version and GPUs of one instance with
 different layouts are refused by name (``GPU_LAYOUT_UNKNOWN``, ``GPU_LAYOUT_MIXED``). A legacy
 report is judged in claims version 3.0.
+
+A task's security profile: a run spec's task may name ``security_profile`` (``SECURITY_PROFILES``;
+``task_security_profile``), as the signed task list's entry of that task does. Its isolated agent
+TD signs posture v2, which names the profile and what was read back for it, exactly the values of
+``WORKLOAD_PROFILES``; J5 holds the TD to the spec's profile. Every other container runs in the
+``standard`` profile and signs posture v1, a runner its own. ``posture_problem`` compares any of
+them with the values of its profile.
 """
 
 from __future__ import annotations
@@ -783,6 +790,66 @@ POSTURE_KEYS = (
     "healthcheck",
     "maintenance_access",
 )
+# A workload container's security profile. ``standard`` is every container's whose task names none;
+# a named one belongs to an isolated agent TD of a task whose signed entry names it, on a TEE of
+# ``SECURITY_PROFILE_TEE_TYPES``. What a profile is, exactly:
+# * ``capabilities``: the container's, as podman reads them back;
+# * ``seccomp_sha256s``: the image's measured seccomp profile, by the sha256 of its file (the
+#   standard profile's two: image versions up to 1.21, and from 1.22).
+# ``chroot-v1`` is the standard profile with CAP_SYS_CHROOT and the ``chroot`` system call: a process
+# of the container may change its own root directory to one inside the container. Mounts, namespaces
+# and device nodes stay refused.
+# ``traceme-v1`` is the standard profile with one request of the ``ptrace`` system call,
+# PTRACE_TRACEME: a process may ask its own parent to trace it. Every other request stays refused,
+# so no process of the container can attach to another or resume a traced one; a process can read
+# the memory of one it started, as in every profile. ``clone`` with CLONE_PARENT or CLONE_PTRACE is
+# refused, so the parent of an exec's own process on the host has no other child in the container.
+# sandboxd checks each exec's reported end against the process itself in this profile.
+SECURITY_PROFILE_KEY = "security_profile"
+STANDARD_PROFILE = "standard"
+CHROOT_PROFILE = "chroot-v1"
+TRACEME_PROFILE = "traceme-v1"
+SECURITY_PROFILES = (CHROOT_PROFILE, TRACEME_PROFILE)
+SECURITY_PROFILE_TEE_TYPES = ("tdx",)
+STANDARD_CAPABILITIES = (
+    "CAP_CHOWN",
+    "CAP_DAC_OVERRIDE",
+    "CAP_FOWNER",
+    "CAP_FSETID",
+    "CAP_KILL",
+    "CAP_NET_BIND_SERVICE",
+    "CAP_SETFCAP",
+    "CAP_SETGID",
+    "CAP_SETPCAP",
+    "CAP_SETUID",
+)
+WORKLOAD_PROFILES: dict[str, dict[str, tuple[str, ...]]] = {
+    STANDARD_PROFILE: {
+        "capabilities": STANDARD_CAPABILITIES,
+        "seccomp_sha256s": (
+            "28997a74d921f0e23938a3000b2404d4eda6bb9b45708ee20f8e17a0a665ca7a",
+            "3739659cf53e58801d35fba5fb96ba7b4ba2ae308e6be5d7fbafc6c7bd764175",
+        ),
+    },
+    CHROOT_PROFILE: {
+        "capabilities": tuple(sorted((*STANDARD_CAPABILITIES, "CAP_SYS_CHROOT"))),
+        "seccomp_sha256s": (
+            "7ce027d57733f1e2988a551a59828546bfe74e984a0a6fee987e9178bf769091",
+        ),
+    },
+    TRACEME_PROFILE: {
+        "capabilities": STANDARD_CAPABILITIES,
+        "seccomp_sha256s": (
+            "2770b86f0c33bee6a5af73bfab6c9196294afe09f4c9a4ce2ee27c47927ec80f",
+        ),
+    },
+}
+# Posture v2, a named profile's: v1's keys, the profile, the AppArmor profile podman confines the
+# container with, and the TD's ``kernel.yama.ptrace_scope``.
+POSTURE_VERSION_V2 = "sandbox-posture-v2"
+POSTURE_KEYS_V2 = POSTURE_KEYS + ("apparmor", "profile", "ptrace_scope")
+POSTURE_APPARMOR_LABELS = ("containers-default-0.66.0",)
+POSTURE_PTRACE_SCOPE = 1
 SESSION_EGRESS_KEYS = (
     "plan",
     "plan_sha256",
@@ -2599,6 +2666,96 @@ def _v3_posture_ok(posture: Any, role: str) -> None:
         )
 
 
+def _v4_isolated_posture_ok(session: Mapping[str, Any]) -> None:
+    """An isolated v4 session's posture: v1 (the runner's own for a runner), or posture v2 of an
+    agent TD on a TEE of ``SECURITY_PROFILE_TEE_TYPES``, with exactly the values of the profile it
+    names."""
+    posture, role = session["posture"], session["role"]
+    if _dig(posture, "version") != POSTURE_VERSION_V2:
+        _v3_posture_ok(posture, role)
+        return
+    where = "session.posture"
+    _keys(posture, POSTURE_KEYS_V2, where)
+    _require(role == "agent", f"{where} v2 belongs to an agent TD")
+    _require(
+        session["tee_type"] in SECURITY_PROFILE_TEE_TYPES,
+        f"{where} v2 belongs to a TEE of {', '.join(SECURITY_PROFILE_TEE_TYPES)}",
+    )
+    _v3_posture_ok(
+        {name: posture[name] for name in POSTURE_KEYS} | {"version": POSTURE_VERSION},
+        role,
+    )
+    profile = posture["profile"]
+    _require(
+        isinstance(profile, str) and profile in SECURITY_PROFILES,
+        f"{where}.profile is one of {', '.join(SECURITY_PROFILES)}",
+    )
+    problem = _profile_values_problem(posture, profile)
+    _require(problem is None, f"{where}: {problem}")
+    _require(
+        isinstance(posture["apparmor"], str)
+        and posture["apparmor"] in POSTURE_APPARMOR_LABELS,
+        f"{where}.apparmor is the container profile of the image's podman",
+    )
+    _require(
+        type(posture["ptrace_scope"]) is int
+        and posture["ptrace_scope"] == POSTURE_PTRACE_SCOPE,
+        f"{where}.ptrace_scope is {POSTURE_PTRACE_SCOPE}",
+    )
+
+
+def _profile_values_problem(posture: Mapping[str, Any], profile: str) -> str | None:
+    """Why ``posture``'s capabilities or seccomp digest are not exactly ``profile``'s, or None."""
+    values = WORKLOAD_PROFILES[profile]
+    if posture.get("capabilities") != list(values["capabilities"]):
+        return f"the capabilities are not those of the {profile} profile"
+    if posture.get("seccomp_sha256") not in values["seccomp_sha256s"]:
+        return f"the seccomp profile is not the {profile} profile's"
+    return None
+
+
+def session_security_profile(session: Any) -> str | None:
+    """The security profile a session's posture names; None for the standard one."""
+    posture = _dig(session, "posture")
+    if _dig(posture, "version") != POSTURE_VERSION_V2:
+        return None
+    return posture.get("profile")
+
+
+def posture_problem(session: Any, profile: str | None = None) -> str | None:
+    """Why a sandbox session's signed posture is not exactly that of ``profile`` (None: the
+    standard one), or None. A container's capabilities and seccomp digest are its profile's, no
+    more and no less; a runner has no capability and the standard seccomp profile. Two other
+    postures are not compared here, and neither takes a profile. The OpenShell variant's containers
+    have no capability (``validate_session_v5``). A gVisor slot's seccomp digests are its release's
+    (``check_session_oci_runtime``); its capabilities are signed as read back and held to nothing.
+    A version this module does not know is a problem."""
+    posture = _dig(session, "posture")
+    if not isinstance(posture, Mapping):
+        return "the session signs no posture"
+    version, named = posture.get("version"), session_security_profile(session)
+    if named != profile:
+        return (
+            f"the container runs in the {named or STANDARD_PROFILE} profile, not in "
+            f"{profile or STANDARD_PROFILE}"
+        )
+    if version == RUNNER_POSTURE_VERSION:
+        if posture.get("capabilities") != []:
+            return "the runner's container has a capability"
+        return _profile_values_problem(
+            {**posture, "capabilities": list(STANDARD_CAPABILITIES)}, STANDARD_PROFILE
+        )
+    if version == POSTURE_VERSION:
+        return _profile_values_problem(posture, STANDARD_PROFILE)
+    if version == POSTURE_VERSION_V2:
+        if not isinstance(named, str) or named not in SECURITY_PROFILES:
+            return "the posture names no known security profile"
+        return _profile_values_problem(posture, named)
+    if version in (GVISOR_POSTURE_VERSION, OPENSHELL_POSTURE_VERSION):
+        return None
+    return "the posture's version is not a known one"
+
+
 def _v3_egress_ok(session: Mapping[str, Any]) -> None:
     runner = session["role"] == RUNNER_ROLE
     egress = _keys(session["egress"], SESSION_EGRESS_KEYS_V3, "session.egress")
@@ -2692,6 +2849,10 @@ def _session_v3_ok(session: Any) -> Mapping[str, Any]:
     _v3_process_ok(session["process"], role)
     _v3_posture_ok(session["posture"], role)
     _v3_egress_ok(session)
+    _require(
+        not unanswered_session(session),
+        "session.egress.plan is plan v3 in a v4 session only",
+    )
     _v3_keys_ok(session["keys"], role)
     for name in ("agent_version", "sandboxd_version"):
         _str(session[name], f"session.{name}", max_len=128)
@@ -5451,7 +5612,8 @@ ISOLATION_KEYS = ("boot_key", "configfs", "devices", "tdx_measurements")
 ISOLATION_STATES = ("absent", "hidden")
 OPEN_DATA_KEYS_V3 = ("isolation", "state")
 # ``process_exit`` (sandboxd, outcome): a started background process ended by itself
-# (``exited``) or sandboxd killed its tree (``killed``, at a ``process_stop`` or the close).
+# (``exited``) or sandboxd killed its tree (``killed``, at a ``process_stop`` or the close, or in
+# ``traceme-v1`` when it was still there after its reported end).
 PROCESS_EXIT_KEYS = (
     "drained",
     "duration_ms",
@@ -6576,7 +6738,7 @@ def _session_v4_ok(
             _same(resources, expected),
             "session.resources equal the static policy of the storage mode",
         )
-        _v3_posture_ok(session["posture"], role)
+        _v4_isolated_posture_ok(session)
     else:
         slot = session["boundary"]["slot"]
         slot_class = slot["class"]
@@ -6628,6 +6790,7 @@ def _session_v4_ok(
     _v3_egress_ok(session)
     # Shared wave 7: plan v2 only with installed-CLI root mode's ``agent_mode``.
     _v4_agent_mode_ok(session)
+    _v4_unanswered_ok(session)
     _v3_keys_ok(session["keys"], role)
     for name in ("agent_version", "sandboxd_version"):
         _str(session[name], f"session.{name}", max_len=128)
@@ -6751,6 +6914,26 @@ def _container_exited_as_monitor_lost(record: Mapping[str, Any]) -> Mapping[str,
     return record
 
 
+def _without_unanswered_count(
+    record: Mapping[str, Any], session: Mapping[str, Any], where: str
+) -> Mapping[str, Any]:
+    """The ``egress_summary`` of a plan v3's chain in v1's form: the same record without
+    ``unanswered``, which such a summary has and which is a count or null. Any other record
+    unchanged, so v1's rules refuse the key there."""
+    data = record.get("data")
+    if (
+        record.get("op") != "egress_summary"
+        or not isinstance(data, Mapping)
+        or not unanswered_session(session)
+    ):
+        return record
+    _require(
+        "unanswered" in data, f"{where}.data counts the unanswered packets of a plan v3"
+    )
+    _int(data["unanswered"], f"{where}.data.unanswered", nullable=True)
+    return {**record, "data": {k: v for k, v in data.items() if k != "unanswered"}}
+
+
 def validate_record_v4(
     record: Any, *, session: Mapping[str, Any], mode: str
 ) -> Mapping[str, Any]:
@@ -6765,7 +6948,11 @@ def validate_record_v4(
     isolated chain and a runner chain have no ``cotenancy``.
 
     Shared wave 4: a sandbox chain's ``close`` may give ``container_exited``
-    (``CONTAINER_CLOSE_REASONS``); a runner chain's may not."""
+    (``CONTAINER_CLOSE_REASONS``); a runner chain's may not.
+
+    The ``egress_summary`` of a sandbox whose egress plan is plan v3 (``unanswered_session``) has
+    one count more, ``unanswered``: the packets sent to the plan's unanswered destination, null
+    when the counter was not read. No other summary has it."""
     return _v3_typed("record", _record_v4_ok, record, session=session, mode=mode)
 
 
@@ -6803,8 +6990,10 @@ def _record_v4_ok(
         _runner_record_v3_ok(record, session, mode, where)
     else:
         # Shared wave 4: a sandbox chain may close ``container_exited``, checked as v1's self
-        # close (the v1 functions stay byte-unchanged).
-        _sandbox_record_v3_ok(_container_exited_as_monitor_lost(record), where)
+        # close (the v1 functions stay byte-unchanged), and a plan v3's summary as v1's without
+        # its count of unanswered packets.
+        checked = _container_exited_as_monitor_lost(record)
+        _sandbox_record_v3_ok(_without_unanswered_count(checked, session, where), where)
     canonical(record)
     return record
 
@@ -12681,6 +12870,19 @@ def task_storage_class(task: Any) -> str | None:
     return value
 
 
+def task_security_profile(task: Any) -> str | None:
+    """The security profile a run spec's task names; None without the key (the standard profile).
+    SessionError for any other value, an explicit null included."""
+    if not isinstance(task, Mapping) or SECURITY_PROFILE_KEY not in task:
+        return None
+    value = task[SECURITY_PROFILE_KEY]
+    _require(
+        isinstance(value, str) and value in SECURITY_PROFILES,
+        "task.security_profile is a known security profile",
+    )
+    return value
+
+
 def expected_runtime(
     identity: Mapping[str, Any],
     builds: Mapping[str, Any],
@@ -13352,6 +13554,37 @@ def _operation_pairs(records: Sequence[Mapping[str, Any]], ops: Sequence[str]) -
     ]
 
 
+def reward_exit_problem(
+    session: Any, records: Sequence[Mapping[str, Any]], seq: int
+) -> str | None:
+    """Why the reward read at ``seq`` does not follow an exec that ended by its own exit, or None.
+    ``session`` and ``records`` are the session and the verified records of the sandbox the reward
+    is read in; ``seq`` is the reward's outcome record: a file read, or the verifier's own exec.
+
+    Only a sandbox in ``TRACEME_PROFILE`` is asked. A process there can be reported as ended while it
+    still runs, and sandboxd then records signal 9 or an unknown outcome in place of an exit code. The
+    last exec accepted before the reward is the verifier's, so its outcome comes no later than the
+    reward and has an integer ``exit_code``, whatever that is."""
+    if session_security_profile(session) != TRACEME_PROFILE:
+        return None
+    execs = [
+        outcome
+        for accept, outcome in _operation_pairs(records, ("exec",))
+        if accept["seq"] < seq
+    ]
+    if not execs:
+        return "no exec came before its reward was read"
+    outcome = execs[-1]
+    if outcome is None or outcome["seq"] > seq:
+        return "its reward was read before the last exec had an outcome"
+    if type(outcome["data"].get("exit_code")) is not int:
+        return (
+            f"the last exec before its reward (seq {outcome['seq']}) did not end by its own "
+            "exit"
+        )
+    return None
+
+
 def _transfer(op: str, outcome: Mapping[str, Any]) -> tuple:
     """``(path, sha256, bytes)`` of a completed file or tar transfer's outcome."""
     data = outcome["data"]
@@ -13876,6 +14109,21 @@ class _Check:
             storage_class=storage_class,
         )
 
+    def _security_profile_ok(
+        self, session: Mapping[str, Any], role: Any, task: Mapping[str, Any] | None
+    ) -> bool:
+        """The session's security profile is the one the spec's ``task`` names: a named one on the
+        agent TD of a run graded ``shared``, the standard one everywhere else."""
+        try:
+            profile = task_security_profile(task)
+        except SessionError:
+            return False
+        if profile is not None and (
+            role != "agent" or _dig(self.spec, "set", "grading_mode") != "shared"
+        ):
+            return False
+        return session_security_profile(session) == profile
+
     def _variant_agent_ok(
         self, session: Mapping[str, Any], spec_plan: Any, create: Mapping[str, Any]
     ) -> bool:
@@ -14008,6 +14256,7 @@ class _Check:
                 ),
                 data["plan_sha256"] == session["egress"]["plan_sha256"],
                 *plan_checks,
+                self._security_profile_ok(session, role, task),
                 _same(create.get("process"), session["process"]["requested"]),
                 create.get("lifetime_seconds") == session["lifetime_max_seconds"],
             ]
@@ -15689,6 +15938,10 @@ RELAY_ADDRESS_NETWORKS = tuple(
 )
 EGRESS_PLAN_SCHEMA_V1 = "chutes.sandbox-egress-plan.v1"
 EGRESS_PLAN_SCHEMA_V2 = "chutes.sandbox-egress-plan.v2"
+# A grader TD's plan with one destination its firewall leaves unanswered (the egress plan module's
+# plan v3 and ``UNANSWERED``).
+EGRESS_PLAN_SCHEMA_V3 = "chutes.sandbox-egress-plan.v3"
+UNANSWERED_DESTINATIONS = ({"address": "10.255.255.1", "port": 80},)
 # Shared wave 3 amends v5 in place: every v5 session names ``oci_runtime``, null for the OpenShell
 # variant (any role) and the gVisor block for a standard sandbox in a gVisor trust domain.
 SESSION_KEYS_V5 = SESSION_KEYS_V4 + ("sandbox_variant", "openshell", "oci_runtime")
@@ -19887,6 +20140,30 @@ def root_mode_relay_ok(relay: Any, where: str = "relay") -> Mapping[str, Any]:
         f"{where}.address is the runner TD's VPC address (RFC 1918)",
     )
     return item
+
+
+def unanswered_session(session: Any) -> bool:
+    """Whether a session's egress plan is plan v3 (its TD leaves one destination unanswered): each
+    ``egress_summary`` of its chain then counts the packets sent to it (``unanswered``)."""
+    return _dig(session, "egress", "plan", "schema") == EGRESS_PLAN_SCHEMA_V3
+
+
+def _v4_unanswered_ok(session: Mapping[str, Any]) -> None:
+    """A v4 session's plan v3: an isolated grader TD's only, whose ``unanswered`` is one of
+    ``UNANSWERED_DESTINATIONS``. The plan's own rules are the egress plan module's."""
+    if not unanswered_session(session):
+        return
+    _require(
+        session["role"] == "grader" and session["boundary"]["mode"] == "isolated",
+        "session.egress.plan is plan v3 only for an isolated grader TD",
+    )
+    _require(
+        any(
+            _same(session["egress"]["plan"].get("unanswered"), known)
+            for known in UNANSWERED_DESTINATIONS
+        ),
+        "session.egress.plan.unanswered is a destination a plan may leave unanswered",
+    )
 
 
 def _v4_agent_mode_ok(session: Mapping[str, Any]) -> None:

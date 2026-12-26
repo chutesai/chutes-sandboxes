@@ -241,18 +241,32 @@ async def test_a_refused_path_sends_nothing_and_leaves_the_sandbox_usable(
 ) -> None:
     sandbox_api = ScriptedApi()
     env = _env(ch.ChutesEnvironment, _direct_client(sandbox_api))
-    for call in (
+    (tmp_path / "file").write_bytes(b"x")
+    calls = [
         env.is_dir(path),
         env.download_dir(path, tmp_path / "out"),
         env.download_file(path, tmp_path / "file"),
-        env.upload_dir(tmp_path, path),
-    ):
+        env.upload_file(tmp_path / "file", path),
+    ]
+    if path != "/":  # a folder's upload may go to the root
+        calls.append(env.upload_dir(tmp_path, path))
+    for call in calls:
         with pytest.raises(ChutesSandboxError) as refused:
             await call
         assert refused.value.error_code == "invalid_request"
     assert sandbox_api.seen == [] and env.made == [] and env._failure is None
     sandbox_api.add("GET", f"/v1/sandboxes/{SID}/stat", _stat_reply("/app", is_dir=True))
     assert await env.is_dir("/app/") is True
+
+
+@pytest.mark.parametrize("path", ["/", "//", "/app/.."])
+def test_only_a_folders_upload_may_name_the_root(path: str) -> None:
+    assert ch.sandbox_path(path, root=True) == "/"
+    with pytest.raises(ChutesRequestError, match="names the root"):
+        ch.sandbox_path(path)
+    for bad in ("/../etc", "app", "/app/\0x"):
+        with pytest.raises(ChutesRequestError):
+            ch.sandbox_path(bad, root=True)
 
 
 GRADER = "11111111-2222-4333-8444-555555555555"

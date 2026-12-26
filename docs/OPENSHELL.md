@@ -121,21 +121,28 @@ envelope in a short-lived helper process and installs the values into its own Op
 The workload sees `openshell:resolve:env:<KEY>` placeholders only; OpenShell substitutes the value
 only on the endpoints, binaries and placements the profile binds it to.
 
-Client 0.8.2's table names two members, in its v0.1.10 row: the 1.25.3-os1 variant member
-`cpu-gcp-tdx-1.25.3-os1-4vcpu` and the 1.23.0-os1 variant member `cpu-gcp-tdx-1.23.0-os1-4vcpu`
-(each c3-standard-4, 4 vCPUs, with its own RTMR1-3), each on the GCE TDX firmware builds its pin's
-firmware policy admits (endorsed, SVN at least 2) in its release's GCE firmware index, each build
-with the RTMR0 of each of its pin's templates at that build's CFV. The 1.25.3-os1 member is listed
-on the five builds of index `c2d4fbbf…`: `624ac419…` (MRTD `f21e6b48…`), `0ab78da0…` (MRTD
-`8fd75eca…`), `3cf4e1fe…` (MRTD `7f1769ec…`), `53c558fe…` (MRTD `c1ee9c16…`) and `abd40f8b…` (MRTD
-`85aefc5d…`), with its pin's three templates (`tdx-c3-standard-4`, `-acpi3` and `-acpi4`). The
-1.23.0-os1 member is listed on the two builds of index `1b4710f6…`, `624ac419…` and `53c558fe…`,
-with its pin's two templates (`tdx-c3-standard-4` and `-acpi3`).
-The 1.25.3-os1 member accepts sealing (`sealing: true` in its row). The 1.23.0-os1 member is
-listed for verification only (`sealing: false`): its exports still verify, but it does not accept
-new credentials, and a seal to it (provider credentials, or a hosted run's relay token) is refused
-at step 1 with a reason naming the image. A member of any other image, or on another firmware
-build, is refused at step 1.
+The table names three members, in its v0.1.10 row: the 1.25.6-os1 variant member
+`cpu-gcp-tdx-1.25.6-os1-4vcpu`, the 1.25.3-os1 variant member `cpu-gcp-tdx-1.25.3-os1-4vcpu` and the
+1.23.0-os1 variant member `cpu-gcp-tdx-1.23.0-os1-4vcpu` (each c3-standard-4, 4 vCPUs, with its own
+RTMR1-3), each on the GCE TDX firmware builds its pin's firmware policy admits (endorsed, SVN at
+least 2) in its release's GCE firmware index, each build with the RTMR0 of each of its pin's
+templates at that build's CFV. The 1.25.3-os1 member is listed on the five builds of index
+`c2d4fbbf…`: `624ac419…` (MRTD `f21e6b48…`), `0ab78da0…` (MRTD `8fd75eca…`), `3cf4e1fe…` (MRTD
+`7f1769ec…`), `53c558fe…` (MRTD `c1ee9c16…`) and `abd40f8b…` (MRTD `85aefc5d…`), and on Google's
+later build `867ee19c…` (MRTD `730a97ed…`), each with its pin's three templates
+(`tdx-c3-standard-4`, `-acpi3` and `-acpi4`). Google signed that build on 2026-12-07 (changelist
+1038478049, SVN 2). Its MRTD is the one in Google's signed launch endorsement, and its RTMR0 values
+are computed as the others' are, from the pin's templates and the digest of the configuration volume
+(CFV) in Google's published firmware binary; no capture has quoted them. The 1.25.6-os1 member is
+listed on the same six builds, all of them in its release's index `754e6c32…`, with its image's
+templates of the same three names. The 1.23.0-os1 member is listed on the two builds of index
+`1b4710f6…`, `624ac419…` and `53c558fe…`, with its pin's two templates (`tdx-c3-standard-4` and
+`-acpi3`).
+The 1.25.6-os1 and 1.25.3-os1 members accept sealing (`sealing: true` in their rows). The 1.23.0-os1
+member is listed for verification only (`sealing: false`): its exports still verify, but it does not
+accept new credentials, and a seal to it (provider credentials, or a hosted run's relay token) is
+refused at step 1 with a reason naming the image. A member of any other image, or on another
+firmware build, is refused at step 1.
 The policy admits later Google firmware builds as Google endorses them, but this table does not.
 A member on such a build is refused until a client with that build's entry ships. A
 re-registration of the variant (a new release id for the same image) does not affect this client,

@@ -42,7 +42,7 @@ import pytest
 
 from chutes_sandboxes import evidence as ev
 from chutes_sandboxes import verify
-from tests.fakes import bundle, tee
+from tests.fakes import bundle, recorded_postures, tee
 from tests.fakes import evidence_v2 as e2
 
 SEED_RUN_IDS = sorted(p.stem for p in bundle.SEED_RUNS.glob("*.json"))
@@ -88,6 +88,7 @@ def _child_env(tmp_path: Path) -> dict[str, str]:
         "import os\n"
         + tee.CHILD_ROOTS
         + "\ninstall_synthetic_roots(os.environ['CHUTES_TEST_SYNTHETIC_ROOTS'])\n"
+        + recorded_postures.CHILD_POSTURES
     )
     paths = [str(site), *filter(None, [os.environ.get("PYTHONPATH")])]
     return {
@@ -1584,7 +1585,8 @@ def test_a_small_export_verifies_under_a_1_gib_address_space_limit(tmp_path) -> 
         "resource.setrlimit(resource.RLIMIT_AS, (1 << 30, hard))\n"
         + tee.CHILD_ROOTS
         + "install_synthetic_roots(sys.argv.pop(1))\n"
-        "from chutes_sandboxes import verify\n"
+        + recorded_postures.CHILD_POSTURES
+        + "from chutes_sandboxes import verify\n"
         "raise SystemExit(verify.main(sys.argv[1:]))\n"
     )
     ran = subprocess.run(

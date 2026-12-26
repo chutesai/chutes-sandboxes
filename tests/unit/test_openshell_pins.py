@@ -13,14 +13,18 @@ verify extra: the live seal over a quote is ``test_openshell_client.py``'s.
 * Client 0.8.2: the row also holds the 1.25.3-os1 member (in place of client 0.8.0's 1.25.2-os1
   member), derived the same way from its own pin (the 1.25.3-os1 image's trust pin,
   ``trust-pins-1.25.3-os1.yaml``) over its release's signed firmware index
-  (``gce-firmware-index-1.25.2.json``, also the 1.25.3 release's): its measurement name, shape,
-  RTMR1-3 (RTMR3 the pin's runtime value) and firmware entries, the whole row equal to the
-  derivation: five builds, each with the RTMR0 of the pin's three templates (base, acpi3,
-  acpi4). The reference build's first RTMR0 is the pin's (its signed provenance's), and its
+  (``gce-firmware-index-1.25.2.json``, also the 1.25.3 release's) and over the list that adds
+  Google's later build 867ee19c to it (``gce-firmware-index-7-builds.json``): its measurement
+  name, shape, RTMR1-3 (RTMR3 the pin's runtime value) and firmware entries, the whole row equal to
+  the derivation: six builds, each with the RTMR0 of the pin's three templates (base, acpi3,
+  acpi4). The later build's MRTD, SVN and build id are those of Google's signed launch endorsement.
+  The reference build's first RTMR0 is the pin's (its signed provenance's), and its
   second the one an image's capture quoted on that build; on build 0ab78da0 the acpi4 value is
   the one the image's other two captures quoted.
   Its registers are distinct from the 1.23.0-os1 row's, each row is found by its own name, and a
   one-byte change in the MRTD or an RTMR0 refuses it.
+* A sealable member's row (``SEALABLE``) also equals the derivation from its image's measurement
+  prediction (``prediction-<version>.json``), which exists before any capture does.
 * Every member row states ``sealing`` (client 0.7.1). The 1.23.0-os1 row is listed for
   verification only (false), the 1.25.3-os1 row seals (true); a row without the key, or with
   another value than true or false, refuses the whole table.
@@ -29,6 +33,7 @@ verify extra: the live seal over a quote is ``test_openshell_client.py``'s.
 from __future__ import annotations
 
 import copy
+import datetime as dt
 import hashlib
 import json
 from operator import itemgetter
@@ -53,13 +58,26 @@ INDEX_125 = (
     "gce-firmware-index-1.25.2.json",
     "c2d4fbbf0cace4a1fcbcf66bd5ebd1b9ad8661f72709a60d73094726fc516a5c",
 )
+# That index and Google's later build 867ee19c, whose CFV digest is that of Google's published binary.
+INDEX_7 = (
+    "gce-firmware-index-7-builds.json",
+    "754e6c321210b1d3e0c039017ec42fee284ca4e4b77c39930c752cf89c8159ae",
+)
+BUILD_867 = "867ee19c4bb08abca4919e6c8020ab949e565dd294904f691ab4735d974c852de062d99e6a398b25dc2d88a9345ae2cd"
+MRTD_867 = "730a97edae7d9192d70571e239f3b05a836243ab7b7e7c7fc4b8013518b4abd1651ef8b9908c2f5bb9ab6a226541e56c"
+# The members a seal may go to, in the table's order, each with the sha256 of its image's measurement
+# prediction (``prediction-<version>.json``).
+SEALABLE = {
+    MEASUREMENT_125: "2d8b82018cf8ac9b59e9d638bc01125120802e4853c110690ad1318dcae4dbbf",
+    "cpu-gcp-tdx-1.25.6-os1-4vcpu": "b50ef06725cffd7bd2276db317f52367fb3db60bce08eacf5bf49f915486f392",
+}
 # The RTMR0 one of the 1.25.3-os1 image's three signed captures quoted, on a host of build 624ac419:
 # its pin's acpi3 template at that build's CFV.
 CAPTURED_RTMR0_125 = "28e847e777aa4576d2de067af161179e7c3deaffb5a1d93dd1aa107986e835507aeb5a463fa0121eaa9af4b0775806dc"
 # Its pin's acpi4 template at the CFV of build 0ab78da0 (the acpi4 hosts' build): the RTMR0 the
 # image's other two signed captures quoted, on hosts of that build.
 ACPI4_RTMR0_125 = "310a59469fb59baa90b7ef4086d29495d9d6e35022fb9f55b735cca370e2c2484236dfd3b57ddf704b07cc64c4828620"
-BUILDS_125 = ["624ac419", "0ab78da0", "3cf4e1fe", "53c558fe", "abd40f8b"]
+BUILDS_125 = ["624ac419", "0ab78da0", "3cf4e1fe", "53c558fe", "867ee19c", "abd40f8b"]
 BUILD_624 = "624ac419f063f0d17a261e6ba512174cd174194ffd06e72531dce3514ec7e148aa876331b95dfa20cd4341004b280fb1"
 BUILD_53C = "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88"
 
@@ -249,8 +267,8 @@ def test_the_table_refuses_a_malformed_member_row(edit, message) -> None:
 # ------------------------------------------------------------------ the 1.25.3-os1 member
 
 
-def _derived_row_125() -> dict[str, Any]:
-    """The 1.25.3-os1 member row as its pin and its release index give it: the measurement name, the
+def _derived_row_125(index: tuple[str, str] = INDEX_7) -> dict[str, Any]:
+    """The 1.25.3-os1 member row as its pin and a firmware index give it: the measurement name, the
     shape (the base template's profile is ``tdx-<machine type>``; the version's ``-4vcpu``),
     RTMR1, RTMR2 and the runtime RTMR3, and every admitted firmware build, the reference build
     first; sealable."""
@@ -259,7 +277,7 @@ def _derived_row_125() -> dict[str, Any]:
     profile = pin["gcp_rtmr0_template"]["profile_id"]
     assert profile.startswith("tdx-") and PIN_125_VERSION.endswith("-4vcpu")
     firmware = sorted(
-        _admitted_firmware(_policy_125(), INDEX_125), key=lambda e: e["build"] != BUILD_624
+        _admitted_firmware(_policy_125(), index), key=lambda e: e["build"] != BUILD_624
     )
     return {
         "firmware": firmware,
@@ -275,9 +293,9 @@ def _derived_row_125() -> dict[str, Any]:
 
 
 def test_the_1_25_3_os1_member_row_is_what_its_pin_admits() -> None:
-    """The 1.25.3-os1 member: the whole row equals the derivation from its release index and its
+    """The 1.25.3-os1 member: the whole row equals the derivation from the firmware index and its
     pin (the firmware entries from the pin's policy and templates; the measurement name, shape and
-    RTMR1-3 the pin's, RTMR3 the runtime value a live quote carries): the index's five TDX builds,
+    RTMR1-3 the pin's, RTMR3 the runtime value a live quote carries): the index's six TDX builds,
     the reference build first, each with the RTMR0 of the base, acpi3 and acpi4 templates. On the
     reference build the MRTD is the pin's, the base template's RTMR0 the pin's (its signed
     provenance's), and the acpi3 template's RTMR0 the one an image's capture quoted. On build
@@ -308,6 +326,76 @@ def test_the_1_25_3_os1_member_row_is_what_its_pin_admits() -> None:
     assert member["sealing"] is True
 
 
+def _predicted_row(name: str) -> dict[str, Any]:
+    """The row of a sealable member as its image's measurement prediction and the firmware index give
+    it: RTMR1-3 the prediction's, and on every admitted build, the reference build first, the RTMR0
+    of each of the prediction's templates at that build's CFV."""
+    version = name.removeprefix("cpu-gcp-tdx-").removesuffix("-4vcpu")
+    raw = (FIXTURES / f"prediction-{version}.json").read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == SEALABLE[name]
+    prediction = json.loads(raw)
+    posture = {"debug_build": False, "dev_identity": False, "posture": "production"}
+    assert (prediction["tee_type"], prediction["posture"]) == ("tdx", posture)
+    (image,) = prediction["rows"]
+    alternatives = image["rtmr0_alternatives"]
+    cfv = prediction["reference_build"]["cfv_sha384"]
+    for item in (image, *alternatives):
+        assert _fold(item["rtmr0_template"], cfv) == item["rtmr0_reference"].lower()
+    policy = {
+        "acceptance": "endorsed",
+        "min_svn": 2,
+        "rtmr0_template": image["rtmr0_template"],
+        "rtmr0_alternatives": [item["rtmr0_template"] for item in alternatives],
+    }
+    firmware = sorted(
+        _admitted_firmware(policy, INDEX_7), key=lambda entry: entry["build"] != BUILD_624
+    )
+    assert prediction["reference_build"]["uefi_sha384"] == firmware[0]["build"] == BUILD_624
+    return {
+        "firmware": firmware,
+        "machine_type": image["machine_type"],
+        "measurement_name": name,
+        **{register: image[register].lower() for register in ("rtmr1", "rtmr2", "rtmr3")},
+        "sealing": True,
+        "tee_type": "tdx",
+        "vcpus": image["vcpus"],
+    }
+
+
+@pytest.mark.parametrize("name", SEALABLE)
+def test_a_sealable_member_row_is_what_its_images_prediction_gives(name) -> None:
+    member = _row(name)
+    assert member == _predicted_row(name)
+    assert [entry["build"][:8] for entry in member["firmware"]] == BUILDS_125
+    assert all(len(entry["rtmr0"]) == 3 for entry in member["firmware"])
+    others = [_row(other) for other in (MEASUREMENT, *SEALABLE) if other != name]
+    own = {member["rtmr1"], member["rtmr2"], member["rtmr3"]}
+    own |= {rtmr0 for entry in member["firmware"] for rtmr0 in entry["rtmr0"]}
+    for other in others:
+        assert not own & {other["rtmr1"], other["rtmr2"], other["rtmr3"]}
+        assert not own & {rtmr0 for entry in other["firmware"] for rtmr0 in entry["rtmr0"]}
+
+
+def test_the_later_build_is_the_one_google_endorsed() -> None:
+    """Every entry but build 867ee19c's comes from the release's own signed index. The later build's
+    row is the MRTD of Google's signed launch endorsement, verified under the pinned root, at the
+    policy's SVN; its RTMR0 values use the CFV digest that the index gives for that build."""
+    pytest.importorskip("chutes_attest")
+    later = [e for e in _row(MEASUREMENT_125)["firmware"] if e["build"] == BUILD_867]
+    assert [entry["mrtd"] for entry in later] == [MRTD_867]
+    others = [e for e in _row(MEASUREMENT_125)["firmware"] if e["build"] != BUILD_867]
+    assert others == _derived_row_125(INDEX_125)["firmware"]
+    old, new = (json.loads((FIXTURES / name).read_bytes()) for name, _ in (INDEX_125, INDEX_7))
+    (added,) = [build for build in new.pop("builds") if build["uefi_sha384"] == BUILD_867]
+    assert new == {key: old[key] for key in new}
+    blob = (FIXTURES / f"{MRTD_867}.binarypb").read_bytes()
+    assert hashlib.sha256(blob).hexdigest() == added["endorsement_sha256"]
+    good, errors = gce.verified([blob], at=dt.datetime(2026, 12, 26, tzinfo=dt.UTC))
+    assert errors == [] and good[0].timestamp.date() == dt.date(2026, 12, 7)
+    (admission,) = gce.tdx_admissions(good, MRTD_867, min_svn=_policy_125()["min_svn"])
+    assert (admission.uefi_sha384, admission.cl_spec) == (BUILD_867, 1038478049)
+
+
 def test_the_1_25_3_os1_registers_are_distinct_from_the_other_rows() -> None:
     """Another image than 1.23.0-os1, on firmware builds that include both of the 1.23.0-os1
     row's (the same MRTDs there): its own RTMR0 values (its boot entry names its own disk) and its
@@ -317,17 +405,17 @@ def test_the_1_25_3_os1_registers_are_distinct_from_the_other_rows() -> None:
     assert all(mrtd_by_build[e["build"]] == e["mrtd"] for e in older["firmware"])
     assert all(older[name] != member[name] for name in ("rtmr1", "rtmr2", "rtmr3"))
     rtmr0 = {r for e in member["firmware"] for r in e["rtmr0"]}
-    assert len(rtmr0) == 15
+    assert len(rtmr0) == 18
     assert not {r for e in older["firmware"] for r in e["rtmr0"]} & rtmr0
     assert not {member[name] for name in ("rtmr1", "rtmr2", "rtmr3")} & {
         older[name] for name in ("rtmr1", "rtmr2", "rtmr3")
     }
 
 
-def test_both_member_rows_are_found_by_their_measurement_names() -> None:
+def test_the_member_rows_are_found_by_their_measurement_names() -> None:
     members = openshell_pins.packaged()["releases"]["0.1.10"]["member_releases"]
-    assert [member["measurement_name"] for member in members] == [MEASUREMENT, MEASUREMENT_125]
-    for name in (MEASUREMENT, MEASUREMENT_125):
+    assert [member["measurement_name"] for member in members] == [MEASUREMENT, *SEALABLE]
+    for name in (MEASUREMENT, *SEALABLE):
         session = {"tee_type": "tdx", "measurement_name": name, "openshell": {"version": "0.1.10"}}
         assert openshell_pins.member_release(session) == _row(name)
         assert openshell_pins.member_release({**session, "release_id": "any"}) == _row(name)
@@ -349,9 +437,10 @@ def _one_byte_changed(value: str) -> str:
     return value[:-2] + f"{last ^ 0x01:02x}"
 
 
+@pytest.mark.parametrize("name", SEALABLE)
 @pytest.mark.parametrize("register", ["mrtd", "rtmr0"])
-def test_a_one_byte_change_in_the_mrtd_or_an_rtmr0_refuses_the_1_25_3_os1_row(register) -> None:
-    member = _row(MEASUREMENT_125)
+def test_a_one_byte_change_in_the_mrtd_or_an_rtmr0_refuses_a_sealable_row(register, name) -> None:
+    member = _row(name)
     for entry in member["firmware"]:
         for rtmr0 in entry["rtmr0"]:
             assert openshell_pins.firmware_problem(member, entry["mrtd"], rtmr0) is None
@@ -370,19 +459,17 @@ def test_a_one_byte_change_in_the_mrtd_or_an_rtmr0_refuses_the_1_25_3_os1_row(re
 # ------------------------------------------------------------------ sealing per member
 
 
-def test_the_1_23_0_os1_member_is_verify_only_and_the_1_25_3_os1_member_seals() -> None:
-    """Client 0.8.2 seals to the 1.25.3-os1 member only: the 1.23.0-os1 row says ``sealing:
-    false`` (verification only), the 1.25.3-os1 row true, and no other row of any version is
-    sealable."""
+def test_the_1_23_0_os1_member_is_verify_only_and_the_sealable_members_seal() -> None:
+    """The 1.23.0-os1 row says ``sealing: false`` (verification only), the rows of ``SEALABLE`` true,
+    and no other row of any version is sealable."""
     assert _row(MEASUREMENT)["sealing"] is False
-    assert _row(MEASUREMENT_125)["sealing"] is True
     sealable = [
         member["measurement_name"]
         for row in openshell_pins.packaged()["releases"].values()
         for member in row["member_releases"]
         if member["sealing"] is True
     ]
-    assert sealable == [MEASUREMENT_125]
+    assert sealable == list(SEALABLE)
     members = openshell_pins.packaged()["releases"]["0.1.10"]["member_releases"]
     assert all(type(member["sealing"]) is bool for member in members)
 

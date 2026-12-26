@@ -197,6 +197,23 @@ def _evidence_minute_apart(monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture(autouse=True)
+def _recorded_postures(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch):
+    """Every test but a stack test or one marked ``exact_posture`` admits the recorded session
+    vectors' stand-in posture values beside the profiles' own (tests/fakes/recorded_postures.py)."""
+    if any(request.node.get_closest_marker(name) for name in ("stack", "exact_posture")):
+        return
+    from chutes_sandboxes import sandbox_session
+    from tests.fakes import recorded_postures
+
+    recorded_postures.admit(monkeypatch, sandbox_session)
+    try:
+        from chutes_sandboxes_runner import sandbox_session as runner_copy
+    except ImportError:
+        return
+    recorded_postures.admit(monkeypatch, runner_copy)
+
+
+@pytest.fixture(autouse=True)
 def _tee_unset(monkeypatch: pytest.MonkeyPatch):
     """Every test starts with no TEE choice in the environment: direct
     creates ask for ``any`` unless a test sets one."""

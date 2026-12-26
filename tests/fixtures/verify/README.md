@@ -87,6 +87,17 @@ entries and registers:
   1.25.3 releases (`chutes.gce-firmware-index.v1`, public), the index the 1.25.3-os1 image's signed
   provenance's prediction names and its signed captures read. Its five TDX builds are the 1.25.3-os1
   row's.
+- `gce-firmware-index-7-builds.json`: the builds of index `c2d4fbbf…` and Google's later build
+  `867ee19c…` (`754e6c32…`, `chutes.gce-firmware-index.v1`, public). That build's CFV digest,
+  `21d0f53e…`, is the one of the configuration volume in Google's published firmware binary
+  (`ovmf_x64_csm/867ee19c….fd` of the `gce_tcb_integrity` bucket, whose sha384 is the build id).
+- `730a97ed….binarypb`: Google's `VMLaunchEndorsement` of build `867ee19c…` (changelist 1038478049,
+  TDX SVN 2, signed 2026-12-07T23:04:00Z), named by its MRTD in the same bucket; the object's bytes.
+- `prediction-1.25.3-os1.json`: the measurement prediction of the 1.25.3-os1 variant image, byte for
+  byte (`2d8b8201…`, `chutes.gcp-measurement-prediction.v1`): RTMR1-3 and the three RTMR0 templates
+  with their values on the reference build. The trust pin below gives the same registers.
+- `prediction-1.25.6-os1.json`: the measurement prediction of the 1.25.6-os1 variant image, byte for
+  byte (`b50ef067…`), made with the seven-build index `754e6c32…`.
 - `trust-pins-1.25.3-os1.yaml`: the trust pin of the 1.25.3-os1 variant image, byte for byte
   (`f90c13f6…`). Its one row, `1.25.3-os1-tdx-4vcpu`, gives the measurement name, the reference
   MRTD, RTMR1, RTMR2 and the runtime RTMR3, and the firmware policy with its three RTMR0
@@ -109,8 +120,12 @@ e876bc6978bf4f3da445f98a0a82363c8c0bae5a1fc033c6df65846a6cb0f18c  gce/GCE-cc-tcb
 32861e0af774d1787859f9739f012f93fdc5834892bb939bcba00826efdbcb04  gce-floor/2279d213af547f03377a189d6e0c949eef1c2d1796eb276f2f75d3cbd97979a97d3884e01d9596b1c9303528c0de9f3b.binarypb
 a0ecbcbba92c7550cd9a1a0767fecc875c923777474a2ae44208e7d81686549b  gce-floor/merged-index.json
 9bb40f84dd373261baba826c05a3fa2f3f88471f713bdebb2f537764d1c96471  gce/c1ee9c16e3afc506cfe042c5b846a368528f3b37618eafb27469bc114cf914e9222c91618470e7f2b28ac360968270a5.binarypb
+4bc7810e554d0cc542d459590ddc98c1cb6e1baa270c7529f70b0097d259b207  openshell/730a97edae7d9192d70571e239f3b05a836243ab7b7e7c7fc4b8013518b4abd1651ef8b9908c2f5bb9ab6a226541e56c.binarypb
+754e6c321210b1d3e0c039017ec42fee284ca4e4b77c39930c752cf89c8159ae  openshell/gce-firmware-index-7-builds.json
 1b4710f64d547ae66a3295c3b4814b605fb20e642ffd54bc5712e26026037cbb  openshell/gce-firmware-index.json
 c2d4fbbf0cace4a1fcbcf66bd5ebd1b9ad8661f72709a60d73094726fc516a5c  openshell/gce-firmware-index-1.25.2.json
+2d8b82018cf8ac9b59e9d638bc01125120802e4853c110690ad1318dcae4dbbf  openshell/prediction-1.25.3-os1.json
+b50ef06725cffd7bd2276db317f52367fb3db60bce08eacf5bf49f915486f392  openshell/prediction-1.25.6-os1.json
 f90c13f6aa855fd2d1f5255b881d3ad0c68c358432fef25c81f60768192b0750  openshell/trust-pins-1.25.3-os1.yaml
 3af47454457b0f10dee9ec38f41fb3464f88fce89ac9537656b59a36b5497e53  openshell/variant-pin-release.json
 ca247e5cafa7f64c3c4cfece8386de92eced712bdfc8294e581e324d12346867  pin-set-v10/pin-set.json

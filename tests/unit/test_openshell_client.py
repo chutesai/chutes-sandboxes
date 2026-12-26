@@ -28,6 +28,7 @@ from chutes_sandboxes.credentials import HOLDER, SecretEnvRefused, refuse_secret
 from tests.fakes import evidence_v3 as e3
 from tests.fakes import evidence_v5 as e5
 from tests.fakes import tee
+from tests.unit.test_openshell_pins import SEALABLE
 
 pytestmark = pytest.mark.anyio
 VALUE = e5.DUMMY_VALUE
@@ -111,8 +112,8 @@ def test_the_packaged_table_pins_0_1_10_and_keeps_0_1_9() -> None:
     and the unpacked binaries by sha256. The
     0.1.9 row stays. The 0.1.10 row's members are the 1.23.0-os1 variant member, listed for
     verification only from client 0.7.1, on both GCE TDX firmware builds of its release's index,
-    and (client 0.8.2) the 1.25.3-os1 variant member, on the five of its release's signed index
-    (``test_openshell_pins.py`` derives their values); 0.1.9 names none."""
+    and the sealable members (``SEALABLE``), each on six builds (``test_openshell_pins.py`` derives
+    their values); 0.1.9 names none."""
     from chutes_sandboxes import openshell_pins
 
     table = openshell_pins.packaged()
@@ -158,21 +159,22 @@ def test_the_packaged_table_pins_0_1_10_and_keeps_0_1_9() -> None:
         "865e8c5ae15a599ca001d023efc137527ff8e102b0cccb90a85184a1c6e33978"
     )
     assert table["releases"]["0.1.9"]["member_releases"] == []
-    assert [member["measurement_name"] for member in row["member_releases"]] == [
-        "cpu-gcp-tdx-1.23.0-os1-4vcpu",
-        "cpu-gcp-tdx-1.25.3-os1-4vcpu",
-    ]
-    assert [member["sealing"] for member in row["member_releases"]] == [False, True]
-    older, member = row["member_releases"]
-    assert (older["tee_type"], member["tee_type"]) == ("tdx", "tdx")
-    assert [entry["mrtd"][:8] for entry in older["firmware"]] == ["f21e6b48", "c1ee9c16"]
-    assert [entry["mrtd"][:8] for entry in member["firmware"]] == [
-        "f21e6b48",
-        "8fd75eca",
-        "7f1769ec",
-        "c1ee9c16",
-        "85aefc5d",
-    ]
+    members = {member["measurement_name"]: member for member in row["member_releases"]}
+    assert list(members) == [MEMBER_123, *SEALABLE]
+    assert {member["tee_type"] for member in members.values()} == {"tdx"}
+    assert members[MEMBER_123]["sealing"] is False
+    older = members[MEMBER_123]["firmware"]
+    assert [entry["mrtd"][:8] for entry in older] == ["f21e6b48", "c1ee9c16"]
+    for name in SEALABLE:
+        assert members[name]["sealing"] is True
+        assert [entry["mrtd"][:8] for entry in members[name]["firmware"]] == [
+            "f21e6b48",
+            "8fd75eca",
+            "7f1769ec",
+            "c1ee9c16",
+            "730a97ed",
+            "85aefc5d",
+        ]
 
 
 @pytest.mark.parametrize(
@@ -758,7 +760,6 @@ def test_the_runner_seals_a_relay_token_only_to_its_own_verified_agent_session(s
 # ------------------------------------------------------------------ the packaged members' seal
 
 MEMBER_123 = "cpu-gcp-tdx-1.23.0-os1-4vcpu"
-MEMBER_125 = "cpu-gcp-tdx-1.25.3-os1-4vcpu"
 VERIFY_ONLY = (
     "the member image cpu-gcp-tdx-1.23.0-os1-4vcpu is not accepted for sealing: the client's pin "
     "table lists it for verification only"
@@ -821,18 +822,19 @@ def _each_firmware_pair(member: dict):
     return [(entry, rtmr0) for entry in member["firmware"] for rtmr0 in entry["rtmr0"]]
 
 
-def test_the_client_seals_to_the_1_25_3_os1_member_on_every_firmware_build(synthetic) -> None:
-    """Client 0.8.2: a quote with the 1.25.3-os1 member's registers, on any listed build and with
-    any of that build's RTMR0 values, passes the pre-seal checks against the packaged
-    table itself, and the member found is that row (``sealing: true``)."""
-    member = _packaged_member(MEMBER_125)
+@pytest.mark.parametrize("name", SEALABLE)
+def test_the_client_seals_to_a_sealable_member_on_every_firmware_build(synthetic, name) -> None:
+    """A quote with the member's registers, on any listed build and with any of that build's RTMR0
+    values, passes the pre-seal checks against the packaged table itself, and the member found is
+    that row (``sealing: true``)."""
+    member = _packaged_member(name)
     assert member["sealing"] is True
-    built = _member_session(MEMBER_125)
+    built = _member_session(name)
     platform = built.session["platform"]
     assert platform["machine_type"] == member["machine_type"]
     assert platform["vcpus"] == member["vcpus"]
     pairs = _each_firmware_pair(member)
-    assert len(pairs) == 15
+    assert len(pairs) == 18
     for entry, rtmr0 in pairs:
         verified = _sealed(synthetic, built, _registers(member, entry, rtmr0))
         assert [c.id for c in verified.checks] == ["D1", "D2", "D3", "D4", "D5"]
@@ -844,14 +846,15 @@ def _one_byte_changed(value: str) -> str:
     return value[:-2] + f"{last ^ 0x01:02x}"
 
 
+@pytest.mark.parametrize("name", SEALABLE)
 @pytest.mark.parametrize("register", ["mrtd", "rtmr0", "rtmr1", "rtmr2", "rtmr3"])
-def test_a_one_byte_change_in_any_register_refuses_the_1_25_3_os1_member(
-    synthetic, register
+def test_a_one_byte_change_in_any_register_refuses_a_sealable_member(
+    synthetic, register, name
 ) -> None:
-    """Each register of the 1.25.3-os1 member, changed in one byte on any build and with any
-    RTMR0, refuses the seal at the attestation step, naming the register."""
-    member = _packaged_member(MEMBER_125)
-    built = _member_session(MEMBER_125)
+    """Each register of the member, changed in one byte on any build and with any RTMR0, refuses the
+    seal at the attestation step, naming the register."""
+    member = _packaged_member(name)
+    built = _member_session(name)
     for entry, rtmr0 in _each_firmware_pair(member):
         registers = _registers(member, entry, rtmr0)
         registers[register] = _one_byte_changed(registers[register])
@@ -869,7 +872,7 @@ def test_the_pre_seal_check_refuses_the_verify_only_1_23_0_os1_member_on_either_
     refused at the first step with the reason naming the image. It is the only packaged member
     that is not sealable."""
     members = _packaged_members()
-    assert [member["measurement_name"] for member in members] == [MEMBER_123, MEMBER_125]
+    assert [member["measurement_name"] for member in members] == [MEMBER_123, *SEALABLE]
     assert [m["measurement_name"] for m in members if m["sealing"] is not True] == [MEMBER_123]
     assert osh.verify_only_reason(MEMBER_123) == VERIFY_ONLY
     member = _packaged_member(MEMBER_123)
@@ -913,18 +916,19 @@ async def test_a_credential_seal_to_the_1_23_0_os1_member_is_refused_and_sends_n
         assert client.sent == [] and VALUE not in str(refused.value)
 
 
-async def test_a_credential_seal_to_the_1_25_3_os1_member_is_sent_on_every_build(
-    synthetic,
+@pytest.mark.parametrize("name", SEALABLE)
+async def test_a_credential_seal_to_a_sealable_member_is_sent_on_every_build(
+    synthetic, name
 ) -> None:
-    """``seal_and_send`` to a 1.25.3-os1 member, against the packaged table, on any build and with
+    """``seal_and_send`` to a sealable member, against the packaged table, on any build and with
     any RTMR0: the envelope is sent once and only the member's key opens it."""
     from chutes_sandboxes import openshell_pins
 
     async def collateral(_raw):
         return dict(tee.SYNTHETIC_COLLATERAL)
 
-    member = _packaged_member(MEMBER_125)
-    built = _member_session(MEMBER_125)
+    member = _packaged_member(name)
+    built = _member_session(name)
     for entry, rtmr0 in _each_firmware_pair(member):
         client = _FakeClient(synthetic, built)
         client.attestation_view = _view(synthetic, built, _registers(member, entry, rtmr0))
@@ -951,16 +955,17 @@ def _hosted_member(name: str):
     return built
 
 
-def test_a_relay_token_seal_to_the_1_25_3_os1_member_on_every_build(synthetic) -> None:
+@pytest.mark.parametrize("name", SEALABLE)
+def test_a_relay_token_seal_to_a_sealable_member_on_every_build(synthetic, name) -> None:
     """``seal_relay_token`` (the runner's relay-token seal) to a hosted agent sandbox that is a
-    1.25.3-os1 member, against the packaged table, on any build and with any RTMR0: the
+    sealable member, against the packaged table, on any build and with any RTMR0: the
     token is sealed, and only the session's key opens it."""
     from chutes_sandboxes_runner import relay as rl
 
     from chutes_sandboxes import openshell_pins
 
-    member = _packaged_member(MEMBER_125)
-    built = _hosted_member(MEMBER_125)
+    member = _packaged_member(name)
+    built = _hosted_member(name)
     profile = e5.HOSTED_PROFILE
     spec = osh.OpenShellSpec(e5.HOSTED_POLICY, (osh.Provider("run-relay", profile),), hosted=True)
     for entry, rtmr0 in _each_firmware_pair(member):

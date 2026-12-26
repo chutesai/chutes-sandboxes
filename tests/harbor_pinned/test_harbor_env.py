@@ -1329,6 +1329,23 @@ async def test_upload_file_creates_a_missing_parent_with_one_exec(chutes_env, tm
     await env.stop(delete=True)
 
 
+async def test_a_task_without_a_workdir_gets_its_environment_folder_at_the_images_workdir(
+    chutes_env, tmp_path
+) -> None:
+    """Harbor uploads a prebuilt-image task's ``environment/`` to the image's own working
+    directory when the task names none; an image without one starts in ``/``."""
+    env = _direct_env(tmp_path)
+    await env.start(force_build=False)
+    root = chutes_env.sandboxes[env.sandbox_id].root
+    (put,) = [call for call in env.call_log() if call["op"] == "tar_put"]
+    assert put["path"] == "/" and (root / ".keep").is_file()
+    source = tmp_path / "run.sh"
+    source.write_bytes(b"echo ok\n")
+    await env.upload_file(source, "/run.sh")
+    assert (root / "run.sh").read_bytes() == source.read_bytes()
+    await env.stop(delete=True)
+
+
 @pytest.mark.parametrize("executable", [True, False])
 async def test_upload_file_archives_mode_0755_for_executables_only(
     chutes_env, tmp_path, executable

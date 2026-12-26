@@ -1029,6 +1029,7 @@ def default_runner(config: dict[str, Any]) -> TrialRunner:
             egress_plan=egress_plan,
             variant=variant,
             agent_mode=agent_mode,
+            security_profile=ss.task_security_profile(ctx.task),
             # A patch-transfer trial's grader is created with the signed spec's grader plan
             # (harbor_run checks it before any create).
             grader_plan=((ctx.spec.get("egress") or {}).get("plans") or {}).get("grader"),

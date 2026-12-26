@@ -528,16 +528,17 @@ def _normalised(path: str) -> str:
 SANDBOX_PATH_MAX = 4096
 
 
-def sandbox_path(path: Any) -> str:
+def sandbox_path(path: Any, *, root: bool = False) -> str:
     """The form in which the client's adapters send a sandbox path for a file, stat or archive
     request (the Harbor environment and the verifiers runtime): sandboxd's own, which sandboxd
     reports back and the service records (the shared module's ``normalise_path``, whose rules
     this applies; the adapters do not import that module). ``.`` and ``..`` are resolved on the
     path's text, repeated ``/`` collapsed and a trailing ``/`` dropped, so ``/app/evalbench/`` is
-    sent as ``/app/evalbench``. A path that is not absolute, that names the root, whose ``..``
-    would climb above the root, that sandboxd refuses (a NUL, more than 4,096 characters), or that
-    is not text a request can carry (a lone surrogate, which has no UTF-8 form) is refused
-    (``ChutesRequestError`` ``invalid_request``) before any request."""
+    sent as ``/app/evalbench``. A path that is not absolute, that names the root (unless ``root``: a
+    folder's upload may go to ``/``), whose ``..`` would climb above the root, that sandboxd refuses
+    (a NUL, more than 4,096 characters), or that is not text a request can carry (a lone surrogate,
+    which has no UTF-8 form) is refused (``ChutesRequestError`` ``invalid_request``) before any
+    request."""
     if not isinstance(path, str) or not path.startswith("/"):
         raise ChutesRequestError("invalid_request", f"{path!r} is not an absolute path")
     if "\0" in path or len(path) > SANDBOX_PATH_MAX:
@@ -557,7 +558,7 @@ def sandbox_path(path: Any) -> str:
         elif part not in ("", "."):
             depth += 1
     normalised = _normalised(path)
-    if normalised == "/":
+    if normalised == "/" and not root:
         raise ChutesRequestError("invalid_request", f"{path!r} names the root")
     return normalised
 

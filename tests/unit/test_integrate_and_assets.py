@@ -281,10 +281,11 @@ def test_section_5_names_the_upload_paths_and_no_band_defect() -> None:
 # Section 6's list: the sandbox runtime's "Differences from Docker" list (its
 # docs/sandbox-class.md) of the 1.21.0 image line on, as this package shows it, without the
 # egress record's bullet below. This copy leaves out the runtime list's references to its
-# measurement records, shortens the bullet "Core dumps" as the vms site's docs have it, and shows
-# the one inline code span that names exec as plain text: the site's snippet grammar refuses any
-# code unit naming exec.
-DIFFERENCES_SHA256 = "894edd875832da6f43bdff2c81d00224e2211355b1ab4a83cb60a106cabede04"
+# measurement records, shortens the bullet "Core dumps" as the vms site's docs have it, says that a
+# benchmark task's signed entry may name a security profile (section 7), and shows the one inline
+# code span that names exec as plain text: the site's snippet grammar refuses any code unit naming
+# exec.
+DIFFERENCES_SHA256 = "25c4b2692fa3275e913aacf34f147a14535da73099a41d2ef90b7b43f45638c0"
 EXEC_TEXT = "As with docker exec, a process"
 # The texts this copy shows in place of the runtime list's.
 SHOWN_TEXTS = (
@@ -349,7 +350,7 @@ def test_the_install_snippet_keeps_the_password_out_of_argv() -> None:
     assert "sha256sum -c" in check and check.endswith(" &&")
     assert "chutes_attest-0.8.5-py3-none-any.whl" in check
     assert pip.strip() == (
-        "python -m pip install './chutes_sandboxes-0.8.12-py3-none-any.whl[verify]' \\"
+        "python -m pip install './chutes_sandboxes-0.8.13-py3-none-any.whl[verify]' \\"
     )
     assert attest.strip() == "./chutes_attest-0.8.5-py3-none-any.whl"
     assert "CHUTES_SANDBOX_TOKEN" not in extra
@@ -468,9 +469,9 @@ def test_the_hosted_run_section_states_its_claims() -> None:
         "to it.",
         "`GET /v1/runs/{id}/evidence` exports a secret-free bundle so that it can be repeated "
         "independently; see `docs/EVIDENCE.md`.",
-        "Code and pins are identified by digest. The 1.25.3 guest images are built from public "
-        "sources: chutesai/chutes-vm-images at 08225b33, whose sandbox runtime submodule is "
-        "chutesai/chutes-sandbox-runtime at ecae6764.",
+        "Code and pins are identified by digest. The 1.25.6 guest images are built from public "
+        "sources: chutesai/chutes-vm-images at e74027d6, whose sandbox runtime submodule is "
+        "chutesai/chutes-sandbox-runtime at 61b747a1.",
     ):
         assert sentence in body, sentence
 
@@ -1854,7 +1855,7 @@ def test_two_builds_at_different_times_are_byte_identical(tmp_path: Path) -> Non
         if path.is_file():
             os.utime(path, (later, later))
     two = _wheel(repo, tmp_path / "two", tmp_path / "cache-two")
-    assert one.name == two.name == "chutes_sandboxes-0.8.12-py3-none-any.whl"
+    assert one.name == two.name == "chutes_sandboxes-0.8.13-py3-none-any.whl"
     assert one.read_bytes() == two.read_bytes()
     epoch = bsa.source_date_epoch(repo, "HEAD")
     assert epoch == calendar.timegm((2026, 10, 1, 0, 0, 0))
@@ -1881,17 +1882,17 @@ def test_the_wheel_holds_only_the_client_package_with_mit_metadata(site_wheel: P
     import chutes_sandboxes
 
     expected = bsa.project(REPO_ROOT)
-    assert expected["version"] == chutes_sandboxes.__version__ == "0.8.12"
+    assert expected["version"] == chutes_sandboxes.__version__ == "0.8.13"
     assert bsa.check_wheel(site_wheel.read_bytes(), expected) == []
     with zipfile.ZipFile(site_wheel) as archive:
         names = archive.namelist()
-        metadata = archive.read("chutes_sandboxes-0.8.12.dist-info/METADATA").decode()
-        carried = archive.read("chutes_sandboxes-0.8.12.dist-info/licenses/LICENSE")
+        metadata = archive.read("chutes_sandboxes-0.8.13.dist-info/METADATA").decode()
+        carried = archive.read("chutes_sandboxes-0.8.13.dist-info/licenses/LICENSE")
         shield = archive.read(
-            "chutes_sandboxes-0.8.12.dist-info/licenses/LICENSE-PolyForm-Shield-1.0.0"
+            "chutes_sandboxes-0.8.13.dist-info/licenses/LICENSE-PolyForm-Shield-1.0.0"
         )
     assert all(
-        n.startswith(("chutes_sandboxes/", "chutes_sandboxes-0.8.12.dist-info/")) for n in names
+        n.startswith(("chutes_sandboxes/", "chutes_sandboxes-0.8.13.dist-info/")) for n in names
     )
     assert not [n for n in names if "runner" in n or "builder" in n]
     assert "chutes_sandboxes/client.py" in names
@@ -2057,7 +2058,7 @@ import importlib.util, runpy, sys
 wheel, purelib, export, roots = sys.argv[1:5]
 keys = sys.argv[5:]
 sys.path[:0] = [wheel, purelib]
-exec(open(roots + ".py", encoding="utf-8").read())  # tee.CHILD_ROOTS: chutes-attest only
+exec(open(roots + ".py", encoding="utf-8").read())  # tee.CHILD_ROOTS and the postures
 install_synthetic_roots(roots)
 sys.argv = ["chutes_sandboxes.verify", export, "--environment", "vms", "--allow-incomplete"]
 sys.argv += keys  # the test keys the export's releases are signed by
@@ -2084,7 +2085,7 @@ def test_the_wheels_verify_command_runs_without_the_runner_package(
     import sysconfig
     import zipfile
 
-    from tests.fakes import bundle, tee
+    from tests.fakes import bundle, recorded_postures, tee
     from tests.fakes import evidence_v2 as e2
 
     unpacked = tmp_path / "wheel"
@@ -2098,7 +2099,8 @@ def test_the_wheels_verify_command_runs_without_the_runner_package(
     export.write_bytes(e2.tar(e2.view_members(synthetic, bundle.load("SR-01"))))
     roots = tmp_path / "synthetic-roots"
     roots.write_text(json.dumps(synthetic.pinned()))
-    (tmp_path / "synthetic-roots.py").write_text(tee.CHILD_ROOTS)
+    child = tee.CHILD_ROOTS + recorded_postures.CHILD_POSTURES
+    (tmp_path / "synthetic-roots.py").write_text(child)
     proc = subprocess.run(
         [sys.executable, "-I", "-S", "-c", WHEEL_VERIFY, str(unpacked)]
         + [sysconfig.get_paths()["purelib"], str(export), str(roots)]
@@ -2144,7 +2146,7 @@ def _rewritten(wheel: Path, change) -> bytes:
             "License-Expression",
         ),
         (
-            lambda f: {k: v.replace(b"Version: 0.8.12", b"Version: 0.1.0") for k, v in f.items()},
+            lambda f: {k: v.replace(b"Version: 0.8.13", b"Version: 0.1.0") for k, v in f.items()},
             "METADATA Version",
         ),
         (
@@ -2181,7 +2183,7 @@ def test_check_refuses_a_wheel_that_is_not_the_client_package(site_wheel, change
 def test_the_manifest_lists_the_wheel_and_check_verifies_it(tmp_path, site_wheel) -> None:
     out = tmp_path / "a"
     manifest = _build(out, site_wheel)
-    rel = "wheel/chutes_sandboxes-0.8.12-py3-none-any.whl"
+    rel = "wheel/chutes_sandboxes-0.8.13-py3-none-any.whl"
     listed = {item["path"]: item["sha256"] for item in manifest["artifacts"]}
     assert listed[rel] == _sha256(site_wheel) == _sha256(out / rel)
     assert bsa.check(out) == []
@@ -2189,7 +2191,7 @@ def test_the_manifest_lists_the_wheel_and_check_verifies_it(tmp_path, site_wheel
     problems = bsa.check(out)
     assert any("sha256 differs" in p for p in problems)
     assert any("outside chutes_sandboxes/" in p for p in problems)
-    with pytest.raises(SystemExit, match="not version 0.8.12"):
+    with pytest.raises(SystemExit, match="not version 0.8.13"):
         _build(tmp_path / "b", tmp_path / "chutes_sandboxes-0.1.0-py3-none-any.whl")
 
 

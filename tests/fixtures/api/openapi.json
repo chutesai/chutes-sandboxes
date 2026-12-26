@@ -1720,6 +1720,17 @@
             "description": "The run of its scored trial (or of its latest run)",
             "title": "Run Id"
           },
+          "security_profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SecurityProfileLabel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The task's (before it ran, as the batch's catalog gives it): {name, reason}: the security profile the task's agent sandbox runs in, from the signed catalog the run was created under, and why the task needs it (chroot-v1: the standard profile and the chroot system call; traceme-v1: the standard profile and the ptrace request PTRACE_TRACEME). A run request can't choose one. null: the standard profile"
+          },
           "state": {
             "enum": [
               "planned",
@@ -3898,6 +3909,29 @@
           "ineligible_reason"
         ],
         "title": "GradingNetworkLabel",
+        "type": "object"
+      },
+      "GradingUnansweredLabel": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "port": {
+            "title": "Port",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "port",
+          "reason"
+        ],
+        "title": "GradingUnansweredLabel",
         "type": "object"
       },
       "GradingV2": {
@@ -7849,6 +7883,25 @@
             "title": "Sandbox Variant",
             "type": "string"
           },
+          "security_profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SecurityProfileLabel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first of the run's tasks (in its task order) whose entry carries one: {name, reason}: the security profile the task's agent sandbox runs in, from the signed catalog the run was created under, and why the task needs it (chroot-v1: the standard profile and the chroot system call; traceme-v1: the standard profile and the ptrace request PTRACE_TRACEME). A run request can't choose one. null: the standard profile"
+          },
+          "security_profiles": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SecurityProfileLabel"
+            },
+            "description": "The security profile of each of the run's tasks that has one, by task id; a task that is not here ran in the standard profile",
+            "title": "Security Profiles",
+            "type": "object"
+          },
           "set_id": {
             "title": "Set Id",
             "type": "string"
@@ -8443,6 +8496,28 @@
           "boundary"
         ],
         "title": "SandboxView",
+        "type": "object"
+      },
+      "SecurityProfileLabel": {
+        "properties": {
+          "name": {
+            "enum": [
+              "chroot-v1",
+              "traceme-v1"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "reason"
+        ],
+        "title": "SecurityProfileLabel",
         "type": "object"
       },
       "SelectAll": {
@@ -9880,6 +9955,17 @@
             "description": "How the trials are graded: agent_sandbox (the set's grading mode is shared: the verifier runs in the agent's sandbox), isolated_grader (patch transfer to a grader in a VM of its own) or shared_vm_grader (patch transfer to a grader in a shared VM of the trial's or run's trust domain, where its agent ran), or agent_td_fresh_container (an OpenShell variant run: a fresh root container from the agent's final filesystem, in the agent's TD); null when the set's grading mode is unknown",
             "title": "Grading Placement"
           },
+          "grading_unanswered": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GradingUnansweredLabel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "{address, port, reason}: the one destination the trial's grader left unanswered, so that a connection to it timed out, from the signed catalog the run was created under, and why the task's tests need it; the grader was offline otherwise. null: none"
+          },
           "headline": {
             "default": "pass_rate",
             "description": "What the set's results lead with: pass_rate, or mean_reward (the mean reward, shown beside the pass rate) for a set whose reward is a fraction of a task's tests; as the catalog the run was created under states it",
@@ -9955,6 +10041,17 @@
             },
             "title": "Sandboxes",
             "type": "array"
+          },
+          "security_profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SecurityProfileLabel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The trial's task's: {name, reason}: the security profile the task's agent sandbox runs in, from the signed catalog the run was created under, and why the task needs it (chroot-v1: the standard profile and the chroot system call; traceme-v1: the standard profile and the ptrace request PTRACE_TRACEME). A run request can't choose one. null: the standard profile"
           },
           "set_labels": {
             "description": "The set's labels, each with its text (fixed_clock: the world's current time of every task without its own is one fixed time, which the text gives), as the catalog the run was created under states them; empty when it has none",

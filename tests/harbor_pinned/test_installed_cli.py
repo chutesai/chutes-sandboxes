@@ -273,7 +273,9 @@ async def test_the_runner_gives_a_variant_trial_the_driver_and_the_specs_agent_p
     assert await runner(ctx) == {"class": "completed"}
     spec = seen["spec"]
     assert spec.agent_name == agent and seen["allowed"] == frozenset({agent})
-    assert spec.agent_kwargs == installed_cli.agent_kwargs(agent, MODEL, context_window=131072)
+    assert spec.agent_kwargs == installed_cli.agent_kwargs(
+        agent, MODEL, context_window=131072, max_output_tokens=4096
+    )
     assert spec.model_name is None and spec.egress_plan == plan
     # A spec without run spec v7's variant identity gives the trial none: no setup-less plan.
     assert spec.variant is None

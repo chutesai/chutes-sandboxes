@@ -30,6 +30,8 @@ class ExecOutcome:
     stdout: bytes
     stderr: bytes
     duration_ms: int
+    # sandboxd settled it ``outcome_unknown``: every answer of this exec is the API's 502.
+    unknown: bool = False
 
 
 BWRAP = shutil.which("bwrap")

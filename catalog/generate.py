@@ -64,8 +64,8 @@ The same reviewed facts file gives, in x2, the new sets' fields (the sandbox API
 ``agent_network`` (``[{set_id, task_id, reason, source}]``, ``load_agent_network``) set on that
 listed Harbor task as ``{"label": "public_internet", "reason"}``. Neither is ever inferred; an
 entry for a set outside the task list is not read; in x2 the installed list's own values of these
-fields are not carried over (the facts file is their one source). The same file gives, in x2, two
-more reviewed values per task (client 0.8.11):
+fields are not carried over (the facts file is their one source). The same file gives, in x2, four
+more reviewed values per task (client 0.8.11; the last two 0.8.13):
 
 - ``grading_network`` (``[{set_id, task_id, hosts, reason, source}]``, ``load_grading_network``):
   the exact hosts a patch-transfer task's grader may reach. The task needs a
@@ -82,6 +82,15 @@ more reviewed values per task (client 0.8.11):
   task's entry carries it, listed or excluded. Oracle-run evidence lists a task only when its
   export's run spec names the same storage class for the task (none for a task without one), and
   console evidence never lists a storage-class task (a console create takes the rule by size).
+- ``security_profile`` (``[{set_id, task_id, name, reason, source}]``, ``load_security_profile``):
+  the named profile the agent sandbox of a shared-mode Harbor task runs in, and why it needs it.
+  The task's entry carries ``{name, reason}``, listed or excluded. Evidence lists it by the storage
+  class's rule: an oracle run whose export's run spec names the same profile, never a console run.
+- ``grading_unanswered`` (``[{set_id, task_id, address, port, reason, source}]``,
+  ``load_grading_unanswered``): the one address a patch-transfer task's grader leaves unanswered,
+  because its tests need a connection that times out. The task's entry carries ``{address, port,
+  reason}``, listed or excluded, and its expected key has that grader plan, so only a run graded
+  with it lists the task.
 
 In x2 a listed task whose
 candidate entry has an ``openshell_ready`` build carries it as ``openshell_image`` (the image
@@ -323,6 +332,7 @@ from chutes_sandboxes.catalog import (  # noqa: E402
     QA_RUNNER,
     QA_RUNNER_LABEL,
     SANDBOX_RESTRICTION,
+    SECURITY_PROFILE,
     SEPARATE_VERIFIER,
     SETS_WITHOUT_REFERENCES,
     STORAGE_CLASS,
@@ -335,6 +345,7 @@ from chutes_sandboxes.catalog import (  # noqa: E402
     harbor_task_path,
     install_required,
     load_catalog_file,
+    security_profile_problem,
     validate_candidate,
     validate_catalog,
 )
@@ -860,6 +871,8 @@ def _task_entries(path: str | Path, sha256: str, name: str, keys: tuple[str, ...
 
 GRADING_NETWORK_FACT_KEYS = ("hosts", "reason", "set_id", "source", "task_id")
 STORAGE_CLASS_FACT_KEYS = ("set_id", "source", STORAGE_CLASS, "task_id")
+SECURITY_PROFILE_FACT_KEYS = ("name", "reason", "set_id", "source", "task_id")
+GRADING_UNANSWERED_FACT_KEYS = ("address", "port", "reason", "set_id", "source", "task_id")
 
 
 def load_grading_network(path: str | Path, sha256: str) -> dict[tuple[str, str], dict[str, Any]]:
@@ -893,6 +906,44 @@ def load_storage_class(path: str | Path, sha256: str) -> dict[tuple[str, str], s
             raise GenerateError(
                 f"exclusions: {STORAGE_CLASS} {entry['set_id']}/{entry['task_id']} is one of "
                 f"{', '.join(STORAGE_CLASSES)}"
+            )
+        out[(entry["set_id"], entry["task_id"])] = value
+    return out
+
+
+def load_grading_unanswered(path: str | Path, sha256: str) -> dict[tuple[str, str], dict[str, Any]]:
+    """The facts file's ``grading_unanswered``: ``(set_id, task_id) -> {address, port, reason}``,
+    each checked as the task list checks it (``plans.grading_unanswered_problem``). Never
+    inferred."""
+    out: dict[tuple[str, str], dict[str, Any]] = {}
+    for entry in _task_entries(
+        path, sha256, plans.GRADING_UNANSWERED, GRADING_UNANSWERED_FACT_KEYS
+    ):
+        value = {name: entry[name] for name in ("address", "port", "reason")}
+        problem = plans.grading_unanswered_problem(value)
+        if problem is not None:
+            raise GenerateError(
+                f"exclusions: {plans.GRADING_UNANSWERED} {entry['set_id']}/{entry['task_id']}: "
+                f"{problem}"
+            )
+        out[(entry["set_id"], entry["task_id"])] = value
+    return out
+
+
+def load_security_profile(path: str | Path, sha256: str) -> dict[tuple[str, str], dict[str, str]]:
+    """The facts file's ``security_profile``: ``(set_id, task_id) -> {name, reason}``, a name of
+    the task list's (``catalog.SECURITY_PROFILES``) and a reason of 1 to 256 characters. Never
+    inferred: only these entries put a profile on a task."""
+    out: dict[tuple[str, str], dict[str, str]] = {}
+    for entry in _task_entries(path, sha256, SECURITY_PROFILE, SECURITY_PROFILE_FACT_KEYS):
+        value = {"name": entry["name"], "reason": entry["reason"]}
+        shared_mode = {"harness": "harbor", "grading": {"mode": "shared"}}
+        problem = security_profile_problem(
+            shared_mode, {"task_id": entry["task_id"], SECURITY_PROFILE: value}
+        )
+        if problem is not None:
+            raise GenerateError(
+                f"exclusions: {SECURITY_PROFILE} {entry['set_id']}/{entry['task_id']}: {problem}"
             )
         out[(entry["set_id"], entry["task_id"])] = value
     return out
@@ -1145,6 +1196,8 @@ class SetsInputs:
         agent_network: dict[tuple[str, str], str] | None = None,
         grading_network: dict[tuple[str, str], dict[str, Any]] | None = None,
         storage_class: dict[tuple[str, str], str] | None = None,
+        security_profile: dict[tuple[str, str], dict[str, str]] | None = None,
+        grading_unanswered: dict[tuple[str, str], dict[str, Any]] | None = None,
         listed_notes: dict[str, dict[str, str]] | None = None,
         named_sets: Iterable[str] = (),
         qa_packs: dict[str, dict[str, Any]] | None = None,
@@ -1166,11 +1219,14 @@ class SetsInputs:
         self.runner_records = frozenset(runner_records)
         self.carried = tuple(carried)  # the carried cohorts (--carry), in --pins order
         self.set_notes = set_notes or {}  # the facts file's set_notes (load_set_notes)
-        # x2: the facts file's set_fields, agent_network, grading_network and storage_class
+        # x2: the facts file's set_fields, agent_network, grading_network, storage_class,
+        # security_profile and grading_unanswered
         self.set_fields = set_fields or {}
         self.agent_network = agent_network or {}
         self.grading_network = grading_network or {}
         self.storage_class = storage_class or {}
+        self.security_profile = security_profile or {}
+        self.grading_unanswered = grading_unanswered or {}
         self.listed_notes = listed_notes or {}  # the facts file's listed_notes
         # x2: the sets named in_progress with no candidate entry (--named-set), and the QA packs
         # summary's configurations (load_qa_packs) and its sha256 (--qa-packs)
@@ -1234,9 +1290,12 @@ def _excluded(
     *,
     network: dict[str, Any] | None = None,
     storage_class: str | None = None,
+    security_profile: dict[str, str] | None = None,
+    unanswered: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """An excluded entry. ``network``, the task's reviewed grading network, goes with the reason
-    ``grading_needs_network`` only (the list's rule); ``storage_class`` with any."""
+    ``grading_needs_network`` only (the list's rule); ``storage_class``, ``security_profile`` and
+    ``unanswered`` (its ``grading_unanswered``) with any."""
     if reason not in EXCLUSION_REASONS:
         raise GenerateError(f"unknown exclusion reason {reason!r}")
     entry: dict[str, Any] = {
@@ -1249,6 +1308,10 @@ def _excluded(
         entry[plans.GRADING_NETWORK] = copy.deepcopy(network)
     if storage_class is not None:
         entry[STORAGE_CLASS] = storage_class
+    if security_profile is not None:
+        entry[SECURITY_PROFILE] = dict(security_profile)
+    if unanswered is not None:
+        entry[plans.GRADING_UNANSWERED] = dict(unanswered)
     return entry
 
 
@@ -1390,6 +1453,17 @@ class _Decider:
             return False, "the export's run spec names an unknown storage class"
         if ran != {self.inputs.storage_class.get((set_id, task_id))}:
             return False, "the run's storage class for the task is not the reviewed one"
+        try:
+            profiles = {
+                ss.task_security_profile(item)
+                for item in spec.get("tasks") or []
+                if isinstance(item, dict) and item.get("task_id") == task_id
+            }
+        except ss.SessionError:
+            return False, "the export's run spec names an unknown security profile"
+        reviewed = self.inputs.security_profile.get((set_id, task_id)) or {}
+        if profiles != {reviewed.get("name")}:
+            return False, "the run's security profile for the task is not the reviewed one"
         trials = run.trials()
         trial = trials.get(ref[len("trial:") :])
         if trial is None or trial.task_id != task_id:
@@ -1447,16 +1521,24 @@ class _Decider:
     def expected_key(
         self, cset: dict[str, Any], task: dict[str, Any], allow: list[dict[str, Any]]
     ) -> dict[str, Any]:
-        network = self.inputs.grading_network.get((cset["set_id"], task["task_id"]))
+        name = (cset["set_id"], task["task_id"])
+        values = {
+            field: given[name]
+            for field, given in (
+                (plans.GRADING_NETWORK, self.inputs.grading_network),
+                (plans.GRADING_UNANSWERED, self.inputs.grading_unanswered),
+            )
+            if name in given
+        }
         harness, mode = cset["harness"], cset["grading_mode"]
         return {
             "task_id": task["task_id"],
             "tree_sha256": task["tree_sha256"],
             "agent_image": task["images"]["agent_ready"],
             "grader_image": task["images"]["grader_ready"],
-            "plans": expected_plans(harness, mode, allow)
-            if network is None
-            else expected_plans(harness, mode, allow, {plans.GRADING_NETWORK: network}),
+            "plans": expected_plans(harness, mode, allow, values)
+            if values
+            else expected_plans(harness, mode, allow),
         }
 
     def key_matches(self, key: dict[str, Any], expected: dict[str, Any], set_id: str) -> bool:
@@ -1834,7 +1916,10 @@ class _Decider:
         is about the image and not this task, so there the denied host stays the reason."""
         set_id, task_id = cset["set_id"], task["task_id"]
         network = self.inputs.grading_network.get((set_id, task_id))
-        classed = (set_id, task_id) in self.inputs.storage_class
+        hosted_only = (set_id, task_id) in {
+            *self.inputs.storage_class,
+            *self.inputs.security_profile,
+        }
         needs: str | None = None  # the grading_needs_network fact of a task with its hosts
 
         def refused(reason: str, detail: str) -> tuple[None, tuple[str, str]]:
@@ -1981,8 +2066,8 @@ class _Decider:
                 ok, _why = self.oracle_run_ok(line, set_id, task_id)
                 if not ok:
                     continue
-            elif classed:
-                continue  # a console create takes the storage rule by size, never a class
+            elif hosted_only:
+                continue  # a console create takes no storage class and no security profile
             elif key.get("runner") is not None or key.get("bundle_sha256") is not None:
                 continue
             elif not str(evidence["ref"]).startswith("sandbox:"):
@@ -3043,9 +3128,18 @@ def generate_sets(inputs: SetsInputs) -> dict[str, Any]:
                 evidence, why = decider.decide(cset, task, allow)
                 network = inputs.grading_network.get((set_id, task_id))
                 storage = inputs.storage_class.get((set_id, task_id))
+                profile = inputs.security_profile.get((set_id, task_id))
+                unanswered = inputs.grading_unanswered.get((set_id, task_id))
                 if why is not None:
                     excluded.append(
-                        _excluded(task_id, *why, network=network, storage_class=storage)
+                        _excluded(
+                            task_id,
+                            *why,
+                            network=network,
+                            storage_class=storage,
+                            security_profile=profile,
+                            unanswered=unanswered,
+                        )
                     )
                     continue
                 assert evidence is not None
@@ -3064,6 +3158,10 @@ def generate_sets(inputs: SetsInputs) -> dict[str, Any]:
                     entry[plans.GRADING_NETWORK] = copy.deepcopy(network)
                 if storage is not None:
                     entry[STORAGE_CLASS] = storage
+                if profile is not None:
+                    entry[SECURITY_PROFILE] = dict(profile)
+                if unanswered is not None:
+                    entry[plans.GRADING_UNANSWERED] = dict(unanswered)
                 openshell_image = _openshell_image_entry(task["images"].get(OPENSHELL_READY))
                 if openshell_image is not None and entry["image"] is not None:
                     entry[OPENSHELL_IMAGE] = openshell_image
@@ -3126,16 +3224,23 @@ def _check_task_values(
     by_id: dict[str, Any],
     named: frozenset[str],
 ) -> None:
-    """The reviewed ``grading_network`` and ``storage_class`` entries against the lists: x2 only;
-    each names a candidate task of a Harbor set (an entry for a set outside the task list, or for a
-    named set, is not read, as its facts are not); so does each ``listed_notes`` entry; a grading
-    network only on a patch-transfer set's task that has a ``grading_needs_network`` fact and no
-    ``grading_host_denied`` one."""
+    """The reviewed ``grading_network``, ``storage_class`` and ``security_profile`` entries against
+    the lists: x2 only; each names a candidate task of a Harbor set (an entry for a set outside the
+    task list, or for a named set, is not read, as its facts are not); so does each
+    ``listed_notes`` entry; a grading network only on a patch-transfer set's task that has a
+    ``grading_needs_network`` fact and no ``grading_host_denied`` one; a security profile only on
+    a shared-mode set's task; an unanswered destination only on a patch-transfer set's task without
+    a grading network."""
     if inputs.mode != "x2" and (
-        inputs.grading_network or inputs.storage_class or inputs.listed_notes
+        inputs.grading_network
+        or inputs.storage_class
+        or inputs.security_profile
+        or inputs.grading_unanswered
+        or inputs.listed_notes
     ):
         raise GenerateError(
-            f"{plans.GRADING_NETWORK}, {STORAGE_CLASS} and listed_notes are read in x2 only"
+            f"{plans.GRADING_NETWORK}, {STORAGE_CLASS}, {SECURITY_PROFILE}, "
+            f"{plans.GRADING_UNANSWERED} and listed_notes are read in x2 only"
         )
     facts: dict[tuple[str, Any], set[str]] = {}
     for fact in inputs.exclusions:
@@ -3146,6 +3251,8 @@ def _check_task_values(
     for name, entries in (
         (plans.GRADING_NETWORK, inputs.grading_network),
         (STORAGE_CLASS, inputs.storage_class),
+        (SECURITY_PROFILE, inputs.security_profile),
+        (plans.GRADING_UNANSWERED, inputs.grading_unanswered),
         ("listed_notes", noted),
     ):
         for set_id, task_id in sorted(entries):
@@ -3156,10 +3263,18 @@ def _check_task_values(
                 raise GenerateError(f"{name} {set_id}/{task_id}: a Harbor set's task only")
             if not any(task["task_id"] == task_id for task in by_id[set_id]["tasks"]):
                 raise GenerateError(f"{name} {set_id}/{task_id}: no candidate task")
-            if name != plans.GRADING_NETWORK:
+            if name == SECURITY_PROFILE and item["grading"]["mode"] != "shared":
+                raise GenerateError(f"{name} {set_id}/{task_id}: a shared-mode set's task only")
+            if name not in (plans.GRADING_NETWORK, plans.GRADING_UNANSWERED):
                 continue
             if item["grading"]["mode"] != "patch_transfer":
                 raise GenerateError(f"{name} {set_id}/{task_id}: a patch-transfer set's task only")
+            if name != plans.GRADING_NETWORK:
+                if (set_id, task_id) in inputs.grading_network:
+                    raise GenerateError(
+                        f"{name} {set_id}/{task_id}: the task has a {plans.GRADING_NETWORK}"
+                    )
+                continue
             reasons = facts.get((set_id, task_id), set())
             if GRADING_NEEDS_NETWORK not in reasons or "grading_host_denied" in reasons:
                 raise GenerateError(
@@ -3342,6 +3457,12 @@ def _cmd_sets(args: argparse.Namespace) -> int:
         if args.exclusions and args.mode == "x2"
         else {},
         storage_class=load_storage_class(args.exclusions, args.exclusions_sha256)
+        if args.exclusions and args.mode == "x2"
+        else {},
+        security_profile=load_security_profile(args.exclusions, args.exclusions_sha256)
+        if args.exclusions and args.mode == "x2"
+        else {},
+        grading_unanswered=load_grading_unanswered(args.exclusions, args.exclusions_sha256)
         if args.exclusions and args.mode == "x2"
         else {},
         listed_notes=load_listed_notes(args.exclusions, args.exclusions_sha256)

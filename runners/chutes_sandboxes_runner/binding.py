@@ -187,7 +187,9 @@ def pre_use_problems(
     boundary check (``boundary_problems``). Under a run spec v4 (the OpenShell variant, J12's v5
     sessions) the boundary check too, and the session's plan and
     OpenShell block are the variant's (``variant``: the run's ``RunnerRelay``; without one the
-    check fails). A runtime that cannot be established is a failed check."""
+    check fails). A runtime that cannot be established is a failed check. The session's signed
+    posture is exactly the standard profile's, or for an agent sandbox of a task whose spec entry
+    names a security profile exactly that profile's (``posture_ok``)."""
     problems: list[str] = []
 
     def need(ok: bool, name: str) -> None:
@@ -256,7 +258,19 @@ def pre_use_problems(
         session, identity, spec=spec, task=task, builds=builds, imports=imports
     )
     need(expected is not None and session.get("runtime") == expected, "runtime")
+    need(posture_ok(session, role=role, task=task), "posture")
     return problems
+
+
+def posture_ok(session: Mapping[str, Any], *, role: Any, task: Mapping[str, Any] | None) -> bool:
+    """Whether a session's posture is exactly the one its role and the spec's ``task`` give it
+    (``ss.posture_problem``): the task's security profile for an agent sandbox, else the standard
+    profile. An unknown profile, an explicit null included, is no match."""
+    try:
+        profile = ss.task_security_profile(task) if role == "agent" else None
+    except ss.SessionError:
+        return False
+    return ss.posture_problem(session, profile) is None
 
 
 def boundary_problems(

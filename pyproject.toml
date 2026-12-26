@@ -1,6 +1,6 @@
 [project]
 name = "chutes-sandboxes"
-version = "0.8.12"
+version = "0.8.13"
 description = "Attested CPU sandboxes for Harbor and verifiers: /v1 client, adapters, hosted runner and task-image builder"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
@@ -141,5 +141,6 @@ check_untyped_defs = true
 addopts = "-p no:cacheprovider"
 markers = [
     "stack: live stack test; requires --stack-config and fails (never skips) without it",
+    "exact_posture: the shared posture check takes a profile's own values only, never the recorded vectors' stand-ins",
 ]
 filterwarnings = ["ignore::DeprecationWarning"]

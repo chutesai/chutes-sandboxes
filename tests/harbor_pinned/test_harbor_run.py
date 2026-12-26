@@ -14,7 +14,7 @@ import json
 import os
 import re
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -32,9 +32,11 @@ from chutes_sandboxes_runner.results import PATCH_TRANSFER_LABEL, SHARED_LABEL
 from harbor.models.task.config import TaskConfig
 
 from chutes_sandboxes import plans
+from chutes_sandboxes import sandbox_session as ss
 from chutes_sandboxes.canonical import canonical_sha256
 from chutes_sandboxes.client import SandboxClient
 from chutes_sandboxes.credentials import HOLDER
+from tests.fakes.executor import BwrapExecutor
 from tests.fakes.fake_api import RUNNER_TOKEN
 from tests.fakes.harbor_tasks import make_task
 from tests.fakes.runner_td import KEY, RUNNER_SID, gate_run
@@ -432,6 +434,82 @@ async def test_an_agent_sandbox_closed_by_itself_mid_trial_is_failed_and_never_r
     assert ("sandbox_not_running", ChutesScoredFailure) in agent
     assert {kind for _code, kind in agent} == {ChutesScoredFailure}
     _never_re_run(out.result)
+
+
+def _after_test_sh(change):
+    """An exec hook: every exec runs, and the verifier's (``tests/test.sh``), which has written its
+    reward by then, answers with ``change`` of its outcome."""
+
+    async def hook(sbx, argv, cwd, env, timeout):
+        outcome = await BwrapExecutor().run(sbx.root, argv, cwd=cwd, env=env, timeout=timeout)
+        if any("test.sh" in a and "chmod" not in a for a in argv):
+            return change(outcome)
+        return outcome
+
+    return hook
+
+
+@pytest.mark.parametrize(
+    ("profile", "exit_code", "signal", "reward"),
+    [
+        (ss.TRACEME_PROFILE, 0, None, 1_000_000),
+        (ss.TRACEME_PROFILE, 1, None, 1_000_000),  # Harbor reads the reward, not the status
+        (ss.TRACEME_PROFILE, None, 9, None),
+        (ss.CHROOT_PROFILE, None, 9, 1_000_000),
+        (None, None, 9, 1_000_000),
+    ],
+)
+async def test_a_verifier_that_outlived_its_reported_end_gives_no_reward(
+    runner_env, tmp_path, profile, exit_code, signal, reward
+) -> None:
+    """In ``traceme-v1`` sandboxd kills a process that is still there after its reported end and
+    answers signal 9. The verifier's own exec ending so gives no reward, though the reward file is
+    there; in every other sandbox a signal changes nothing."""
+    runner_env.exec_hook = _after_test_sh(
+        lambda outcome: replace(outcome, exit_code=exit_code, signal=signal)
+    )
+    out = await run_harbor_trial(
+        _spec(
+            make_task(tmp_path / "t"),
+            tmp_path,
+            TB_SET,
+            [],
+            **({} if profile is None else {"security_profile": profile}),
+        ),
+        client=await _client(runner_env),
+        gate=None,
+        allowed_agents=ORACLE,
+    )
+    assert out.result["reward_micros"] == reward, out.result["detail"]
+    if reward is None:
+        assert out.result["class"] == "failed" and out.result["verdict"] is None
+        assert {d["code"] for d in out.result["detail"]} == {"harness_error"}
+        _never_re_run(out.result)
+    else:
+        assert out.result["class"] == "completed"
+
+
+@pytest.mark.parametrize("profile", [None, ss.TRACEME_PROFILE])
+async def test_a_verifier_whose_outcome_is_unknown_gives_no_reward(
+    runner_env, tmp_path, profile
+) -> None:
+    """sandboxd settled the exec ``outcome_unknown``: the API answers 502 and the trial fails, in
+    every sandbox."""
+    runner_env.exec_hook = _after_test_sh(lambda outcome: replace(outcome, unknown=True))
+    out = await run_harbor_trial(
+        _spec(
+            make_task(tmp_path / "t"),
+            tmp_path,
+            TB_SET,
+            [],
+            **({} if profile is None else {"security_profile": profile}),
+        ),
+        client=await _client(runner_env),
+        gate=None,
+        allowed_agents=ORACLE,
+    )
+    assert out.result["class"] == "failed" and out.result["reward_micros"] is None
+    assert out.result["verdict"] is None
 
 
 @pytest.mark.parametrize("when", ["before_the_start", "after_the_start"])

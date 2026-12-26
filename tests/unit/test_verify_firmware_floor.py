@@ -37,6 +37,7 @@ from chutes_sandboxes import openshell_pins, verify
 from chutes_sandboxes.trust import FAIL, PASS, gce, snp, tdx
 from tests.fakes import evidence_v2 as e2
 from tests.fakes import tee
+from tests.unit.test_openshell_pins import SEALABLE
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "verify"
 AT = dt.datetime(2026, 12, 1, 12, tzinfo=dt.UTC)
@@ -448,26 +449,19 @@ def test_a_whole_bundle_with_a_merged_index_verifies_only_at_or_above_its_floor(
 def test_the_variant_rows_stay_literal_when_a_new_endorsed_build_appears() -> None:
     """The OpenShell variant's live seal anchors on the client's own rows, never on the service's
     index: the 1.23.0-os1 member on builds 624ac419 (MRTD F21E6B48) and 53c558fe (MRTD C1EE9C16),
-    and (client 0.8.2) the 1.25.3-os1 member on the five TDX builds of its release's signed
-    firmware index c2d4fbbf, the rolled build 3cf4e1fe among them, each with its RTMR0 values. A
+    and each sealable member (``SEALABLE``) on six TDX builds, the rolled build 3cf4e1fe among them,
+    each with its RTMR0 values. A
     member on a Google-endorsed TDX build its row does not list, such as one sandbox-api admits
     automatically under its floor (the rolled build 3cf4e1fe's MRTD for the 1.23.0-os1 member
     here), is refused by the seal until a client whose row lists that build ships."""
     members = openshell_pins.packaged()["releases"]["0.1.10"]["member_releases"]
-    assert len(members) == 2
-    older, member = members
+    older, *sealable = members
+    assert [member["measurement_name"] for member in sealable] == list(SEALABLE)
     rolled = _verified(ROLLED_BLOB)
     mrtds = {entry.mrtd.lower() for entry in rolled.tdx.measurements}
     assert [(entry["build"][:8], entry["mrtd"][:8]) for entry in older["firmware"]] == [
         ("624ac419", "f21e6b48"),
         ("53c558fe", "c1ee9c16"),
-    ]
-    assert [(entry["build"][:8], entry["mrtd"][:8]) for entry in member["firmware"]] == [
-        ("624ac419", "f21e6b48"),
-        ("0ab78da0", "8fd75eca"),
-        ("3cf4e1fe", "7f1769ec"),
-        ("53c558fe", "c1ee9c16"),
-        ("abd40f8b", "85aefc5d"),
     ]
     # The 1.23.0-os1 row does not list the rolled build: its MRTD is refused with any listed RTMR0.
     assert mrtds and not mrtds & {entry["mrtd"] for entry in older["firmware"]}
@@ -476,17 +470,26 @@ def test_the_variant_rows_stay_literal_when_a_new_endorsed_build_appears() -> No
             assert openshell_pins.firmware_problem(older, mrtd, rtmr0) == (
                 "the quote's MRTD is not a firmware build the pinned variant release names"
             )
-    # The 1.25.3-os1 row lists it (its release's index does): accepted with that build's own RTMR0
-    # values only; an MRTD the row does not list is refused as above.
-    (rolled_entry,) = [entry for entry in member["firmware"] if entry["build"] == ROLLED_UEFI]
-    assert rolled_entry["mrtd"] in mrtds
-    for rtmr0 in rolled_entry["rtmr0"]:
-        assert openshell_pins.firmware_problem(member, rolled_entry["mrtd"], rtmr0) is None
-    for rtmr0 in member["firmware"][0]["rtmr0"]:
-        assert openshell_pins.firmware_problem(member, rolled_entry["mrtd"], rtmr0) is not None
-        assert openshell_pins.firmware_problem(member, "ab" * 48, rtmr0) == (
-            "the quote's MRTD is not a firmware build the pinned variant release names"
-        )
+    # A sealable row lists it: accepted with that build's own RTMR0 values only; an MRTD the row does
+    # not list is refused as above.
+    for member in sealable:
+        assert [(entry["build"][:8], entry["mrtd"][:8]) for entry in member["firmware"]] == [
+            ("624ac419", "f21e6b48"),
+            ("0ab78da0", "8fd75eca"),
+            ("3cf4e1fe", "7f1769ec"),
+            ("53c558fe", "c1ee9c16"),
+            ("867ee19c", "730a97ed"),
+            ("abd40f8b", "85aefc5d"),
+        ]
+        (rolled_entry,) = [entry for entry in member["firmware"] if entry["build"] == ROLLED_UEFI]
+        assert rolled_entry["mrtd"] in mrtds
+        for rtmr0 in rolled_entry["rtmr0"]:
+            assert openshell_pins.firmware_problem(member, rolled_entry["mrtd"], rtmr0) is None
+        for rtmr0 in member["firmware"][0]["rtmr0"]:
+            assert openshell_pins.firmware_problem(member, rolled_entry["mrtd"], rtmr0) is not None
+            assert openshell_pins.firmware_problem(member, "ab" * 48, rtmr0) == (
+                "the quote's MRTD is not a firmware build the pinned variant release names"
+            )
     for row in members:
         listed = row["firmware"][0]
         assert openshell_pins.firmware_problem(row, listed["mrtd"], listed["rtmr0"][0]) is None

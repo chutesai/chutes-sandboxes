@@ -54,6 +54,15 @@ In the agent phase of a v2 plan the DNS decision allows exactly the relay name, 
 platform check; ``relay_route`` gives the broker the one destination for it (``address:port``,
 no DoT, no public-address check; SNI is the relay name). ``match`` never admits the relay name:
 it is not a rule, and a broker that does not ask ``relay_route`` first refuses it.
+
+Plan v3 (a grader sandbox whose task's tests need one destination that never answers) is
+``chutes.sandbox-egress-plan.v3``: the offline plan (no setup or grading phase, an agent phase
+without a rule) plus ``unanswered`` ``{address, port}``, required, exactly one of ``UNANSWERED``.
+The namespace's firewall leaves a connection to it unanswered, so it times out, where the broker
+would accept it and then refuse it.
+It admits nothing: no packet leaves the sandbox for it, and the DNS decision, ``match`` and the
+broker never read it. ``validate_plan`` accepts v3 only when its caller says so (``allow_v3``: a
+v4 session with role ``grader``).
 """
 
 from __future__ import annotations
@@ -66,7 +75,10 @@ from typing import Any, Iterable, Mapping, Sequence
 
 PLAN_SCHEMA = "chutes.sandbox-egress-plan.v1"
 PLAN_SCHEMA_V2 = "chutes.sandbox-egress-plan.v2"
+PLAN_SCHEMA_V3 = "chutes.sandbox-egress-plan.v3"
 RELAY_KEYS = ("address", "name", "port")
+# Every destination a plan v3 may leave unanswered.
+UNANSWERED = ({"address": "10.255.255.1", "port": 80},)
 # The runner TD's VPC address a relay names: RFC 1918 space only (never the synthetic
 # 198.18.0.0/15, a documentation, shared or public range).
 RELAY_NETWORKS = tuple(
@@ -399,26 +411,47 @@ def _validate_relay(plan: Mapping[str, Any]) -> None:
                 )
 
 
+def _validate_unanswered(plan: Mapping[str, Any]) -> None:
+    """A plan v3 (its phases passed): a known destination, and nothing admitted beside it."""
+    if unanswered_of(plan) is None:
+        raise EgressPlanError(
+            "unknown_field", "unanswered", "a destination a plan may leave unanswered"
+        )
+    for phase in ("setup", "grading"):
+        if plan.get(phase) is not None:
+            raise EgressPlanError("unknown_field", phase, "a plan v3 has one phase")
+    if plan["agent"]["allow"]:
+        raise EgressPlanError(
+            "too_many_rules", "agent.allow", "a plan v3 is offline: it has no rule"
+        )
+
+
 def validate_plan(
-    plan: Any, platform: Mapping[str, Any], *, allow_v2: bool = False
+    plan: Any,
+    platform: Mapping[str, Any],
+    *,
+    allow_v2: bool = False,
+    allow_v3: bool = False,
 ) -> dict:
     """Validate an SL-12 plan against the measured platform endpoints; return it unchanged.
 
     Raises EgressPlanError(reason, path). ``"none"`` must be expanded by the caller first
     (``expand_shorthand``) so the digest is always over a plan object. ``allow_v2``: a plan v2
     (a hosted agent sandbox's, module docstring) is accepted too; without it a v2 plan is
-    ``unknown_field`` at ``schema``, as before v2 existed.
+    ``unknown_field`` at ``schema``, as before v2 existed. ``allow_v3``: the same for a plan v3 (a
+    grader sandbox's).
     """
     if not isinstance(plan, Mapping):
         raise EgressPlanError("unknown_field", "", "a plan is an object")
-    extra = set(plan) - _PLAN_KEYS
+    v3 = allow_v3 and plan.get("schema") == PLAN_SCHEMA_V3
+    extra = set(plan) - _PLAN_KEYS - ({"unanswered"} if v3 else set())
     if extra:
         raise EgressPlanError("unknown_field", sorted(extra)[0])
     for key in ("schema", "agent"):
         if key not in plan:
             raise EgressPlanError("unknown_field", key, f"{key} is required")
     v2 = allow_v2 and plan["schema"] == PLAN_SCHEMA_V2
-    if plan["schema"] != PLAN_SCHEMA and not v2:
+    if plan["schema"] != PLAN_SCHEMA and not v2 and not v3:
         raise EgressPlanError("unknown_field", "schema", "schema mismatch")
     _validate_phase(plan.get("setup"), "setup", platform, nullable=True)
     _validate_phase(plan["agent"], "agent", platform, nullable=False, relay=v2)
@@ -428,6 +461,8 @@ def validate_plan(
     _validate_phase(grading, "grading", platform, nullable=True)
     if v2:
         _validate_relay(plan)
+    if v3:
+        _validate_unanswered(plan)
     canonical(plan)  # integers only, string keys
     if grading is not None:
         index = first_uncontained(grading["allow"], plan["agent"]["allow"])
@@ -443,6 +478,22 @@ def relay_of(plan: Mapping[str, Any]) -> dict | None:
     agent = plan.get("agent")
     relay = agent.get("relay") if isinstance(agent, Mapping) else None
     return dict(relay) if isinstance(relay, Mapping) else None
+
+
+def unanswered_of(plan: Any) -> dict | None:
+    """A plan v3's ``unanswered`` ``{address, port}`` when it is one of ``UNANSWERED``; None for
+    anything else."""
+    if not isinstance(plan, Mapping) or plan.get("schema") != PLAN_SCHEMA_V3:
+        return None
+    value = plan.get("unanswered")
+    for known in UNANSWERED:
+        if (
+            isinstance(value, Mapping)
+            and dict(value) == known
+            and type(value["port"]) is int
+        ):
+            return dict(known)
+    return None
 
 
 # --- containment -----------------------------------------------------------------------------

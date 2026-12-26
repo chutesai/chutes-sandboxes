@@ -15,16 +15,17 @@ table whose row lacks the key is refused as a whole (the schema is closed), so n
 read as sealable by default. ``firmware`` lists each Google firmware build the member may boot
 on (its ``build``, the UEFI binary's sha384): that build's MRTD and the RTMR0 values the pin's
 templates give at its CFV. A quote must carry one entry's MRTD with an RTMR0 of that same entry
-(an MRTD of one build with another build's RTMR0 is refused), and RTMR1-3 of the row. Client
-0.8.2's ``0.1.10`` row holds the 1.23.0-os1 variant member, on the two GCE TDX firmware builds of
-its release's firmware index (``1b4710f6``) and listed for verification only (``sealing:
-false``), and the 1.25.3-os1 variant member, on the five GCE TDX firmware builds of its release's
-signed firmware index (``c2d4fbbf``) and sealable (``sealing: true``). The list is this release's: a member on any other Google firmware
-build is refused until a client with that build's entry ships, also one sandbox-api admits
-automatically under its firmware floor (client 0.6.0's D6 admits such a build offline,
-``trust.gce``; this live seal never follows the service's index). A re-registration of the variant
-(a new release id for the same image) does not affect this client, since its rows name no release
-id.
+(an MRTD of one build with another build's RTMR0 is refused), and RTMR1-3 of the row. The
+``0.1.10`` row holds the 1.23.0-os1 variant member, on the two GCE TDX firmware builds of its
+release's firmware index (``1b4710f6``) and listed for verification only (``sealing: false``), and
+the 1.25.3-os1 variant member, sealable (``sealing: true``), on the five GCE TDX firmware builds of
+its release's signed firmware index (``c2d4fbbf``) and on Google's later build ``867ee19c``, and the
+1.25.6-os1 variant member, sealable, on the same six builds, the TDX builds of its release's index
+(``754e6c32``). The list is this release's: a member on any other Google firmware build is refused
+until a client with that build's entry ships, also one sandbox-api admits automatically under its
+firmware floor (client 0.6.0's D6 admits such a build offline, ``trust.gce``; this live seal never
+follows the service's index). A re-registration of the variant (a new release id for the same image)
+does not affect this client, since its rows name no release id.
 
 What is checked where. A live seal (``openshell.check_variant_session``, the client's and the
 runner's) finds the row by the session's OpenShell version, TEE and measurement name

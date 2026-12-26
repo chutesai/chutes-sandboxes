@@ -222,6 +222,13 @@
             "enum": [
               "scratch"
             ]
+          },
+          "security_profile": {
+            "$comment": "The task's signed security profile: the profile its agent sandbox runs in; absent: the standard one",
+            "enum": [
+              "chroot-v1",
+              "traceme-v1"
+            ]
           }
         }
       }

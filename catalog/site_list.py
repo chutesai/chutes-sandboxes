@@ -17,8 +17,8 @@ other sets are left out):
   order. Its ``image`` is the site record's identity (repository, manifest digest, record sha256),
   and on a patch-transfer set its ``grader_image`` too; ``upstream_reference`` is the committed
   entry's. ``evidence`` is null: the committed evidence names the other stack's images and never
-  carries over. A committed entry's ``grading_network`` (online grading) and ``storage_class`` are
-  carried unchanged.
+  carries over. A committed entry's ``grading_network`` (online grading), ``grading_unanswered``,
+  ``storage_class`` and ``security_profile`` are carried unchanged.
   The set's ``status`` is therefore ``in_progress`` until the site's own evidence is added in a
   later list.
 - **Excluded:** the committed ``excluded_tasks`` unchanged, then every other committed listed task
@@ -63,12 +63,14 @@ from chutes_sandboxes_builder.record import (  # noqa: E402
 )
 
 from chutes_sandboxes.catalog import (  # noqa: E402
+    SECURITY_PROFILE,
     STORAGE_CLASS,
     CatalogError,
     harbor_task_path,
     load_catalog_file,
     validate_catalog,
 )
+from chutes_sandboxes.plans import GRADING_UNANSWERED  # noqa: E402
 
 TASK_LIST_SCHEMA = "chutes.sandbox-task-list.v1"
 SITE_DETAIL = "site list: no image built for this site yet"
@@ -240,8 +242,12 @@ def site_set(
             # The task's online grading: its grader plan and its label, carried unchanged into the
             # list the site shows.
             entry["grading_network"] = copy.deepcopy(task["grading_network"])
+        if GRADING_UNANSWERED in task:  # the address its grader leaves unanswered, likewise
+            entry[GRADING_UNANSWERED] = copy.deepcopy(task[GRADING_UNANSWERED])
         if STORAGE_CLASS in task:  # the storage its sandboxes run on, reviewed with the task
             entry[STORAGE_CLASS] = task[STORAGE_CLASS]
+        if SECURITY_PROFILE in task:  # the profile its agent sandbox runs in, likewise
+            entry[SECURITY_PROFILE] = copy.deepcopy(task[SECURITY_PROFILE])
         tasks.append(entry)
     out = {key: copy.deepcopy(value) for key, value in set_doc.items()}
     out["status"] = "in_progress"

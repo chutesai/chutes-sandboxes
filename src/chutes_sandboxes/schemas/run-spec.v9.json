@@ -78,6 +78,10 @@
           "storage_class": {
             "$comment": "The task's signed storage class: its isolated sandboxes' runtime policy whatever the image size; absent: by image size",
             "enum": ["scratch"]
+          },
+          "security_profile": {
+            "$comment": "The task's signed security profile: the profile its agent sandbox runs in; absent: the standard one",
+            "enum": ["chroot-v1", "traceme-v1"]
           }
         }
       }
@@ -94,7 +98,7 @@
           "required": ["agent", "grader"],
           "properties": {
             "agent": {"$ref": "#/$defs/plan"},
-            "grader": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/plan"}]}
+            "grader": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/plan"}, {"$ref": "#/$defs/plan_v3"}]}
           }
         }
       }
@@ -286,6 +290,20 @@
       "type": "object",
       "required": ["schema"],
       "properties": {"schema": {"const": "chutes.sandbox-egress-plan.v1"}}
+    },
+    "plan_v3": {
+      "$comment": "A grader's plan that leaves one destination unanswered",
+      "type": "object",
+      "required": ["schema", "unanswered"],
+      "properties": {
+        "schema": {"const": "chutes.sandbox-egress-plan.v3"},
+        "unanswered": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["address", "port"],
+          "properties": {"address": {"const": "10.255.255.1"}, "port": {"const": 80}}
+        }
+      }
     },
     "identity": {
       "oneOf": [

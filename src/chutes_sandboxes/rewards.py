@@ -22,6 +22,8 @@ from decimal import (
 )
 from typing import Any
 
+# Harbor's reward files, in its order.
+REWARD_NAMES = ("reward.json", "reward.txt")
 HARBOR_PARSER = "chutes_sandboxes.rewards:harbor_reward_file@1"
 # Rewards outside a signed 63-bit micro range are refused (the API cannot store them).
 _MAX_MICROS = 2**63 - 1

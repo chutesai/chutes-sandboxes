@@ -84,6 +84,15 @@
               ]
             },
             {
+              "build": "867ee19c4bb08abca4919e6c8020ab949e565dd294904f691ab4735d974c852de062d99e6a398b25dc2d88a9345ae2cd",
+              "mrtd": "730a97edae7d9192d70571e239f3b05a836243ab7b7e7c7fc4b8013518b4abd1651ef8b9908c2f5bb9ab6a226541e56c",
+              "rtmr0": [
+                "8d1a492ddd84896b04d0208b9df5395a80ab85f57ab2ea5a8f2c71fcf0e76f0e7703bd4b3cb8b87d505e4dfa9681be7f",
+                "ea438773eba4d2c2c6c686caf86f4f2d0ddc3a2ffafcb59c316725a4f153e296e546e2624abaf15f2e9d8a7a43f9e104",
+                "a815e3cebb7f321b754c056ca648351811d1ffc48b71fab14d781ea9c3b3a8fdf13f716f435ee8f75ad631952bb80e70"
+              ]
+            },
+            {
               "build": "abd40f8b110602404abcf39cbf215fc0897587c92194f4d7b692754d5459ae112265df306e7f08b32657cdf5a28b96d8",
               "mrtd": "85aefc5d443857c9df7fdcb2a52819268aaa5f094a40601fad6d525d18651c005fe23f4efb9c10d02e3fa27edf147b7b",
               "rtmr0": [
@@ -98,6 +107,72 @@
           "rtmr1": "91b856e1e7c09eb5b50b3bb3ad9b79a06f57fe7bfff75b080a9e66e4157691aa0bb69cbce0ece5ef25cf05b4946a4687",
           "rtmr2": "4301338ce21d16c15ed583c1307e0af667431490ba6be52b5a83611345698658d6021a7c728aa4d6f2eceea182d087b9",
           "rtmr3": "3cd86dd172da98a0a4b12bb5ce7591d526789def07ec09a0ef1559242011f8e35a89865805dd1d92ad65d96e1c6a3e55",
+          "sealing": true,
+          "tee_type": "tdx",
+          "vcpus": 4
+        },
+        {
+          "firmware": [
+            {
+              "build": "624ac419f063f0d17a261e6ba512174cd174194ffd06e72531dce3514ec7e148aa876331b95dfa20cd4341004b280fb1",
+              "mrtd": "f21e6b48743fe14c2d090078ca1197f09ae4c99438677f2c79901ef80e2aeefe2f9a7eb6e3eb3b5047c4f1511731e5d3",
+              "rtmr0": [
+                "2e6e4936f762de5981bcc8fc79eccad873a00920d30325aba288b11a306cff4e572dec1416f7cd31099fc36942526056",
+                "5abf0fe9810b9119c6b2fe432cdb79f4558dad41b7e0fcbe4331bd8a43a3b5be997563c81da6e86c44bcc6bbbd964cb0",
+                "e61899902e578d349def950338f6bd532e986e4c8ff3686a06ea61bd341b75de24c5c0904fee16af124628bcda519fad"
+              ]
+            },
+            {
+              "build": "0ab78da00e5151d57f7c06be9f39c9f3bb6727fc91ff98db84c8436daf89b34b8046cff496954428fea880eecf9af9fa",
+              "mrtd": "8fd75eca6224a7adfb22d3c65d41cd0e8ba0e5d9a67d97f084fafa9aa2c1eff61829137cfd58e7e3cdaa7602c58912c5",
+              "rtmr0": [
+                "c0b46674c4d548897515ca64d8d9463ffe0305c2b425bf6da7e2f2ea5adbabd6fd357617968e6930d097b6ab21192e40",
+                "6c083dbac23c0e18d523093812faa72db571796f09d6a54034214b0087111153742f3edc81850333ac9bead575997951",
+                "b11aefa459e6adb55a422ee91e8be85653a9915bbecb036b6e04ffda309c7928fa6dd5e8018073cd8d19e292e687bd61"
+              ]
+            },
+            {
+              "build": "3cf4e1feb18c4e7eca34e7e7c2fc15579cdb1c79cc3923214b6cbc3dc3c362b86d465386f33204794ed01aba3b34b3b3",
+              "mrtd": "7f1769ec253b5b99541974edc4f3cf1af0c35aba43ebeb4e4962d78a73ec46e3833960c98b6d5906e89ed63fb687ba20",
+              "rtmr0": [
+                "e6574a877356abe6524e7f7b7d476a5fc532d827a6d9b3e68c764d7a3dd6c1373ee521c8600a6f473893f85af3f11ed8",
+                "e7283ef4f98c43ba094b873163381f7d24341bb2119c8a5dcc9a01d30fb33ba97bd4b90bf4b8daef6f52becd0cea05c3",
+                "f40a4f6bdbdf70de885e8e03a91eca98736162516f21c9b94d341a7c8ec124a07dddf276d0a28d3bbefab48ccc0698e2"
+              ]
+            },
+            {
+              "build": "53c558fe06714203d7428484c46ee7c0b9df748a9789e173421c28d097115b30efb8476304617532488ab40c3122db88",
+              "mrtd": "c1ee9c16e3afc506cfe042c5b846a368528f3b37618eafb27469bc114cf914e9222c91618470e7f2b28ac360968270a5",
+              "rtmr0": [
+                "4e4251c769a7aa9a2b3eed5ee296f67401cb68e027c70a0a32ef3eb74a7252b7c55461b5da68fd167f2cd22340c78e3d",
+                "be8abfcfd9f3669fbfbe48639906927b9f511e46e9dd11a0087a479e9f42a94dc4a932a1238354b452fdc3ef7eb999c4",
+                "ce08c9aebfa02de4c58bdd8b3588f348c8c245f5984a1af84b5248d404897f45aa128b0d50a8915ef15a5632d1992cef"
+              ]
+            },
+            {
+              "build": "867ee19c4bb08abca4919e6c8020ab949e565dd294904f691ab4735d974c852de062d99e6a398b25dc2d88a9345ae2cd",
+              "mrtd": "730a97edae7d9192d70571e239f3b05a836243ab7b7e7c7fc4b8013518b4abd1651ef8b9908c2f5bb9ab6a226541e56c",
+              "rtmr0": [
+                "89a837577eab1f8064ce8350c92fb03d8384d91a3b2799de3d92c19317d32f583b0835fbc86422666c2a2f136675b61d",
+                "35fac87b91a8d030f8653898c9d724efe5aa74278621ada4855e86cefe2077e2aa3af0ea0e42c61cc6e93ae9e5309e55",
+                "43a3bd9ff0e2b3e42e9922f2b31c59b84174445d41e23842bc5b16d36db6bfa37a15c7f1abb79ecb062f4e41f80006e3"
+              ]
+            },
+            {
+              "build": "abd40f8b110602404abcf39cbf215fc0897587c92194f4d7b692754d5459ae112265df306e7f08b32657cdf5a28b96d8",
+              "mrtd": "85aefc5d443857c9df7fdcb2a52819268aaa5f094a40601fad6d525d18651c005fe23f4efb9c10d02e3fa27edf147b7b",
+              "rtmr0": [
+                "43535a5176aa26a094d4da1482037928667ea24d919147fc80cf19a1d958f43e21e96ab22baf2cf3d4ec3dbac1679d76",
+                "9ad2a2030ce3b98beb615e3d063d07c1639a44ff152a7c672fb8f70cbeb7940460874f3c6486c9e704bd22d351e754db",
+                "ba5fcabcfc82e15f8eac96e896ebfd5280105b7083ed6ee354fd4cb9c6ef7a0be52fb7980acda77b997ce4bc0658ac3e"
+              ]
+            }
+          ],
+          "machine_type": "c3-standard-4",
+          "measurement_name": "cpu-gcp-tdx-1.25.6-os1-4vcpu",
+          "rtmr1": "48b57b937e0b29ae41bb84f250656338e8f97d50c11a14a912256db3afabc9ea116d35b431c0bb3968c9f3218d004664",
+          "rtmr2": "a2614d95d0997fbc7fe08ee1c38f91ea56138cbd1132d4bcdc90bbc9e3825aee03d96f19bd0166fd1f807bb423b47c45",
+          "rtmr3": "34562ff6447769c1ec6ada62b5bee6b583f8ff888f1478f45cb2cafd3305c60f7128caf6078e7d624c7ce81b7f9a13ba",
           "sealing": true,
           "tee_type": "tdx",
           "vcpus": 4
@@ -136,5 +211,5 @@
     }
   },
   "schema": "chutes.sandbox-openshell-releases.v1",
-  "source": "OpenShell v0.1.10, NVIDIA’s agent sandbox, published 2026-11-24T15:12:52Z at github.com/ai-openshell/openshell (NVIDIA/OpenShell redirects there), the current variant pin (release tag v0.1.10, github.com/ai-openshell/openshell/releases/tag/v0.1.10), and v0.1.9, published 2026-11-17T19:12:37Z, the previous one (release tag v0.1.9, github.com/ai-openshell/openshell/releases/tag/v0.1.9): for each, the four x86_64 release tarballs and the four release checksum files as published (each tarball's sha256 equal to its checksum file and the GitHub API asset digest), and the sha256 of each binary as unpacked from them (the release publishes tarball sums only). member_releases lists the variant members this client recognises: for v0.1.10, the 1.23.0-os1 member cpu-gcp-tdx-1.23.0-os1-4vcpu and the 1.25.3-os1 member cpu-gcp-tdx-1.25.3-os1-4vcpu (each c3-standard-4, 4 vCPUs, with RTMR1-3 from its image's trust row, equal to its signed provenance and captures), each on every GCE TDX firmware build its pin's firmware policy admits (endorsed, SVN at least 2) in its release's GCE firmware index, each build with the RTMR0 of each of its pin's templates at that build's CFV: the 1.23.0-os1 member in GCE firmware index 1b4710f64d547ae66a3295c3b4814b605fb20e642ffd54bc5712e26026037cbb, build 624ac419 (MRTD f21e6b48) and build 53c558fe (MRTD c1ee9c16), with the templates tdx-c3-standard-4 and tdx-c3-standard-4-acpi3; the 1.25.3-os1 member in the release's signed GCE firmware index c2d4fbbf0cace4a1fcbcf66bd5ebd1b9ad8661f72709a60d73094726fc516a5c (the index its signed provenance's prediction names), builds 624ac419 (MRTD f21e6b48), 0ab78da0 (MRTD 8fd75eca), 3cf4e1fe (MRTD 7f1769ec), 53c558fe (MRTD c1ee9c16) and abd40f8b (MRTD 85aefc5d), with the templates tdx-c3-standard-4, tdx-c3-standard-4-acpi3 and tdx-c3-standard-4-acpi4. sealing says whether a seal may seal to a member: the 1.23.0-os1 member is listed for verification only (sealing false: its members do not accept new credentials), the 1.25.3-os1 member accepts them (sealing true). v0.1.9 lists none."
+  "source": "OpenShell v0.1.10, NVIDIA’s agent sandbox, published 2026-11-24T15:12:52Z at github.com/ai-openshell/openshell (NVIDIA/OpenShell redirects there), the current variant pin (release tag v0.1.10, github.com/ai-openshell/openshell/releases/tag/v0.1.10), and v0.1.9, published 2026-11-17T19:12:37Z, the previous one (release tag v0.1.9, github.com/ai-openshell/openshell/releases/tag/v0.1.9): for each, the four x86_64 release tarballs and the four release checksum files as published (each tarball's sha256 equal to its checksum file and the GitHub API asset digest), and the sha256 of each binary as unpacked from them (the release publishes tarball sums only). member_releases lists the variant members this client recognises: for v0.1.10, the 1.23.0-os1 member cpu-gcp-tdx-1.23.0-os1-4vcpu, the 1.25.3-os1 member cpu-gcp-tdx-1.25.3-os1-4vcpu and the 1.25.6-os1 member cpu-gcp-tdx-1.25.6-os1-4vcpu (each c3-standard-4, 4 vCPUs; RTMR1-3 of the first two from the image's trust row, equal to its signed provenance and captures, and of the 1.25.6-os1 member from its image's measurement prediction, sha256 b50ef06725cffd7bd2276db317f52367fb3db60bce08eacf5bf49f915486f392), each on every GCE TDX firmware build its pin's firmware policy admits (endorsed, SVN at least 2) in its release's GCE firmware index, each build with the RTMR0 of each of its pin's templates at that build's CFV: the 1.23.0-os1 member in GCE firmware index 1b4710f64d547ae66a3295c3b4814b605fb20e642ffd54bc5712e26026037cbb, build 624ac419 (MRTD f21e6b48) and build 53c558fe (MRTD c1ee9c16), with the templates tdx-c3-standard-4 and tdx-c3-standard-4-acpi3; the 1.25.3-os1 member in the release's signed GCE firmware index c2d4fbbf0cace4a1fcbcf66bd5ebd1b9ad8661f72709a60d73094726fc516a5c (the index its signed provenance's prediction names), builds 624ac419 (MRTD f21e6b48), 0ab78da0 (MRTD 8fd75eca), 3cf4e1fe (MRTD 7f1769ec), 53c558fe (MRTD c1ee9c16) and abd40f8b (MRTD 85aefc5d), with the templates tdx-c3-standard-4, tdx-c3-standard-4-acpi3 and tdx-c3-standard-4-acpi4, and on build 867ee19c (MRTD 730a97ed), which Google signed on 2026-12-07 (changelist 1038478049, SVN 2): its MRTD is the one in Google's signed launch endorsement (sha256 4bc7810e554d0cc542d459590ddc98c1cb6e1baa270c7529f70b0097d259b207), and its RTMR0 values are computed as the others' are, from the pin's three templates and the CFV digest of Google's published firmware binary (21d0f53ed2404a42). The 1.25.6-os1 member is on the six TDX builds of GCE firmware index 754e6c321210b1d3e0c039017ec42fee284ca4e4b77c39930c752cf89c8159ae (the index its prediction names), which are the 1.25.3-os1 member's, with its prediction's templates of the same three names. sealing says whether a seal may seal to a member: the 1.23.0-os1 member is listed for verification only (sealing false: its members do not accept new credentials), the 1.25.3-os1 and 1.25.6-os1 members accept them (sealing true). v0.1.9 lists none."
 }

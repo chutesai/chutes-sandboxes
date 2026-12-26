@@ -23,9 +23,9 @@ runner, this client and the site), for example the sandbox operations (SL-08), t
 specification is not part of this repository.
 
 What you get is identified code and exportable evidence: the runner and guest images, their source
-commits and the pins are named by digest. The guest images' sources are public: the 1.25.3 images
-are built from chutesai/chutes-vm-images at 08225b33, with the sandbox runtime
-chutesai/chutes-sandbox-runtime at ecae6764 as its submodule.
+commits and the pins are named by digest. The guest images' sources are public: the 1.25.6 images
+are built from chutesai/chutes-vm-images at e74027d6, with the sandbox runtime
+chutesai/chutes-sandbox-runtime at 61b747a1 as its submodule.
 
 ## 1. The export
 
@@ -392,6 +392,11 @@ false` and `ineligible_reason: "grading_host_can_serve_source"`, and its line re
 grading, not leaderboard-eligible (a grading host can serve the project's own later source):
 <host:ports, ...>". Every other online-graded trial is leaderboard-eligible.
 
+A trial graded with an address left unanswered (INTEGRATE.md section 7) shows that its grader TD's
+firewall dropped every packet to that one address and port, that nothing else in its network
+differed from any offline grader's, and how many packets it dropped. The session signs the plan, and
+the runtime compares the loaded firewall with the one the plan gives before the grading starts.
+
 ## 7. Offline verification with the client
 
 ```
@@ -626,7 +631,15 @@ output no longer starts with it; no check reads that serial, and every other war
     and its signed provenance names it with how the build measured it from the image's own
     podman (`sandbox_lower_layers`: the mode, podman's shifting answer and version; D10 checks
     the pin against it). A VM whose signed mode is not its release's fails D13, naming both
-    (sandbox-api refuses such a VM at its claim).
+    (sandbox-api refuses such a VM at its claim). From client 0.8.13 D13 also compares the
+    session's signed posture with its security profile's exact values (`ss.posture_problem`): a
+    workload container has the ten standard capabilities and one of the released standard seccomp
+    profiles, or exactly those of the named profile its posture (`sandbox-posture-v2`) signs, and
+    a runner has no capability and the standard seccomp profile. One capability more or less, or
+    another seccomp digest, fails it. D13's detail names a named profile. A posture version the
+    client does not know fails it too. Check D10 holds a gVisor sandbox's seccomp digests to its
+    release; its capabilities are signed as read back and held to nothing. OS6 compares the
+    OpenShell variant's values.
   - D14 member ledger (client 0.4.0): `not_applicable` for a TD in an Isolated VM. For a TD in a
     Shared VM, `check_member_ledger` over `members/<id>/` is not invalid (the member session
     validates and verifies under the boot key; every record verifies under the ledger key L it
@@ -807,17 +820,39 @@ output no longer starts with it; no check reads that serial, and every other war
   leaderboard-eligible (a grading host can serve the project's own later source): <host:ports,
   ...>" for such a trial, whose report's `leaderboard_eligible` is false); the hosts of every
   phase of a plan of another shape, so a label never reads offline for a grader that could reach
-  a host. **Storage class** (client 0.8.11): R3 also requires each trial task's `storage_class` in
+  a host. **A destination left unanswered** (client 0.8.13): the entry's `grading_unanswered`
+  (`{address, port, reason}`, on a listed or an excluded entry, never beside `grading_network`)
+  gives the plan `chutes.sandbox-egress-plan.v3`: the `none` plan with `unanswered: {address,
+  port}`, one of the shared module's destinations. The same R3 rule holds the spec to it, J5 the
+  grader TD, and a signed value the list's rules (`catalog.grading_unanswered_problem`) refuse
+  fails R3. `--json` then carries `grading_unanswered`, per trial `{address, port, reason,
+  packets}`: the `reason` of the entry R3 verified when it gives the plan, else null, and the
+  packets the verified `egress_summary` records of the trial's grader TD count, null when they
+  count none. **Storage class** (client 0.8.11): R3 also requires each trial task's `storage_class` in
   the spec to be the one the signed list's entry of the task gives, listed or excluded, whatever
   its reason (`catalog.storage_class_of`; none for a task without one), for model and oracle runs
   alike; another fails R3, naming the task and `storage_class_mismatch`. J5 then holds the
   `runtime` of every isolated TD of the task to it: runtime policy `scratch` for `"scratch"`, the
-  policy the image's size selects without one, and none for a class the client does not know. R4: J12
-  recomputed (`tee_type` allowed by `tee_requested`, every TD's session on it). R5 with
-  `--client-nonce`: the spec and the signed manifest carry the nonce. R6 (client 0.4.0): J14
-  recomputed offline by the shared evaluator over the export's bytes, the members' ledgers
-  included (run spec v3: its signed `boundary` passes R9, R10 and R13; the runner TD is isolated;
-  every agent and grader TD runs the spec's boundary; every co-tenant of each shared TD,
+  policy the image's size selects without one, and none for a class the client does not know.
+  **Security profile** (client 0.8.13): R3 holds each trial task's `security_profile` in the spec to
+  the name the signed entry gives by the same rule (`catalog.security_profile_of`; another fails R3
+  with `security_profile_mismatch`), J5 holds every agent TD of the task to the spec's, and D13 the
+  TD's posture to the profile. The verified line names the profile and its tasks ("security profile
+  chroot-v1 (task a, b)"), `--json` gives each such task's `{name, reason}` (`security_profiles`;
+  the reason from the entry R3 verified, else null) and each such TD's profile
+  (`tds[].security_profile`). The report of a run in the standard profile has neither key. In
+  `traceme-v1` a process can be reported as ended while it still runs; its exec then has no exit
+  code. R11, asked only of a run with a task in that profile, requires of each trial the API decided
+  `completed` that the record its signed claim names is a completed read of a reward file
+  (`reward.json` or `reward.txt`) in the trial's own sandbox, with the claim's path, sha256 and
+  size, that no exec comes after it, and that the last exec before it ended by its own exit (an
+  integer `exit_code`, whatever it is). A claim that names no such record fails R11; a trial whose
+  signed claim the export lacks is unverifiable. That the exec was the verifier's rests on the
+  runner build (R8). R4: J12 recomputed (`tee_type` allowed by `tee_requested`, every TD's session
+  on it). R5 with `--client-nonce`: the spec and the signed manifest carry the nonce. R6 (client
+  0.4.0): J14 recomputed offline by the shared evaluator over the export's bytes, the members'
+  ledgers included (run spec v3: its signed `boundary` passes R9, R10 and R13; the runner TD is
+  isolated; every agent and grader TD runs the spec's boundary; every co-tenant of each shared TD,
   predecessors and quarantined slots included, is a TD of this run, of its trial in trial scope,
   named by the runner's dispositions); an unproven J14 is unverifiable; `not_applicable` before
   run spec v3, while a run spec v3 whose cross-check has no applicable J14 fails R6. R2 also

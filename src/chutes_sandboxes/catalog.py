@@ -21,6 +21,13 @@ A Harbor task, listed or excluded with its own ``task_id`` (whatever the reason)
 the encrypted disk storage whatever their image's size. Absent means the rule by image size. The
 API takes it for model and oracle runs alike from the served list (``storage_class_of``), never
 from a request, and a candidate catalog never carries it.
+A task of a shared-mode Harbor set, listed or excluded with its own ``task_id``, may carry
+``security_profile`` (``SECURITY_PROFILE``; client 0.8.13), ``{name, reason}``: its agent sandbox
+runs in that named profile (``SECURITY_PROFILES``) instead of the standard one, and the reason says
+why the task needs it. The API takes it as it takes the storage class (``security_profile_of``).
+A task of a patch-transfer Harbor set, listed or excluded with its own ``task_id``, may carry
+``grading_unanswered`` (``plans.GRADING_UNANSWERED``; client 0.8.13), ``{address, port, reason}``:
+its grader's firewall leaves that one destination unanswered (``grader_entry`` gives the plan).
 
 The private candidate catalog ``chutes.sandbox-candidate-catalog.v1`` is read with
 ``load_catalog_file`` (pinned by sha256, either document told apart by ``schema``) and checked
@@ -66,6 +73,7 @@ import sys
 import tarfile
 import threading
 import time
+from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -180,9 +188,11 @@ def validate_catalog(
                     f"{where}: grader_image is for patch_transfer and separate_verifier sets only"
                 )
             _check_grading_network(where, item, task, platform)
+            _check_grading_unanswered(where, item, task)
             _check_agent_network(where, item, task)
             _check_openshell_image(where, item, task)
             _check_storage_class(where, item, task)
+            _check_security_profile(where, item, task)
             _check_evidence(where, task)
             ev = task["evidence"]
             # Model evidence in a list is a set's hosted pass (a set without reference solutions):
@@ -198,7 +208,9 @@ def validate_catalog(
         _check_exclusions(where, item)
         for entry in item["excluded_tasks"]:
             _check_grading_network(where, item, entry, platform, excluded=True)
+            _check_grading_unanswered(where, item, entry)
             _check_storage_class(where, item, entry)
+            _check_security_profile(where, item, entry)
 
 
 def _check_grading_network(
@@ -231,6 +243,35 @@ def _check_grading_network(
         raise CatalogError(f"{name}: {problem}")
 
 
+def grading_unanswered_problem(item: Any, task: Any) -> str | None:
+    """Why a task's or an excluded entry's ``grading_unanswered`` is one the list's rules refuse, or
+    None (no key, or a valid one): only on a patch-transfer Harbor set's entry that names its task,
+    listed or excluded with any reason, without a ``grading_network``, and then
+    ``plans.grading_unanswered_problem``. The offline verifier applies it to the signed entries it
+    reads too."""
+    if not isinstance(task, Mapping) or plans.GRADING_UNANSWERED not in task:
+        return None
+    grading = item.get("grading") if isinstance(item, Mapping) else None
+    if (
+        not isinstance(item, Mapping)
+        or item.get("harness") != "harbor"
+        or not isinstance(grading, Mapping)
+        or grading.get("mode") != "patch_transfer"
+    ):
+        return f"{plans.GRADING_UNANSWERED} is for a patch-transfer Harbor set's task only"
+    if not isinstance(task.get("task_id"), str):
+        return f"{plans.GRADING_UNANSWERED} is only on an entry that names its task"
+    if plans.GRADING_NETWORK in task:
+        return f"an entry has {plans.GRADING_NETWORK} or {plans.GRADING_UNANSWERED}, not both"
+    return plans.grading_unanswered_problem(task[plans.GRADING_UNANSWERED])
+
+
+def _check_grading_unanswered(where: str, item: dict[str, Any], task: dict[str, Any]) -> None:
+    problem = grading_unanswered_problem(item, task)
+    if problem is not None:
+        raise CatalogError(f"{where} task {task.get('task_id')}: {problem}")
+
+
 def grading_network_entry_problem(
     item: Any, task: Any, platform: dict[str, Any] | None = None, *, excluded: bool = False
 ) -> str | None:
@@ -256,18 +297,22 @@ def grading_network_entry_problem(
 def grader_entry(set_doc: Any, task_id: Any) -> dict[str, Any] | None:
     """The served signed list's entry that gives a task's grader plan (``plans.grader_plan``):
     the task's listed entry, else its excluded entry whose reason is
-    ``grading_needs_network``; None when the set names neither (the ``none`` plan). Every run,
-    model or oracle, takes its grader hosts from here, never from the caller. Malformed input
-    gives None."""
+    ``grading_needs_network`` or that carries ``grading_unanswered``; None when the set names
+    neither (the ``none`` plan). Every run, model or oracle, takes its grader hosts from here,
+    never from the caller. Malformed input gives None."""
     if not isinstance(set_doc, Mapping):
         return None
-    for key, wanted in (("tasks", None), ("excluded_tasks", GRADING_NEEDS_NETWORK)):
+    for key in ("tasks", "excluded_tasks"):
         entries = set_doc.get(key)
         for entry in entries if isinstance(entries, list) else []:
             if (
                 isinstance(entry, dict)
                 and entry.get("task_id") == task_id
-                and (wanted is None or entry.get("reason") == wanted)
+                and (
+                    key == "tasks"
+                    or entry.get("reason") == GRADING_NEEDS_NETWORK
+                    or plans.GRADING_UNANSWERED in entry
+                )
             ):
                 return entry
     return None
@@ -391,21 +436,89 @@ def _check_storage_class(where: str, item: dict[str, Any], task: dict[str, Any])
         raise CatalogError(f"{where} task {task.get('task_id')}: {problem}")
 
 
-def storage_class_of(set_doc: Any, task_id: Any) -> str | None:
-    """The storage class the signed set gives a task: its listed entry's, else its excluded
-    entry's; None for a task without one or that the set does not name. ``CatalogError`` for a
-    value the list's rules refuse."""
+def _signed_entry(set_doc: Any, task_id: Any) -> Mapping[str, Any] | None:
+    """The signed set's entry of a task: the listed one, else the excluded one, or None."""
     if not isinstance(set_doc, Mapping):
         return None
     for key in ("tasks", "excluded_tasks"):
         entries = set_doc.get(key)
         for entry in entries if isinstance(entries, list) else []:
             if isinstance(entry, Mapping) and entry.get("task_id") == task_id:
-                problem = storage_class_problem(set_doc, entry)
-                if problem is not None:
-                    raise CatalogError(problem)
-                return entry.get(STORAGE_CLASS)
+                return entry
     return None
+
+
+def storage_class_of(set_doc: Any, task_id: Any) -> str | None:
+    """The storage class the signed set gives a task: its listed entry's, else its excluded
+    entry's; None for a task without one or that the set does not name. ``CatalogError`` for a
+    value the list's rules refuse."""
+    entry = _signed_entry(set_doc, task_id)
+    if entry is None:
+        return None
+    problem = storage_class_problem(set_doc, entry)
+    if problem is not None:
+        raise CatalogError(problem)
+    return entry.get(STORAGE_CLASS)
+
+
+# A task's security profile (the shared module's ``SECURITY_PROFILE_KEY`` and
+# ``SECURITY_PROFILES``): the named profile its agent sandbox runs in, and why. On a listed task or
+# an excluded entry that names its task (its re-admission oracle run then uses it), of a set whose
+# grading runs in the agent's own sandbox. Optional, and absent (never null) means the standard
+# profile. From a reviewed generator input only.
+SECURITY_PROFILE = "security_profile"
+SECURITY_PROFILES = ("chroot-v1", "traceme-v1")
+
+
+def security_profile_problem(item: Any, task: Any) -> str | None:
+    """Why a task's or an excluded entry's ``security_profile`` is one the list's rules refuse, or
+    None (no key, or a valid one): only on a shared-mode Harbor set's entry that names its task,
+    exactly ``{name, reason}`` with a name of ``SECURITY_PROFILES`` and 1 to 256 characters of
+    reason. The offline verifier applies it to the signed entries it reads too."""
+    if not isinstance(task, Mapping) or SECURITY_PROFILE not in task:
+        return None
+    grading = item.get("grading") if isinstance(item, Mapping) else None
+    if (
+        not isinstance(item, Mapping)
+        or item.get("harness") != "harbor"
+        or not isinstance(grading, Mapping)
+        or grading.get("mode") != "shared"
+    ):
+        return f"{SECURITY_PROFILE} is for a shared-mode Harbor set's task only"
+    if not isinstance(task.get("task_id"), str):
+        return f"{SECURITY_PROFILE} is only on an entry that names its task"
+    value = task[SECURITY_PROFILE]
+    reason = value.get("reason") if isinstance(value, Mapping) else None
+    if (
+        not isinstance(value, Mapping)
+        or set(value) != {"name", "reason"}
+        or not isinstance(value["name"], str)
+        or value["name"] not in SECURITY_PROFILES
+        or not isinstance(reason, str)
+        or not 1 <= len(reason) <= LABEL_TEXT_MAX
+    ):
+        return f"{SECURITY_PROFILE} is {{name: {'|'.join(SECURITY_PROFILES)}, reason}}"
+    return None
+
+
+def _check_security_profile(where: str, item: dict[str, Any], task: dict[str, Any]) -> None:
+    problem = security_profile_problem(item, task)
+    if problem is not None:
+        raise CatalogError(f"{where} task {task.get('task_id')}: {problem}")
+
+
+def security_profile_of(set_doc: Any, task_id: Any) -> dict[str, str] | None:
+    """The security profile the signed set gives a task, ``{name, reason}``: its listed entry's,
+    else its excluded entry's; None for a task without one or that the set does not name.
+    ``CatalogError`` for a value the list's rules refuse."""
+    entry = _signed_entry(set_doc, task_id)
+    if entry is None:
+        return None
+    problem = security_profile_problem(set_doc, entry)
+    if problem is not None:
+        raise CatalogError(problem)
+    value = entry.get(SECURITY_PROFILE)
+    return dict(value) if value is not None else None
 
 
 # A Harbor task's image for the agent of an OpenShell variant run (``sandbox_variant:
@@ -524,7 +637,8 @@ EXCLUSION_REASONS = (
 
 def _check_exclusions(where: str, item: dict[str, Any]) -> None:
     """As the API's start checks it: exactly one id per entry, no task both listed
-    and excluded, and ``excluded.other`` (when set) equal to the number of entries."""
+    and excluded, none excluded twice, and ``excluded.other`` (when set) equal to the number of
+    entries."""
     for entry in item["excluded_tasks"]:
         if (entry["task_id"] is None) == (entry["upstream_reference"] is None):
             raise CatalogError(
@@ -535,6 +649,10 @@ def _check_exclusions(where: str, item: dict[str, Any]) -> None:
     both = sorted(listed & {entry["task_id"] for entry in item["excluded_tasks"]})
     if both:
         raise CatalogError(f"{where}: task {both[0]} is both listed and excluded")
+    ids = Counter(e["task_id"] or e["upstream_reference"] for e in item["excluded_tasks"])
+    twice = sorted(task for task, times in ids.items() if times > 1)
+    if twice:
+        raise CatalogError(f"{where}: task {twice[0]} is excluded twice")
     other = item["excluded"]["other"]
     if other is not None and other != len(item["excluded_tasks"]):
         raise CatalogError(f"{where}: excluded.other differs from the excluded_tasks count")

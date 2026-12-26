@@ -61,8 +61,9 @@ measurement of the pin set; SEV-SNP Secure Boot); D9 the instance identity (serv
 where it rests on the enrollment binding); D10 the pin entry equals its release's provenance row,
 signed by the provenance key; D11 the sandbox release statement, signed by a sandbox release key,
 binds the release, its provenance and the pin set, and was in force at the TD's admission; D12
-the chain (``check_any_bundle``); D13 the v3 or v4 ``open`` record's isolation self-check; D14
-the member ledger; D15 the boundary. Each is ``pass``, ``fail``, ``unverifiable``,
+the chain (``check_any_bundle``); D13 the v3 or v4 ``open`` record's isolation self-check and the
+container's signed posture (exactly its profile's, **Security profile** below); D14 the member
+ledger; D15 the boundary. Each is ``pass``, ``fail``, ``unverifiable``,
 ``service_asserted`` or (D14 and R6) ``not_applicable``.
 
 **Shared VMs**. A TD whose v4 session states a ``shared_vm``
@@ -190,7 +191,21 @@ signed entry, listed or excluded, whose
 trial task's ``storage_class`` in the spec must be the one the signed list's entry of the task
 gives (``catalog.storage_class_of``, listed or excluded; none for a task without one), for model
 and oracle runs alike, else R3 fails (``storage_class_mismatch``); J5 (R2) holds every isolated
-TD of the task to it. A separate verifier's grader reaches the
+TD of the task to it. **Security profile** (client 0.8.13): a workload container runs in the
+standard profile, or an agent sandbox in the named one its task's signed entry gives
+(``catalog.security_profile_of``). R3 holds the spec's ``security_profile`` to that entry as it
+does the storage class (``security_profile_mismatch``), J5 (R2) each agent TD's session to the
+spec's, and D13 the session's capabilities and seccomp digest to exactly the profile's, the
+standard one's included (``ss.posture_problem``). The verified line names the profile and its
+tasks, ``--json`` each such task's ``{name, reason}`` (``security_profiles``; the reason from the
+entry R3 verified, else null) and each such TD's name (``tds``); a run and a TD in the standard
+profile have neither key. **A destination left unanswered** (client 0.8.13): the task whose signed
+entry carries ``grading_unanswered`` is graded offline behind a firewall that leaves that one
+destination unanswered (a plan v3, held to the entry by the same R3 rule; a signed value the
+list's rules refuse fails R3). The verified line and each trial's ``--details`` line name the
+destination, and ``--json`` gives each such trial's ``{address, port, reason, packets}``
+(``grading_unanswered``; ``packets`` is what its grader TD's signed close counted). No other run's
+report has the key. A separate verifier's grader reaches the
 run's R, hosts its agent already had: its run carries no online-grading label or exception, as a
 shared-mode run with that R (``online_grader_plan``). Each patch-transfer trial is labelled:
 ``grading_network`` in ``--json``, ``{label: "online_grading", hosts, reason, plan_sha256,
@@ -282,6 +297,15 @@ disclosure, another run's or one that does not recompute to the commitment, and 
 carries a ``billing/disclosure.json`` member (a disclosure is never part of an export);
 ``not_applicable`` for a run without
 ``billing`` (OpenRouter, oracle, a spec before the field). No credential is ever in an export.
+R11 (client 0.8.13; only a run whose spec signs a task in ``traceme-v1``): each of its trials the
+API decided ``completed`` in that profile names, in its signed claim, the record of its reward's
+read: a completed ``file_get`` of a Harbor reward file in one of the trial's own sandboxes, with the
+claim's path, sha256 and size, as sandbox-api requires, and with no exec after it. The last exec
+before that read ended by its own exit (``ss.reward_exit_problem``). In that profile a process can
+be reported as ended while it still runs; its exec then has no exit code, and a reward read after
+such an exec fails R11. A claim that names no such record fails too. That the exec was the
+verifier's rests on the runner build (R8). ``unverifiable`` for a trial without its signed claim, or
+whose sandbox has no verified records; ``not_applicable`` when no such trial is ``completed``.
 **Per sandbox:** R0, R1 and D1-D15 for its one TD.
 
 **The OpenShell variant** (client 0.5.0; ``verify_openshell``).
@@ -343,7 +367,7 @@ bound to the signed result (an entry the claim lacks counts as none signed; a ma
 object is an upgrade), and rule 3a's upgrade re-derives only when every such entry is the
 claim's own.
 
-**Verified** means R0-R10 and D1-D15 of every TD are ``pass``, ``service_asserted`` or
+**Verified** means R0-R11 and D1-D15 of every TD are ``pass``, ``service_asserted`` or
 ``not_applicable``. An ``unverifiable`` check is accepted only with ``--allow-incomplete``, or, in
 a bundle v1 the caller accepted (``--accept-bundle-v1``), when the
 bundle v1 format cannot carry it (D6's RTMR0 half, D10, D11, D13 and R3: no firmware binary,
@@ -384,6 +408,7 @@ from typing import Any, TypeGuard
 import httpx
 
 from chutes_sandboxes import catalog, plans, rewards
+from chutes_sandboxes import egress_plan as ep
 from chutes_sandboxes import evidence as ev
 from chutes_sandboxes import sandbox_session as ss
 from chutes_sandboxes.client import (
@@ -2019,12 +2044,42 @@ def _d12(ctx: TdContext) -> Check:
 
 
 def _d13(bundle: Bundle, ctx: TdContext, member: MemberState | None = None) -> Check:
-    """D13: the open record's isolation self-check, a shared TD's VM's ``member_open`` and, for a
-    gVisor sandbox (client 0.5.0), its runtime posture and begin probe (``_d13_gvisor``)."""
-    check = _d13_isolation(bundle, ctx, member)
+    """D13: the open record's isolation self-check, a shared TD's VM's ``member_open``, the
+    container's signed posture (``_d13_posture``) and, for a gVisor sandbox (client 0.5.0), its
+    runtime posture and begin probe (``_d13_gvisor``)."""
+    check = _d13_posture(ctx, _d13_isolation(bundle, ctx, member))
     if check.result != PASS or not ss.is_gvisor_session(ctx.td.session):
         return check
     return _d13_gvisor(ctx, check)
+
+
+# What a named security profile gives a workload container beside the standard one, for D13 and the
+# details.
+SECURITY_PROFILE_WORDS = {
+    ss.CHROOT_PROFILE: "the standard profile with the chroot system call (CAP_SYS_CHROOT)",
+    ss.TRACEME_PROFILE: "the standard profile with one ptrace request (PTRACE_TRACEME)",
+}
+
+
+def _d13_posture(ctx: TdContext, check: Check) -> Check:
+    """The session's signed posture against its security profile's exact values
+    (``ss.posture_problem``: the capabilities and the seccomp digest, for the standard profile
+    too), once the isolation self-check did not fail. Check D10 holds a gVisor slot's seccomp
+    digests to its release, and nothing its capabilities; OS6 compares the OpenShell variant's."""
+    if check.result == FAIL:
+        return check
+    session = ctx.td.session
+    named = ss.session_security_profile(session)
+    problem = ss.posture_problem(session, named)
+    if problem is not None:
+        return failed("D13", f"{check.detail}; the signed posture: {problem}")
+    if named is None or check.result != PASS:
+        return check
+    return passed(
+        "D13",
+        f"{check.detail}; the container ran in security profile {named}, "
+        f"{SECURITY_PROFILE_WORDS[named]}, with exactly its capabilities and seccomp profile",
+    )
 
 
 # D13's words for a gVisor sandbox (the gVisor profile's 20-probe matrix against runc's, which
@@ -2944,6 +2999,14 @@ def _r3(bundle: Bundle, run: VerifiedRun) -> Check:
             f"{tasks} {'carry' if many else 'carries'} a signed {plans.GRADING_NETWORK} the list's "
             f"rules refuse ({first})",
         )
+    for task in sorted(trial_tasks):  # the same for its grading_unanswered
+        problem = _signed_unanswered_problem(chosen, task)
+        if problem is not None:
+            return failed(
+                "R3",
+                f"trial task {task} carries a signed {plans.GRADING_UNANSWERED} the list's rules "
+                f"refuse ({problem})",
+            )
     # Each trial task's storage class: the spec's is the signed entry's (listed or excluded), for
     # model and oracle runs alike; it never comes from a request or the candidate. J5 binds every
     # TD's runtime to the spec's (R2).
@@ -2951,6 +3014,13 @@ def _r3(bundle: Bundle, run: VerifiedRun) -> Check:
     if refused is not None:
         return failed("R3", refused)
     storage_clause = storage_class_clause(spec, storage, set_id=named.get("set_id"))
+    # Each trial task's security profile, by the same rule. The label takes its reason from these
+    # entries only.
+    profiles, refused = _signed_security_profiles(chosen, trial_tasks)
+    if refused is not None:
+        return failed("R3", refused)
+    bundle.cache[SIGNED_PROFILES] = profiles
+    profile_clause = security_profile_clause(spec, profiles, set_id=named.get("set_id"))
     # A patch-transfer trial task whose grader plan, as
     # the signed list gives it (``plans.grader_plan`` of its ``catalog.grader_entry``; the ``none``
     # plan without one), is not the plan the spec signs, to which J5 binds every grader TD's own
@@ -3000,17 +3070,22 @@ def _r3(bundle: Bundle, run: VerifiedRun) -> Check:
             problems.append(plans_clause)
         if storage_clause is not None:
             problems.append(storage_clause)
+        if profile_clause is not None:
+            problems.append(profile_clause)
         if problems:
             return failed("R3", "; and ".join(problems))
         return passed(
             "R3",
             f"{statement}; it signs the task list the spec binds, which lists every trial's task "
-            f"with the images the spec pins{_online_clause(spec)}{_storage_text(storage)}",
+            f"with the images the spec pins{_online_clause(spec)}{_storage_text(storage)}"
+            f"{_profile_text(profiles)}",
         )
-    signed_clauses = [clause for clause in (plans_clause, storage_clause) if clause is not None]
+    signed_clauses = [
+        clause for clause in (plans_clause, storage_clause, profile_clause) if clause is not None
+    ]
     if signed_clauses:
-        # The signed list gives the run's grader plan and storage classes whatever the candidate
-        # says.
+        # The signed list gives the run's grader plan, storage classes and security profiles
+        # whatever the candidate says.
         return failed("R3", "; and ".join(signed_clauses))
     planned = (
         f"the run was planned from candidate catalog {candidate_sha}, which no catalog statement "
@@ -3034,7 +3109,8 @@ def _r3(bundle: Bundle, run: VerifiedRun) -> Check:
     return passed(
         "R3",
         f"{statement}; it signs catalog/sets.json, which lists every trial's task with the images "
-        f"the spec pins{_online_clause(spec)}{_storage_text(storage)} ({planned})",
+        f"the spec pins{_online_clause(spec)}{_storage_text(storage)}{_profile_text(profiles)} "
+        f"({planned})",
     )
 
 
@@ -3117,6 +3193,19 @@ def _signed_network_problem(chosen: dict[str, Any], listed: Any, task: str) -> s
     return None
 
 
+def _signed_unanswered_problem(chosen: dict[str, Any], task: str) -> str | None:
+    """Why the signed set's ``grading_unanswered`` for ``task`` is one the list's rules refuse, on
+    any entry of the task (``catalog.grading_unanswered_problem``), or None."""
+    for key in ("tasks", "excluded_tasks"):
+        entries = chosen.get(key)
+        for entry in entries if isinstance(entries, list) else []:
+            if isinstance(entry, dict) and entry.get("task_id") == task:
+                problem = catalog.grading_unanswered_problem(chosen, entry)
+                if problem is not None:
+                    return problem
+    return None
+
+
 def _signed_storage_classes(
     chosen: dict[str, Any], tasks: set[str]
 ) -> tuple[dict[str, str | None], str | None]:
@@ -3174,6 +3263,97 @@ def _storage_text(signed: dict[str, str | None]) -> str:
     )
 
 
+def _signed_security_profiles(
+    chosen: dict[str, Any], tasks: set[str]
+) -> tuple[dict[str, dict[str, str] | None], str | None]:
+    """``({task: its signed security profile, {name, reason}, or None}, None)`` for ``tasks``, as
+    the signed set gives them (``catalog.security_profile_of``), or ``({}, why)`` when an entry's
+    ``security_profile`` is one the list's rules refuse."""
+    found: dict[str, dict[str, str] | None] = {}
+    for task in sorted(tasks):
+        try:
+            found[task] = catalog.security_profile_of(chosen, task)
+        except catalog.CatalogError as exc:
+            return {}, (
+                f"trial task {task} carries a signed {catalog.SECURITY_PROFILE} the list's rules "
+                f"refuse ({exc})"
+            )
+    return found, None
+
+
+def spec_security_profile(spec: dict[str, Any], task: str) -> str | None:
+    """The security profile the run spec's entry of ``task`` names (``ss.task_security_profile``),
+    or None. ``ss.SessionError`` for a name the shared module does not know."""
+    for item in spec.get("tasks") or []:
+        if isinstance(item, dict) and item.get("task_id") == task:
+            return ss.task_security_profile(item)
+    return None
+
+
+def security_profile_clause(
+    spec: dict[str, Any], signed: dict[str, dict[str, str] | None], *, set_id: Any
+) -> str | None:
+    """R3's failure for the trial tasks (``signed``: each one's signed profile) whose security
+    profile in the run spec is not the signed entry's, or None. A name the shared module does not
+    know is not the signed one."""
+    other = []
+    for task, entry in signed.items():
+        try:
+            same = spec_security_profile(spec, task) == (entry["name"] if entry else None)
+        except ss.SessionError:
+            same = False
+        if not same:
+            other.append(task)
+    if not other:
+        return None
+    tasks, many = _task_names(sorted(other))
+    return (
+        f"{tasks} {'have' if many else 'has'} a security profile the spec signs that is not the "
+        f"one the signed set {set_id} gives {'them' if many else 'it'} "
+        f"({SECURITY_PROFILE_MISMATCH})"
+    )
+
+
+def _profile_text(signed: dict[str, dict[str, str] | None]) -> str:
+    """R3's pass detail for a run with security-profile tasks; nothing for any other run."""
+    named = {task: entry["name"] for task, entry in signed.items() if entry is not None}
+    if not named:
+        return ""
+    return f", and the {security_profile_text(named)} their entries give"
+
+
+def security_profile_text(named: dict[str, str]) -> str:
+    """``security profile chroot-v1 (task a, b, c and 2 more)`` for ``{task: name}``, one clause per
+    profile, at most three tasks named in each."""
+    clauses = []
+    for name in sorted(set(named.values())):
+        tasks = sorted(task for task, value in named.items() if value == name)
+        more = f" and {len(tasks) - 3} more" if len(tasks) > 3 else ""
+        noun = "task" if len(tasks) == 1 else "tasks"
+        clauses.append(f"security profile {name} ({noun} {', '.join(tasks[:3])}{more})")
+    return "; ".join(clauses)
+
+
+def run_security_profiles(
+    run: VerifiedRun, signed: dict[Any, Any] | None = None
+) -> dict[str, dict[str, str | None]]:
+    """``{task: {name, reason}}`` for the trial tasks whose spec entry names a security profile. The
+    reason is the signed entry's R3 verified (``signed``) when it gives the same profile, else
+    null."""
+    entries = signed if isinstance(signed, dict) else {}
+    out: dict[str, dict[str, str | None]] = {}
+    for task in sorted({t.task_id for t in run.trials().values()}):
+        try:
+            name = spec_security_profile(run.spec, task)
+        except ss.SessionError:
+            continue
+        if name is not None:
+            entry = entries.get(task) or {}
+            reason = entry.get("reason") if entry.get("name") == name else None
+            out[task] = {"name": name, "reason": reason}
+    return out
+
+
 def _same_image(signed: Any, pinned: Any) -> bool:
     """Whether a run spec v2 image pin names a signed task list entry's image (the API's
     ``tasklist._same_identity``): the same ``repository`` and ``manifest_digest``, and for a build
@@ -3226,6 +3406,7 @@ def _pins_signed_images(spec: dict[str, Any], entry: dict[str, Any]) -> bool:
 GRADER_PLAN_MISMATCH = "grader_plan_mismatch"
 # R3's name for a trial task whose storage class in the spec is not the signed entry's.
 STORAGE_CLASS_MISMATCH = "storage_class_mismatch"
+SECURITY_PROFILE_MISMATCH = "security_profile_mismatch"
 ONLINE_GRADING_TEXT = "online grading"
 ONLINE_GRADING_INELIGIBLE_TEXT = (
     "online grading, not leaderboard-eligible (a grading host can serve the project's own later "
@@ -3399,6 +3580,8 @@ def grading_network_text(value: Any) -> str:
 # ``grading_needs_network``; ``Bundle.cache``); ``VerifyReport.signed_entries`` carries them to
 # the label.
 SIGNED_ENTRIES = "r3_signed_entries"
+# The same for each trial task's signed security profile (``VerifyReport.signed_profiles``).
+SIGNED_PROFILES = "r3_signed_profiles"
 
 
 def online_grader_plan(spec: dict[str, Any]) -> Any:
@@ -3441,11 +3624,64 @@ def run_grading_networks(
 
 
 def _online_clause(spec: dict[str, Any]) -> str:
-    """R3's pass detail for a run with online grading: the plan its entries give."""
+    """R3's pass detail for a run with online grading or a destination left unanswered: the plan
+    its entries give."""
     hosts = plan_hosts(online_grader_plan(spec))
-    if hosts is None:
+    unanswered = ep.unanswered_of(spec_grader_plan(spec))
+    if hosts is not None:
+        return f", and the grader plan their entries give ({grading_network_text(hosts)})"
+    if unanswered is not None:
+        return f", and the grader plan their entries give ({grading_unanswered_text(unanswered)})"
+    return ""
+
+
+def grading_unanswered_text(value: dict[str, Any]) -> str:
+    """``offline grading with 10.255.255.1:80 left unanswered`` for a plan's ``unanswered``."""
+    return f"offline grading with {value['address']}:{value['port']} left unanswered"
+
+
+def run_grading_unanswered(
+    run: VerifiedRun, entries: dict[Any, Any] | None = None
+) -> dict[str, dict[str, Any]]:
+    """``{trial: {address, port, reason, packets}}`` for the trials of a run whose grader plan
+    leaves a destination unanswered; ``{}`` for any other run. ``reason`` is the one of the trial
+    task's signed entry R3 verified (``entries``) when that entry gives this plan, else null.
+    ``packets`` is what the verified closes of the trial's grader TDs count, null when none does."""
+    plan = spec_grader_plan(run.spec)
+    unanswered = ep.unanswered_of(plan)
+    if unanswered is None:
+        return {}
+    signed = entries if isinstance(entries, dict) else {}
+    out: dict[str, dict[str, Any]] = {}
+    for trial_id, trial in run.trials().items():
+        entry = signed.get(trial.task_id) or {}
+        same = entry_grader_digest(entry) == _plan_digest(plan)
+        out[trial_id] = {
+            **unanswered,
+            "reason": entry[plans.GRADING_UNANSWERED]["reason"] if same else None,
+            "packets": _unanswered_packets(run, trial),
+        }
+    return out
+
+
+def _unanswered_mark(value: dict[str, Any] | None) -> str:
+    """A trial's ``--details`` words for a destination its grader left unanswered; none without."""
+    if value is None:
         return ""
-    return f", and the grader plan their entries give ({grading_network_text(hosts)})"
+    packets = "no count" if value["packets"] is None else f"{value['packets']} packets counted"
+    reason = f": {value['reason']}" if value["reason"] else ""
+    return f"; {grading_unanswered_text(value)} ({packets}){reason}"
+
+
+def _unanswered_packets(run: VerifiedRun, trial: TrialEvidence) -> int | None:
+    counts = [
+        record["data"].get("unanswered")
+        for item in trial.sandboxes
+        for record in (run.td_records(str(item.get("sandbox_id"))) or ("", []))[1]
+        if record["op"] == "egress_summary"
+    ]
+    known = [value for value in counts if value is not None]
+    return sum(known) if known else None
 
 
 # Run spec v2 signs the TEE and the catalog statement; v3 is v2 plus the signed ``boundary``; v4
@@ -3705,6 +3941,89 @@ def _r10(run: VerifiedRun) -> Check:
     )
 
 
+def traceme_tasks(spec: dict[str, Any]) -> set[str]:
+    """The tasks a run spec signs in the profile whose execs R11 asks."""
+    return {
+        str(task.get("task_id"))
+        for task in spec.get("tasks") or []
+        if isinstance(task, dict) and task.get(ss.SECURITY_PROFILE_KEY) == ss.TRACEME_PROFILE
+    }
+
+
+def _reward_read_problem(records: list[dict[str, Any]], binding: dict[str, Any]) -> str | None:
+    """Why the record that a signed claim names for its reward is not a completed read of a Harbor
+    reward file with the claim's path, sha256 and size, or None. sandbox-api holds a claim to the
+    same (a Harbor set's reward is a reward file, never an exec's output). Nor may an exec come
+    after that read: a runner reads the reward once the sandbox's last exec, the verifier's, has
+    ended, so a read with an exec behind it is an earlier one."""
+    record = next((r for r in records if r["seq"] == binding.get("seq")), None)
+    if record is None:
+        return "its claim names no record of its sandbox"
+    if (record["stage"], record["op"], binding.get("op")) != ("outcome", "file_get", "file_get"):
+        return "the record its claim names is not the outcome of a file's read"
+    data = record["data"]
+    if data.get("status") != "completed":
+        return "the read its claim names did not complete"
+    try:
+        path = ss.normalise_path(binding.get("path"))
+    except ss.SessionError:
+        path = ""
+    if path.rsplit("/", 1)[-1] not in rewards.REWARD_NAMES or binding.get("stream") is not None:
+        return "its claim names no reward file"
+    if data.get("path") != path:
+        return "the read its claim names is of another file"
+    if (data.get("sha256"), data.get("size")) != (binding.get("sha256"), binding.get("bytes")):
+        return "the read its claim names has another sha256 or size"
+    if any(
+        (r["stage"], r["op"]) == ("accept", "exec") for r in records if r["seq"] > record["seq"]
+    ):
+        return "an exec came after the read its claim names"
+    return None
+
+
+def _r11(run: VerifiedRun) -> Check:
+    """R11 (module docstring): each reward's read, and the end of the exec before it."""
+    tasks = traceme_tasks(run.spec)
+    rewarded = [
+        trial
+        for trial in run.trials().values()
+        if trial.task_id in tasks
+        and "completed" in (stated_classes(trial.decided) or (signed_class(trial),))
+    ]
+    unknown: list[str] = []
+    for trial in rewarded:
+        where = f"trial {trial.trial_id}"
+        if trial.claim is None:
+            unknown.append(f"{where} has no signed claim in the export")
+            continue
+        verdict = trial.claim.get("verdict")
+        binding = verdict.get("binding") if isinstance(verdict, dict) else None
+        if not isinstance(binding, dict) or type(binding.get("seq")) is not int:
+            return failed("R11", f"{where}: its claim does not say where its reward was read")
+        sandbox_id = str(binding.get("sandbox_id"))
+        if sandbox_id not in {str(s.get("sandbox_id")) for s in trial.sandboxes}:
+            return failed("R11", f"{where}: its reward is bound to a sandbox of another trial")
+        session, records = run.session(sandbox_id), run.td_records(sandbox_id)
+        if session is None or records is None:
+            unknown.append(f"{where}'s sandbox has no verified records")
+            continue
+        problem = _reward_read_problem(records[1], binding)
+        if problem is None:
+            problem = ss.reward_exit_problem(session, records[1], binding["seq"])
+        if problem is not None:
+            return failed("R11", f"{where} (security profile {ss.TRACEME_PROFILE}): {problem}")
+    if unknown:
+        return unverifiable("R11", "; ".join(unknown))
+    if not rewarded:
+        return not_applicable("R11", f"no trial in {ss.TRACEME_PROFILE} has a reward")
+    return passed(
+        "R11",
+        f"each reward in security profile {ss.TRACEME_PROFILE} was read from a reward file after the "
+        f"sandbox's last exec, which ended by its own exit "
+        f"({', '.join(t.trial_id for t in rewarded)})",
+    )
+
+
 def model_calls_label(recheck: Recheck | None, spec: dict[str, Any]) -> str | None:
     """The verified line's model-call clause for a run whose spec names a model (None for one
     that names none, an oracle run): the run view's marks, "E2EE · attested TEE instance" with
@@ -3839,6 +4158,8 @@ class VerifyReport:
     # The signed entries of the spec's set that R3's statement check verified (the online-grading
     # label's reason comes from these only); None when R3 verified no list.
     signed_entries: dict[Any, Any] | None = None
+    # Each trial task's signed security profile, ``{name, reason}`` or None, likewise.
+    signed_profiles: dict[Any, Any] | None = None
 
     @property
     def v1(self) -> bool:
@@ -3966,6 +4287,13 @@ class VerifyReport:
         variant = f"; {VARIANT_RUN_TEXT}" if variant_ineligible_reason(run.spec) else ""
         if run_agent_mode(run.spec) is not None:
             variant += f"; {ROOT_MODE_RUN_TEXT}"
+        profiles = run_security_profiles(run, self.signed_profiles)
+        if profiles:
+            named = {task: str(entry["name"]) for task, entry in profiles.items()}
+            variant += f"; {security_profile_text(named)}"
+        unanswered = ep.unanswered_of(spec_grader_plan(run.spec))
+        if unanswered is not None:
+            variant += f"; {grading_unanswered_text(unanswered)}"
         return (
             f"{head}; {run_boundary_label(run.spec)}{variant}; {nonce}): {self.counts()}; "
             f"{build}; runner chain complete to its signed close, no {rules} rule fails, evidence "
@@ -3989,13 +4317,18 @@ class VerifyReport:
         )
 
     def to_json(self) -> dict[str, Any]:
-        """The ``--json`` report, ``chutes.sandbox-verify-report.v1``."""
+        """The ``--json`` report, ``chutes.sandbox-verify-report.v1``. Client 0.8.13 adds
+        ``security_profiles``, each task whose agent sandbox ran in a named security profile with its
+        ``{name, reason}``, and ``grading_unanswered``, each trial graded with a destination left
+        unanswered (``run_grading_unanswered``), each for a run with such a task only."""
         trust = self.trust
         transcripts: dict[str, Any] = {}
         if self.run is not None:
             transcripts = {**self.run.checks, self.run.view["runner"]["sandbox_id"]: self.run.walk}
         elif self.sandbox is not None:
             transcripts = {self.sandbox.sandbox_id: self.sandbox.chain}
+        profiles = run_security_profiles(self.run, self.signed_profiles) if self.run else {}
+        unanswered = run_grading_unanswered(self.run, self.signed_entries) if self.run else {}
         return {
             "schema": REPORT_SCHEMA,
             "result": "verified" if self.verified else "not_verified",
@@ -4033,6 +4366,8 @@ class VerifyReport:
             "agent": self.run.spec.get("agent") if self.run is not None else None,
             # Client 0.8.6: installed-CLI root mode's ``agent_mode`` the spec signs, or null.
             "agent_mode": run_agent_mode(self.run.spec) if self.run is not None else None,
+            **({"security_profiles": profiles} if profiles else {}),
+            **({plans.GRADING_UNANSWERED: unanswered} if unanswered else {}),
             # Shared module revision 6: the in-run re-run rule the spec signs (or null), and each
             # task's final attempt (``ss.trial_final_attempt`` over the signed results).
             "trial_rerun_rule": self.run.trial_rerun_rule if self.run is not None else None,
@@ -4161,12 +4496,16 @@ def td_boundary(ctx: TdContext, state: MemberState | None) -> dict[str, Any]:
     ``cotenant_set {a, b, b_source, complete, incomplete}``; null where not established. Client
     0.5.0: ``container_runtime`` (the runtime the TD's session runs: ``gvisor`` or ``runc``) and
     ``container_runtime_release`` (a gVisor session's runsc release, else null), and each
-    co-tenant's ``container_runtime`` (from its own signed ``slot_open``)."""
+    co-tenant's ``container_runtime`` (from its own signed ``slot_open``). Client 0.8.13:
+    ``security_profile``, the named profile the TD's session signs; no key for the standard one."""
     info = td_boundary_unknown()
     session = ctx.td.session
     info["boundary"] = stated_mode(session)
     info["container_runtime"] = session_runtime(session)
     info["container_runtime_release"] = session_runtime_release(session)
+    profile = ss.session_security_profile(session)
+    if profile is not None:
+        info["security_profile"] = profile
     if info["boundary"] != SHARED_VM or not isinstance(session, dict):
         return info
     info["member_id"] = stated_member_id(session)
@@ -4203,9 +4542,12 @@ def td_label(info: dict[str, Any]) -> str:
     proven whole names its bound ("co-tenants up to <seq> (the sandbox's stop was not
     recorded)"). A gVisor sandbox's (client 0.5.0) adds the runtime: ", all under gVisor runsc
     <release>" after its co-tenants; a runc
-    sandbox's line is 0.4.8's."""
+    sandbox's line is 0.4.8's. An isolated sandbox in a named security profile (client 0.8.13) adds
+    it: "Isolated VM, security profile <name>"."""
     if info["boundary"] != SHARED_VM:
-        return BOUNDARY_LABELS[ISOLATED]
+        profile = info.get("security_profile")
+        named = f", security profile {profile}" if profile else ""
+        return f"{BOUNDARY_LABELS[ISOLATED]}{named}"
     label = _td_label_shared(info)
     if info.get("container_runtime") != ss.GVISOR_RUNTIME:
         return label
@@ -4654,6 +4996,7 @@ def _verify_run(
     r3 = _r3(state, run)
     report.checks.append(("run", r3))
     report.signed_entries = state.cache.get(SIGNED_ENTRIES)
+    report.signed_profiles = state.cache.get(SIGNED_PROFILES)
     if r3.result == PASS:
         report.catalog_sequence = _sequence(r3.detail)
     report.checks.append(("run", _r4(run, tees)))
@@ -4671,6 +5014,8 @@ def _verify_run(
         report.checks.append(("run", _r9(report.qa)))
     if run.billed:
         report.checks.append(("run", _r10(run)))
+    if traceme_tasks(run.spec):
+        report.checks.append(("run", _r11(run)))
     return report
 
 
@@ -4705,7 +5050,7 @@ def details(report: VerifyReport, path: Path) -> list[str]:
         )
     run = report.run
     if run is not None:
-        lines += _run_details(run, report.signed_entries)
+        lines += _run_details(run, report.signed_entries, report.signed_profiles)
     if report.model_attestation is not None:
         lines += model_details(report.model_attestation)
     if report.qa is not None:
@@ -5009,7 +5354,11 @@ def _final_mark(trial: TrialEvidence, finals: dict[str, int]) -> str:
     return f"; not its task's final attempt (attempt {final} is)" if final is not None else ""
 
 
-def _run_details(run: VerifiedRun, signed_entries: dict[Any, Any] | None = None) -> list[str]:
+def _run_details(
+    run: VerifiedRun,
+    signed_entries: dict[Any, Any] | None = None,
+    signed_profiles: dict[Any, Any] | None = None,
+) -> list[str]:
     stopped = run.manifest.get("stopped")
     lines = [
         f"run: {run.run_id}, client_nonce {run.spec.get('client_nonce')}"
@@ -5078,6 +5427,13 @@ def _run_details(run: VerifiedRun, signed_entries: dict[Any, Any] | None = None)
     )
     departed = {d.trial_id: d for d in departures(run)}
     online = run_grading_networks(run, signed_entries)
+    unanswered = run_grading_unanswered(run, signed_entries)
+    for task, entry in run_security_profiles(run, signed_profiles).items():
+        reason = f": {entry['reason']}" if entry["reason"] else ""
+        lines.append(
+            f"task {task}: its agent sandboxes ran in security profile {entry['name']}, "
+            f"{SECURITY_PROFILE_WORDS[str(entry['name'])]}{reason}"
+        )
     finals = run.final_attempts()
     if run.trial_rerun_rule is not None:
         reruns = sum(1 for t in run.trials().values() if t.attempt > 1)
@@ -5103,6 +5459,7 @@ def _run_details(run: VerifiedRun, signed_entries: dict[Any, Any] | None = None)
             + _final_mark(trial, finals)
             + (f"; {DEPARTURE_LABELS[departure.kind]}" if departure else "")
             + (f"; {grading_network_text(label)}" if label else "")
+            + _unanswered_mark(unanswered.get(trial.trial_id))
         )
     differ = run.api_flags_differ()
     if differ:

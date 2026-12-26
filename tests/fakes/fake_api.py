@@ -1377,6 +1377,9 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
             outcome = await stack.exec_hook(sbx, argv, cwd, env, timeout)
         if outcome is None:
             outcome = await stack.executor.run(sbx.root, argv, cwd=cwd, env=env, timeout=timeout)
+        if outcome.unknown:
+            sbx.record("exec", status="outcome_unknown")
+            return {"outcome_unknown": True}
         out_sha = hashlib.sha256(outcome.stdout).hexdigest()
         err_sha = hashlib.sha256(outcome.stderr).hexdigest()
         if raw is not None:
@@ -1506,6 +1509,8 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
             if task.cancelled():
                 return _err(409, "sandbox_not_running", "cancelled")
             raise
+        if entry["result"].get("outcome_unknown"):
+            return _err(502, "transcript_unavailable", "the exec's outcome is unknown")
         return _ok(entry["result"])
 
     async def exec_get(request: Request) -> Response:

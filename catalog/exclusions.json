@@ -1,6 +1,6 @@
 {
   "schema": "chutes.sandbox-catalog-exclusions.v1",
-  "note": "Reviewed facts only: monai's image exclusion, Harbor's recorded known oracle issues and the oracle failures found at the pin since, and the tasks whose tests call live hosts at grading (listed only with a per-task grader network: grading_network gives the reviewed hosts of those that have one). The SWE-bench Pro V2 tasks whose grading resolves Go modules online are not excluded by fact: their grader prefetches the module graphs (grader_ready.swebench_pro v2). Terminal-Bench 3.0, 4.0 and 4.1: multi_container and gpu_required facts for the tasks a sandbox cannot host by their shape (catalog/tb34_data.py, from the pinned trees), and the facts from their reference-solution runs; Terminal-Bench-Science 0.1: its 5 multi_container tasks (catalog/bench_tbsci.py) and the facts from its reference-solution runs; DeepSWE v1.1: the facts from its oracle runs. storage_class: the tasks whose sandboxes run on disk storage whatever their image's size. set_notes: the reviewed disclosure each set's note carries (R2, drift pins, image repairs, the Go module-graph limit; Terminal-Bench 3.0/4.0/4.1's sandbox, grading and image statements). Every other exclusion reason is derived from build, import, start and seeding outcomes. The QA sets' reviewed note and fields: GPQA's CC BY 4.0 attribution (its set note), and mean_reward as each QA set's headline (an item's reward is the mean of its samples' scores).",
+  "note": "Reviewed facts only: monai's image exclusion, Harbor's recorded known oracle issues and the oracle failures found at the pin since, and the tasks whose tests call live hosts at grading (listed only with a per-task grader network: grading_network gives the reviewed hosts of those that have one). The SWE-bench Pro V2 tasks whose grading resolves Go modules online are not excluded by fact: their grader prefetches the module graphs (grader_ready.swebench_pro v2). Terminal-Bench 3.0, 4.0 and 4.1: multi_container and gpu_required facts for the tasks a sandbox cannot host by their shape (catalog/tb34_data.py, from the pinned trees), and the facts from their reference-solution runs; Terminal-Bench-Science 0.1: its 5 multi_container tasks (catalog/bench_tbsci.py) and the facts from its reference-solution runs; DeepSWE v1.1: the facts from its oracle runs. storage_class: the tasks whose sandboxes run on disk storage whatever their image's size. security_profile: the tasks whose agent sandbox runs in a named security profile, and why. grading_unanswered: the tasks whose grader leaves one address unanswered, and why. set_notes: the reviewed disclosure each set's note carries (R2, drift pins, image repairs, the Go module-graph limit; Terminal-Bench 3.0/4.0/4.1's sandbox, grading and image statements). Every other exclusion reason is derived from build, import, start and seeding outcomes. The QA sets' reviewed note and fields: GPQA's CC BY 4.0 attribution (its set note), and mean_reward as each QA set's headline (an item's reward is the mean of its samples' scores).",
   "facts": [
     {
       "set_id": "swesmith",
@@ -1035,6 +1035,68 @@
       "task_id": "mteb-retrieve",
       "storage_class": "scratch",
       "source": "the image (2.2 GB unpacked) and the reference run's writes (up to 6.7 GB) exceed 8 GiB together"
+    }
+  ],
+  "security_profile": [
+    {
+      "set_id": "terminal-bench-2-1",
+      "task_id": "configure-git-webserver",
+      "name": "chroot-v1",
+      "reason": "Its SSH server changes its root directory for each connection before the login.",
+      "source": "reference-solution runs in the standard profile and in this one"
+    },
+    {
+      "set_id": "terminal-bench-2-1",
+      "task_id": "git-multibranch",
+      "name": "chroot-v1",
+      "reason": "Its SSH server changes its root directory for each connection before the login.",
+      "source": "reference-solution runs in the standard profile and in this one"
+    },
+    {
+      "set_id": "terminal-bench-2-1",
+      "task_id": "mailman",
+      "name": "chroot-v1",
+      "reason": "The services of its mail server change their root directory.",
+      "source": "reference-solution runs in the standard profile and in this one"
+    },
+    {
+      "set_id": "terminal-bench-2-1",
+      "task_id": "path-tracing",
+      "name": "chroot-v1",
+      "reason": "Its test runs the agent's program in a changed root directory.",
+      "source": "reference-solution runs in the standard profile and in this one"
+    },
+    {
+      "set_id": "terminal-bench-2-1",
+      "task_id": "path-tracing-reverse",
+      "name": "chroot-v1",
+      "reason": "Its test runs the agent's program in a changed root directory.",
+      "source": "reference-solution runs in the standard profile and in this one"
+    },
+    {
+      "set_id": "terminal-bench-2-1",
+      "task_id": "vulnerable-secret",
+      "name": "traceme-v1",
+      "reason": "Its program asks its parent to trace it and takes a refusal for a debugger.",
+      "source": "reference-solution runs in the standard profile and in this one"
+    }
+  ],
+  "grading_unanswered": [
+    {
+      "set_id": "swebench-verified",
+      "task_id": "psf__requests-2931",
+      "address": "10.255.255.1",
+      "port": 80,
+      "reason": "A graded test needs a connection to 10.255.255.1:80 that times out.",
+      "source": "reference-solution runs, with the address answered inside the sandbox and with it left unanswered"
+    },
+    {
+      "set_id": "swebench-verified",
+      "task_id": "psf__requests-5414",
+      "address": "10.255.255.1",
+      "port": 80,
+      "reason": "A graded test needs a connection to 10.255.255.1:80 that times out.",
+      "source": "reference-solution runs, with the address answered inside the sandbox and with it left unanswered"
     }
   ],
   "listed_notes": {

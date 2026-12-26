@@ -54,15 +54,16 @@ EXCLUSIONS = REPO_ROOT / "catalog/exclusions.json"
 
 def facts_for(candidate: Path, directory: Path) -> Path:
     """The committed facts file as a run over ``candidate`` takes it: its per-task values
-    (``grading_network``, ``storage_class``, ``listed_notes``) name candidate tasks only, and the
-    fixture catalogs hold a few tasks of each set."""
+    (``grading_network``, ``grading_unanswered``, ``storage_class``, ``security_profile``,
+    ``listed_notes``) name candidate
+    tasks only, and the fixture catalogs hold a few tasks of each set."""
     held = {
         (item["set_id"], task["task_id"])
         for item in json.loads(candidate.read_text())["sets"]
         for task in item["tasks"]
     }
     doc = json.loads(EXCLUSIONS.read_text())
-    for name in ("grading_network", "storage_class"):
+    for name in ("grading_network", "grading_unanswered", "storage_class", "security_profile"):
         doc[name] = [e for e in doc[name] if (e["set_id"], e["task_id"]) in held]
     kept = {
         set_id: {task: text for task, text in tasks.items() if (set_id, task) in held}
@@ -2063,7 +2064,8 @@ def _mteb_argv(out: Path, records: Path, *extra: str) -> list[str]:
     facts = out.parent / "facts-then.json"
     doc = json.loads(EXCLUSIONS.read_text())
     doc["facts"] = [fact for fact in doc["facts"] if fact["set_id"] != MTEB[0]]
-    del doc["storage_class"], doc["grading_network"]
+    for name in ("storage_class", "grading_network", "security_profile", "grading_unanswered"):
+        del doc[name]
     facts.write_text(json.dumps(doc))
     return [
         "sets",
