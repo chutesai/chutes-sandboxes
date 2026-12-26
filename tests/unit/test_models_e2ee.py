@@ -98,7 +98,7 @@ class Env:
         return Deps(
             verify_quote=self.fake.intel,
             fetch_collateral=self.collateral,
-            nvidia_policy=fake_nras.test_policy(),
+            nvidia_policy=fake_nras.test_policies(),
             now=lambda: e2ee.AT,
             monotonic=self.clock,
             new_nonce=self.nonces,
@@ -1002,11 +1002,14 @@ def test_the_dry_run_prints_the_exact_urls_and_does_nothing(env, capsys, monkeyp
         "(key); at most 5 listed instances are checked",
         "step 5 collateral: Intel DCAP collateral for each quote from intel-pcs",
         f"step 6 gpu: POST {nras.NRAS_ATTEST_URL} (no key, Content-Type: application/json) for "
-        "each instance with evidence: every GPU's evidence and certificate under REPORTDATA[0:32] "
-        "of its quote, claims version 3.0 (NVIDIA SDK 2.7.3's request form); then GET "
+        "each instance with evidence: every GPU's evidence and certificate under the GPU nonce "
+        "(REPORTDATA[0:32] of its quote, or n for VM image 1.6.0's bound evidence), claims "
+        "version 3.0 (NVIDIA SDK 2.7.3's request form), or 4.0 when their reports have NVIDIA's "
+        "versioned layout; then GET "
         f"{nras.NRAS_JWKS_URL} (no key) once, after the last of them: NVIDIA's key set",
         "I7: NVIDIA's step-6 answer verified under its key set and appraised with chutes-api "
-        "nv-attest's policy (sha256 52db81ae2eee2a4a...) under the rule for the GPUs' "
+        "nv-attest's policy (sha256 52db81ae2eee2a4a..., or "
+        f"{nras.VERSIONED_POLICY_SHA256[:16]}... for claims 4.0) under the rule for the GPUs' "
         "architecture (HOPPER: ppcie-per-gpu, BLACKWELL: nvle), the matched row's GPU count, "
         "switch evidence absent)",
         f"step 8 chat: POST {API}/e2e/invoke (key) with X-Chute-Id: <chute_id>, X-Instance-Id: "

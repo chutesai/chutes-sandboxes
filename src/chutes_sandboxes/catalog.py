@@ -16,6 +16,11 @@ and it names its task (the signed hosts a re-admission oracle run of it grades w
 with any other reason. The served list's entry that gives a task's
 grader plan is ``grader_entry``'s. A candidate catalog never carries the field: no run takes grader
 hosts from the caller.
+A Harbor task, listed or excluded with its own ``task_id`` (whatever the reason), may carry
+``storage_class`` (``STORAGE_CLASS``; client 0.8.11), ``scratch``: its isolated sandboxes run on
+the encrypted disk storage whatever their image's size. Absent means the rule by image size. The
+API takes it for model and oracle runs alike from the served list (``storage_class_of``), never
+from a request, and a candidate catalog never carries it.
 
 The private candidate catalog ``chutes.sandbox-candidate-catalog.v1`` is read with
 ``load_catalog_file`` (pinned by sha256, either document told apart by ``schema``) and checked
@@ -177,6 +182,7 @@ def validate_catalog(
             _check_grading_network(where, item, task, platform)
             _check_agent_network(where, item, task)
             _check_openshell_image(where, item, task)
+            _check_storage_class(where, item, task)
             _check_evidence(where, task)
             ev = task["evidence"]
             # Model evidence in a list is a set's hosted pass (a set without reference solutions):
@@ -192,6 +198,7 @@ def validate_catalog(
         _check_exclusions(where, item)
         for entry in item["excluded_tasks"]:
             _check_grading_network(where, item, entry, platform, excluded=True)
+            _check_storage_class(where, item, entry)
 
 
 def _check_grading_network(
@@ -351,6 +358,54 @@ def _check_agent_network(where: str, item: dict[str, Any], task: dict[str, Any])
     problem = agent_network_problem(item, task)
     if problem is not None:
         raise CatalogError(f"{where} task {task['task_id']}: {problem}")
+
+
+# A Harbor task's storage class (the shared module's ``STORAGE_CLASS_KEY`` and
+# ``STORAGE_CLASSES``): the storage its isolated sandboxes run on, whatever their image's size, on a
+# listed task or on an excluded entry that names its task (its re-admission oracle run then uses
+# it). Optional, and absent (never null) means the rule by image size. From a reviewed generator
+# input only.
+STORAGE_CLASS = "storage_class"
+STORAGE_CLASSES = ("scratch",)
+
+
+def storage_class_problem(item: Any, task: Any) -> str | None:
+    """Why a task's or an excluded entry's ``storage_class`` is one the list's rules refuse, or
+    None (no key, or a valid one): only on a Harbor set's entry that names its task, one of
+    ``STORAGE_CLASSES``. The offline verifier applies it to the signed entries it reads too."""
+    if not isinstance(task, Mapping) or STORAGE_CLASS not in task:
+        return None
+    if not isinstance(item, Mapping) or item.get("harness") != "harbor":
+        return f"{STORAGE_CLASS} is for a Harbor set's task only"
+    if not isinstance(task.get("task_id"), str):
+        return f"{STORAGE_CLASS} is only on an entry that names its task"
+    value = task[STORAGE_CLASS]
+    if not isinstance(value, str) or value not in STORAGE_CLASSES:
+        return f"{STORAGE_CLASS} is one of {', '.join(STORAGE_CLASSES)}"
+    return None
+
+
+def _check_storage_class(where: str, item: dict[str, Any], task: dict[str, Any]) -> None:
+    problem = storage_class_problem(item, task)
+    if problem is not None:
+        raise CatalogError(f"{where} task {task.get('task_id')}: {problem}")
+
+
+def storage_class_of(set_doc: Any, task_id: Any) -> str | None:
+    """The storage class the signed set gives a task: its listed entry's, else its excluded
+    entry's; None for a task without one or that the set does not name. ``CatalogError`` for a
+    value the list's rules refuse."""
+    if not isinstance(set_doc, Mapping):
+        return None
+    for key in ("tasks", "excluded_tasks"):
+        entries = set_doc.get(key)
+        for entry in entries if isinstance(entries, list) else []:
+            if isinstance(entry, Mapping) and entry.get("task_id") == task_id:
+                problem = storage_class_problem(set_doc, entry)
+                if problem is not None:
+                    raise CatalogError(problem)
+                return entry.get(STORAGE_CLASS)
+    return None
 
 
 # A Harbor task's image for the agent of an OpenShell variant run (``sandbox_variant:
@@ -547,6 +602,13 @@ def expected_plans(
     elif grading_mode == SEPARATE_VERIFIER:
         grader = plans.plan_sha256(plans.hosted_plan(harness, "grader", grading_mode, allow))
     return {"agent": agent, "grader": grader}
+
+
+# ------------------------------------------------ before a list is signed
+
+# The Harbor sets whose benchmark has no reference solutions: their tasks list without a reference
+# run (each set's note says so).
+SETS_WITHOUT_REFERENCES = ("automationbench-public",)
 
 
 # ------------------------------------------------ the evidence tree

@@ -47,7 +47,9 @@ Three of the relay's options are then on:
   ``messages``) is rendered as vLLM 0.35's Messages endpoint renders it, for every run: its text
   blocks joined with nothing between them, Claude Code's per-request billing-header block
   (``BILLING_HEADER``) and empty blocks left out, and no system message when nothing is left.
-- **Upstream is non-streaming.** A streaming request gets the stream's head at once (Messages:
+- **The agent's stream is made from the complete reply.** The gate streams an encrypted call from the
+  instance and returns the assembled reply (``gate``, "The encrypted call streamed"); OpenRouter's
+  is asked for whole. A streaming request gets the stream's head at once (Messages:
   ``message_start`` and ``ping``; Responses: ``response.created`` and ``response.in_progress``),
   then a Messages ``ping`` event, or an SSE comment line on Responses and chat streams, every
   ``KEEPALIVE_SECONDS`` until the reply, then the rest synthesized from the complete reply. The
@@ -60,6 +62,53 @@ Three of the relay's options are then on:
   ``content_block_stop``. An assistant turn's ``thinking`` blocks in a request go back to the model
   as that chat message's ``reasoning_content``, joined in order as vLLM's Messages endpoint joins
   them; ``redacted_thinking`` is dropped. A reply without reasoning translates exactly as before.
+- **Usage** (Messages): a reply's usage is its chat completion's (``prompt_tokens`` as
+  ``input_tokens``, ``completion_tokens`` as ``output_tokens``). A stream's ``message_start`` is
+  sent before the reply exists and carries 0 for both; its ``message_delta`` carries both counts,
+  as vLLM's Messages stream does, so a client that sizes its context from the last reply's usage
+  reads the prompt's tokens there.
+- **A reply cut at ``max_tokens``** (``finish_reason`` ``length``): a reply, settled as any
+  completed call (its usage as received), whose tool call the cut may have left without a
+  complete JSON object of arguments. The relay delivers it as the cut reply it is, that call
+  included (``read_reply``'s ``cut``): Messages ``stop_reason`` ``max_tokens``, its thinking,
+  text and complete tool calls as in any reply, and the cut call a ``tool_use`` block in its
+  place; streamed as vLLM 0.35's Messages stream sends it, ``content_block_start`` with input
+  ``{}`` then an ``input_json_delta`` whose ``partial_json`` is the arguments string as received,
+  never re-serialized or repaired; not streamed, input ``{}`` (an input is an object).
+  Responses, as vLLM 0.35's ``build_response_output_items`` builds them: ``incomplete``
+  (``max_output_tokens``), the last output item ``incomplete`` (the last call, or the message
+  when there is no call) and the others ``completed``, a function call's arguments as received,
+  and a cut custom tool call's input its arguments as received (``decode_custom_tool_input``
+  passes through text that does not decode); the chat route as received. Empty or missing
+  arguments are ``{}`` as in any reply. Under ``length`` every call whose arguments are not a
+  JSON object is carried so, wherever it stands in the reply and whether or not its JSON is
+  complete (an array, a string or a number): vLLM 0.35 passes any call's arguments on without
+  such a check (its Messages stream's ``partial_json``, its Responses items' ``arguments``).
+  Claude Code 2.1.126 turns a
+  ``tool_use`` input it cannot parse into ``{}`` (and counts a parse failure), runs the call with
+  it, and a tool whose input schema refuses ``{}`` answers with an ``is_error`` ``tool_result``
+  (``InputValidationError``); its next request holds that ``tool_use`` with input ``{}`` and that
+  result, which translate as any. Malformed arguments with any other ``finish_reason`` are still
+  refused (below).
+- **Images** (Messages): a user turn's ``image`` block whose source is base64 data reaches the
+  model as vLLM 0.35's Messages endpoint maps it (``_convert_image_source_to_url``): a chat
+  ``image_url`` part whose URL is ``data:<media_type>;base64,<data>``. A user turn holding an image
+  becomes one user message of its text and image parts in block order (empty text blocks left
+  out); a ``tool_result``'s images follow its tool message as a user message of their own
+  (``_convert_user_tool_result``). Images are offered only for a run whose model is called end to
+  end encrypted (its gate has ``e2ee``; ``IMAGES_NOT_OFFERED``), and the gate is told the body
+  holds them (``complete``'s ``images``). Every image is checked before any gate call: its media
+  type is image/png, image/jpeg, image/gif or image/webp, its data is canonical base64 (the
+  gate's own check, ``gate.image_url_of``) of at most ``MAX_IMAGE_BYTES`` (5 MiB) decoded, a
+  request holds at most ``MAX_IMAGES`` (100), and the run's admitted requests carry at most
+  ``MAX_RUN_IMAGE_BYTES`` (1 GiB) decoded in all (``Relay.image_bytes``; each request's images
+  count, a repeated image again). A check that fails, an image whose source is a URL or a file,
+  an image in a system or assistant turn and a ``document`` block are each a 400
+  ``invalid_request_error`` before any gate call (a ``refused`` call; nothing latches). The chat
+  completions route refuses a content part that is not text the same way (``chat_body``); the
+  Responses ``input_image`` part is refused, and a user turn without an image translates
+  to its text. A translated body over the gate's 16 MiB bound (as the gate serializes it)
+  is a 413 before any gate call (``_translated_size_ok``), where the gate would latch.
 - **Card mode** (a trial whose gate has ``card_mode``): the trial's calls answer as vLLM 0.35
   serving the run's context window (``gate.context_window``) would (``card_decision``), from the
   reply's ``usage``:
@@ -79,11 +128,44 @@ Three of the relay's options are then on:
     trial's next request whose chat body is the refused one's but for its sampling fields
     (``repeat_key``) gets the same 400 at once, with no gate call (a ``refused`` call), so a
     refusal costs one model call.
+- **Card mode: vLLM's translation** (``messages_to_chat``'s and the Messages renders' ``vllm``,
+  a card-mode trial's): its Messages requests reach the model as vLLM 0.35's Messages endpoint
+  (``vllm/entrypoints/anthropic/serving.py``) builds its chat request, so the chute's chat layer,
+  the same vLLM 0.35 chat path, renders them as that server does:
+  - a turn's text blocks: empty ones dropped; one left, its text as a string; more, a list of
+    text parts (the chat layer renders the list; the relay's own translation joins them with a
+    blank line); a user turn of blocks with no content left gives no user message (a turn whose
+    content is a string goes as that string, even ``""``);
+  - a ``tool_result``: no marker for ``is_error`` (vLLM reads none); a list's text items joined
+    with one newline, empty ones kept, items of other types dropped; null content ``""``; a
+    missing ``tool_use_id`` ``""``;
+  - ``output_config.effort`` as ``reasoning_effort`` (an effort vLLM does not take is refused),
+    then ``thinking``: ``disabled`` or ``between_tools`` sets ``reasoning_effort`` ``"none"``,
+    ``enabled`` sets ``thinking_token_budget`` from its ``budget_tokens``, ``adaptive`` nothing;
+    a thinking configuration vLLM's validation refuses (another type, an ``enabled`` budget below
+    1,024 or not below ``max_tokens``) is refused;
+  - a tool: ``type: object`` added to a schema without a type, ``strict`` passed on;
+  - the reply: vLLM's ``stop_reason`` and ``stop_sequence``, in its order (``vllm_stop``:
+    ``max_tokens`` when cut, none on a finish but ``stop`` and ``tool_calls``, ``tool_use`` with
+    tool calls, ``stop_sequence`` and the string when one matched, ``tool_use`` on
+    ``tool_calls``, else ``end_turn``); a whole reply with no content carries one empty text
+    block.
+  Everything else of the translation equals vLLM's (tool calls'
+  arguments, system blocks and their billing header, inline system messages, images, stop
+  sequences, sampling fields, ids, usage); ``count_tokens`` stays unoffered.
+- **The model's own 400**: an encrypted call the model's server refused with 400
+  (``gate.ModelRefused``; the gate's module docstring, "An upstream 400 on the encrypted path") is
+  answered as that server answers it, a 400 ``invalid_request_error`` (a stream: its ``error``
+  event, the head already sent), with the server's own message when the gate opened the answer,
+  else ``MODEL_REFUSED``; it is recorded as a ``delivered`` call with that status, as a card-mode
+  context refusal is, and the trial is not latched. A card-mode trial keeps it under the
+  request's ``repeat_key`` too, so Claude Code's repeat without streaming gets it at once.
 - **Errors**: a trial the gate latched or sealed, a spent budget, a 529 that
   lasted to the deadline, no attested instance and an outcome the gate settled unknown are all 403
   (the gate latches the trial on each: Messages ``permission_error``, Responses and chat
   ``insufficient_quota``), so a CLI stops instead of retrying into a latched trial; malformed tool
-  arguments are 502 ``api_error``; any other gate refusal is 500.
+  arguments are 502 ``api_error`` (but for a reply cut at ``max_tokens``, above); any other gate
+  refusal is 500.
 - **Recording parity** (the shared module's record v5 runner chains): every
   ``POST`` to a model path gives one ``relay_call`` accept and outcome in the runner's chain
   (``RecordRelayLog``: the run's ``Recorder``, write before send), admitted or refused, with the
@@ -128,6 +210,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import binascii
 import contextlib
 import dataclasses
 import hashlib
@@ -206,6 +289,19 @@ RESPONSES_BUILTIN_TOOLS = frozenset(
     }
 )
 MESSAGES_IGNORED = ("top_k", "metadata", "thinking", "service_tier")
+# A card-mode trial's Messages requests are translated as vLLM 0.35's Messages endpoint translates
+# them (module docstring, "Card mode: vLLM's translation"): these fields are then read, not ignored.
+MESSAGES_VLLM_READ = ("thinking", "output_config")
+# vLLM 0.35's Anthropic efforts (``vllm/entrypoints/anthropic/protocol.py``, ``AnthropicEffort``).
+VLLM_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+# The thinking types vLLM 0.35 turns thinking off for (``serving.py`` ``_handle_thinking``), and the
+# reasoning effort it then sets (its ``DisabledThinkingEffortResolver``'s default, ``"none"``).
+VLLM_THINKING_OFF = ("disabled", "between_tools")
+VLLM_THINKING_OFF_EFFORT = "none"
+# vLLM 0.35's thinking configurations (``protocol.py`` ``AnthropicThinkingConfig``) and the least
+# budget it takes for ``enabled`` (``budget_tokens: int = Field(ge=1024)``).
+VLLM_THINKING_TYPES = ("enabled", "disabled", "adaptive", "between_tools")
+VLLM_THINKING_MIN_BUDGET = 1024
 RESPONSES_IGNORED = (
     "store",
     "include",
@@ -222,6 +318,29 @@ STOP_REASONS = {
     "content_filter": "refusal",
 }
 MALFORMED_ARGUMENTS = "the model returned malformed tool arguments"
+# A reply cut at max_tokens (module docstring, "A reply cut at ``max_tokens``").
+CUT_FINISH = "length"
+# Images (module docstring, "Images"): the media types offered, the bound on one image's decoded
+# bytes and on a request's images.
+IMAGE_MEDIA_TYPES = ("image/png", "image/jpeg", "image/gif", "image/webp")
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_IMAGES = 100
+# The decoded image bytes a run's requests may carry in all (``Relay.image_bytes``).
+MAX_RUN_IMAGE_BYTES = 1024 * 1024 * 1024
+DOCUMENTS_REFUSED = "documents are not offered by the relay"
+IMAGES_NOT_OFFERED = "images are offered for a run whose model is called end to end encrypted only"
+RUN_IMAGES_SPENT = "the run's image allowance (1 GiB decoded) is spent"
+CHAT_PARTS_REFUSED = (
+    "the chat completions route offers text content parts only; images are offered on /v1/messages"
+)
+# The bytes the gate adds to a translated body before its own 16 MiB check (``stream``, the
+# clamped ``max_tokens``): a body within ``MAX_BODY_BYTES`` less this never meets that check.
+TRANSLATED_MARGIN_BYTES = 256
+# The message of the model's own 400 (module docstring, "The model's own 400").
+MODEL_REFUSED = (
+    "the model's server refused the request (HTTP 400); its error detail is encrypted end to end "
+    "and cannot be shown"
+)
 TOKEN_PLACEHOLDER = "openshell:resolve:env:"  # noqa: S105 - OpenShell's placeholder prefix
 RELAY_BODY = "relay_request"
 DELIVERED_BODY = "model_delivered"
@@ -277,6 +396,15 @@ def _bad(message: str) -> RelayError:
 # ------------------------------------------------------------------ Messages <-> chat
 
 
+def _not_offered(kind: Any, where: str) -> None:
+    """Refuses an ``image`` block where images are not offered (any turn but a user turn) and a
+    ``document`` block (offered nowhere)."""
+    if kind == "image":
+        raise _bad(f"{where} holds an image; images are offered in user turns only")
+    if kind == "document":
+        raise _bad(DOCUMENTS_REFUSED)
+
+
 def _text_of(blocks: Any, where: str) -> str:
     """The text of a string or a list of text blocks (``image`` and ``document`` refused)."""
     if isinstance(blocks, str):
@@ -288,22 +416,170 @@ def _text_of(blocks: Any, where: str) -> str:
         if not isinstance(block, Mapping):
             raise _bad(f"{where} holds a block that is not an object")
         kind = block.get("type")
-        if kind in ("image", "document"):
-            raise _bad("images and documents are not offered by the relay")
+        _not_offered(kind, where)
         if kind != "text" or not isinstance(block.get("text"), str):
             raise _bad(f"{where} holds a {kind!r} block")
         parts.append(block["text"])
     return "\n\n".join(parts)
 
 
-def messages_to_chat(body: Any, model: str) -> tuple[dict[str, Any], list[str]]:
+def _image_part(block: Mapping[str, Any], where: str, images: list[int] | None) -> dict[str, Any]:
+    """A user turn's ``image`` block as vLLM 0.35's Messages endpoint maps a base64 source
+    (``_convert_image_source_to_url``): the chat part ``{type: image_url, image_url: {url:
+    "data:<media_type>;base64,<data>"}}``, the data as sent. Checked first (module docstring,
+    "Images"): images offered for the trial (``images`` None: not offered, the run's model is not
+    end-to-end encrypted), a base64 source of an offered media type whose data is valid base64 of
+    at most ``MAX_IMAGE_BYTES`` decoded, a part the gate's own check takes
+    (``gate.image_url_of``), and at most ``MAX_IMAGES`` in the request (``images`` holds the
+    decoded sizes of the request's images so far)."""
+    if images is None:
+        raise _bad(IMAGES_NOT_OFFERED)
+    source = block.get("source")
+    if not isinstance(source, Mapping) or source.get("type") != "base64":
+        raise _bad(
+            f"{where} holds an image whose source is not base64 data; url and file sources are "
+            "not offered by the relay"
+        )
+    media = source.get("media_type")
+    if media not in IMAGE_MEDIA_TYPES:
+        offered = ", ".join(IMAGE_MEDIA_TYPES[:-1]) + " or " + IMAGE_MEDIA_TYPES[-1]
+        raise _bad(f"{where} holds an image whose media_type is not {offered}")
+    data = source.get("data")
+    try:
+        if not isinstance(data, str) or not data:
+            raise ValueError("no data")
+        size = len(base64.b64decode(data, validate=True))
+    except (binascii.Error, ValueError):
+        raise _bad(f"{where} holds an image whose data is not valid base64") from None
+    part = {"type": "image_url", "image_url": {"url": f"data:{media};base64,{data}"}}
+    if gate_module.image_url_of(part) is None:
+        # The gate's own form (canonical base64: whole groups of four, at most two padding
+        # characters), which a lenient decode does not hold every input to.
+        raise _bad(f"{where} holds an image whose data is not valid base64")
+    if size > MAX_IMAGE_BYTES:
+        raise _bad(
+            f"{where} holds an image of {size} bytes decoded, over the {MAX_IMAGE_BYTES}-byte bound"
+        )
+    images.append(size)
+    if len(images) > MAX_IMAGES:
+        raise _bad(f"a request holds at most {MAX_IMAGES} images")
+    return part
+
+
+def _tool_result(
+    content: Any, where: str, images: list[int] | None
+) -> tuple[str, list[dict[str, Any]]]:
+    """A user turn's ``tool_result`` content: its text (``_text_of``'s join) and its images'
+    chat parts (``_image_part``), in their order. vLLM 0.35 joins a tool result's text blocks with
+    one newline; the relay keeps its own join of two."""
+    if not isinstance(content, list):
+        return _text_of(content, where), []
+    texts: list[Any] = []
+    shown: list[dict[str, Any]] = []
+    for block in content:
+        if isinstance(block, Mapping) and block.get("type") == "image":
+            shown.append(_image_part(block, where, images))
+        else:
+            texts.append(block)
+    return _text_of(texts, where), shown
+
+
+def _vllm_tool_result(
+    content: Any, where: str, images: list[int] | None
+) -> tuple[str, list[dict[str, Any]]]:
+    """A user turn's ``tool_result`` content as vLLM 0.35's Messages endpoint renders it
+    (``serving.py`` ``_convert_user_tool_result``): a string as it is; a list's ``text`` items
+    joined with one newline (empty ones kept), its ``image`` items as chat parts (``_image_part``,
+    the relay's checks), any other item dropped; null, absent or an empty list ``""``."""
+    if isinstance(content, str):
+        return content, []
+    if not isinstance(content, list):
+        return "", []
+    texts: list[str] = []
+    shown: list[dict[str, Any]] = []
+    for item in content:
+        if not isinstance(item, Mapping):
+            continue
+        kind = item.get("type")
+        if kind == "text":
+            text = item.get("text", "")
+            texts.append(text if isinstance(text, str) else str(text))
+        elif kind == "image":
+            shown.append(_image_part(item, where, images))
+    return "\n".join(texts), shown
+
+
+def _vllm_content(parts: list[dict[str, Any]]) -> str | list[dict[str, Any]] | None:
+    """A turn's content parts as vLLM 0.35's Messages endpoint sends them (``serving.py``, the
+    content of a converted message): none, ``None``; one text part, its text as a string;
+    otherwise the list of parts (the chute's chat layer renders it, as it renders vLLM's)."""
+    if not parts:
+        return None
+    if len(parts) == 1 and parts[0]["type"] == "text":
+        return str(parts[0]["text"])
+    return parts
+
+
+def _vllm_thinking(body: Mapping[str, Any], out: dict[str, Any]) -> None:
+    """``output_config.effort`` then ``thinking``, in vLLM 0.35's order (``serving.py``
+    ``_handle_output_config`` then ``_handle_thinking``): the effort as ``reasoning_effort``;
+    thinking ``disabled`` or ``between_tools`` sets ``reasoning_effort`` ``"none"`` over it;
+    ``enabled`` with a budget sets ``thinking_token_budget``; ``adaptive`` sets nothing. An effort
+    vLLM does not take is refused, as its request validation refuses it."""
+    config = body.get("output_config")
+    if config is not None:
+        if not isinstance(config, Mapping):
+            raise _bad("output_config is an object")
+        effort = config.get("effort")
+        if effort is not None:
+            if effort not in VLLM_EFFORTS:
+                raise _bad("output_config.effort is low, medium, high, xhigh or max")
+            out["reasoning_effort"] = effort
+    thinking = body.get("thinking")
+    if thinking is None:
+        return
+    # vLLM's request validation: a configuration of its types, an ``enabled`` budget of at least
+    # ``VLLM_THINKING_MIN_BUDGET`` and below ``max_tokens`` (``validate_thinking_budget``).
+    if not isinstance(thinking, Mapping) or thinking.get("type") not in VLLM_THINKING_TYPES:
+        raise _bad("thinking is enabled, disabled, adaptive or between_tools")
+    kind = thinking["type"]
+    if kind in VLLM_THINKING_OFF:
+        out["reasoning_effort"] = VLLM_THINKING_OFF_EFFORT
+    elif kind == "enabled":
+        budget = thinking.get("budget_tokens")
+        if type(budget) is not int or budget < VLLM_THINKING_MIN_BUDGET:
+            raise _bad(
+                f"thinking.budget_tokens is an integer of at least {VLLM_THINKING_MIN_BUDGET}"
+            )
+        limit = body.get("max_tokens")
+        if type(limit) is int and budget >= limit:
+            raise _bad("thinking.budget_tokens must be less than max_tokens")
+        out["thinking_token_budget"] = budget
+
+
+def messages_to_chat(
+    body: Any,
+    model: str,
+    *,
+    images_offered: bool = True,
+    image_sizes: list[int] | None = None,
+    vllm: bool = False,
+) -> tuple[dict[str, Any], list[str]]:
     """An Anthropic Messages request as one chat-completions body
-    and the request fields it ignores."""
+    and the request fields it ignores. ``images_offered`` False refuses every image (module
+    docstring, "Images"); ``image_sizes``, when given, receives each image's decoded size.
+    ``vllm`` (a card-mode trial's): as vLLM 0.35's Messages endpoint translates it (module
+    docstring, "Card mode: vLLM's translation")."""
     if not isinstance(body, Mapping):
         raise _bad("the body is a JSON object")
     messages: list[dict[str, Any]] = []
+    # The decoded sizes of the request's images (``_image_part``), or None: not offered.
+    images: list[int] | None = None
+    if images_offered:
+        images = image_sizes if image_sizes is not None else []
+    read = MESSAGES_VLLM_READ if vllm else ()
     ignored = sorted(
-        {name for name in body if name in MESSAGES_IGNORED}
+        {name for name in body if name in MESSAGES_IGNORED and name not in read}
         | {
             name
             for name in body
@@ -320,6 +596,7 @@ def messages_to_chat(body: Any, model: str) -> tuple[dict[str, Any], list[str]]:
                 "top_p",
                 "stream",
                 *MESSAGES_IGNORED,
+                *read,
             )
         }
     )
@@ -336,6 +613,10 @@ def messages_to_chat(body: Any, model: str) -> tuple[dict[str, Any], list[str]]:
         if not isinstance(turn, Mapping) or turn.get("role") not in ("user", "assistant", "system"):
             raise _bad(f"{where} is a user, assistant or system message")
         content = turn.get("content")
+        if vllm and isinstance(content, str) and turn["role"] != "system":
+            # vLLM's Messages endpoint: a string content goes as it is, even ``""``.
+            messages.append({"role": turn["role"], "content": content})
+            continue
         blocks = [{"type": "text", "text": content}] if isinstance(content, str) else content
         if not isinstance(blocks, list):
             raise _bad(f"{where}.content is a string or a list of blocks")
@@ -346,13 +627,13 @@ def messages_to_chat(body: Any, model: str) -> tuple[dict[str, Any], list[str]]:
             if text:
                 messages.append({"role": "system", "content": text})
         elif turn["role"] == "user":
-            messages += _user_turn(blocks, where)
+            messages += _user_turn(blocks, where, images, vllm=vllm)
         else:
-            messages.append(_assistant_turn(blocks, where))
+            messages.append(_assistant_turn(blocks, where, vllm=vllm))
     out: dict[str, Any] = {"model": model, "messages": messages}
     tools = body.get("tools")
     if tools:
-        out["tools"] = [_messages_tool(tool) for tool in tools]
+        out["tools"] = [_messages_tool(tool, vllm=vllm) for tool in tools]
     choice = body.get("tool_choice")
     if isinstance(choice, Mapping):
         kind = choice.get("type")
@@ -380,6 +661,8 @@ def messages_to_chat(body: Any, model: str) -> tuple[dict[str, Any], list[str]]:
     for name in ("temperature", "top_p"):
         if name in body:
             out[name] = body[name]
+    if vllm:
+        _vllm_thinking(body, out)
     return out, ignored
 
 
@@ -415,36 +698,67 @@ def _inline_system_text(blocks: list[Any], where: str) -> str:
     )
 
 
-def _user_turn(blocks: list[Any], where: str) -> list[dict[str, Any]]:
+def _user_turn(
+    blocks: list[Any], where: str, images: list[int] | None, *, vllm: bool = False
+) -> list[dict[str, Any]]:
+    """A user turn as chat messages: each ``tool_result`` a tool message (followed by a user
+    message of its images, when it holds any), then the turn's own text as one user message, its
+    text blocks joined; a turn holding an image gives that message as its text and image parts in
+    block order, empty text blocks left out (module docstring, "Images"). ``vllm``: as vLLM 0.35's
+    Messages endpoint gives it (module docstring, "Card mode: vLLM's translation"): a tool result
+    as ``_vllm_tool_result`` renders it, with no error marker; the turn's own content its
+    non-empty parts (``_vllm_content``), and no user message when none is left."""
     tools: list[dict[str, Any]] = []
     text: list[str] = []
+    parts: list[dict[str, Any]] = []
+    shown = False
     for block in blocks:
         if not isinstance(block, Mapping):
             raise _bad(f"{where} holds a block that is not an object")
         kind = block.get("type")
         if kind == "tool_result":
             content = block.get("content", "")
-            result = _text_of(content, f"{where} tool_result")
-            if block.get("is_error") is True:
-                result = "[tool error] " + result
-            tools.append(
-                {"role": "tool", "tool_call_id": str(block.get("tool_use_id")), "content": result}
-            )
+            if vllm:
+                # vLLM 0.35 reads no ``is_error``: the result goes as it is, unmarked.
+                result, result_images = _vllm_tool_result(content, f"{where} tool_result", images)
+                use_id = block.get("tool_use_id")
+                call_id = "" if use_id is None else str(use_id)
+            else:
+                result, result_images = _tool_result(content, f"{where} tool_result", images)
+                if block.get("is_error") is True:
+                    result = "[tool error] " + result
+                call_id = str(block.get("tool_use_id"))
+            tools.append({"role": "tool", "tool_call_id": call_id, "content": result})
+            if result_images:
+                tools.append({"role": "user", "content": result_images})
         elif kind == "text":
             text.append(str(block.get("text", "")))
-        elif kind in ("image", "document"):
-            raise _bad("images and documents are not offered by the relay")
+            if text[-1]:
+                parts.append({"type": "text", "text": text[-1]})
+        elif kind == "image":
+            parts.append(_image_part(block, where, images))
+            shown = True
+        elif kind == "document":
+            raise _bad(DOCUMENTS_REFUSED)
         else:
             raise _bad(f"{where} holds a {kind!r} block")
     out = list(tools)
-    if text:
+    if vllm:
+        content = _vllm_content(parts)
+        if content is not None:
+            out.append({"role": "user", "content": content})
+    elif shown:
+        out.append({"role": "user", "content": parts})
+    elif text:
         out.append({"role": "user", "content": "\n\n".join(text)})
     return out
 
 
-def _assistant_turn(blocks: list[Any], where: str) -> dict[str, Any]:
+def _assistant_turn(blocks: list[Any], where: str, *, vllm: bool = False) -> dict[str, Any]:
     """An assistant turn as one chat message: its text, its tool calls and, when it holds
-    ``thinking`` blocks, their text as ``reasoning_content`` (module docstring, "Reasoning")."""
+    ``thinking`` blocks, their text as ``reasoning_content`` (module docstring, "Reasoning").
+    ``vllm``: its text as vLLM 0.35's Messages endpoint gives it, the non-empty text blocks as
+    ``_vllm_content`` sends them."""
     text: list[str] = []
     calls: list[dict[str, Any]] = []
     reasoning: list[str] = []
@@ -479,10 +793,14 @@ def _assistant_turn(blocks: list[Any], where: str) -> dict[str, Any]:
         elif kind == "redacted_thinking":
             continue
         elif kind in ("image", "document"):
-            raise _bad("images and documents are not offered by the relay")
+            _not_offered(kind, where)
         else:
             raise _bad(f"{where} holds a {kind!r} block")
-    message: dict[str, Any] = {"role": "assistant", "content": "\n\n".join(text) if text else None}
+    if vllm:
+        content: Any = _vllm_content([{"type": "text", "text": item} for item in text if item])
+    else:
+        content = "\n\n".join(text) if text else None
+    message: dict[str, Any] = {"role": "assistant", "content": content}
     if reasoning:
         message["reasoning_content"] = "".join(reasoning)
     if calls:
@@ -490,15 +808,23 @@ def _assistant_turn(blocks: list[Any], where: str) -> dict[str, Any]:
     return message
 
 
-def _messages_tool(tool: Any) -> dict[str, Any]:
+def _messages_tool(tool: Any, *, vllm: bool = False) -> dict[str, Any]:
+    """A Messages tool as a chat function. ``vllm``: as vLLM 0.35's Messages endpoint gives it
+    (``protocol.py`` and ``serving.py``): ``type: object`` added to an object schema without a
+    ``type``, and ``strict`` passed on when given."""
     if not isinstance(tool, Mapping):
         raise _bad("a tool is an object")
     kind = tool.get("type")
     if kind not in (None, "custom") or "input_schema" not in tool:
         raise _bad("server tools are not offered by the relay")
-    function: dict[str, Any] = {"name": str(tool.get("name")), "parameters": tool["input_schema"]}
+    schema = tool["input_schema"]
+    if vllm and isinstance(schema, Mapping) and "type" not in schema:
+        schema = {**schema, "type": "object"}
+    function: dict[str, Any] = {"name": str(tool.get("name")), "parameters": schema}
     if isinstance(tool.get("description"), str):
         function["description"] = tool["description"]
+    if vllm and isinstance(tool.get("strict"), bool):
+        function["strict"] = tool["strict"]
     return {"type": "function", "function": function}
 
 
@@ -513,40 +839,75 @@ class Reply:
     prompt_tokens: int
     completion_tokens: int
     reasoning: str | None = None
+    # The stop string the reply ended on (the chat choice's ``stop_reason`` when a string).
+    stop: str | None = None
 
 
 def read_reply(data: Any) -> Reply:
     """The first choice of a chat completion; ``RelayError(502)`` for tool arguments that are not
-    a JSON object (the stored reply keeps them)."""
+    a JSON object (the stored reply keeps them), but for a reply cut at ``max_tokens``
+    (``finish_reason`` ``length``), which carries such a call as cut: ``cut`` true, ``raw`` its
+    arguments string as received, ``arguments`` ``{}`` (module docstring, "A reply cut at
+    ``max_tokens``"). Empty or missing arguments are ``{}`` under every ``finish_reason``."""
     choice = ((data or {}).get("choices") or [{}])[0] if isinstance(data, Mapping) else {}
     message = choice.get("message") or {}
+    finish = str(choice.get("finish_reason") or "stop")
     calls = []
     for call in message.get("tool_calls") or []:
         function = call.get("function") or {}
+        raw = function.get("arguments")
         try:
-            arguments = json.loads(function.get("arguments") or "{}")
+            arguments = json.loads(raw or "{}")
         except (TypeError, ValueError):
-            raise RelayError(502, "api_error", MALFORMED_ARGUMENTS) from None
-        if not isinstance(arguments, dict):
-            raise RelayError(502, "api_error", MALFORMED_ARGUMENTS)
+            arguments = None
+        cut = not isinstance(arguments, dict)
+        if cut:
+            if finish != CUT_FINISH:
+                raise RelayError(502, "api_error", MALFORMED_ARGUMENTS)
+            LOG.warning(
+                "model relay: a reply cut at max_tokens carries a tool call whose arguments "
+                "are incomplete"
+            )
         calls.append(
             {
                 "id": str(call.get("id") or "call_" + uuid.uuid4().hex[:12]),
                 "name": str(function.get("name")),
-                "arguments": arguments,
-                "raw": function.get("arguments") or "{}",
+                "arguments": {} if cut else arguments,
+                "raw": (raw if isinstance(raw, str) else "{}") if cut else raw or "{}",
+                "cut": cut,
             }
         )
     usage = (data or {}).get("usage") or {}
     content = message.get("content")
+    stop = choice.get("stop_reason")
     return Reply(
         text=content if isinstance(content, str) else "",
         calls=calls,
-        finish=str(choice.get("finish_reason") or "stop"),
+        finish=finish,
         prompt_tokens=int(usage.get("prompt_tokens") or 0),
         completion_tokens=int(usage.get("completion_tokens") or 0),
         reasoning=gate_module.reasoning_of(message),
+        stop=stop if isinstance(stop, str) else None,
     )
+
+
+def vllm_stop(reply: Reply) -> tuple[str | None, str | None]:
+    """The ``stop_reason`` and ``stop_sequence`` vLLM 0.35's Messages endpoint gives a reply
+    (``serving.py`` ``_to_anthropic_stop_reason``, in its order): ``length``, ``max_tokens``; any
+    finish but ``stop`` and ``tool_calls``, none; tool calls (complete: the reply's are parsed),
+    ``tool_use``; a matched stop string, ``stop_sequence`` and that string; ``tool_calls``,
+    ``tool_use``; else ``end_turn``."""
+    if reply.finish == CUT_FINISH:
+        return "max_tokens", None
+    if reply.finish not in ("stop", "tool_calls"):
+        return None, None
+    if reply.calls:
+        return "tool_use", None
+    if reply.stop is not None:
+        return "stop_sequence", reply.stop
+    if reply.finish == "tool_calls":
+        return "tool_use", None
+    return "end_turn", None
 
 
 def thinking_signature(thinking: str) -> str:
@@ -558,7 +919,12 @@ def thinking_signature(thinking: str) -> str:
     return hashlib.sha256(thinking.encode("utf-8", "surrogatepass")).hexdigest()
 
 
-def messages_reply(reply: Reply, model: str, logical: str) -> dict[str, Any]:
+def messages_reply(
+    reply: Reply, model: str, logical: str, *, vllm: bool = False, whole: bool = True
+) -> dict[str, Any]:
+    """The Messages reply. ``vllm`` (a card-mode trial's): vLLM 0.35's ``stop_reason`` and
+    ``stop_sequence`` (``vllm_stop``) and, for a whole (not streamed) reply with no content, one
+    empty text block, as its ``messages_full_converter`` gives one."""
     content: list[dict[str, Any]] = []
     if reply.reasoning:
         content.append(
@@ -574,14 +940,20 @@ def messages_reply(reply: Reply, model: str, logical: str) -> dict[str, Any]:
         content.append(
             {"type": "tool_use", "id": call["id"], "name": call["name"], "input": call["arguments"]}
         )
+    if vllm:
+        stop_reason, stop_sequence = vllm_stop(reply)
+        if whole and not content:
+            content.append({"type": "text", "text": ""})
+    else:
+        stop_reason, stop_sequence = STOP_REASONS.get(reply.finish, "end_turn"), None
     return {
         "id": f"msg_{logical}",
         "type": "message",
         "role": "assistant",
         "model": model,
         "content": content,
-        "stop_reason": STOP_REASONS.get(reply.finish, "end_turn"),
-        "stop_sequence": None,
+        "stop_reason": stop_reason,
+        "stop_sequence": stop_sequence,
         "usage": {
             "input_tokens": reply.prompt_tokens,
             "output_tokens": reply.completion_tokens,
@@ -617,8 +989,9 @@ def messages_ping() -> bytes:
     return sse("ping", {"type": "ping"})
 
 
-def messages_rest(reply: Reply, model: str, logical: str) -> bytes:
-    message = messages_reply(reply, model, logical)
+def messages_rest(reply: Reply, model: str, logical: str, *, vllm: bool = False) -> bytes:
+    message = messages_reply(reply, model, logical, vllm=vllm, whole=False)
+    calls = iter(reply.calls)  # the tool_use blocks, in order
     out = b""
     for index, block in enumerate(message["content"]):
         if block["type"] == "thinking":
@@ -633,13 +1006,14 @@ def messages_rest(reply: Reply, model: str, logical: str) -> bytes:
             start = {"type": "text", "text": ""}
             deltas = [{"type": "text_delta", "text": block["text"]}]
         else:
+            call = next(calls)
             start = {"type": "tool_use", "id": block["id"], "name": block["name"], "input": {}}
-            deltas = [
-                {
-                    "type": "input_json_delta",
-                    "partial_json": json.dumps(block["input"], separators=(",", ":")),
-                }
-            ]
+            # A cut call's arguments as received, as vLLM's Messages stream sends them (module
+            # docstring, "A reply cut at ``max_tokens``").
+            partial = (
+                call["raw"] if call["cut"] else json.dumps(block["input"], separators=(",", ":"))
+            )
+            deltas = [{"type": "input_json_delta", "partial_json": partial}]
         out += sse(
             "content_block_start",
             {"type": "content_block_start", "index": index, "content_block": start},
@@ -654,8 +1028,15 @@ def messages_rest(reply: Reply, model: str, logical: str) -> bytes:
         "message_delta",
         {
             "type": "message_delta",
-            "delta": {"stop_reason": message["stop_reason"], "stop_sequence": None},
-            "usage": {"output_tokens": reply.completion_tokens},
+            "delta": {
+                "stop_reason": message["stop_reason"],
+                "stop_sequence": message["stop_sequence"],
+            },
+            # Both counts, as vLLM's stream carries them (module docstring, "Usage").
+            "usage": {
+                "input_tokens": reply.prompt_tokens,
+                "output_tokens": reply.completion_tokens,
+            },
         },
     )
     return out + sse("message_stop", {"type": "message_stop"})
@@ -836,13 +1217,17 @@ def responses_to_chat(body: Any, model: str) -> ResponsesRequest:
 
 
 def responses_output(reply: Reply, logical: str, custom: frozenset[str]) -> list[dict[str, Any]]:
+    # A reply cut at max_tokens: its last item ``incomplete``, the others ``completed``, and a cut
+    # custom tool call's input its arguments as received, as vLLM 0.35 builds them (module
+    # docstring, "A reply cut at ``max_tokens``").
+    last = "incomplete" if reply.finish == CUT_FINISH else "completed"
     output: list[dict[str, Any]] = []
     if reply.text:
         output.append(
             {
                 "id": f"msg_{logical}",
                 "type": "message",
-                "status": "completed",
+                "status": "completed" if reply.calls else last,
                 "role": "assistant",
                 "content": [{"type": "output_text", "text": reply.text, "annotations": []}],
             }
@@ -856,7 +1241,9 @@ def responses_output(reply: Reply, logical: str, custom: frozenset[str]) -> list
                     "status": "completed",
                     "call_id": call["id"],
                     "name": call["name"],
-                    "input": str(call["arguments"].get("input", "")),
+                    "input": (
+                        call["raw"] if call["cut"] else str(call["arguments"].get("input", ""))
+                    ),
                 }
             )
         else:
@@ -864,7 +1251,7 @@ def responses_output(reply: Reply, logical: str, custom: frozenset[str]) -> list
                 {
                     "id": f"fc_{logical}_{index}",
                     "type": "function_call",
-                    "status": "completed",
+                    "status": last if index == len(reply.calls) - 1 else "completed",
                     "call_id": call["id"],
                     "name": call["name"],
                     "arguments": call["raw"],
@@ -969,8 +1356,17 @@ def responses_rest(
 
 
 def chat_body(body: Any, model: str) -> tuple[dict[str, Any], list[str]]:
+    """A chat-completions request passed through, its ``stream`` fields and model replaced. A
+    content part that is not text is refused here (400, nothing latches): images reach the model
+    only through the Messages translation's checks (module docstring, "Images")."""
     if not isinstance(body, Mapping) or not isinstance(body.get("messages"), list):
         raise _bad("the body is a chat-completions request")
+    for message in body["messages"]:
+        content = message.get("content") if isinstance(message, Mapping) else None
+        if isinstance(content, list) and any(
+            not isinstance(part, Mapping) or part.get("type") != "text" for part in content
+        ):
+            raise _bad(CHAT_PARTS_REFUSED)
     out = {k: v for k, v in body.items() if k not in ("stream", "stream_options", "model")}
     out["model"] = model
     return out, []
@@ -1210,6 +1606,7 @@ class TrialGate(Protocol):
         reply_check: Callable[[Any], str | None] | None = None,
         logical_call_id: str | None = None,
         via: str | None = None,
+        images: bool = False,
     ) -> dict[str, Any]: ...
 
 
@@ -1326,10 +1723,17 @@ class _Render:
 @dataclass
 class _Delivery:
     """The gate call whose reply the agent gets: its render and its logical call id (a card-mode
-    clamp's re-send takes the place of the first call)."""
+    clamp's re-send takes the place of the first call); ``images``: the body holds the Messages
+    translation's checked images, which the gate is told of (``complete``'s ``images``)."""
 
     render: _Render
     logical: str
+    images: bool = False
+
+    def options(self) -> dict[str, Any]:
+        """``complete``'s ``images`` when the body holds images, else nothing (a gate that
+        takes no images keeps its call form)."""
+        return {"images": True} if self.images else {}
 
 
 NOT_RECORDED = "the relay could not record the call"
@@ -1358,8 +1762,13 @@ class Relay:
         source_networks: Sequence[ipaddress.IPv4Network] | None = None,
         bind_token_source: bool = False,
         redact_own_token: bool = False,
+        image_bytes_bound: int = MAX_RUN_IMAGE_BYTES,
     ) -> None:
         self.model = model
+        # The decoded image bytes the run's admitted Messages requests carried so far, and their
+        # bound (module docstring, "Images").
+        self.image_bytes = 0
+        self.image_bytes_bound = image_bytes_bound
         # The networks a connection's peer must be in (``accept``), or None for any peer: an
         # installed-CLI root-mode run's relay takes private addresses only
         # (``root_mode.PRIVATE_NETWORKS``).
@@ -1724,6 +2133,7 @@ class Relay:
             )
         trial.requests += 1
         refusal: RelayError | None = None
+        image_sizes: list[int] = []  # the decoded sizes of a Messages request's images
         try:
             attached = self._attach(connection, trial)
             if attached is not None:
@@ -1749,7 +2159,15 @@ class Relay:
             if not isinstance(parsed, Mapping):
                 raise _bad("the body is not a JSON object")
             if protocol == MESSAGES:
-                chat, ignored = messages_to_chat(parsed, self.model)
+                # Images only for a run whose model is called end to end encrypted (module
+                # docstring, "Images"); their decoded sizes, for the run's allowance below.
+                chat, ignored = messages_to_chat(
+                    parsed,
+                    self.model,
+                    images_offered=trial.gate.e2ee is not None,
+                    image_sizes=image_sizes,
+                    vllm=self.card_window(trial) is not None,
+                )
                 if "anthropic-beta" in headers:
                     ignored = sorted({*ignored, "anthropic-beta"})
                 custom: frozenset[str] = frozenset()
@@ -1763,6 +2181,8 @@ class Relay:
                 custom, dropped = frozenset(), []
             if not (_names_ok(ignored) and _names_ok(dropped)):
                 raise _bad("the request names too many fields or tools, or too long a name")
+            self._translated_size_ok(chat)
+            self._take_image_bytes(sum(image_sizes))
         except RelayError as exc:
             refusal = exc
         if refusal is None:
@@ -1793,10 +2213,11 @@ class Relay:
         if repeat is not None:
             return await self._refused(call_id, protocol, repeat)
         logical = "l-" + uuid.uuid4().hex[:12]
+        images = bool(image_sizes)
         if stream:
-            return self._streamed(call_id, protocol, trial, chat, logical, custom, key)
+            return self._streamed(call_id, protocol, trial, chat, logical, custom, key, images)
         return await self._tracked(
-            trial, self._whole(call_id, protocol, trial, chat, logical, custom, key)
+            trial, self._whole(call_id, protocol, trial, chat, logical, custom, key, images)
         )
 
     async def _log_accept(
@@ -1849,6 +2270,8 @@ class Relay:
         created: int,
         stream: bool,
         sequence: _Sequence | None = None,
+        *,
+        vllm: bool = False,
     ) -> Callable[[Any], bytes]:
         def render(data: Any) -> bytes:
             if protocol == CHAT:
@@ -1861,9 +2284,10 @@ class Relay:
             if protocol == MESSAGES:
                 if not stream:
                     return json.dumps(
-                        messages_reply(reply, self.model, logical), separators=(",", ":")
+                        messages_reply(reply, self.model, logical, vllm=vllm),
+                        separators=(",", ":"),
                     ).encode()
-                return messages_rest(reply, self.model, logical)
+                return messages_rest(reply, self.model, logical, vllm=vllm)
             if not stream:
                 return json.dumps(
                     responses_reply(reply, self.model, logical, custom, created),
@@ -1915,7 +2339,11 @@ class Relay:
         request then ends as any stream the agent left does."""
         render = delivery.render
         await trial.gate.complete(
-            chat, reply_check=render, logical_call_id=delivery.logical, via=ss.RELAY_VIA
+            chat,
+            reply_check=render,
+            logical_call_id=delivery.logical,
+            via=ss.RELAY_VIA,
+            **delivery.options(),
         )
         if render.clamp is None:
             return
@@ -1942,6 +2370,7 @@ class Relay:
             reply_check=delivery.render,
             logical_call_id=delivery.logical,
             via=ss.RELAY_VIA,
+            **delivery.options(),
         )
 
     @staticmethod
@@ -1979,6 +2408,47 @@ class Relay:
             return None
         return refused[1] if refused[0] == key else None
 
+    @staticmethod
+    def _model_refusal(exc: Exception) -> RelayError | None:
+        """The model's own 400 that the gate passed on (``gate.ModelRefused``; module docstring,
+        "The model's own 400") as the 400 the agent gets: the server's own message when the
+        gate could read it, else ``MODEL_REFUSED``; None for any other failure."""
+        if isinstance(exc, gate_module.ModelRefused):
+            return RelayError(400, "invalid_request_error", exc.detail or MODEL_REFUSED)
+        return None
+
+    @staticmethod
+    def _keep_refusal(trial: RelayTrial, key: str | None, refusal: RelayError) -> None:
+        """A card-mode trial keeps the model's own 400 under the request's ``repeat_key``, as
+        it keeps a context refusal (``_card_repeat``): Claude Code's repeat of a stream's request
+        without streaming gets it at once, with no gate call."""
+        if key is not None:
+            trial.card_refused = (key, refusal)
+
+    def _translated_size_ok(self, chat: Mapping[str, Any]) -> None:
+        """The translated body's size against the gate's 16 MiB bound, as the gate serializes it
+        (compact, ASCII), with ``TRANSLATED_MARGIN_BYTES`` for what the gate adds: over it is a
+        413 here, before any gate call, where the gate would latch the trial (``body_too_large``).
+        A body the gate cannot serialize is left to the gate's own answer."""
+        try:
+            size = len(json.dumps(chat, separators=(",", ":"), allow_nan=False).encode())
+        except (ValueError, TypeError, RecursionError):
+            return
+        if size + TRANSLATED_MARGIN_BYTES > MAX_BODY_BYTES:
+            raise RelayError(
+                413, "request_too_large", "the translated request is over the 16 MiB bound"
+            )
+
+    def _take_image_bytes(self, size: int) -> None:
+        """The run's image allowance (``image_bytes_bound``, 1 GiB decoded by default): a
+        request whose images would take the run past it is a 400 (nothing latches); else its
+        images' decoded bytes are counted."""
+        if not size:
+            return
+        if self.image_bytes + size > self.image_bytes_bound:
+            raise _bad(RUN_IMAGES_SPENT)
+        self.image_bytes += size
+
     def _gate_error(self, trial: RelayTrial, render: _Render, exc: Exception) -> RelayError:
         state = trial.gate.state
         if render.malformed:
@@ -1999,29 +2469,47 @@ class Relay:
         logical: str,
         custom: frozenset[str],
         key: str | None = None,
+        images: bool = False,
     ) -> Response:
         created = int(self._clock())
         decide, refused = self._card_rule(trial, protocol, False)
         delivery = _Delivery(
             _Render(
-                self._renderer(protocol, logical, custom, created, False),
+                self._renderer(
+                    protocol,
+                    logical,
+                    custom,
+                    created,
+                    False,
+                    vllm=self.card_window(trial) is not None,
+                ),
                 lambda: b"",
                 decide,
                 refused,
             ),
             logical,
+            images,
         )
         try:
             await self._complete(trial, chat, delivery)
         except Exception as exc:  # noqa: BLE001 - every failure answers and is recorded
-            error = self._gate_error(trial, delivery.render, exc)
-            await self._log_outcome(
-                call_id, _outcome("failed", error.status, error.kind, delivery.logical, None), None
-            )
-            return self._error(protocol, error)
-        render, called = delivery.render, delivery.logical
-        data = render.rendered[-1]
-        status = self._delivered_status(trial, render, key)
+            refusal = self._model_refusal(exc)
+            if refusal is None:
+                error = self._gate_error(trial, delivery.render, exc)
+                await self._log_outcome(
+                    call_id,
+                    _outcome("failed", error.status, error.kind, delivery.logical, None),
+                    None,
+                )
+                return self._error(protocol, error)
+            # The model's own 400: delivered as that server's answer (module docstring), and,
+            # in card mode, kept for the request's repeat as a context refusal is.
+            data, status = error_body(protocol, refusal), refusal.status
+            self._keep_refusal(trial, key, refusal)
+        else:
+            data = delivery.render.rendered[-1]
+            status = self._delivered_status(trial, delivery.render, key)
+        called = delivery.logical
         if not await self._log_outcome(
             call_id, _outcome("delivered", status, None, called, data), data
         ):
@@ -2045,6 +2533,7 @@ class Relay:
         logical: str,
         custom: frozenset[str],
         key: str | None = None,
+        images: bool = False,
     ) -> Response:
         created = int(self._clock())
         sequence = _Sequence()
@@ -2061,12 +2550,21 @@ class Relay:
         decide, refused = self._card_rule(trial, protocol, True)
         delivery = _Delivery(
             _Render(
-                self._renderer(protocol, logical, custom, created, True, sequence),
+                self._renderer(
+                    protocol,
+                    logical,
+                    custom,
+                    created,
+                    True,
+                    sequence,
+                    vllm=self.card_window(trial) is not None,
+                ),
                 lambda: b"".join(sent),
                 decide,
                 refused,
             ),
             logical,
+            images,
         )
 
         async def failed(error: RelayError) -> bytes:
@@ -2081,10 +2579,13 @@ class Relay:
             """The stream's tail (the rest, or an error event) and its ``relay_call`` outcome,
             recorded before the tail is written; a delivery that cannot be recorded is never
             written (an error event instead, the trial latched)."""
+            model_refusal: RelayError | None = None
             try:
                 task.result()
             except Exception as exc:  # noqa: BLE001 - every failure answers and is recorded
-                return await failed(self._gate_error(trial, delivery.render, exc))
+                model_refusal = self._model_refusal(exc)
+                if model_refusal is None:
+                    return await failed(self._gate_error(trial, delivery.render, exc))
             render, called = delivery.render, delivery.logical
             if closed:
                 # The agent closed the stream before the reply: nothing more is delivered.
@@ -2092,9 +2593,15 @@ class Relay:
                     call_id, _outcome("failed", 200, CLIENT_CLOSED, called, None), None
                 )
                 return b""
-            rest = render.rest or b""
+            if model_refusal is not None:
+                # The model's own 400: its error event, delivered (module docstring), and, in
+                # card mode, kept for the request's repeat without streaming.
+                rest, status = stream_error(protocol, model_refusal), model_refusal.status
+                self._keep_refusal(trial, key, model_refusal)
+            else:
+                rest = render.rest or b""
+                status = self._delivered_status(trial, render, key)
             delivered = b"".join(sent) + rest
-            status = self._delivered_status(trial, render, key)
             if not await self._log_outcome(
                 call_id, _outcome("delivered", status, None, called, delivered), delivered
             ):

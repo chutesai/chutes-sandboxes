@@ -1,6 +1,6 @@
 {
   "schema": "chutes.sandbox-catalog-exclusions.v1",
-  "note": "Reviewed facts only: monai's image exclusion, Harbor's recorded known oracle issues and the oracle failures found at the pin since, and the tasks whose tests call live hosts at grading (listed only with a per-task grader network). The SWE-bench Pro V2 tasks whose grading resolves Go modules online are not excluded by fact: their grader prefetches the module graphs (grader_ready.swebench_pro v2). Terminal-Bench 3.0, 4.0 and 4.1: multi_container and gpu_required facts for the tasks a sandbox cannot host by their shape (catalog/tb34_data.py, from the pinned trees), and the facts from their reference-solution runs; Terminal-Bench-Science 0.1: its 5 multi_container tasks (catalog/bench_tbsci.py) and the facts from its reference-solution runs; DeepSWE v1.1: the facts from its oracle runs. set_notes: the reviewed disclosure each set's note carries (R2, drift pins, the Go module-graph limit; Terminal-Bench 3.0/4.0/4.1's sandbox, grading and image statements). Every other exclusion reason is derived from build, import, start and seeding outcomes. The QA sets' reviewed note and fields: GPQA's CC BY 4.0 attribution (its set note), and mean_reward as each QA set's headline (an item's reward is the mean of its samples' scores).",
+  "note": "Reviewed facts only: monai's image exclusion, Harbor's recorded known oracle issues and the oracle failures found at the pin since, and the tasks whose tests call live hosts at grading (listed only with a per-task grader network: grading_network gives the reviewed hosts of those that have one). The SWE-bench Pro V2 tasks whose grading resolves Go modules online are not excluded by fact: their grader prefetches the module graphs (grader_ready.swebench_pro v2). Terminal-Bench 3.0, 4.0 and 4.1: multi_container and gpu_required facts for the tasks a sandbox cannot host by their shape (catalog/tb34_data.py, from the pinned trees), and the facts from their reference-solution runs; Terminal-Bench-Science 0.1: its 5 multi_container tasks (catalog/bench_tbsci.py) and the facts from its reference-solution runs; DeepSWE v1.1: the facts from its oracle runs. storage_class: the tasks whose sandboxes run on disk storage whatever their image's size. set_notes: the reviewed disclosure each set's note carries (R2, drift pins, image repairs, the Go module-graph limit; Terminal-Bench 3.0/4.0/4.1's sandbox, grading and image statements). Every other exclusion reason is derived from build, import, start and seeding outcomes. The QA sets' reviewed note and fields: GPQA's CC BY 4.0 attribution (its set note), and mean_reward as each QA set's headline (an item's reward is the mean of its samples' scores).",
   "facts": [
     {
       "set_id": "swesmith",
@@ -34,8 +34,8 @@
       "set_id": "swebench-verified",
       "match": {"task_id": "django__django-10097"},
       "reason": "upstream_known_oracle_issue",
-      "detail": "Harbor's known issue: fails even with the oracle (INSTALLED_APPS settings mismatch)",
-      "source": "harbor@4b94505a91c5 adapters/swebench/README.md:183-190"
+      "detail": "the tests depend on the order in which the file system lists the test directories: flatpages_tests run first makes 7 auth_tests fail with the reference solution (1 in 3 of 7 random orders); the sandbox's storage always gives a failing order",
+      "source": "reference-solution runs in the sandbox's directory order and in seven random ones; harbor@4b94505a91c5 adapters/swebench/README.md:183-190 lists it as a settings mismatch"
     },
     {
       "set_id": "swebench-verified",
@@ -97,43 +97,57 @@
       "set_id": "swebench-verified",
       "match": {"task_id": "psf__requests-2317"},
       "reason": "upstream_known_oracle_issue",
-      "detail": "fails with the oracle even with the network: httpbin.org's current certificate fails the CA list bundled in requests at this version (0 in two networked runs); also httpbin.org answers its off-host redirect with 403",
+      "detail": "fails with the oracle even with the network: httpbin.org's current certificate fails the CA list bundled in requests at this version (0 in two networked runs); httpbin.org also answers its redirect with 403",
       "source": "oracle runs at the pin, offline and with the network"
     },
     {
       "set_id": "swebench-verified",
       "match": {"task_id": "matplotlib__matplotlib-20488"},
-      "reason": "grading_host_denied",
-      "detail": "the tests call live hosts at grading (matplotlib.org:443; denied on vms, 1 in a networked run)",
-      "source": "the grading's denied connections on vms, and an oracle run with the network"
+      "reason": "grading_needs_network",
+      "detail": "the tests call live hosts at grading (matplotlib.org:443): 0 offline, 1 with those hosts reachable",
+      "source": "reference-solution runs, offline and with only these hosts reachable; the grading's denied connections"
     },
     {
       "set_id": "swebench-verified",
       "match": {"task_id": "sphinx-doc__sphinx-10435"},
-      "reason": "grading_host_denied",
-      "detail": "the tests call live hosts at grading (www.python.org:443, www.google.com:443; denied on vms, 1 in a networked run)",
-      "source": "the grading's denied connections on vms, and an oracle run with the network"
+      "reason": "grading_needs_network",
+      "detail": "the tests call live hosts at grading (www.google.com:443, www.python.org:443): 0 offline, 1 with those hosts reachable",
+      "source": "reference-solution runs, offline and with only these hosts reachable; the grading's denied connections"
     },
     {
       "set_id": "swebench-verified",
       "match": {"task_id": "sphinx-doc__sphinx-7985"},
-      "reason": "grading_host_denied",
-      "detail": "the tests call live hosts at grading (www.google.com:443, www.w3.org:443, www.sphinx-doc.org:80/443; denied on vms, 1 in a networked run)",
-      "source": "the grading's denied connections on vms, and an oracle run with the network"
+      "reason": "grading_needs_network",
+      "detail": "the tests call live hosts at grading (www.google.com:443, www.sphinx-doc.org:80/443, www.w3.org:443): 0 offline, 1 with those hosts reachable",
+      "source": "reference-solution runs, offline and with only these hosts reachable; the grading's denied connections"
     },
     {
       "set_id": "swebench-verified",
       "match": {"task_id": "sphinx-doc__sphinx-8269"},
-      "reason": "grading_host_denied",
-      "detail": "the tests call live hosts at grading (www.google.com:443, www.w3.org:443, www.sphinx-doc.org:80/443; denied on vms, 1 in a networked run)",
-      "source": "the grading's denied connections on vms, and an oracle run with the network"
+      "reason": "grading_needs_network",
+      "detail": "the tests call live hosts at grading (www.google.com:443, www.sphinx-doc.org:80/443, www.w3.org:443): 0 offline, 1 with those hosts reachable",
+      "source": "reference-solution runs, offline and with only these hosts reachable; the grading's denied connections"
     },
     {
       "set_id": "swebench-verified",
       "match": {"task_id": "sphinx-doc__sphinx-8475"},
-      "reason": "grading_host_denied",
-      "detail": "the tests call live hosts at grading (www.google.com:443, www.w3.org:443, www.sphinx-doc.org:80/443; denied on vms, 1 in a networked run)",
-      "source": "the grading's denied connections on vms, and an oracle run with the network"
+      "reason": "grading_needs_network",
+      "detail": "the tests call live hosts at grading (www.google.com:443, www.sphinx-doc.org:80/443, www.w3.org:443): 0 offline, 1 with those hosts reachable",
+      "source": "reference-solution runs, offline and with only these hosts reachable; the grading's denied connections"
+    },
+    {
+      "set_id": "terminal-bench-2-1",
+      "match": {"task_id": "mteb-leaderboard"},
+      "reason": "sandbox_restriction",
+      "detail": "the reference solution writes the right answer; the verifier's Python download then fills the 8 GiB an image of this size gets (image 2.3 GB, writes up to 6.3 GB): 0 there, 1 on disk storage in Terminal-Bench 2.0",
+      "source": "reference-solution runs of the task's agent image, their recorded downloads and storage use; the same solution and tests at Terminal-Bench 2.0, whose larger image gets disk storage"
+    },
+    {
+      "set_id": "terminal-bench-2-1",
+      "match": {"task_id": "mteb-retrieve"},
+      "reason": "sandbox_restriction",
+      "detail": "the reference solution finishes in seconds; the verifier's package install then fills the 8 GiB an image of this size gets (image 2.2 GB, writes up to 6.7 GB): 0 there, 1 on disk storage in Terminal-Bench 2.0",
+      "source": "reference-solution runs of the task's agent image, their recorded downloads and storage use; the same solution and tests at Terminal-Bench 2.0, whose larger image gets disk storage"
     },
     {
       "set_id": "swebench-pro-v2",
@@ -955,9 +969,83 @@
       "source": "reference-solution runs (Harbor 0.25.0, v0.1.0 f81afac4f110 built from source, 2 CPUs and 10 GiB)"
     }
   ],
+  "grading_network": [
+    {
+      "set_id": "swebench-verified",
+      "task_id": "matplotlib__matplotlib-20488",
+      "hosts": [
+        {"host": "matplotlib.org", "ports": [443]}
+      ],
+      "reason": "A graded test fetches from matplotlib.org.",
+      "source": "reference-solution runs, offline and with only these hosts reachable; the grading's denied connections"
+    },
+    {
+      "set_id": "swebench-verified",
+      "task_id": "sphinx-doc__sphinx-10435",
+      "hosts": [
+        {"host": "www.google.com", "ports": [443]},
+        {"host": "www.python.org", "ports": [443]}
+      ],
+      "reason": "Graded tests fetch from www.google.com and www.python.org.",
+      "source": "reference-solution runs, offline and with only these hosts reachable; the grading's denied connections"
+    },
+    {
+      "set_id": "swebench-verified",
+      "task_id": "sphinx-doc__sphinx-7985",
+      "hosts": [
+        {"host": "www.google.com", "ports": [443]},
+        {"host": "www.sphinx-doc.org", "ports": [80, 443]},
+        {"host": "www.w3.org", "ports": [443]}
+      ],
+      "reason": "Graded tests fetch from www.google.com, www.sphinx-doc.org and www.w3.org.",
+      "source": "reference-solution runs, offline and with only these hosts reachable; the grading's denied connections"
+    },
+    {
+      "set_id": "swebench-verified",
+      "task_id": "sphinx-doc__sphinx-8269",
+      "hosts": [
+        {"host": "www.google.com", "ports": [443]},
+        {"host": "www.sphinx-doc.org", "ports": [80, 443]},
+        {"host": "www.w3.org", "ports": [443]}
+      ],
+      "reason": "Graded tests fetch from www.google.com, www.sphinx-doc.org and www.w3.org.",
+      "source": "reference-solution runs, offline and with only these hosts reachable; the grading's denied connections"
+    },
+    {
+      "set_id": "swebench-verified",
+      "task_id": "sphinx-doc__sphinx-8475",
+      "hosts": [
+        {"host": "www.google.com", "ports": [443]},
+        {"host": "www.sphinx-doc.org", "ports": [80, 443]},
+        {"host": "www.w3.org", "ports": [443]}
+      ],
+      "reason": "Graded tests fetch from www.google.com, www.sphinx-doc.org and www.w3.org.",
+      "source": "reference-solution runs, offline and with only these hosts reachable; the grading's denied connections"
+    }
+  ],
+  "storage_class": [
+    {
+      "set_id": "terminal-bench-2-1",
+      "task_id": "mteb-leaderboard",
+      "storage_class": "scratch",
+      "source": "the image (2.3 GB unpacked) and the reference run's writes (up to 6.3 GB) exceed 8 GiB together"
+    },
+    {
+      "set_id": "terminal-bench-2-1",
+      "task_id": "mteb-retrieve",
+      "storage_class": "scratch",
+      "source": "the image (2.2 GB unpacked) and the reference run's writes (up to 6.7 GB) exceed 8 GiB together"
+    }
+  ],
+  "listed_notes": {
+    "swebench-verified": {
+      "sphinx-doc__sphinx-9711": "Image repair: sphinx-doc__sphinx-9711's grader image keeps the task image's own test setup uncommitted (git reset --soft to the base commit), as its eval script assumes; the tests and the grading are unchanged."
+    }
+  },
   "set_notes": {
+    "swebench-verified": "Graded by SWE-bench 4.1.0's own evaluation (each task's tests/eval.sh and get_eval_report), run twice in the clean grader TD from the same patched tree; a task is resolved only when both runs pass.",
     "terminal-bench-2": "Agent and grading run under R2: R1 plus the hosts the tasks fetch from (task data, the deadsnakes PPA, Debian and Ubuntu snapshot archives; see recommended_allow). Drift pins, stated in each image's /etc/chutes/drift-pins.txt: qemu-startup, qemu-alpine-ssh (apt prefers bullseye), build-pmars (Debian archive of 2025-10-31), rstan-to-pystan (curl 8.5.0-2ubuntu10.6 from an Ubuntu snapshot; setuptools<82), build-cython-ext (planarity<1), mcmc-sampling-stan (cmake; pinned StanHeaders kept).",
-    "terminal-bench-2-1": "Agent and grading run under R2: R1 plus the hosts the tasks fetch from (task data, the deadsnakes PPA; see recommended_allow). Drift pins, stated in each image's /etc/chutes/drift-pins.txt: qemu-startup, qemu-alpine-ssh (apt prefers bullseye), build-cython-ext (planarity<1), mcmc-sampling-stan (cmake; pinned StanHeaders kept).",
+    "terminal-bench-2-1": "Agent and grading run under R2: R1 plus the hosts the tasks fetch from (task data, the deadsnakes PPA; see recommended_allow). Drift pins, stated in each image's /etc/chutes/drift-pins.txt: qemu-startup, qemu-alpine-ssh (apt prefers bullseye), build-cython-ext (planarity<1), mcmc-sampling-stan (cmake; pinned StanHeaders kept). mteb-leaderboard and mteb-retrieve run on the sandbox's disk storage (storage_class scratch) instead of 8 GiB in memory.",
     "swebench-pro-v2": "The six tasks whose test.sh resolves Go modules online grade offline from a module cache filled at build with the module graphs of the repository and of the reference solution; a patch that needs a module outside those graphs fails offline, where Scale's networked verifier would fetch it.",
     "terminal-bench-3": "Each task runs in one standard isolated sandbox (3 vCPUs, 10 GiB memory, 8 GiB for image and writes), whatever it requests. Its own verifier image grades it in a separate grader sandbox given only its declared artifacts. Inputs a verifier keeps a clean copy of are allowed in agent images by a reviewed file list. Built from v3.0.0 sources. Drift pins (/etc/chutes/drift-pins.txt): cad-model ocp_gordon==0.2.2; freecad-* take 4.0's verifier images; layout-config-recreation2 4.0's fonts URL.",
     "terminal-bench-4": "Each task runs in one standard isolated sandbox (3 vCPUs, 10 GiB memory, 8 GiB for image and writes), whatever it requests. Its own verifier image grades it in a separate grader sandbox given only its declared artifacts. Inputs a verifier keeps a clean copy of are allowed in agent images by a reviewed file list. Images: upstream's published v4.0.0 images, by digest. Drift pin (/etc/chutes/drift-pins.txt): cad-model ocp_gordon==0.2.2.",

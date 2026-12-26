@@ -9,10 +9,10 @@ is encrypted to a key; the offline verifier (R7) recomputes them from the record
 | I1 listing | the instance and its key are in a recorded listing for the ``chute_id`` the recorded model list gives the run's model; the key is 1,184 bytes; evidence naming an instance names this one; evidence from the chute-wide route (``chute_evidence``) was asked for that ``chute_id`` and names this instance |
 | I2 nonce | the evidence was requested with the expected nonce (hosted: derived from the run, ``nonce.evidence_nonce``) |
 | I3 hardware | a TDX quote (v4, or v5 with a TD report) that Intel DCAP verifies over the stored collateral at the evidence instant, to the pinned Intel root, under the shared TDX policy (chutes-attest offline over dcap-qvl): TCB status, production attributes; the collateral's TCB Info and QE Identity each under Intel's TCB signing certificate, issued by that root; TDATTRIBUTES DEBUG clear |
-| I4 key binding | REPORTDATA[0:32] = sha256(nonce + e2e_pubkey), over the expected nonce and the listed key text |
-| I5 responder | REPORTDATA[32:64] = sha256(DER SPKI(certificate)); the certificate's key is RSA and its RSA-PKCS1v15-SHA256 signature over ``attested_body`` verifies (a missing signature fails); the signed body names the expected nonce and carries the same quote bytes (as ``tdx_quote``, or ``quote`` from VM version 1.5.0: ``evidence.parse_attested_body``) and GPU evidence as the outer fields, so every other check reads what was signed |
-| I6 measurement | MRTD and RTMR0-3 equal one row (``mrtd``, ``runtime_rtmrs``) of the run's recorded measurement list (``measurements``: Chutes' list as fetched for the run) |
-| I7 GPU | ``1 <= n <= row.gpu_count`` GPU entries (a TEE model runs on GPUs); each entry's architecture is one of the row's ``expected_gpus`` families (``ARCHITECTURE_GPUS``); NVIDIA's answer to the recorded request (exactly these GPU reports under REPORTDATA[0:32]) verifies under the recorded key set and passes nv-attest's appraisal and the rule for the GPUs' architecture with the row's ``gpu_count`` (``nras.appraise``: HOPPER sets ``ppcie-per-gpu``, every GPU Protected-PCIe; BLACKWELL sets ``nvle``, every GPU signing MPT; both exactly that many, distinct device certificates, switch evidence absent; or, for BLACKWELL only, exactly one GPU signing SPT, the one-GPU form, its verdict naming ``nvle`` and the row's count); any other count or mode, any other architecture, or entries naming more than one, fail |
+| I4 key binding | in the evidence's form (``evidence_form``): ``nvtrust_evidence`` (VM images before 1.6.0): REPORTDATA[0:32] = n = sha256(nonce + e2e_pubkey), over the expected nonce and the listed key text; ``gpu_evidence`` (1.6.0 and later): REPORTDATA[0:32] = sha256(n ‖ image digest ‖ sha256(chute_id) ‖ sha256(config_id) ‖ sha256(gpu_evidence) ‖ sha256(nvswitch_evidence)) over the signed body's workload and evidence texts (``bound_value``), the workload's ``chute_id`` the model's chute (the one called) and its ``config_id`` the listing's when the listing gives one ("not compared" otherwise); the image digest is recorded, not compared with any list. A form that cannot be read (both GPU members, neither, an ``nvtrust_evidence`` body with later members, a ``gpu_evidence`` body without a workload, an entry whose copies give the other form) fails |
+| I5 responder | REPORTDATA[32:64] = sha256(DER SPKI(certificate)); the certificate's key is RSA and its RSA-PKCS1v15-SHA256 signature over ``attested_body`` verifies (a missing signature fails); the signed body names the expected nonce and carries the same quote bytes (as ``tdx_quote``, or ``quote`` from VM version 1.5.0: ``evidence.parse_attested_body``) and GPU evidence as the outer fields, and in the ``gpu_evidence`` form the entry's ``gpu_evidence_raw``, ``nvswitch_evidence_raw`` and ``workload`` equal the signed ones, so every other check reads what was signed |
+| I6 measurement | MRTD and RTMR0-3 equal one row (``mrtd``, ``runtime_rtmrs``) of the run's recorded measurement list (``measurements``: Chutes' list as fetched for the run), and that row's VM image writes the evidence's form: ``gpu_evidence`` only with a row version of 1.6.0 or later, ``nvtrust_evidence`` only with an earlier one, compared as numbers (``evidence.form_of_version``); a row version that cannot be read, or the other form, fails (``evidence_form_mismatch``): only an image of 1.6.0 or later puts a workload its guest read itself into REPORTDATA |
+| I7 GPU | ``1 <= n <= row.gpu_count`` GPU entries (a TEE model runs on GPUs); each entry's architecture is one of the row's ``expected_gpus`` families (``ARCHITECTURE_GPUS``); NVIDIA's answer to the recorded request (exactly these GPU reports under the GPU nonce: REPORTDATA[0:32] in the ``nvtrust_evidence`` form, n in the ``gpu_evidence`` form, ``gpu_nonce``) verifies under the recorded key set and passes nv-attest's appraisal and the rule for the GPUs' architecture with the row's ``gpu_count`` (``nras.appraise``: HOPPER sets ``ppcie-per-gpu``, every GPU Protected-PCIe; BLACKWELL sets ``nvle``, every GPU signing MPT; both exactly that many, distinct device certificates, switch evidence absent; or, for BLACKWELL only, exactly one GPU signing SPT, the one-GPU form, its verdict naming ``nvle`` and the row's count); any other count or mode, any other architecture, or entries naming more than one, fail. In the ``gpu_evidence`` form the signed NVSwitch evidence must be the empty list: switches are not appraised here, so evidence naming any fails (``nvswitch_unappraised``) |
 | I8 response | the decrypted reply is a JSON object with ``object`` ``chat.completion`` and ``model`` equal to the comparand the caller takes from the recorded model list (``ModelEntry.id`` or ``.root``) |
 
 Each check is ``pass``, ``fail`` (a decided negative) or ``unproven`` (no decision: no collateral,
@@ -42,16 +42,31 @@ from typing import Any
 
 from chutes_sandboxes.e2ee import E2EE_EXTRA, E2EEError, load_json
 from chutes_sandboxes.e2ee.evidence import (
+    BOUND_FORM,
+    FORM_MISMATCH,
+    FORM_MIXED,
+    FORM_UNKNOWN,
+    UNBOUND_FORM,
+    WORKLOAD_MISSING,
+    WORKLOAD_REFUSED,
     AttestedBody,
     Evidence,
     TdxQuote,
+    Workload,
+    form_of_version,
     parse_attested_body,
     parse_evidence,
 )
 from chutes_sandboxes.e2ee.listing import MLKEM768_PUBLIC_KEY_BYTES, Listing, ModelEntry
 from chutes_sandboxes.e2ee.measurements import MeasurementList, MeasurementRow
 from chutes_sandboxes.e2ee.nonce import NONCE_HEX, key_binding
-from chutes_sandboxes.e2ee.nras import GpuAnswer, GpuVerdict, appraise
+from chutes_sandboxes.e2ee.nras import (
+    GpuAnswer,
+    GpuVerdict,
+    GpuVerdictError,
+    appraise,
+    claims_version_of,
+)
 
 PASS = "pass"  # noqa: S105 - a check result, not a password
 FAIL = "fail"
@@ -62,6 +77,12 @@ VERDICTS = ("pass", "fail", "unavailable")
 CHAT_COMPLETION = "chat.completion"
 MAX_RESPONSE_BYTES = 16 * 1024 * 1024
 MAX_DETAIL = 2000
+# The refusals of the attested body that leave its form unread (``evidence_form``).
+FORM_CODES = (FORM_MIXED, FORM_UNKNOWN, WORKLOAD_MISSING, WORKLOAD_REFUSED)
+# I4's refusals of a bound quote's workload, and I7's of NVSwitch evidence it does not appraise.
+WORKLOAD_CHUTE_MISMATCH = "workload_chute_mismatch"
+WORKLOAD_CONFIG_MISMATCH = "workload_config_mismatch"
+NVSWITCH_UNAPPRAISED = "nvswitch_unappraised"
 # The Chutes GPU types (chutes-api ``api/gpu.py`` ``SUPPORTED_GPUS`` keys, as a measurement row's
 # ``expected_gpus`` names them, lower case) of each NVIDIA architecture a GPU evidence entry names
 # (its ``arch``). From chutes-api 3b5609f4: compute capability 9.0 for h100, h100_nvl, h100_sxm,
@@ -287,8 +308,90 @@ def collateral_dates(collateral: Any) -> dict[str, Any] | None:
     return out
 
 
+@dataclass(frozen=True)
+class FormReading:
+    """An evidence document's form (``evidence_form``): ``form`` (``evidence.EVIDENCE_FORMS``, or
+    None when it cannot be read), the signed body parsed (None when absent or refused, with
+    ``attested_error`` saying why) and ``problem``, the refusal that leaves the form unread (it
+    ends with its code), else None."""
+
+    form: str | None
+    attested: AttestedBody | None
+    attested_error: str | None
+    problem: str | None
+
+
+def evidence_form(evidence: Evidence) -> FormReading:
+    """The form of ``evidence`` (``evidence`` module docstring, "The two forms"): the signed
+    body's. A body refused for its form (``FORM_CODES``) leaves it unread; so does an entry whose
+    own copies (``Evidence.entry_form``) give the other form than its signed body. Without a
+    readable signed body (none, or refused for another reason: I5 fails) the entry's copies give
+    it. One form per document, never one tried after the other."""
+    attested: AttestedBody | None = None
+    error: str | None = None
+    if evidence.attested_body is not None:
+        try:
+            attested = parse_attested_body(evidence.attested_body)
+        except E2EEError as exc:
+            error = str(exc)
+            if exc.code in FORM_CODES:
+                return FormReading(None, None, error, error)
+    entry = evidence.entry_form
+    if attested is None:
+        return FormReading(entry, None, error, None)
+    if attested.form != entry:
+        return FormReading(
+            None,
+            attested,
+            None,
+            f"the entry's own copies give the {entry} form and its signed body the "
+            f"{attested.form} form ({FORM_MIXED})",
+        )
+    return FormReading(attested.form, attested, None, None)
+
+
+def bound_value(n: bytes, workload: Workload, gpu_text: str, nvswitch_text: str) -> bytes:
+    """REPORTDATA[0:32] of a bound quote (``gpu_evidence`` form; sek8s ``bind_nonce``):
+    ``sha256(n ‖ image digest ‖ sha256(chute_id) ‖ sha256(config_id) ‖ sha256(gpu_evidence) ‖
+    sha256(nvswitch_evidence))`` over raw bytes, the ids and evidence texts as UTF-8."""
+    if len(n) != 32:
+        raise ValueError("the key binding n is 32 bytes")
+    return hashlib.sha256(
+        n
+        + workload.image_digest_bytes
+        + hashlib.sha256(workload.chute_id.encode("utf-8")).digest()
+        + hashlib.sha256(workload.config_id.encode("utf-8")).digest()
+        + hashlib.sha256(gpu_text.encode("utf-8")).digest()
+        + hashlib.sha256(nvswitch_text.encode("utf-8")).digest()
+    ).digest()
+
+
+def gpu_nonce(evidence: Evidence, nonce: str, e2e_pubkey_b64: str) -> str:
+    """The nonce each GPU report's SPDM request carries, as NVIDIA is asked with it (hex):
+    n = sha256(nonce + e2e_pubkey) in the ``gpu_evidence`` form, REPORTDATA[0:32] otherwise (where
+    it is n when I4 passes)."""
+    if evidence_form(evidence).form == BOUND_FORM:
+        return key_binding(nonce, e2e_pubkey_b64).hex()
+    return evidence.quote.report_data[:32].hex()
+
+
+def binds_key(evidence: Evidence, nonce: str, e2e_pubkey_b64: str) -> bool:
+    """Whether REPORTDATA[0:32] is the value of the evidence's form for ``nonce`` and the key
+    (I4's computation alone, without its workload comparisons; for information lines)."""
+    reading = evidence_form(evidence)
+    n = key_binding(nonce, e2e_pubkey_b64)
+    if reading.form == UNBOUND_FORM:
+        return evidence.quote.report_data[:32] == n
+    attested = reading.attested
+    if reading.form != BOUND_FORM or attested is None or attested.workload is None:
+        return False
+    return evidence.quote.report_data[:32] == bound_value(
+        n, attested.workload, attested.gpu_text, attested.nvswitch_text or ""
+    )
+
+
 def check_key_binding(quote: TdxQuote, nonce: str, e2e_pubkey_b64: str) -> Check:
-    """I4 (module docstring)."""
+    """I4 in the ``nvtrust_evidence`` form (module docstring)."""
     expected = key_binding(nonce, e2e_pubkey_b64)
     if quote.report_data[:32] != expected:
         return _failed(
@@ -297,6 +400,57 @@ def check_key_binding(quote: TdxQuote, nonce: str, e2e_pubkey_b64: str) -> Check
             f"e2e_pubkey) {expected[:8].hex()}...",
         )
     return _passed("I4", "REPORTDATA[0:32] binds the expected nonce and the listed key")
+
+
+def check_bound_key_binding(
+    quote: TdxQuote,
+    nonce: str,
+    e2e_pubkey_b64: str,
+    attested: AttestedBody,
+    chute_id: str | None,
+    config_id: Any,
+) -> Check:
+    """I4 in the ``gpu_evidence`` form (module docstring): ``attested`` is the signed body (its
+    workload and evidence texts), ``chute_id`` the chute called (the model's), ``config_id`` the
+    listing's launch config for the instance as the listing gives it (None: it gives none, not
+    compared; any other value but the workload's launch config is a mismatch)."""
+    workload = attested.workload
+    if workload is None or attested.nvswitch_text is None:  # pragma: no cover - parse refuses
+        return _failed("I4", f"the signed body carries no workload ({WORKLOAD_MISSING})")
+    expected = bound_value(
+        key_binding(nonce, e2e_pubkey_b64), workload, attested.gpu_text, attested.nvswitch_text
+    )
+    if quote.report_data[:32] != expected:
+        return _failed(
+            "I4",
+            f"REPORTDATA[0:32] {quote.report_data[:8].hex()}... is not sha256(n ‖ image digest ‖ "
+            "sha256(chute_id) ‖ sha256(config_id) ‖ sha256(gpu_evidence) ‖ "
+            f"sha256(nvswitch_evidence)) {expected[:8].hex()}... over the expected nonce, the "
+            "listed key and the signed body's workload and evidence",
+        )
+    if chute_id is None or workload.chute_id != chute_id:
+        return _failed(
+            "I4",
+            f"the bound quote names chute {workload.chute_id[:64]!r}, not the chute called "
+            f"{chute_id!r} ({WORKLOAD_CHUTE_MISMATCH})",
+        )
+    if config_id is not None and workload.config_id != config_id:
+        return _failed(
+            "I4",
+            f"the bound quote names launch config {workload.config_id[:64]!r}, not the "
+            f"listing's {str(config_id)[:64]!r} ({WORKLOAD_CONFIG_MISMATCH})",
+        )
+    config = (
+        f"launch config {workload.config_id}, the listing's"
+        if config_id is not None
+        else f"launch config {workload.config_id}, not compared: the listing gives none"
+    )
+    return _passed(
+        "I4",
+        "REPORTDATA[0:32] binds the expected nonce, the listed key, the signed GPU and NVSwitch "
+        f"evidence and the workload (VM image 1.6.0 form): chute {workload.chute_id}, the chute "
+        f"called; {config}; image {workload.image_digest}, recorded, not compared",
+    )
 
 
 def _spki_sha256(certificate: bytes) -> tuple[bytes, Any]:
@@ -316,9 +470,12 @@ def check_responder(
     attested: AttestedBody | None,
     attested_error: str | None,
     expected_nonce: str,
+    *,
+    form_problem: str | None = None,
 ) -> Check:
     """I5 (module docstring). ``attested`` is ``parse_attested_body(evidence.attested_body)``, or
-    None with ``attested_error`` saying why."""
+    None with ``attested_error`` saying why; ``form_problem`` is ``evidence_form``'s refusal of
+    an entry whose copies give the other form than its signed body."""
     from cryptography.exceptions import InvalidSignature
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.asymmetric import padding, rsa
@@ -348,6 +505,24 @@ def check_responder(
         return _failed("I5", "the signed attested body carries another quote")
     if attested.gpu_evidence != list(evidence.gpu_evidence):
         return _failed("I5", "the signed attested body carries other GPU evidence")
+    if form_problem is not None:
+        return _failed("I5", form_problem)
+    if attested.form == BOUND_FORM:
+        workload = attested.workload.record() if attested.workload is not None else None
+        for name, outer, signed in (
+            ("gpu_evidence_raw", evidence.gpu_evidence_raw, attested.gpu_text),
+            ("nvswitch_evidence_raw", evidence.nvswitch_evidence_raw, attested.nvswitch_text),
+            ("workload", evidence.workload, workload),
+        ):
+            if outer != signed:
+                return _failed("I5", f"the entry's {name} is not the signed body's")
+        return _passed(
+            "I5",
+            "REPORTDATA[32:64] binds the certificate's RSA key, whose signature covers an "
+            f"attested body naming the expected nonce, with the same quote (as "
+            f"{attested.quote_field}), GPU evidence, NVSwitch evidence and workload as the entry "
+            "(gpu_evidence form)",
+        )
     return _passed(
         "I5",
         "REPORTDATA[32:64] binds the certificate's RSA key, whose signature covers an attested "
@@ -357,9 +532,11 @@ def check_responder(
 
 
 def check_measurement(
-    quote: TdxQuote, measurements: MeasurementList | None
+    quote: TdxQuote, measurements: MeasurementList | None, *, form: str | None = None
 ) -> tuple[Check, MeasurementRow | None]:
-    """I6 (module docstring): the check and the first matching row."""
+    """I6 (module docstring): the check and the first matching row. ``form``: the evidence's
+    (``evidence_form``), which the row's VM image must write; None when it was not read (I4 and
+    I5 fail then), and the row is not compared with it."""
     if measurements is None:
         return _unproven("I6", "no measurement list is recorded for this run"), None
     rows = measurements.matches(quote)
@@ -374,6 +551,26 @@ def check_measurement(
             None,
         )
     row = rows[0]
+    if form is not None:
+        writes = form_of_version(row.version)
+        if writes is None:
+            return (
+                _failed(
+                    "I6",
+                    f"row {row.name!r}'s version {row.version[:64]!r} is not a major.minor.patch "
+                    f"version, so the evidence form it writes is unknown ({FORM_MISMATCH})",
+                ),
+                row,
+            )
+        if writes != form:
+            return (
+                _failed(
+                    "I6",
+                    f"the evidence is in the {form} form, but row {row.name!r} version "
+                    f"{row.version!r} writes the {writes} form ({FORM_MISMATCH})",
+                ),
+                row,
+            )
     return (
         _passed(
             "I6",
@@ -405,6 +602,9 @@ def check_gpu(
     answer: GpuAnswer | None,
     *,
     policy: Any = None,
+    nonce: str | None = None,
+    bound: bool = False,
+    switches: Any = None,
 ) -> tuple[Check, GpuVerdict | None]:
     """I7 (module docstring): the check and ``nras.appraise``'s verdict (None when no appraisal
     was asked for). ``answer`` is the instance's ``gpu_verdict`` call and the run's key set as
@@ -413,8 +613,12 @@ def check_gpu(
     a Blackwell instance passes with exactly that many GPUs signing MPT, or with exactly one GPU
     signing SPT (the one-GPU form, client 0.5.2: a pod on 1 of its TDX VM's GPUs, whose other GPUs
     and other chutes' pods are not checked); the verdict names ``nvle`` and the row's count either
-    way."""
+    way. ``nonce``: the GPU nonce (``gpu_nonce``, hex), REPORTDATA[0:32] when None (the
+    ``nvtrust_evidence`` form). ``bound``: the ``gpu_evidence`` form, whose NVSwitch evidence
+    (``switches``, parsed) must be the empty list (module docstring); ``switches`` is not read in
+    the other form."""
     count = len(evidence.gpu_evidence)
+    gpu_nonce_hex = evidence.quote.report_data[:32].hex() if nonce is None else nonce
     if row is None:
         return _unproven("I7", "no measurement row matched (I6), so no GPU rule to apply"), None
     if count == 0:
@@ -455,11 +659,26 @@ def check_gpu(
         )
     if gpu_report_sha256s(evidence) is None:
         return _failed("I7", "a GPU entry carries no base64 report"), None
+    if bound and not (isinstance(switches, list) and switches == []):
+        named = len(switches) if isinstance(switches, list) else "not a list"
+        return (
+            _failed(
+                "I7",
+                f"the signed NVSwitch evidence names switches ({named}); switch evidence is not "
+                f"appraised, so it is refused ({NVSWITCH_UNAPPRAISED})",
+            ),
+            None,
+        )
+    try:
+        claims_version_of(evidence.gpu_evidence)
+    except GpuVerdictError as exc:
+        # NVIDIA is not asked about such reports, so there is no answer to wait for.
+        return _failed("I7", f"the GPU evidence is refused: {exc}"), None
     if answer is None:
         return _unproven("I7", f"{count} GPUs and no NVIDIA answer recorded for them"), None
     verdict = appraise(
         evidence.gpu_evidence,
-        evidence.quote.report_data[:32].hex(),
+        gpu_nonce_hex,
         answer,
         expected_gpu_count=row.gpu_count,
         policy=policy,
@@ -535,6 +754,19 @@ class InstanceVerdict:
         }
 
 
+def _switches(evidence: Evidence, attested: AttestedBody | None) -> Any:
+    """The bound form's NVSwitch evidence for I7: the signed body's, else (no readable body: I5
+    fails) the entry's copy parsed; a missing or unreadable one reads as a non-list (I7 refuses
+    anything but the empty list)."""
+    if attested is not None:
+        return attested.nvswitch
+    text = evidence.nvswitch_evidence_raw
+    try:
+        return json.loads(text) if isinstance(text, str) else "missing"
+    except (ValueError, RecursionError):
+        return "not JSON"
+
+
 def _verdict(checks: dict[str, Check]) -> tuple[str, str]:
     failing = [c for c in checks.values() if c.result == FAIL]
     open_ = [c for c in checks.values() if c.result == UNPROVEN]
@@ -592,24 +824,58 @@ def verify_instance(
             checks[id] = _failed(id, refused)
         verdict, detail = _verdict(checks)
         return InstanceVerdict(instance_id, verdict, checks, None, None, None, None, detail)
-    attested: AttestedBody | None = None
-    attested_error: str | None = None
-    if evidence.attested_body is not None:
-        try:
-            attested = parse_attested_body(evidence.attested_body)
-        except E2EEError as exc:
-            attested_error = str(exc)
+    reading = evidence_form(evidence)
+    attested, attested_error = reading.attested, reading.attested_error
     checks["I2"] = check_nonce(requested_nonce, expected_nonce)
     checks["I3"], tcb_status = check_hardware(
         evidence.quote, collateral, at=at, verify_quote=verify_quote
     )
     if listed is None:
         checks["I4"] = _failed("I4", "no listed key to bind (I1)")
+    elif reading.problem is not None:
+        checks["I4"] = _failed("I4", f"the evidence's form is refused: {reading.problem}")
+    elif reading.form == BOUND_FORM:
+        if attested is None:
+            checks["I4"] = _failed(
+                "I4",
+                "the entry is in the gpu_evidence form but has no readable signed body to take "
+                f"the bound values from: {attested_error or 'no attested_body'}",
+            )
+        else:
+            checks["I4"] = check_bound_key_binding(
+                evidence.quote,
+                expected_nonce,
+                listed.e2e_pubkey,
+                attested,
+                model.chute_id,
+                listed.config_id,
+            )
     else:
         checks["I4"] = check_key_binding(evidence.quote, expected_nonce, listed.e2e_pubkey)
-    checks["I5"] = check_responder(evidence, attested, attested_error, expected_nonce)
-    checks["I6"], row = check_measurement(evidence.quote, measurements)
-    checks["I7"], gpu_verdict = check_gpu(evidence, row, gpu, policy=nvidia_policy)
+    checks["I5"] = check_responder(
+        evidence, attested, attested_error, expected_nonce, form_problem=reading.problem
+    )
+    checks["I6"], row = check_measurement(evidence.quote, measurements, form=reading.form)
+    if reading.form == BOUND_FORM:
+        if listed is None:
+            # Without the listed key there is no n to ask NVIDIA under: I7 takes I1's result
+            # (unproven when only the listing's bytes are missing).
+            checks["I7"] = Check(
+                "I7", checks["I1"].result, "no listed key gives the GPU nonce (I1)"
+            )
+            gpu_verdict = None
+        else:
+            checks["I7"], gpu_verdict = check_gpu(
+                evidence,
+                row,
+                gpu,
+                policy=nvidia_policy,
+                nonce=key_binding(expected_nonce, listed.e2e_pubkey).hex(),
+                bound=True,
+                switches=_switches(evidence, attested),
+            )
+    else:
+        checks["I7"], gpu_verdict = check_gpu(evidence, row, gpu, policy=nvidia_policy)
     verdict, detail = _verdict(checks)
     if verdict == "pass" and gpu_verdict is not None and gpu_verdict.shared_vm:
         # The recorded detail names the shared VM of a passed one-GPU form;

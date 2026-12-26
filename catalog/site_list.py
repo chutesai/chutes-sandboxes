@@ -17,7 +17,8 @@ other sets are left out):
   order. Its ``image`` is the site record's identity (repository, manifest digest, record sha256),
   and on a patch-transfer set its ``grader_image`` too; ``upstream_reference`` is the committed
   entry's. ``evidence`` is null: the committed evidence names the other stack's images and never
-  carries over. A committed entry's ``grading_network`` (online grading) is carried unchanged.
+  carries over. A committed entry's ``grading_network`` (online grading) and ``storage_class`` are
+  carried unchanged.
   The set's ``status`` is therefore ``in_progress`` until the site's own evidence is added in a
   later list.
 - **Excluded:** the committed ``excluded_tasks`` unchanged, then every other committed listed task
@@ -62,6 +63,7 @@ from chutes_sandboxes_builder.record import (  # noqa: E402
 )
 
 from chutes_sandboxes.catalog import (  # noqa: E402
+    STORAGE_CLASS,
     CatalogError,
     harbor_task_path,
     load_catalog_file,
@@ -238,6 +240,8 @@ def site_set(
             # The task's online grading: its grader plan and its label, carried unchanged into the
             # list the site shows.
             entry["grading_network"] = copy.deepcopy(task["grading_network"])
+        if STORAGE_CLASS in task:  # the storage its sandboxes run on, reviewed with the task
+            entry[STORAGE_CLASS] = task[STORAGE_CLASS]
         tasks.append(entry)
     out = {key: copy.deepcopy(value) for key, value in set_doc.items()}
     out["status"] = "in_progress"

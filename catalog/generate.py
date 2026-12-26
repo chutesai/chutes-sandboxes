@@ -64,7 +64,26 @@ The same reviewed facts file gives, in x2, the new sets' fields (the sandbox API
 ``agent_network`` (``[{set_id, task_id, reason, source}]``, ``load_agent_network``) set on that
 listed Harbor task as ``{"label": "public_internet", "reason"}``. Neither is ever inferred; an
 entry for a set outside the task list is not read; in x2 the installed list's own values of these
-fields are not carried over (the facts file is their one source). In x2 a listed task whose
+fields are not carried over (the facts file is their one source). The same file gives, in x2, two
+more reviewed values per task (client 0.8.11):
+
+- ``grading_network`` (``[{set_id, task_id, hosts, reason, source}]``, ``load_grading_network``):
+  the exact hosts a patch-transfer task's grader may reach. The task needs a
+  ``grading_needs_network`` fact beside it. The task's expected key then has the grader plan of
+  those hosts, so only a run graded through them lists it. The task's entry carries the network
+  whether it is listed or excluded: excluded ``grading_needs_network`` until such evidence is
+  given, which lets the API grade its re-admission oracle run through the signed hosts. A list
+  that excludes the task with its hosts and a later one that lists it come from the same facts
+  file; only the evidence differs. Once a run through the hosts did not list the task, its detail
+  says that instead of the fact's own text (whose reference runs passed). A hard reason (a refused build, another hard fact) still
+  excludes the task under that reason, without the hosts.
+- ``storage_class`` (``[{set_id, task_id, storage_class, source}]``, ``load_storage_class``): the
+  storage a Harbor task's isolated sandboxes run on (``scratch``) whatever their image's size. The
+  task's entry carries it, listed or excluded. Oracle-run evidence lists a task only when its
+  export's run spec names the same storage class for the task (none for a task without one), and
+  console evidence never lists a storage-class task (a console create takes the rule by size).
+
+In x2 a listed task whose
 candidate entry has an ``openshell_ready`` build carries it as ``openshell_image`` (the image
 of an OpenShell variant run's agent; absent otherwise). The output passes this package's
 schema and ``validate_catalog`` (the sandbox API's start rules) before it is written; identical
@@ -284,6 +303,7 @@ from chutes_sandboxes_runner.evidence import (  # noqa: E402
 from chutes_sandboxes_runner.qa_run import CALL_DEADLINE_SECONDS, DEFAULT_JUDGE  # noqa: E402
 from chutes_sandboxes_runner.qa_trials import QA_HARNESS_VERSION  # noqa: E402
 
+from chutes_sandboxes import plans  # noqa: E402
 from chutes_sandboxes import sandbox_session as ss  # noqa: E402
 from chutes_sandboxes.canonical import NonCanonicalValue, canonical_bytes  # noqa: E402
 from chutes_sandboxes.catalog import (  # noqa: E402
@@ -304,6 +324,9 @@ from chutes_sandboxes.catalog import (  # noqa: E402
     QA_RUNNER_LABEL,
     SANDBOX_RESTRICTION,
     SEPARATE_VERIFIER,
+    SETS_WITHOUT_REFERENCES,
+    STORAGE_CLASS,
+    STORAGE_CLASSES,
     TASK_LIST_SCHEMA,
     UPSTREAM_DRIFT,
     CatalogError,
@@ -658,7 +681,9 @@ def load_build_outcomes(specs: Iterable[str]) -> dict[tuple[str, str], list[str]
 # another patch does. A known oracle issue only names an oracle failure.
 # The three precise reasons come from reviewed facts only, never from records.
 # ``grading_needs_network`` (the task's own tests call live hosts at grading) is hard, as
-# ``grading_host_denied`` is, and names its task; ``sandbox_restriction`` and ``upstream_drift``,
+# ``grading_host_denied`` is, and names its task, unless the facts file also gives the task its
+# reviewed hosts (``grading_network``): then it excludes the task only until a run graded through
+# those hosts passes; ``sandbox_restriction`` and ``upstream_drift``,
 # like a known oracle issue, give their reason only when the oracle did not pass (``FACT_ORACLE``),
 # so a later passing run lists the task without editing the fact.
 # Terminal-Bench 3.0/4.0/4.1: ``multi_container`` and ``gpu_required``, the tasks the sandbox cannot
@@ -710,6 +735,10 @@ def load_exclusions(path: str | Path, sha256: str) -> list[dict[str, Any]]:
     return facts
 
 
+# ``listed_notes`` (``{"<set_id>": {"<task_id>": "<text>"}}``) is what a set's note says of one task
+# only in a list that lists it, such as a repair of its grader image: a list that still excludes the
+# task carries no repaired image. A set's note and its listed notes share one cap.
+#
 # The reviewed disclosure a set's note carries after its counts (the widened Terminal-Bench host
 # lists, the upstream-drift pins and the Go module-graph limit), the facts file's
 # optional ``set_notes`` (``{"<set_id>": "<text>"}``), pinned with it. Its cap, ``SET_NOTE_MAX``,
@@ -737,6 +766,26 @@ def load_set_notes(path: str | Path, sha256: str) -> dict[str, str]:
         if not isinstance(text, str) or not text.strip() or len(text) > cap:
             raise GenerateError(f"exclusions: set_notes[{set_id!r}] is 1 to {cap} characters")
     return dict(notes)
+
+
+def load_listed_notes(path: str | Path, sha256: str) -> dict[str, dict[str, str]]:
+    """The facts file's ``listed_notes``, pinned with it: per set and task a text the set's note
+    carries only when the list lists the task. With all of them the note is within its cap."""
+    notes = _facts_doc(path, sha256).get("listed_notes", {})
+    whole = load_set_notes(path, sha256)
+    if not isinstance(notes, dict):
+        raise GenerateError("exclusions: listed_notes is {set_id: {task_id: text}}")
+    for set_id, tasks in notes.items():
+        texts = list(tasks.values()) if isinstance(tasks, dict) else []
+        if not texts or not all(isinstance(text, str) and text.strip() for text in texts):
+            raise GenerateError(f"exclusions: listed_notes[{set_id!r}] is {{task_id: text}}")
+        cap, base = set_note_max(str(set_id)), whole.get(set_id)
+        length = len(" ".join([*([base] if base else []), *texts]))
+        if length > cap:
+            raise GenerateError(
+                f"exclusions: the notes of {set_id!r} together are over {cap} characters ({length})"
+            )
+    return copy.deepcopy(notes)
 
 
 SET_FIELD_KEYS = ("headline", "labels", "agents")
@@ -787,6 +836,65 @@ def load_agent_network(path: str | Path, sha256: str) -> dict[tuple[str, str], s
         if (set_id, task_id) in out:
             raise GenerateError(f"exclusions: {AGENT_NETWORK} names {set_id}/{task_id} twice")
         out[(set_id, task_id)] = reason
+    return out
+
+
+def _task_entries(path: str | Path, sha256: str, name: str, keys: tuple[str, ...]) -> list[dict]:
+    """The facts file's list ``name``, pinned with it: objects of exactly ``keys``, each naming a
+    set, a task and its cited source, no task twice."""
+    entries = _facts_doc(path, sha256).get(name, [])
+    if not isinstance(entries, list):
+        raise GenerateError(f"exclusions: {name} is a list of entries")
+    seen: set[tuple[str, str]] = set()
+    for entry in entries:
+        if not isinstance(entry, dict) or tuple(sorted(entry)) != keys:
+            raise GenerateError(f"exclusions: a {name} entry is {{{', '.join(keys)}}}")
+        if not all(isinstance(entry[k], str) and entry[k] for k in ("set_id", "task_id", "source")):
+            raise GenerateError(f"exclusions: a {name} entry has an empty field")
+        where = (entry["set_id"], entry["task_id"])
+        if where in seen:
+            raise GenerateError(f"exclusions: {name} names {'/'.join(where)} twice")
+        seen.add(where)
+    return entries
+
+
+GRADING_NETWORK_FACT_KEYS = ("hosts", "reason", "set_id", "source", "task_id")
+STORAGE_CLASS_FACT_KEYS = ("set_id", "source", STORAGE_CLASS, "task_id")
+
+
+def load_grading_network(path: str | Path, sha256: str) -> dict[tuple[str, str], dict[str, Any]]:
+    """The facts file's ``grading_network``: ``(set_id, task_id) -> {label, hosts, reason}``, the
+    task list's object, each checked as the list checks it (``plans.grading_network_problem``).
+    Never inferred: only these entries put a grading network on a task."""
+    out: dict[tuple[str, str], dict[str, Any]] = {}
+    for entry in _task_entries(path, sha256, plans.GRADING_NETWORK, GRADING_NETWORK_FACT_KEYS):
+        network = {
+            "label": plans.ONLINE_GRADING,
+            "hosts": copy.deepcopy(entry["hosts"]),
+            "reason": entry["reason"],
+        }
+        problem = plans.grading_network_problem(network)
+        if problem is not None:
+            raise GenerateError(
+                f"exclusions: {plans.GRADING_NETWORK} {entry['set_id']}/{entry['task_id']}: "
+                f"{problem}"
+            )
+        out[(entry["set_id"], entry["task_id"])] = network
+    return out
+
+
+def load_storage_class(path: str | Path, sha256: str) -> dict[tuple[str, str], str]:
+    """The facts file's ``storage_class``: ``(set_id, task_id) -> class``, one of the task list's
+    (``catalog.STORAGE_CLASSES``). Never inferred: only these entries put one on a task."""
+    out: dict[tuple[str, str], str] = {}
+    for entry in _task_entries(path, sha256, STORAGE_CLASS, STORAGE_CLASS_FACT_KEYS):
+        value = entry[STORAGE_CLASS]
+        if not isinstance(value, str) or value not in STORAGE_CLASSES:
+            raise GenerateError(
+                f"exclusions: {STORAGE_CLASS} {entry['set_id']}/{entry['task_id']} is one of "
+                f"{', '.join(STORAGE_CLASSES)}"
+            )
+        out[(entry["set_id"], entry["task_id"])] = value
     return out
 
 
@@ -1035,6 +1143,9 @@ class SetsInputs:
         set_notes: dict[str, str] | None = None,
         set_fields: dict[str, dict[str, Any]] | None = None,
         agent_network: dict[tuple[str, str], str] | None = None,
+        grading_network: dict[tuple[str, str], dict[str, Any]] | None = None,
+        storage_class: dict[tuple[str, str], str] | None = None,
+        listed_notes: dict[str, dict[str, str]] | None = None,
         named_sets: Iterable[str] = (),
         qa_packs: dict[str, dict[str, Any]] | None = None,
         qa_packs_sha256: str | None = None,
@@ -1055,9 +1166,12 @@ class SetsInputs:
         self.runner_records = frozenset(runner_records)
         self.carried = tuple(carried)  # the carried cohorts (--carry), in --pins order
         self.set_notes = set_notes or {}  # the facts file's set_notes (load_set_notes)
-        # x2: the facts file's set_fields and agent_network
+        # x2: the facts file's set_fields, agent_network, grading_network and storage_class
         self.set_fields = set_fields or {}
         self.agent_network = agent_network or {}
+        self.grading_network = grading_network or {}
+        self.storage_class = storage_class or {}
+        self.listed_notes = listed_notes or {}  # the facts file's listed_notes
         # x2: the sets named in_progress with no candidate entry (--named-set), and the QA packs
         # summary's configurations (load_qa_packs) and its sha256 (--qa-packs)
         self.named_sets = tuple(named_sets)
@@ -1113,20 +1227,38 @@ def _openshell_image_entry(identity: dict[str, Any] | None) -> dict[str, Any] | 
     }
 
 
-def _excluded(task_id: str, reason: str, detail: str) -> dict[str, Any]:
+def _excluded(
+    task_id: str,
+    reason: str,
+    detail: str,
+    *,
+    network: dict[str, Any] | None = None,
+    storage_class: str | None = None,
+) -> dict[str, Any]:
+    """An excluded entry. ``network``, the task's reviewed grading network, goes with the reason
+    ``grading_needs_network`` only (the list's rule); ``storage_class`` with any."""
     if reason not in EXCLUSION_REASONS:
         raise GenerateError(f"unknown exclusion reason {reason!r}")
-    return {
+    entry: dict[str, Any] = {
         "task_id": task_id,
         "upstream_reference": None,
         "reason": reason,
         "detail": detail[:256],
     }
+    if network is not None and reason == GRADING_NEEDS_NETWORK:
+        entry[plans.GRADING_NETWORK] = copy.deepcopy(network)
+    if storage_class is not None:
+        entry[STORAGE_CLASS] = storage_class
+    return entry
 
 
 def _first(reasons: Iterable[str]) -> str | None:
     found = set(reasons)
     return next((reason for reason in EXCLUSION_REASONS if reason in found), None)
+
+
+# The detail of a task no accepting evidence line names.
+NO_EVIDENCE = "no accepting-sweep evidence"
 
 
 def _undecided(record: dict[str, Any]) -> str | None:
@@ -1155,11 +1287,23 @@ def _untested(records: list[dict[str, Any]]) -> str:
     return f"untested: {len(records)} trial record{plural} decided nothing ({named})"
 
 
-def _denied_outside(names: Iterable[Any], allow: list[dict[str, Any]]) -> list[str]:
-    """The denied names (``{host, port}``, as the seeding record holds them) that R does not
-    admit, matched as the sandbox API's egress plan matches them."""
-    from chutes_sandboxes import plans
+def _also_denied(detail: str, hosts: list[str]) -> str:
+    """A reviewed cause's detail with the hosts the failed run was denied, at most 256 characters:
+    the cause is cut before the hosts are."""
+    if not hosts:
+        return detail
+    denied = f"; this run was also denied {', '.join(hosts[:4])}"[:160]
+    return detail[: 256 - len(denied)] + denied
 
+
+def _host_text(hosts: list[dict[str, Any]]) -> str:
+    """``host:port/port, ...`` of a grading network's hosts."""
+    return ", ".join(f"{h['host']}:{'/'.join(str(p) for p in h['ports'])}" for h in hosts)
+
+
+def _denied_outside(names: Iterable[Any], allow: list[dict[str, Any]]) -> list[str]:
+    """The denied names (``{host, port}``, as the seeding record holds them) that R (or a grading
+    network's ``hosts``) does not admit, matched as the sandbox API's egress plan matches them."""
     plan = plans.make_plan([], allow, allow)
     outside = []
     for name in names or []:
@@ -1215,8 +1359,9 @@ class _Decider:
     def oracle_run_ok(self, line: dict[str, Any], set_id: str, task_id: str) -> tuple[bool, str]:
         """An oracle-run line lists only from that trial's own complete evidence and, for an
         attempt 2, its own J10 pass, in a verified run whose J8, J11 and runner chain hold and
-        no rule fails; never from a deadline cut; and only with the key the verified export
-        gives."""
+        no rule fails; never from a deadline cut; only with the key the verified export
+        gives; and only from a run whose spec names the task's storage class as the list will
+        (none for a task without one)."""
         evidence, key = line["evidence"], line["evidence"]["key"]
         runner, digest = key.get("runner"), key.get("bundle_sha256")
         ref = str(evidence["ref"])
@@ -1235,6 +1380,16 @@ class _Decider:
             return False, "the export is not an oracle run of the set"
         if not run.run_checks_pass():
             return False, "the run's J8, J11, runner chain or a rule did not hold"
+        try:
+            ran = {
+                ss.task_storage_class(item)
+                for item in spec.get("tasks") or []
+                if isinstance(item, dict) and item.get("task_id") == task_id
+            }
+        except ss.SessionError:
+            return False, "the export's run spec names an unknown storage class"
+        if ran != {self.inputs.storage_class.get((set_id, task_id))}:
+            return False, "the run's storage class for the task is not the reviewed one"
         trials = run.trials()
         trial = trials.get(ref[len("trial:") :])
         if trial is None or trial.task_id != task_id:
@@ -1292,12 +1447,16 @@ class _Decider:
     def expected_key(
         self, cset: dict[str, Any], task: dict[str, Any], allow: list[dict[str, Any]]
     ) -> dict[str, Any]:
+        network = self.inputs.grading_network.get((cset["set_id"], task["task_id"]))
+        harness, mode = cset["harness"], cset["grading_mode"]
         return {
             "task_id": task["task_id"],
             "tree_sha256": task["tree_sha256"],
             "agent_image": task["images"]["agent_ready"],
             "grader_image": task["images"]["grader_ready"],
-            "plans": expected_plans(cset["harness"], cset["grading_mode"], allow),
+            "plans": expected_plans(harness, mode, allow)
+            if network is None
+            else expected_plans(harness, mode, allow, {plans.GRADING_NETWORK: network}),
         }
 
     def key_matches(self, key: dict[str, Any], expected: dict[str, Any], set_id: str) -> bool:
@@ -1662,8 +1821,36 @@ class _Decider:
         task: dict[str, Any],
         allow: list[dict[str, Any]],
     ) -> tuple[dict[str, Any] | None, tuple[str, str] | None]:
-        """``(evidence, None)`` to list the task, or ``(None, (reason, detail))``."""
+        """``(evidence, None)`` to list the task, or ``(None, (reason, detail))``. A task with a
+        reviewed grading network that is not listed keeps the reason ``grading_needs_network``
+        (the one its entry carries the hosts with), unless a hard reason excludes it. Its detail is
+        the reviewed fact's until something else keeps the task out: then it names the hosts and
+        that cause, not the fact's text, whose reference runs passed. An offline run's failure is
+        the fact's own finding and no such cause.
+
+        A reviewed fact that names the task gives the cause of a failed oracle before a denied
+        host does: the denial is what one run met, the fact is what was found to decide. The
+        detail then ends with the denial (``_also_denied``). A fact that matches by image prefix
+        is about the image and not this task, so there the denied host stays the reason."""
         set_id, task_id = cset["set_id"], task["task_id"]
+        network = self.inputs.grading_network.get((set_id, task_id))
+        classed = (set_id, task_id) in self.inputs.storage_class
+        needs: str | None = None  # the grading_needs_network fact of a task with its hosts
+
+        def refused(reason: str, detail: str) -> tuple[None, tuple[str, str]]:
+            if needs is None:
+                return None, (reason, detail)
+            assert network is not None
+            if reason == "not_seeded" and detail == NO_EVIDENCE:
+                return None, (GRADING_NEEDS_NETWORK, _also_denied(needs, offline_denied))
+            why = {
+                "oracle_failed": "the reference solution did not pass with them reachable",
+                "grading_host_denied": f"with them reachable, {detail}",
+                "not_seeded": detail,
+            }.get(reason, reason)
+            text = f"the tests call live hosts at grading ({_host_text(network['hosts'])})"
+            return None, (GRADING_NEEDS_NETWORK, f"{text}; not listed: {why}"[:256])
+
         grader_needed = cset["grading_mode"] in GRADER_IMAGE_MODES
         install_needed = install_required(cset, task)
         # A Harbor set without reference solutions has no oracle to pass, so every reviewed
@@ -1679,6 +1866,9 @@ class _Decider:
         oracle_failed = False
         oracle_facts: dict[str, str] = {}  # FACT_ORACLE reasons, given if the oracle did not pass
         reviewed: set[str] = set()  # FACT_HARD reasons a reviewed fact gives this task
+        named_cause = False  # a FACT_ORACLE fact names the task itself, not an image prefix
+        denied_hosts: list[str] = []  # outside the reviewed hosts, by a failed run through them
+        offline_denied: list[str] = []  # the same, by a networked task's offline run
         for fact in self.inputs.exclusions:
             if fact["set_id"] != set_id:
                 continue
@@ -1692,11 +1882,14 @@ class _Decider:
                     hit = False
             if not hit:
                 continue
-            if fact["reason"] in FACT_HARD or facts_hard:
+            if fact["reason"] == GRADING_NEEDS_NETWORK and network is not None and not facts_hard:
+                needs = fact["detail"]
+            elif fact["reason"] in FACT_HARD or facts_hard:
                 add(fact["reason"], fact["detail"])
                 reviewed.add(fact["reason"])
             else:
                 oracle_facts.setdefault(fact["reason"], fact["detail"])
+                named_cause = named_cause or "task_id" in match
         requeued = 0
         undecided: list[dict[str, Any]] = []  # finished records that decide nothing
         tested = False  # a finished record decided: the task is not untested, even if it passed
@@ -1727,18 +1920,30 @@ class _Decider:
                 ):
                     add("install_offline_failed", "the grader install exec did not exit 0")
                 if record.get("class") != "completed" or record.get("reward_micros") != FULL_REWARD:
-                    oracle_failed = True
-                    graded = _denied_outside(record.get("grading_denied") or [], allow)
+                    denied = record.get("grading_denied") or []
+                    hosts = allow if network is None else network["hosts"]
+                    graded = _denied_outside(denied, hosts)
                     agent = _denied_outside(record.get("agent_denied") or [], allow)
-                    if graded:
+                    # Denied one of the task's own reviewed hosts: the run graded without them.
+                    offline = network is not None and len(graded) < len(_denied_outside(denied, []))
+                    oracle_failed = oracle_failed or not offline
+                    if offline:  # ``graded`` leaves out the task's own hosts
+                        offline_denied += [h for h in graded if h not in offline_denied]
+                    if graded and not offline:
+                        denied_hosts += [h for h in graded if h not in denied_hosts]
                         add("grading_host_denied", "grading denied " + ", ".join(graded[:4]))
                     if agent:
                         add("oracle_host_not_folded", "agent phase denied " + ", ".join(agent[:4]))
         if requeued >= 2:
             add("start_failed", "requeued once; incomplete, unproven or never started again")
         if oracle_failed:
+            also: list[str] = []
+            if named_cause and "grading_host_denied" not in reviewed:
+                if reasons.pop("grading_host_denied", None) is not None:
+                    also = denied_hosts
             for reason, detail in oracle_facts.items():
-                add(reason, detail)  # the first by EXCLUSION_REASONS wins (``_first``)
+                # The first by EXCLUSION_REASONS wins (``_first``).
+                add(reason, _also_denied(detail, also))
             add("oracle_failed", "the oracle did not complete at 1,000,000")
 
         needed = ("agent_ready", "grader_ready") if grader_needed else ("agent_ready",)
@@ -1748,7 +1953,7 @@ class _Decider:
             return None, (hard, reasons[hard])
         if not images_ready:
             reason = _first(reasons) or "not_seeded"
-            return None, (reason, reasons.get(reason, "no registered image"))
+            return refused(reason, reasons.get(reason, "no registered image"))
         if set_id in NO_REFERENCE_SETS:  # the sets without references
             # Its ready tasks list before the pass (the set stays in_progress until the pass lists
             # it), since the set's hosted run can only name listed tasks.
@@ -1776,6 +1981,8 @@ class _Decider:
                 ok, _why = self.oracle_run_ok(line, set_id, task_id)
                 if not ok:
                     continue
+            elif classed:
+                continue  # a console create takes the storage rule by size, never a class
             elif key.get("runner") is not None or key.get("bundle_sha256") is not None:
                 continue
             elif not str(evidence["ref"]).startswith("sandbox:"):
@@ -1794,18 +2001,18 @@ class _Decider:
             add("install_offline_failed", "the grader install exec did not exit 0")
         reason = _first(reasons)
         if reason is not None:
-            return None, (reason, reasons[reason])
+            return refused(reason, reasons[reason])
         detail = (
             "no accepting evidence whose key matches the listed entry"
             if mismatched
-            else "no accepting-sweep evidence"
+            else NO_EVIDENCE
         )
         # A task whose finished records all decided nothing stays untested, with the
         # cause. One with a record that decided (only a pass gives no reason) keeps the detail
         # above: it was tested, and its line did not list.
         if undecided and not tested:
             detail = _untested(undecided) + ("; " + detail if mismatched else "")
-        return None, ("not_seeded", detail)
+        return refused("not_seeded", detail)
 
 
 def _set_note(base: str, listed: int, excluded: list[dict[str, Any]], extra: str = "") -> str:
@@ -1839,6 +2046,7 @@ AUTOMATIONBENCH_NOTE = (
 NO_REFERENCE_SETS: dict[str, str] = {
     AUTOMATIONBENCH: AUTOMATIONBENCH_NOTE,
 }
+assert tuple(NO_REFERENCE_SETS) == SETS_WITHOUT_REFERENCES  # what the check before signing exempts
 
 
 def _extra_note(set_id: str, set_notes: dict[str, str]) -> str:
@@ -2770,6 +2978,7 @@ def generate_sets(inputs: SetsInputs) -> dict[str, Any]:
                 )
     if inputs.mode != "x2" and (inputs.set_fields or inputs.agent_network):
         raise GenerateError("set_fields and agent_network are read in x2 only")
+    _check_task_values(inputs, listed_by_id, by_id, named)
     for set_id, task_id in sorted(inputs.agent_network):
         if set_id not in listed_by_id or set_id in named:
             continue  # a set outside the task list is not read, as its facts are not; nor is a
@@ -2832,8 +3041,12 @@ def generate_sets(inputs: SetsInputs) -> dict[str, Any]:
             for task in cset["tasks"]:
                 task_id = task["task_id"]
                 evidence, why = decider.decide(cset, task, allow)
+                network = inputs.grading_network.get((set_id, task_id))
+                storage = inputs.storage_class.get((set_id, task_id))
                 if why is not None:
-                    excluded.append(_excluded(task_id, *why))
+                    excluded.append(
+                        _excluded(task_id, *why, network=network, storage_class=storage)
+                    )
                     continue
                 assert evidence is not None
                 if passed is not None and passed.get("task_id") == task_id and not evidence:
@@ -2847,6 +3060,10 @@ def generate_sets(inputs: SetsInputs) -> dict[str, Any]:
                 reason = inputs.agent_network.get((set_id, task_id))
                 if reason is not None:  # from the reviewed facts file only
                     entry[AGENT_NETWORK] = {"label": PUBLIC_INTERNET, "reason": reason}
+                if network is not None:
+                    entry[plans.GRADING_NETWORK] = copy.deepcopy(network)
+                if storage is not None:
+                    entry[STORAGE_CLASS] = storage
                 openshell_image = _openshell_image_entry(task["images"].get(OPENSHELL_READY))
                 if openshell_image is not None and entry["image"] is not None:
                     entry[OPENSHELL_IMAGE] = openshell_image
@@ -2865,6 +3082,9 @@ def generate_sets(inputs: SetsInputs) -> dict[str, Any]:
                 or (no_reference and any(t["task_id"] == passed.get("task_id") for t in tasks))
             ):
                 status = "listed"
+        carried = inputs.listed_notes.get(set_id) or {}
+        said = [carried[t["task_id"]] for t in tasks if t["task_id"] in carried]
+        extra = " ".join([*([extra] if extra else []), *said])
         shell = _set_shell(item, cset, allow, status)
         out = _finish_set(shell, tasks, excluded, item, base, extra)
         if inputs.mode == "x2":  # the reviewed facts file is their one source
@@ -2898,6 +3118,54 @@ def generate_sets(inputs: SetsInputs) -> dict[str, Any]:
     }
     check_sets(doc, inputs.candidate, frozenset(uncandidated))
     return doc
+
+
+def _check_task_values(
+    inputs: SetsInputs,
+    listed_by_id: dict[str, Any],
+    by_id: dict[str, Any],
+    named: frozenset[str],
+) -> None:
+    """The reviewed ``grading_network`` and ``storage_class`` entries against the lists: x2 only;
+    each names a candidate task of a Harbor set (an entry for a set outside the task list, or for a
+    named set, is not read, as its facts are not); so does each ``listed_notes`` entry; a grading
+    network only on a patch-transfer set's task that has a ``grading_needs_network`` fact and no
+    ``grading_host_denied`` one."""
+    if inputs.mode != "x2" and (
+        inputs.grading_network or inputs.storage_class or inputs.listed_notes
+    ):
+        raise GenerateError(
+            f"{plans.GRADING_NETWORK}, {STORAGE_CLASS} and listed_notes are read in x2 only"
+        )
+    facts: dict[tuple[str, Any], set[str]] = {}
+    for fact in inputs.exclusions:
+        where = (fact["set_id"], fact["match"].get("task_id"))
+        facts.setdefault(where, set()).add(fact["reason"])
+    noted = {(set_id, task) for set_id, tasks in inputs.listed_notes.items() for task in tasks}
+    entries: Iterable[tuple[str, str]]
+    for name, entries in (
+        (plans.GRADING_NETWORK, inputs.grading_network),
+        (STORAGE_CLASS, inputs.storage_class),
+        ("listed_notes", noted),
+    ):
+        for set_id, task_id in sorted(entries):
+            if set_id not in listed_by_id or set_id in named:
+                continue
+            item = listed_by_id[set_id]
+            if item["harness"] != "harbor":
+                raise GenerateError(f"{name} {set_id}/{task_id}: a Harbor set's task only")
+            if not any(task["task_id"] == task_id for task in by_id[set_id]["tasks"]):
+                raise GenerateError(f"{name} {set_id}/{task_id}: no candidate task")
+            if name != plans.GRADING_NETWORK:
+                continue
+            if item["grading"]["mode"] != "patch_transfer":
+                raise GenerateError(f"{name} {set_id}/{task_id}: a patch-transfer set's task only")
+            reasons = facts.get((set_id, task_id), set())
+            if GRADING_NEEDS_NETWORK not in reasons or "grading_host_denied" in reasons:
+                raise GenerateError(
+                    f"{name} {set_id}/{task_id}: the task's reviewed fact is "
+                    f"{GRADING_NEEDS_NETWORK}, not grading_host_denied"
+                )
 
 
 def check_sets(
@@ -3068,6 +3336,15 @@ def _cmd_sets(args: argparse.Namespace) -> int:
         if args.exclusions and args.mode == "x2"
         else {},
         agent_network=load_agent_network(args.exclusions, args.exclusions_sha256)
+        if args.exclusions and args.mode == "x2"
+        else {},
+        grading_network=load_grading_network(args.exclusions, args.exclusions_sha256)
+        if args.exclusions and args.mode == "x2"
+        else {},
+        storage_class=load_storage_class(args.exclusions, args.exclusions_sha256)
+        if args.exclusions and args.mode == "x2"
+        else {},
+        listed_notes=load_listed_notes(args.exclusions, args.exclusions_sha256)
         if args.exclusions and args.mode == "x2"
         else {},
         named_sets=args.named_set,

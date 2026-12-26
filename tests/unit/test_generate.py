@@ -50,6 +50,30 @@ generate = _load("generate")
 X1_DIR = REPO_ROOT / "tests/fixtures/catalog/x1"
 X1_PARITY = REPO_ROOT / "tests/fixtures/catalog/x1-parity.json"
 EXCLUSIONS = REPO_ROOT / "catalog/exclusions.json"
+
+
+def facts_for(candidate: Path, directory: Path) -> Path:
+    """The committed facts file as a run over ``candidate`` takes it: its per-task values
+    (``grading_network``, ``storage_class``, ``listed_notes``) name candidate tasks only, and the
+    fixture catalogs hold a few tasks of each set."""
+    held = {
+        (item["set_id"], task["task_id"])
+        for item in json.loads(candidate.read_text())["sets"]
+        for task in item["tasks"]
+    }
+    doc = json.loads(EXCLUSIONS.read_text())
+    for name in ("grading_network", "storage_class"):
+        doc[name] = [e for e in doc[name] if (e["set_id"], e["task_id"]) in held]
+    kept = {
+        set_id: {task: text for task, text in tasks.items() if (set_id, task) in held}
+        for set_id, tasks in doc["listed_notes"].items()
+    }
+    doc["listed_notes"] = {set_id: tasks for set_id, tasks in kept.items() if tasks}
+    path = directory / "facts.json"
+    path.write_text(json.dumps(doc))
+    return path
+
+
 REVIEWED_AT = "2026-10-13T00:00:00Z"
 SOURCE_COMMIT = "cb1a77c7cf21c00c76a360b84bd7c4ad5d4cb62f"
 TB2, SWE = ("terminal-bench-2", "swebench-verified")
@@ -648,8 +672,8 @@ def test_the_reviewed_facts_file_holds_facts_only(tmp_path) -> None:
     # Terminal-Bench-Science's 5 multi_container tasks (test_bench_tbsci); DeepSWE's 5 and
     # Terminal-Bench-Science's 7 facts from their reference-solution runs (test_bench_int2), the
     # first sandbox_restriction facts; CWE-bench's 9 sandbox_restriction facts from its console
-    # admission.
-    assert len(facts) == 22 + 44 + 6 + 33 + 5 + 5 + 5 + 7 + 9
+    # admission. Terminal-Bench 2.1's 2 (storage).
+    assert len(facts) == 22 + 44 + 6 + 33 + 5 + 5 + 5 + 7 + 9 + 2
     # The reference-solution runs: SWE-bench Multilingual 6 (three tests calling live hosts, three
     # images over the sandbox's storage) and NL2Repo-Bench 27 (references below the full count,
     # tests calling hosts).
@@ -697,19 +721,10 @@ def test_the_reviewed_facts_file_holds_facts_only(tmp_path) -> None:
             for n in (1724, 1766, 1921, 2317)
         ),
     ]
-    # The 9 tasks whose tests call a live host at grading.
+    # The 4 tasks whose tests call a live host at grading and that have no reviewed hosts (the
+    # five swebench-verified ones that have them are grading_needs_network: test_task_values).
     assert sorted((f["set_id"], f["match"]["task_id"]) for f in network) == sorted(
         [
-            *(
-                ("swebench-verified", task_id)
-                for task_id in (
-                    "matplotlib__matplotlib-20488",
-                    "sphinx-doc__sphinx-10435",
-                    "sphinx-doc__sphinx-7985",
-                    "sphinx-doc__sphinx-8269",
-                    "sphinx-doc__sphinx-8475",
-                )
-            ),
             *(
                 ("swebench-pro-v2", task_id)
                 for task_id in (
@@ -724,7 +739,7 @@ def test_the_reviewed_facts_file_holds_facts_only(tmp_path) -> None:
             ),
         ]
     )
-    assert len(network) == 9
+    assert len(network) == 4
     for fact in network:
         assert set(fact["match"]) == {"task_id"} and len(fact["detail"]) <= 256
     # The reviewed set notes the file carries beside its facts (load_set_notes).
@@ -737,6 +752,7 @@ def test_the_reviewed_facts_file_holds_facts_only(tmp_path) -> None:
         "nl2repo-bench",
         "swebench-multilingual",
         "swebench-pro-v2",
+        "swebench-verified",
         "terminal-bench-2",
         "terminal-bench-2-1",
         "terminal-bench-3",
@@ -758,8 +774,9 @@ def test_the_reviewed_facts_file_holds_facts_only(tmp_path) -> None:
 
 
 def _facts_with_notes(tmp_path: Path, notes) -> Path:
-    """The committed facts file with ``set_notes`` replaced (``None``: without it)."""
-    doc = json.loads(EXCLUSIONS.read_text())
+    """The fixture candidate's facts file (``facts_for``) with ``set_notes`` replaced (``None``:
+    without it)."""
+    doc = json.loads(facts_for(X1_DIR / "candidate.json", tmp_path).read_text())
     doc.pop("set_notes")
     if notes is not None:
         doc["set_notes"] = notes
@@ -835,11 +852,12 @@ def test_the_note_cap_is_derived_from_the_exclusion_reasons() -> None:
 def test_a_set_note_follows_its_sets_counts(x2) -> None:
     notes = generate.load_set_notes(EXCLUSIONS, _sha(EXCLUSIONS))
     plain, doc = x2.run(), x2.run(set_notes=notes)
-    before = _set(plain, TB2)["source"]["note"]
-    assert before.endswith("; see excluded_tasks).")
-    assert _set(doc, TB2)["source"]["note"] == before + " " + notes[TB2]
+    for set_id in (TB2, SWE):
+        before = _set(plain, set_id)["source"]["note"]
+        assert before.endswith("; see excluded_tasks).")
+        assert _set(doc, set_id)["source"]["note"] == before + " " + notes[set_id]
     for item in plain["sets"]:  # the other sets' notes are unchanged
-        if item["set_id"] != TB2:
+        if item["set_id"] not in (TB2, SWE):
             assert _set(doc, item["set_id"])["source"]["note"] == item["source"]["note"]
     validate_catalog(doc)
 
@@ -1877,6 +1895,7 @@ def _carry_cli(
     (tmp_path / "v2.json").write_bytes(PIN_SET)
     (tmp_path / "current.json").write_bytes(current)
     (tmp_path / "recheck.json").write_bytes(record or _carry_record())
+    facts = facts_for(candidate, tmp_path)
     return [
         "sets",
         "--mode",
@@ -1898,9 +1917,9 @@ def _carry_cli(
         "--pins",
         str(tmp_path / "current.json"),
         "--exclusions",
-        str(EXCLUSIONS),
+        str(facts),
         "--exclusions-sha256",
-        _sha(EXCLUSIONS),
+        _sha(facts),
         *extra,
     ]
 
@@ -2038,8 +2057,14 @@ REAL_V3 = "51104ac994eec982f643e300066cfd900e7d38f5d55d10042dff018d56fc679d"
 
 
 def _mteb_argv(out: Path, records: Path, *extra: str) -> list[str]:
-    """``sets --mode x2`` on the real case's inputs (``tests/fixtures/catalog/carry-exception``)."""
+    """``sets --mode x2`` on the inputs of ``tests/fixtures/catalog/carry-exception``, with a
+    facts file that says nothing about the task."""
     f = CARRY_EXCEPTION
+    facts = out.parent / "facts-then.json"
+    doc = json.loads(EXCLUSIONS.read_text())
+    doc["facts"] = [fact for fact in doc["facts"] if fact["set_id"] != MTEB[0]]
+    del doc["storage_class"], doc["grading_network"]
+    facts.write_text(json.dumps(doc))
     return [
         "sets",
         "--mode",
@@ -2061,9 +2086,9 @@ def _mteb_argv(out: Path, records: Path, *extra: str) -> list[str]:
         "--seeding-records",
         str(records),
         "--exclusions",
-        str(EXCLUSIONS),
+        str(facts),
         "--exclusions-sha256",
-        _sha(EXCLUSIONS),
+        _sha(facts),
         "--out",
         str(out),
         *extra,
@@ -2910,6 +2935,7 @@ def test_carry_catalog_sequence_4s_form_on_the_cli_takes_an_attested_pass(
         (tmp_path / name).write_bytes(data)
     out, rec = tmp_path / "out.json", tmp_path / "generation.json"
     carried = str(tmp_path / "carried.json")
+    facts = facts_for(tmp_path / "candidate.json", tmp_path)
     argv = [
         "sets",
         "--mode",
@@ -2935,9 +2961,9 @@ def test_carry_catalog_sequence_4s_form_on_the_cli_takes_an_attested_pass(
         "--carry",
         f"{carried}={tmp_path / 'recheck.json'}",
         "--exclusions",
-        str(EXCLUSIONS),
+        str(facts),
         "--exclusions-sha256",
-        _sha(EXCLUSIONS),
+        _sha(facts),
         "--evidence",
         str(tmp_path / "lines.jsonl"),
         "--seeding-records",
@@ -2999,13 +3025,14 @@ def _x2_argv(tmp_path: Path, out: Path, *extra: str) -> list[str]:
     pins.write_bytes(PIN_SET)
     argv = _x1_argv(out, *extra)
     argv[argv.index("x1")] = "x2"
+    facts = facts_for(Path(argv[argv.index("--candidate") + 1]), tmp_path)
     return argv + [
         "--pins",
         str(pins),
         "--exclusions",
-        str(EXCLUSIONS),
+        str(facts),
         "--exclusions-sha256",
-        _sha(EXCLUSIONS),
+        _sha(facts),
     ]
 
 

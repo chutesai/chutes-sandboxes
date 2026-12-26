@@ -186,7 +186,11 @@ come only from the signed list, never from the caller or the candidate): a task 
 that one fails R3 (``grader_plan_mismatch``). For a separate verifier's set the grader plan is
 the hosted one for the spec's R (``plans.hosted_plan``), and another fails R3 the same way. A
 signed entry, listed or excluded, whose
-``grading_network`` the list's own rules refuse fails R3. A separate verifier's grader reaches the
+``grading_network`` the list's own rules refuse fails R3. **Storage class** (client 0.8.11): each
+trial task's ``storage_class`` in the spec must be the one the signed list's entry of the task
+gives (``catalog.storage_class_of``, listed or excluded; none for a task without one), for model
+and oracle runs alike, else R3 fails (``storage_class_mismatch``); J5 (R2) holds every isolated
+TD of the task to it. A separate verifier's grader reaches the
 run's R, hosts its agent already had: its run carries no online-grading label or exception, as a
 shared-mode run with that R (``online_grader_plan``). Each patch-transfer trial is labelled:
 ``grading_network`` in ``--json``, ``{label: "online_grading", hosts, reason, plan_sha256,
@@ -2940,6 +2944,13 @@ def _r3(bundle: Bundle, run: VerifiedRun) -> Check:
             f"{tasks} {'carry' if many else 'carries'} a signed {plans.GRADING_NETWORK} the list's "
             f"rules refuse ({first})",
         )
+    # Each trial task's storage class: the spec's is the signed entry's (listed or excluded), for
+    # model and oracle runs alike; it never comes from a request or the candidate. J5 binds every
+    # TD's runtime to the spec's (R2).
+    storage, refused = _signed_storage_classes(chosen, trial_tasks)
+    if refused is not None:
+        return failed("R3", refused)
+    storage_clause = storage_class_clause(spec, storage, set_id=named.get("set_id"))
     # A patch-transfer trial task whose grader plan, as
     # the signed list gives it (``plans.grader_plan`` of its ``catalog.grader_entry``; the ``none``
     # plan without one), is not the plan the spec signs, to which J5 binds every grader TD's own
@@ -2987,16 +2998,20 @@ def _r3(bundle: Bundle, run: VerifiedRun) -> Check:
             problems.append(images_clause)
         if plans_clause is not None:
             problems.append(plans_clause)
+        if storage_clause is not None:
+            problems.append(storage_clause)
         if problems:
             return failed("R3", "; and ".join(problems))
         return passed(
             "R3",
             f"{statement}; it signs the task list the spec binds, which lists every trial's task "
-            f"with the images the spec pins{_online_clause(spec)}",
+            f"with the images the spec pins{_online_clause(spec)}{_storage_text(storage)}",
         )
-    if plans_clause is not None:
-        # The signed list gives the run's grader plan whatever the candidate says.
-        return failed("R3", plans_clause)
+    signed_clauses = [clause for clause in (plans_clause, storage_clause) if clause is not None]
+    if signed_clauses:
+        # The signed list gives the run's grader plan and storage classes whatever the candidate
+        # says.
+        return failed("R3", "; and ".join(signed_clauses))
     planned = (
         f"the run was planned from candidate catalog {candidate_sha}, which no catalog statement "
         "signs"
@@ -3019,7 +3034,7 @@ def _r3(bundle: Bundle, run: VerifiedRun) -> Check:
     return passed(
         "R3",
         f"{statement}; it signs catalog/sets.json, which lists every trial's task with the images "
-        f"the spec pins{_online_clause(spec)} ({planned})",
+        f"the spec pins{_online_clause(spec)}{_storage_text(storage)} ({planned})",
     )
 
 
@@ -3102,6 +3117,63 @@ def _signed_network_problem(chosen: dict[str, Any], listed: Any, task: str) -> s
     return None
 
 
+def _signed_storage_classes(
+    chosen: dict[str, Any], tasks: set[str]
+) -> tuple[dict[str, str | None], str | None]:
+    """``({task: its signed storage class or None}, None)`` for ``tasks``, as the signed set gives
+    them (``catalog.storage_class_of``: the listed entry's, else the excluded one's), or ``({},
+    why)`` when an entry's ``storage_class`` is one the list's rules refuse."""
+    found: dict[str, str | None] = {}
+    for task in sorted(tasks):
+        try:
+            found[task] = catalog.storage_class_of(chosen, task)
+        except catalog.CatalogError as exc:
+            return {}, (
+                f"trial task {task} carries a signed {catalog.STORAGE_CLASS} the list's rules "
+                f"refuse ({exc})"
+            )
+    return found, None
+
+
+def storage_class_clause(
+    spec: dict[str, Any], signed: dict[str, str | None], *, set_id: Any
+) -> str | None:
+    """R3's failure for the trial tasks (``signed``: each one's signed class) whose storage class in
+    the run spec (``ss.task_storage_class`` of its ``tasks`` entry) is not the signed entry's, or
+    None. A class the shared module does not know is not the signed one."""
+    other = []
+    for task, wanted in signed.items():
+        for item in spec.get("tasks") or []:
+            if not isinstance(item, dict) or item.get("task_id") != task:
+                continue
+            try:
+                same = ss.task_storage_class(item) == wanted
+            except ss.SessionError:
+                same = False
+            if not same:
+                other.append(task)
+                break
+    if not other:
+        return None
+    tasks, many = _task_names(sorted(other))
+    return (
+        f"{tasks} {'have' if many else 'has'} a storage class the spec signs that is not the one "
+        f"the signed set {set_id} gives {'them' if many else 'it'} ({STORAGE_CLASS_MISMATCH})"
+    )
+
+
+def _storage_text(signed: dict[str, str | None]) -> str:
+    """R3's pass detail for a run with storage-class tasks; nothing for any other run."""
+    classed = sorted(task for task, value in signed.items() if value is not None)
+    if not classed:
+        return ""
+    more = f" and {len(classed) - 3} more" if len(classed) > 3 else ""
+    return (
+        f", and the storage class their entries give ({signed[classed[0]]}: "
+        f"{', '.join(classed[:3])}{more})"
+    )
+
+
 def _same_image(signed: Any, pinned: Any) -> bool:
     """Whether a run spec v2 image pin names a signed task list entry's image (the API's
     ``tasklist._same_identity``): the same ``repository`` and ``manifest_digest``, and for a build
@@ -3152,6 +3224,8 @@ def _pins_signed_images(spec: dict[str, Any], entry: dict[str, Any]) -> bool:
 # eligibility exception leaves out), null for offline grading. The names are provisional: each is
 # one constant.
 GRADER_PLAN_MISMATCH = "grader_plan_mismatch"
+# R3's name for a trial task whose storage class in the spec is not the signed entry's.
+STORAGE_CLASS_MISMATCH = "storage_class_mismatch"
 ONLINE_GRADING_TEXT = "online grading"
 ONLINE_GRADING_INELIGIBLE_TEXT = (
     "online grading, not leaderboard-eligible (a grading host can serve the project's own later "

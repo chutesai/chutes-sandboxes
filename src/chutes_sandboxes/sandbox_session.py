@@ -146,6 +146,23 @@ variant run's); each agent TD is a v4 session that names the same ``agent_mode``
 carries plan v2: the spec's agent plan unchanged plus ``agent.relay`` (``root_mode_agent_plan``).
 J5, J12 and J14 hold the run to that. No other v4 session names ``agent_mode`` or carries plan v2,
 and every earlier document and report verifies as before.
+
+A task's storage class: a run spec's task may name ``storage_class:
+"scratch"`` (``STORAGE_CLASSES``; ``task_storage_class``), as the signed task list's entry of that
+task does. Its isolated TDs then run in runtime policy ``scratch`` whatever their image's size
+(``expected_runtime``), and J5 holds them to it; any other value fails J5. A task without the key
+keeps the rule by image size.
+
+J13 reads NVIDIA's versioned layout of a GPU report's opaque data beside the legacy one
+(``gpu_report_layout``: the signed block's first six bytes decide, never a driver version, and a
+report is read in that one form only). NVIDIA's service judges a versioned report only in claims
+version 4.0, so J13's I7 takes the claims version that belongs to the layout
+(``gpu_claims_version``) for the verdict, the recorded request and NVIDIA's tokens alike, and for
+4.0 also requires that every GPU token names that version and no signed value below NVIDIA's
+minimum (``opaque_minimum_problem``; a refusal for NVIDIA's own false verdict names such values
+too). An unknown layout version and GPUs of one instance with
+different layouts are refused by name (``GPU_LAYOUT_UNKNOWN``, ``GPU_LAYOUT_MIXED``). A legacy
+report is judged in claims version 3.0.
 """
 
 from __future__ import annotations
@@ -3385,7 +3402,8 @@ def _qa_grade_ok(data: Mapping[str, Any], where: str) -> None:
 # - ``evidence``: ``chute_id`` and ``nonce`` (64 hex); ``instance_id`` for the per-instance
 #   route, null for the chute route;
 # - ``gpu_verdict``: ``chute_id``, ``instance_id``, ``evidence_call_id`` and ``nonce``
-#   (REPORTDATA[0:32] of the instance's quote, hex).
+#   (the GPU reports' nonce, hex: REPORTDATA[0:32] of the instance's quote, or the key binding n
+#   for evidence of VM image 1.6.0 and later, ``model_entry_form``).
 #
 # A plaintext ``chat`` and the ``models``, ``measurements``, ``collateral`` and ``gpu_keys`` calls
 # carry no ``e2ee``. An end-to-end encrypted chat call's outcome carries the chat form
@@ -10182,7 +10200,9 @@ def j2_map(
 # checked: every call's request and response bodies, and one verdict per checked instance on the
 # evidence outcome. J13 re-reads those bodies. For every instance the runner passed it recomputes
 # I1 (the listing names the instance and its key), I2 (the evidence was asked at the fixed URL with
-# the run's derived nonce), I4 (REPORTDATA[0:32] binds that nonce and the listed key), I5's key
+# the run's derived nonce), I4 (REPORTDATA[0:32] binds that nonce and the listed key, in the
+# entry's form: the key binding itself, or from VM image 1.6.0 bound with the pod's workload and
+# the evidence, ``model_bound_value``; the matched row must write that form), I5's key
 # hash (REPORTDATA[32:64] is the certificate's key), I6 (the quote matches a row of the run's one
 # measurement list) and I7 (NVIDIA's tokens verify under the stored key set up to the pinned
 # anchors, for this nonce and these GPUs, with NVIDIA's overall verdict true; the GPUs sign the
@@ -10208,7 +10228,7 @@ ATTESTATION_HOSTS = {
     "gpu_verdict": (NRAS_HOST,),
     "gpu_keys": (NRAS_HOST,),
 }
-# The fixed URLs J13 reads (NRAS answers claims 3.0 only on /v4).
+# The fixed URLs J13 reads (NRAS answers claims 3.0 and 4.0 only on /v4).
 E2EE_INVOKE_URL = f"https://{CHUTES_E2EE_HOST}/e2e/invoke"
 MEASUREMENTS_URL = f"https://{CHUTES_E2EE_HOST}/servers/tee/measurements"
 NRAS_ATTEST_URL = f"https://{NRAS_HOST}/v4/attest/gpu"
@@ -10238,6 +10258,13 @@ CHAT_COMPLETION = "chat.completion"
 # ``signer.x5c_anchor_sha256s``: a new intermediate refuses every token it signs until both pin
 # it.
 NRAS_CLAIMS_VERSION = "3.0"
+# The claims version of a report in the versioned opaque-data layout (nv-attest
+# ``policy/gpu_claims_v4.json``, version 4): NVIDIA's service gives a good verdict on one only in it.
+NRAS_VERSIONED_CLAIMS_VERSION = "4.0"
+NRAS_GPU_CLAIMS_VERSION_CLAIM = "x-nvidia-gpu-claims-version"
+# Claims 4.0's list of the signed opaque-data values that miss the minimum NVIDIA's reference file
+# declares; null when every one is met (NVIDIA's GPU claims guide).
+NRAS_OPAQUE_MISMATCH_CLAIM = "x-nvidia-mismatch-opaque-data-records"
 NRAS_ISSUER = f"https://{NRAS_HOST}"
 NRAS_X5C_ANCHOR_SHA256S = (
     "2df8907cf4d6c277b855d407ec178a649930a8e73f7294e8fce66e6ee27c5175",
@@ -10256,6 +10283,19 @@ SPDM_REQUEST_BYTES = 37
 SPDM_FEATURE_FLAG = 36
 SPDM_OPAQUE_DATA_VERSION = 34
 SPDM_PROTECTED_PCIE_STATUS = 21
+# NVIDIA's versioned opaque-data layout (its "Opaque Data Format" specification): a 12-byte header
+# (these six bytes, a profile that is 0, then major, minor, patch and a padding byte), and entries
+# that name a value type between their type and size. The version is the header's: the
+# OPAQUE_DATA_VERSION entry holds it in another encoding there and is not read. A major version
+# other than this one is refused; minor and patch are compatible.
+SPDM_VERSIONED_MAGIC = b"NVDAOD"
+SPDM_VERSIONED_HEADER_BYTES = 12
+SPDM_VERSIONED_MAJOR = 2
+# The refusals of a GPU's evidence that carry a name of their own, in a check's detail.
+GPU_LAYOUT_UNKNOWN = "gpu_layout_unknown"
+GPU_LAYOUT_MIXED = "gpu_layout_mixed"
+GPU_BELOW_MINIMUM = "gpu_below_minimum"
+MAX_NAMED_MISMATCHES = 4
 FEATURE_FLAG_SPT = 0
 FEATURE_FLAG_MPT = 1
 FEATURE_FLAG_PPCIE = 2
@@ -10327,6 +10367,110 @@ def model_key_binding(nonce: str, e2e_pubkey: str) -> bytes:
         "the key binding takes the nonce and the listed key as ASCII text",
     )
     return hashlib.sha256((nonce + e2e_pubkey).encode("ascii")).digest()
+
+
+# A Chutes instance's two evidence forms (chutes-sandboxes ``e2ee.evidence``). Before VM image
+# 1.6.0 REPORTDATA[0:32] is the key binding n itself. From 1.6.0 the guest binds n with the pod
+# that asked for the quote and the evidence returned with it (``model_bound_value``), and the
+# entry carries ``workload``, ``gpu_evidence_raw`` and ``nvswitch_evidence_raw``; the GPU reports'
+# nonce is still n. J13 reads the form from the entry (``model_entry_form``), and the quote's
+# matched row must write it (``model_evidence_form_of_version``): only an image of 1.6.0 or later
+# puts a workload its guest read itself into REPORTDATA.
+MODEL_EVIDENCE_UNBOUND = "nvtrust_evidence"
+MODEL_EVIDENCE_BOUND = "gpu_evidence"
+MODEL_EVIDENCE_BOUND_MIN_VERSION = (1, 6, 0)
+MODEL_WORKLOAD_KEYS = ("image_digest", "chute_id", "config_id")
+MAX_MODEL_WORKLOAD_ID = 128
+_MODEL_IMAGE_DIGEST = re.compile(r"sha256:([0-9a-f]{64})")
+# At most 9 digits a part: a longer one reads as no version, never as an int too large to parse.
+_MODEL_VM_VERSION = re.compile(r"([0-9]{1,9})\.([0-9]{1,9})\.([0-9]{1,9})(?![0-9])")
+
+
+def model_evidence_form_of_version(version: Any) -> str | None:
+    """The evidence form a VM image of ``version`` writes: ``MODEL_EVIDENCE_BOUND`` from
+    ``MODEL_EVIDENCE_BOUND_MIN_VERSION`` on, compared as numbers on the version's leading
+    ``major.minor.patch``, each part of 1-9 digits (chutes-api compares the same part); None when
+    it has none."""
+    match = _MODEL_VM_VERSION.match(version) if isinstance(version, str) else None
+    if match is None:
+        return None
+    parsed = tuple(int(group) for group in match.groups())
+    if parsed >= MODEL_EVIDENCE_BOUND_MIN_VERSION:
+        return MODEL_EVIDENCE_BOUND
+    return MODEL_EVIDENCE_UNBOUND
+
+
+def model_entry_form(document: Mapping[str, Any]) -> str:
+    """The form an evidence entry's own copies give: bound when it carries NVSwitch evidence or a
+    workload (chutes-api sends ``gpu_evidence_raw`` for both forms)."""
+    if (
+        document.get("nvswitch_evidence_raw") is not None
+        or document.get("workload") is not None
+    ):
+        return MODEL_EVIDENCE_BOUND
+    return MODEL_EVIDENCE_UNBOUND
+
+
+def model_workload(value: Any) -> dict:
+    """A bound entry's ``workload``: exactly ``MODEL_WORKLOAD_KEYS``, ``image_digest``
+    ``sha256:`` and 64 lowercase hex, the ids text of 1-``MAX_MODEL_WORKLOAD_ID`` characters that
+    UTF-8 can encode. SessionError otherwise."""
+    _require(
+        isinstance(value, dict) and set(value) == set(MODEL_WORKLOAD_KEYS),
+        "the workload names exactly image_digest, chute_id and config_id",
+    )
+    _require(
+        isinstance(value["image_digest"], str)
+        and _MODEL_IMAGE_DIGEST.fullmatch(value["image_digest"]) is not None,
+        "the workload's image_digest is sha256:<64 hex>",
+    )
+    for name in ("chute_id", "config_id"):
+        item = value[name]
+        _require(
+            isinstance(item, str) and 1 <= len(item) <= MAX_MODEL_WORKLOAD_ID,
+            f"the workload's {name} is text of 1-{MAX_MODEL_WORKLOAD_ID} characters",
+        )
+        try:
+            item.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise SessionError(f"the workload's {name} is not UTF-8 text") from exc
+    return dict(value)
+
+
+def model_bound_value(
+    n: bytes, workload: Mapping[str, Any], gpu_text: str, nvswitch_text: str
+) -> bytes:
+    """REPORTDATA[0:32] of a bound quote (sek8s ``workload/digest.py`` ``bind_nonce``):
+    ``sha256(n ‖ image digest ‖ sha256(chute_id) ‖ sha256(config_id) ‖ sha256(gpu_evidence) ‖
+    sha256(nvswitch_evidence))`` over raw bytes, the ids and the evidence texts as UTF-8.
+    SessionError for text UTF-8 cannot encode."""
+    _require(isinstance(n, bytes) and len(n) == 32, "the key binding n is 32 bytes")
+    try:
+        return hashlib.sha256(
+            n
+            + bytes.fromhex(workload["image_digest"][len("sha256:") :])
+            + hashlib.sha256(workload["chute_id"].encode("utf-8")).digest()
+            + hashlib.sha256(workload["config_id"].encode("utf-8")).digest()
+            + hashlib.sha256(gpu_text.encode("utf-8")).digest()
+            + hashlib.sha256(nvswitch_text.encode("utf-8")).digest()
+        ).digest()
+    except UnicodeEncodeError as exc:
+        raise SessionError("the bound evidence is not UTF-8 text") from exc
+
+
+def listed_config_id(body: Any, instance_id: str) -> Any:
+    """The ``config_id`` a ``GET /e2e/instances/{chute_id}`` answer gives the instance, as it
+    gives it (any JSON value; None when absent or null). It never refuses the listing (which is
+    ``parse_model_listing``'s): only I4 in the bound form reads it, where any value but the
+    workload's launch config is a mismatch. SessionError only for a body that is not the
+    listing's JSON."""
+    value = _json_body(body, "the instance listing", MAX_LISTING_BYTES)
+    instances = value.get("instances") if isinstance(value, dict) else None
+    _require(isinstance(instances, list), "the instance listing has an instances list")
+    for item in instances:
+        if isinstance(item, dict) and item.get("instance_id") == instance_id:
+            return item.get("config_id")
+    return None
 
 
 def chute_evidence_url(chute_id: str, nonce: str) -> str:
@@ -10625,12 +10769,9 @@ def matching_measurement(
     return None
 
 
-def gpu_report_mode(report: Any) -> dict:
-    """The device-signed mode fields of an NVIDIA GPU attestation report (the GET_MEASUREMENTS
-    request, then the MEASUREMENTS response with its opaque-data TLVs; nv-attest ``spdm.py``):
-    ``feature_flag``, ``opaque_data_version`` and ``protected_pcie_status`` as integers, None when
-    absent. SessionError for a truncated report, a TLV past the opaque block, a mode field that
-    occurs twice, or an empty flag or version."""
+def _gpu_opaque_block(report: Any) -> bytes:
+    """The opaque data of an NVIDIA GPU attestation report (the GET_MEASUREMENTS request, then the
+    MEASUREMENTS response). SessionError for a truncated report."""
     _require(
         isinstance(report, (bytes, bytearray)) and len(report) > SPDM_REQUEST_BYTES,
         "the GPU report is not longer than its request",
@@ -10646,17 +10787,131 @@ def gpu_report_mode(report: Any) -> dict:
     length = int.from_bytes(response[offset : offset + 2], "little")
     offset += 2
     _require(offset + length <= len(response), "the opaque data runs past the report")
-    opaque = response[offset : offset + length]
+    return response[offset : offset + length]
+
+
+def _versioned_major(opaque: bytes) -> int | None:
+    """The major version of a versioned opaque block, None for the legacy layout. SessionError
+    (``GPU_LAYOUT_UNKNOWN``) for a truncated header, or a profile or major version this module does
+    not read."""
+    if not opaque.startswith(SPDM_VERSIONED_MAGIC):
+        return None
+    _require(
+        len(opaque) >= SPDM_VERSIONED_HEADER_BYTES,
+        f"the opaque data's versioned header is truncated ({GPU_LAYOUT_UNKNOWN})",
+    )
+    profile = int.from_bytes(opaque[6:8], "little")
+    _require(
+        profile == 0,
+        f"the opaque data's profile {profile} is not known ({GPU_LAYOUT_UNKNOWN})",
+    )
+    major = opaque[8]
+    _require(
+        major == SPDM_VERSIONED_MAJOR,
+        f"the opaque data's version {major}.{opaque[9]}.{opaque[10]} is not known, only "
+        f"{SPDM_VERSIONED_MAJOR} is ({GPU_LAYOUT_UNKNOWN})",
+    )
+    return major
+
+
+def gpu_report_layout(report: Any) -> int | None:
+    """Which layout a GPU report's opaque data has, by its first six bytes only: None for the
+    legacy one, else the versioned one's major version. SessionError (``GPU_LAYOUT_UNKNOWN``) for a
+    versioned block this module does not read. A report whose opaque block cannot be found counts
+    as legacy: ``gpu_report_mode`` refuses it."""
+    try:
+        opaque = _gpu_opaque_block(report)
+    except SessionError:
+        return None
+    return _versioned_major(opaque)
+
+
+def gpu_claims_version(gpus: Iterable[Mapping[str, Any]]) -> str:
+    """The NRAS claims version one instance's GPU evidence entries are judged in, by the one layout
+    their signed reports have: ``NRAS_CLAIMS_VERSION`` for the legacy one,
+    ``NRAS_VERSIONED_CLAIMS_VERSION`` for the versioned one. SessionError for an unknown layout
+    (``GPU_LAYOUT_UNKNOWN``) and for entries whose layouts differ (``GPU_LAYOUT_MIXED``: the GPUs of
+    one instance run one driver). An entry without a base64 report counts as legacy, whose own
+    checks refuse it."""
+    layouts = set()
+    for index, entry in enumerate(gpus):
+        text = entry.get("evidence")
+        try:
+            report = base64.b64decode(text, validate=True) if text else b""
+        except (TypeError, ValueError):
+            report = b""
+        try:
+            layouts.add(gpu_report_layout(report))
+        except SessionError as exc:
+            raise SessionError(f"GPU {index}: {exc}") from None
+    _require(
+        len(layouts) <= 1,
+        "the GPUs' reports have different opaque-data layouts, so they are not of one driver "
+        f"({GPU_LAYOUT_MIXED})",
+    )
+    return NRAS_VERSIONED_CLAIMS_VERSION if layouts - {None} else NRAS_CLAIMS_VERSION
+
+
+def opaque_minimum_problem(claims: Mapping[str, Any]) -> str | None:
+    """Why a claims 4.0 GPU token does not say that every signed opaque-data value meets NVIDIA's
+    minimum, or None: its ``NRAS_OPAQUE_MISMATCH_CLAIM`` is absent, null or an empty list. NVIDIA
+    already fails ``measres`` and its overall verdict for a mismatch; this holds on its own. Names
+    the records (``GPU_BELOW_MINIMUM``), never a device."""
+    records = claims.get(NRAS_OPAQUE_MISMATCH_CLAIM)
+    if records is None or (isinstance(records, list) and not records):
+        return None
+    named = []
+    for record in records if isinstance(records, list) else []:
+        if not isinstance(record, Mapping):
+            continue
+        name, kind = record.get("name"), record.get("id")
+        named.append(
+            (ascii(name)[1:-1][:40] if isinstance(name, str) else "a value")
+            + (f" (type {kind})" if type(kind) is int else "")
+        )
+    listed = ", ".join(named[:MAX_NAMED_MISMATCHES]) or "a claim of another form"
+    more = len(named) - MAX_NAMED_MISMATCHES
+    return (
+        f"NVIDIA names signed values below its minimum: {listed}"
+        + (f" and {more} more" if more > 0 else "")
+        + f" ({GPU_BELOW_MINIMUM})"
+    )
+
+
+def opaque_minimum_text(tokens: Mapping[str, Mapping[str, Any]]) -> str:
+    """What the refusal of a claims 4.0 answer adds for the GPUs whose tokens name signed values
+    below NVIDIA's minimum (``opaque_minimum_problem``), else "". NVIDIA fails ``measres`` and its
+    overall verdict for such a GPU, and a refusal meets those first. ``tokens``: claims by the
+    token's name, only of tokens whose signature the caller verified. For the text only."""
+    named: dict[str, list[str]] = {}
+    for name, claims in tokens.items():
+        below = opaque_minimum_problem(claims)
+        if below is not None:
+            named.setdefault(below, []).append(name)
+    return "".join(f"; {', '.join(names)}: {below}" for below, names in named.items())
+
+
+def gpu_report_mode(report: Any) -> dict:
+    """The device-signed mode fields of an NVIDIA GPU attestation report (the GET_MEASUREMENTS
+    request, then the MEASUREMENTS response with its opaque-data TLVs; nv-attest ``spdm.py``):
+    ``feature_flag``, ``opaque_data_version`` and ``protected_pcie_status`` as integers, None when
+    absent; in the versioned layout ``opaque_data_version`` is the header's major version.
+    SessionError for a truncated report, an unknown layout version, a TLV past the opaque block, a
+    mode field that occurs twice, or an empty flag or version."""
+    opaque = _gpu_opaque_block(report)
+    major = _versioned_major(opaque)
     kinds = (SPDM_FEATURE_FLAG, SPDM_OPAQUE_DATA_VERSION, SPDM_PROTECTED_PCIE_STATUS)
     values: dict = {}
-    position = 0
+    # An entry's header is its type and size; the versioned layout names a value type between.
+    position, header = (0, 4) if major is None else (SPDM_VERSIONED_HEADER_BYTES, 6)
     while position < len(opaque):
         _require(
-            position + 4 <= len(opaque), "an opaque-data TLV header runs past the block"
+            position + header <= len(opaque),
+            "an opaque-data TLV header runs past the block",
         )
         kind = int.from_bytes(opaque[position : position + 2], "little")
-        size = int.from_bytes(opaque[position + 2 : position + 4], "little")
-        position += 4
+        size = int.from_bytes(opaque[position + header - 2 : position + header], "little")
+        position += header
         _require(
             position + size <= len(opaque),
             f"opaque-data TLV {kind} runs past the block",
@@ -10678,7 +10933,7 @@ def gpu_report_mode(report: Any) -> dict:
 
     return {
         "feature_flag": number(SPDM_FEATURE_FLAG),
-        "opaque_data_version": number(SPDM_OPAQUE_DATA_VERSION),
+        "opaque_data_version": number(SPDM_OPAQUE_DATA_VERSION) if major is None else major,
         "protected_pcie_status": number(SPDM_PROTECTED_PCIE_STATUS),
     }
 
@@ -10874,6 +11129,19 @@ def verify_nras_token(
         type(now) is int and now < expires, "the token had expired when it was recorded"
     )
     return {"kid": kid, "claims": claims, "anchor_sha256": anchor}
+
+
+def _verified_claims(
+    detached: Mapping[str, str], names: Iterable[str], jwks: Any, *, now: int
+) -> dict[str, dict]:
+    """The claims of those of the GPU tokens ``names`` that verify (``verify_nras_token``)."""
+    found = {}
+    for name in sorted(set(names) & set(detached)):
+        try:
+            found[name] = verify_nras_token(detached[name], jwks, now=now)["claims"]
+        except _X509_UNREADABLE:
+            continue
+    return found
 
 
 def parse_nras_answer(body: Any) -> tuple:
@@ -11381,6 +11649,9 @@ class _ModelAttestation:
             for name in ("I4", "I5", "I6", "I7"):
                 out[name] = problem
         else:
+            row, out["I6"] = self._measurement(quote, verdict)
+            form = model_entry_form(document)
+            gpu_nonce = None
             if verdict["quote_sha256"] != sha256_hex(raw):
                 out["I4"] = (
                     "fail",
@@ -11389,6 +11660,11 @@ class _ModelAttestation:
             elif key is None:
                 listed = "unproven" if out["I1"][0] == "unproven" else "fail"
                 out["I4"] = (listed, "no listed key to bind (I1)")
+            elif form == MODEL_EVIDENCE_BOUND:
+                out["I4"] = self._bound(
+                    document, quote, nonce, key, verdict, outcome["seq"]
+                )
+                gpu_nonce = model_key_binding(nonce, key).hex()
             elif quote["report_data"][:32] != model_key_binding(nonce, key):
                 out["I4"] = (
                     "fail",
@@ -11400,12 +11676,35 @@ class _ModelAttestation:
                     "REPORTDATA[0:32] binds the run's nonce and the listed key",
                 )
             out["I5"] = self._responder(document, quote)
-            row, out["I6"] = self._measurement(quote, verdict)
+            if row is not None and out["I6"][0] == "pass":
+                writes = model_evidence_form_of_version(row["version"])
+                if writes is None:
+                    out["I6"] = (
+                        "fail",
+                        "the matched row's version is not a major.minor.patch version, so the "
+                        "evidence form it writes is unknown (evidence_form_mismatch)",
+                    )
+                elif writes != form:
+                    out["I6"] = (
+                        "fail",
+                        f"the evidence is in the {form} form, but the matched row's VM image "
+                        f"writes the {writes} form (evidence_form_mismatch)",
+                    )
             if row is None and out["I6"][0] == "unproven":
                 out["I7"] = ("unproven", "no measurement row gives the GPU count (I6)")
+            elif form == MODEL_EVIDENCE_BOUND and not _no_switches(document):
+                out["I7"] = (
+                    "fail",
+                    "the entry's NVSwitch evidence names switches; switch evidence is not "
+                    "appraised, so it is refused (nvswitch_unappraised)",
+                )
+            elif form == MODEL_EVIDENCE_BOUND and key is None:
+                # No listed key, no n to ask NVIDIA under: I7 takes I1's result (unproven when
+                # only the listing's bytes are missing).
+                out["I7"] = (out["I1"][0], "no listed key gives the GPU nonce (I1)")
             else:
                 out["I7"] = self._gpu(
-                    verdict, document, quote, row, outcome["seq"], data
+                    verdict, document, quote, row, outcome["seq"], data, gpu_nonce
                 )
         out["collateral"] = self._collateral(verdict, outcome["seq"])
         return {
@@ -11476,6 +11775,81 @@ class _ModelAttestation:
         ):
             return None, ("fail", "the evidence document does not name the instance")
         return value, None
+
+    def _bound(
+        self,
+        document: Mapping[str, Any],
+        quote: Mapping[str, Any],
+        nonce: str,
+        key: str,
+        verdict: Any,
+        before: int,
+    ) -> tuple:
+        """I4 in the bound form (VM image 1.6.0 and later): REPORTDATA[0:32] is
+        ``model_bound_value`` over the run's nonce and the listed key, the entry's workload and
+        its evidence texts, whose GPU text parses to the entry's ``gpu_evidence`` (the list I7
+        appraises); the workload names the model's chute and, when the verdict's listing gives
+        the instance one, its launch config (any other listed value is a mismatch). The image
+        digest is bound, not compared. J13 reads the entry's copies, not the signed attested
+        body: the client's I5 (the signature over that body, whose copies must equal these) ties
+        them to the attestation service's key, and J13 is never relied on without I5."""
+        try:
+            workload = model_workload(document.get("workload"))
+            gpu_text = document.get("gpu_evidence_raw")
+            switch_text = document.get("nvswitch_evidence_raw")
+            _require(
+                isinstance(gpu_text, str) and isinstance(switch_text, str),
+                "the entry carries its GPU and NVSwitch evidence texts",
+            )
+            _require(
+                _json_body(
+                    gpu_text.encode("utf-8"),
+                    "the entry's gpu_evidence_raw",
+                    MAX_EVIDENCE_BYTES,
+                )
+                == document.get("gpu_evidence"),
+                "the entry's gpu_evidence is its gpu_evidence_raw parsed",
+            )
+            value = model_bound_value(
+                model_key_binding(nonce, key), workload, gpu_text, switch_text
+            )
+        except (SessionError, UnicodeEncodeError) as exc:
+            return "fail", f"the bound evidence is refused: {exc}"
+        if quote["report_data"][:32] != value:
+            return (
+                "fail",
+                "REPORTDATA[0:32] is not sha256(n ‖ image digest ‖ sha256(chute_id) ‖ "
+                "sha256(config_id) ‖ sha256(gpu_evidence) ‖ sha256(nvswitch_evidence)) over the "
+                "run's nonce, the listed key and the entry's workload and evidence",
+            )
+        if workload["chute_id"] != self.chute_id:
+            return (
+                "fail",
+                "the bound quote names another chute than the model's (workload_chute_mismatch)",
+            )
+        pair = self.completed(
+            verdict["listing_call_id"], "e2e_instances", before=before
+        )
+        body = (
+            self.body(pair[1]["data"]["response_sha256"]) if pair is not None else None
+        )
+        if body is None:
+            return "unproven", "the listing's bytes are not in the view"
+        try:
+            config_id = listed_config_id(body, verdict["instance_id"])
+        except SessionError as exc:
+            return "fail", f"the recorded listing is refused: {exc}"
+        if config_id is not None and workload["config_id"] != config_id:
+            return (
+                "fail",
+                "the bound quote names another launch config than the listing's "
+                "(workload_config_mismatch)",
+            )
+        return (
+            "pass",
+            "REPORTDATA[0:32] binds the run's nonce, the listed key, the entry's GPU and "
+            "NVSwitch evidence and its workload (VM image 1.6.0 form)",
+        )
 
     def _listing(
         self,
@@ -11589,6 +11963,7 @@ class _ModelAttestation:
         row: Any,
         before: int,
         evidence: Mapping[str, Any],
+        gpu_nonce: str | None = None,
     ) -> tuple:
         """I7 under the rule for the GPUs' architecture (``GPU_MODE_BY_ARCHITECTURE``:
         ``ppcie-per-gpu`` for HOPPER, ``nvle`` for BLACKWELL, no rule for any other or a mix):
@@ -11596,7 +11971,8 @@ class _ModelAttestation:
         set. ``nvle`` takes exactly the row's ``gpu_count`` GPUs, each signing MPT, or the
         one-GPU form: exactly one GPU signing SPT (OPAQUE_DATA_VERSION >= 1, not 0xaa), the
         verdict naming the row's count (shared wave 4.1). One GPU where the row's count is not 1
-        is read as the one-GPU form, and so is one GPU signing SPT where it is 1."""
+        is read as the one-GPU form, and so is one GPU signing SPT where it is 1. The claims
+        version is the one the reports' layout is judged in (``gpu_claims_version``)."""
         gpus = document.get("gpu_evidence")
         if not isinstance(gpus, list) or not all(isinstance(gpu, dict) for gpu in gpus):
             return "fail", "the evidence's gpu_evidence is not a list of objects"
@@ -11632,6 +12008,10 @@ class _ModelAttestation:
                 f"the runner applied mode {gpu['mode']}; the rule for {architecture} GPUs is "
                 f"{rule}",
             )
+        try:
+            claims_version = gpu_claims_version(gpus)
+        except SessionError as exc:
+            return "fail", f"the GPU evidence is refused: {exc}"
         single = (
             rule == NVLE_MODE
             and count == 1
@@ -11663,7 +12043,7 @@ class _ModelAttestation:
             )
         if (
             gpu["switch_evidence"] != "absent"
-            or gpu["claims_version"] != NRAS_CLAIMS_VERSION
+            or gpu["claims_version"] != claims_version
         ):
             return (
                 "fail",
@@ -11724,7 +12104,8 @@ class _ModelAttestation:
                 )
         if len({entry["certificate"] for entry in gpus}) != count:
             return "fail", "two GPUs carry one certificate"
-        nonce = quote["report_data"][:32].hex()
+        # The GPU reports' nonce: REPORTDATA[0:32], or n in the bound form (``gpu_nonce``).
+        nonce = quote["report_data"][:32].hex() if gpu_nonce is None else gpu_nonce
         call = self.completed(verdict["gpu_call_id"], "gpu_verdict", before=before)
         keys = self.completed(verdict["gpu_keys_call_id"], "gpu_keys", before=before)
         if call is None or keys is None:
@@ -11759,7 +12140,7 @@ class _ModelAttestation:
                     for entry in gpus
                 ],
                 "arch": architecture,
-                "claims_version": NRAS_CLAIMS_VERSION,
+                "claims_version": claims_version,
             }
             _require(
                 _json_body(request, "the NRAS request", MAX_NRAS_BYTES) == expected,
@@ -11772,8 +12153,8 @@ class _ModelAttestation:
             claims = top["claims"]
             names = {f"GPU-{index}" for index in range(count)}
             _require(
-                claims.get("x-nvidia-ver") == NRAS_CLAIMS_VERSION,
-                f"the overall token's claims version is not {NRAS_CLAIMS_VERSION}",
+                claims.get("x-nvidia-ver") == claims_version,
+                f"the overall token's claims version is not {claims_version}",
             )
             _require(
                 claims.get("iss") == NRAS_ISSUER,
@@ -11783,10 +12164,13 @@ class _ModelAttestation:
                 claims.get("eat_nonce") == nonce,
                 "the overall token names another nonce",
             )
-            _require(
-                claims.get("x-nvidia-overall-att-result") is True,
-                "NVIDIA's overall verdict is not true",
-            )
+            if claims.get("x-nvidia-overall-att-result") is not True:
+                below = ""
+                if claims_version == NRAS_VERSIONED_CLAIMS_VERSION:
+                    below = opaque_minimum_text(
+                        _verified_claims(detached, names, jwks, now=now)
+                    )
+                raise SessionError(f"NVIDIA's overall verdict is not true{below}")
             _require(
                 top["kid"] == gpu["token_kid"], "the verdict names another token key"
             )
@@ -11813,6 +12197,13 @@ class _ModelAttestation:
                     device.get("x-nvidia-gpu-attestation-report-nonce-match") is True,
                     f"NVIDIA did not match {name}'s report to the nonce",
                 )
+                if claims_version == NRAS_VERSIONED_CLAIMS_VERSION:
+                    _require(
+                        device.get(NRAS_GPU_CLAIMS_VERSION_CLAIM) == claims_version,
+                        f"{name}'s token does not name claims version {claims_version}",
+                    )
+                    below = opaque_minimum_problem(device)
+                    _require(below is None, f"{name}: {below}")
         except _X509_UNREADABLE as exc:
             # SessionError, and anything ``cryptography`` raises on a body it cannot read
             # (DuplicateExtension and UnsupportedGeneralNameType included): a recorded answer or
@@ -12030,6 +12421,22 @@ class _ModelAttestation:
                 for entry in self.instances.values()
             ],
         }
+
+
+def _no_switches(document: Mapping[str, Any]) -> bool:
+    """Whether a bound entry's NVSwitch evidence is the empty list (J13 does not appraise
+    switches, so a bound entry naming any is refused)."""
+    text = document.get("nvswitch_evidence_raw")
+    try:
+        return (
+            isinstance(text, str)
+            and _json_body(
+                text.encode("utf-8"), "the NVSwitch evidence", MAX_NRAS_BYTES
+            )
+            == []
+        )
+    except (SessionError, UnicodeEncodeError):
+        return False
 
 
 def model_attestation_detail(view: Mapping[str, Any]) -> dict | None:
@@ -12254,6 +12661,24 @@ RUNTIME_POLICY_SETS = {
 }
 TMPFS_LIMIT_BYTES = 4 * 1024**3
 IMPORT_SIZE_FACTOR = 4
+# A task's optional storage class, signed in the task list's entry and carried in
+# the run spec's task: the storage mode its isolated TDs run in instead of the one the image size
+# selects. ``scratch`` is the only class; absent (never null) means the rule by size.
+STORAGE_CLASS_KEY = "storage_class"
+STORAGE_CLASSES = ("scratch",)
+
+
+def task_storage_class(task: Any) -> str | None:
+    """The storage class a run spec's task or a task list's entry names; None without the key.
+    SessionError for any other value, an explicit null included."""
+    if not isinstance(task, Mapping) or STORAGE_CLASS_KEY not in task:
+        return None
+    value = task[STORAGE_CLASS_KEY]
+    _require(
+        isinstance(value, str) and value in STORAGE_CLASSES,
+        "task.storage_class is a known storage class",
+    )
+    return value
 
 
 def expected_runtime(
@@ -12262,16 +12687,23 @@ def expected_runtime(
     imports: Mapping[str, Any],
     *,
     schema: str = RUNTIME_SCHEMA_V2,
+    storage_class: str | None = None,
 ) -> dict | None:
     """The session ``runtime`` block the spec implies for a task image identity (J5): the
     static policy of the storage mode SL-07's rule selects from the image size, read from the
     build record the identity names (only when its canonical sha256 is that
     ``build_record_sha256``) or from the import record it names. None when the size cannot be
     read. ``schema`` names the policy set: runtime policy v2 (v3 sessions, the default) or v1
-    (``RUNTIME_SCHEMA``, v1 sessions)."""
+    (``RUNTIME_SCHEMA``, v1 sessions). ``storage_class`` (``task_storage_class``) is the storage
+    mode instead of the one the size selects; the size must still be readable."""
     _require(
         isinstance(schema, str) and schema in RUNTIME_POLICY_SETS,
         "expected_runtime: schema is a runtime policy schema",
+    )
+    _require(
+        storage_class is None
+        or (isinstance(storage_class, str) and storage_class in STORAGE_CLASSES),
+        "expected_runtime: storage_class is a known storage class",
     )
     size = None
     try:
@@ -12293,7 +12725,7 @@ def expected_runtime(
         return None
     if type(size) is not int or size < 1:
         return None
-    mode = "tmpfs" if size <= TMPFS_LIMIT_BYTES else "scratch"
+    mode = storage_class or ("tmpfs" if size <= TMPFS_LIMIT_BYTES else "scratch")
     policy = RUNTIME_POLICY_SETS[schema][mode]
     return {
         "runtime_policy_sha256": canonical_sha256(policy),
@@ -13405,12 +13837,21 @@ class _Check:
         return None
 
     def _expected_runtime(
-        self, session: Mapping[str, Any], identity: Mapping[str, Any]
+        self,
+        session: Mapping[str, Any],
+        identity: Mapping[str, Any],
+        task: Mapping[str, Any] | None = None,
     ) -> dict | None:
         """The ``runtime`` the spec implies for a TD: a shared v4 TD's is the run spec v3
-        boundary's slot class (runtime policy v3; none without a shared boundary); any other
-        TD's is ``expected_runtime`` of its image, runtime policy v2 for a v3 or v4 session and
-        v1 for a v1 session."""
+        boundary's slot class (runtime policy v3; none without a shared boundary), whatever
+        storage class the spec's ``task`` names; any other TD's is ``expected_runtime`` of its
+        image, in that storage class, runtime policy v2 for a v3 or v4 session and v1 for a v1
+        session. None for either when the task names a class this module does not know, an
+        explicit null included."""
+        try:
+            storage_class = task_storage_class(task)
+        except SessionError:
+            return None
         if (
             session["schema"] == SESSION_SCHEMA_V4
             and session["boundary"]["mode"] == "shared_vm"
@@ -13432,6 +13873,7 @@ class _Check:
                 in (SESSION_SCHEMA_V3, SESSION_SCHEMA_V4, SESSION_SCHEMA_V5)
                 else RUNTIME_SCHEMA
             ),
+            storage_class=storage_class,
         )
 
     def _variant_agent_ok(
@@ -13574,7 +14016,8 @@ class _Check:
                     image["repository"] == identity.get("repository"),
                     image["manifest_digest"] == identity.get("manifest_digest"),
                     _same(
-                        session["runtime"], self._expected_runtime(session, identity)
+                        session["runtime"],
+                        self._expected_runtime(session, identity, task),
                     ),
                 ]
                 if identity.get("kind") == "build":

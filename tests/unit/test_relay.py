@@ -231,8 +231,13 @@ async def test_messages_stop_reasons(finish, stop) -> None:
     ("body", "message"),
     [
         (
+            # An OpenRouter run's trial (no e2ee): images are not offered.
             {"messages": [{"role": "user", "content": [{"type": "image", "source": {}}]}]},
-            "images and documents",
+            "called end to end encrypted only",
+        ),
+        (
+            {"messages": [{"role": "user", "content": [{"type": "document", "source": {}}]}]},
+            "documents are not offered",
         ),
         (
             {"messages": [], "tools": [{"type": "web_search_20250305", "name": "web_search"}]},
@@ -283,7 +288,8 @@ async def test_a_messages_stream_sends_its_head_first_then_keepalives_then_the_r
     assert delta[0]["delta"] == {"type": "text_delta", "text": "hi"}
     assert delta[1]["delta"] == {"type": "input_json_delta", "partial_json": '{"command":"ls"}'}
     final = [p for n, p in parsed if n == "message_delta"][0]
-    assert final["delta"]["stop_reason"] == "tool_use" and final["usage"]["output_tokens"] == 7
+    assert final["delta"]["stop_reason"] == "tool_use"
+    assert final["usage"] == {"input_tokens": 11, "output_tokens": 7}
     outcome = [r for r in relay.log.records if r["stage"] == "outcome"][0]["data"]
     assert outcome["status"] == "delivered"
     assert outcome["model_delivered_sha256"] == rl.hashlib.sha256(data).hexdigest()

@@ -207,7 +207,8 @@
           ]
         },
         "detail": {"type": "string", "maxLength": 256},
-        "grading_network": {"$ref": "#/$defs/grading_network"}
+        "grading_network": {"$ref": "#/$defs/grading_network"},
+        "storage_class": {"$ref": "#/$defs/storage_class"}
       },
       "allOf": [
         {
@@ -224,8 +225,17 @@
               "task_id": {"type": "string"}
             }
           }
+        },
+        {
+          "$comment": "An excluded entry carries storage_class (the signed storage a re-admission oracle run of the task uses), with any reason, only with its own task_id",
+          "if": {"required": ["storage_class"]},
+          "then": {"properties": {"task_id": {"type": "string"}}}
         }
       ]
+    },
+    "storage_class": {
+      "$comment": "A Harbor task whose isolated sandboxes run on the encrypted disk storage (runtime policy scratch) whatever their image's size, from a reviewed generator input only; absent (never null) means the rule by image size: up to 4 GiB unpacked in memory (tmpfs), else scratch",
+      "enum": ["scratch"]
     },
     "agent_network": {
       "$comment": "A Harbor task whose agent phase runs with public egress (* on 80 and 443) and its disclosure; from a reviewed generator input only, never inferred; absent means the set's R",
@@ -259,7 +269,8 @@
         "meta": {"$ref": "#/$defs/task_meta"},
         "grading_network": {"$ref": "#/$defs/grading_network"},
         "agent_network": {"$ref": "#/$defs/agent_network"},
-        "openshell_image": {"$ref": "#/$defs/openshell_image"}
+        "openshell_image": {"$ref": "#/$defs/openshell_image"},
+        "storage_class": {"$ref": "#/$defs/storage_class"}
       }
     },
     "openshell_image": {

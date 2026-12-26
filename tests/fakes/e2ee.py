@@ -8,7 +8,9 @@ hardware evidence. Real Chutes bodies come from the probe (``models check --prob
   chute build it: a TDX quote v4 (chutes-attest's layout, ``tee.tdx_quote``) whose REPORTDATA is
   ``sha256(nonce + e2e_pubkey) || sha256(SPKI(certificate))``, GPU evidence entries, and the
   attestation proxy's answer (``attested_body``) signed RSA-PKCS1v15-SHA256 by the certificate's
-  key. Keyword arguments break one thing at a time.
+  key. ``bound=True`` builds VM image 1.6.0's form instead: the body names ``gpu_evidence``,
+  ``nvswitch_evidence`` and ``workload``, REPORTDATA[0:32] is ``checks.bound_value`` over them, and
+  the document carries chutes-api's copies. Keyword arguments break one thing at a time.
 - ``gpu_answer``: NRAS's answer on an instance's GPU evidence and the key set, as the runner VM
   records them (``tests.fakes.nras``: synthetic, signed by a test key that ``nras.test_policy()``
   pins beside NVIDIA's anchors). Each instance's GPU entries are ``tests.fakes.nras``'s: a PEM
@@ -68,6 +70,10 @@ MRTD = "A1" * 48
 RUNTIME_RTMRS = ["B0" * 48, "B1" * 48, "B2" * 48, "B3" * 48]
 GPU_COUNT = 8  # the GPUs an instance's evidence covers: the whole baseboard, as the row's
 ROW_GPU_COUNT = 8  # the GPUs of the whole VM a measurement row describes
+# VM image 1.6.0's bound form: the pod's image digest and launch config (synthetic).
+IMAGE_DIGEST = "sha256:" + hashlib.sha256(b"a chute image").hexdigest()
+CONFIG_ID = "5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b"
+BOUND_VERSION = "1.6.1"
 
 
 def b64(data: bytes) -> str:
@@ -101,6 +107,11 @@ class Instance:
     # Each GPU's report, by index, in place of the architecture's (client 0.5.2's one-GPU form:
     # ``spt_report``); None keeps the architecture's.
     report: Callable[[int], bytes] | None = None
+    # The layout of the GPU reports' opaque data: None the legacy one, else the version of
+    # NVIDIA's versioned one.
+    layout: tuple[int, int, int] | None = None
+    # The launch config the listing gives (None: the listing gives none).
+    config_id: str | None = None
 
     @property
     def public_key(self) -> bytes:
@@ -127,13 +138,17 @@ class Instance:
             self.gpus if count is None else count,
             arch=arch or self.arch,
             report=self.report,
+            layout=self.layout,
         )
 
     def spt_report(self, index: int) -> bytes:
         """A Blackwell GPU's report signing single-GPU passthrough mode (FEATURE_FLAG SPT,
         OPAQUE_DATA_VERSION 1, no PROTECTED_PCIE_STATUS), as RTX PRO 6000s sign it."""
         return fake_nras.spdm_report(
-            feature_flag=fake_nras.SPT, status=None, label=f"{self.label}-{index}"
+            feature_flag=fake_nras.SPT,
+            status=None,
+            label=f"{self.label}-{index}",
+            layout=self.layout,
         )
 
 
@@ -145,6 +160,7 @@ def listing_body(*instances: Instance, nonces: int = 3) -> bytes:
                     "instance_id": inst.instance_id,
                     "e2e_pubkey": inst.e2e_pubkey,
                     "nonces": [f"{inst.label}-nonce-token-{n:02d}-padding" for n in range(nonces)],
+                    **({"config_id": inst.config_id} if inst.config_id is not None else {}),
                 }
                 for inst in instances
             ],
@@ -202,12 +218,43 @@ def report_data(inst: Instance, evidence_nonce: str, *, certificate: bytes | Non
 
 @dataclass
 class Built:
-    """An evidence document and the parts a test may need."""
+    """An evidence document and the parts a test may need. ``gpu_nonce``: the nonce the GPU
+    reports carry (REPORTDATA[0:32], or n in the bound form)."""
 
     body: bytes
     quote: bytes
     gpu_evidence: list[dict[str, Any]]
     report_data: bytes
+    gpu_nonce: str = ""
+
+
+def workload(**changes: Any) -> dict[str, Any]:
+    """A bound quote's workload: the model's chute, ``CONFIG_ID`` and ``IMAGE_DIGEST``."""
+    return {"image_digest": IMAGE_DIGEST, "chute_id": CHUTE, "config_id": CONFIG_ID, **changes}
+
+
+def bound_report_data(
+    inst: Instance,
+    evidence_nonce: str,
+    load: dict[str, Any],
+    gpu_text: str,
+    switch_text: str,
+    *,
+    certificate: bytes | None = None,
+) -> bytes:
+    """VM image 1.6.0's REPORTDATA: ``checks.bound_value`` || sha256(SPKI(certificate))."""
+    cert = x509.load_der_x509_certificate(certificate or inst.certificate)
+    from chutes_sandboxes.e2ee.evidence import Workload
+
+    return (
+        checks.bound_value(
+            nonce.key_binding(evidence_nonce, inst.e2e_pubkey),
+            Workload(load["image_digest"], load["chute_id"], load["config_id"]),
+            gpu_text,
+            switch_text,
+        )
+        + hashlib.sha256(tee.spki(cert.public_key())).digest()
+    )
 
 
 def evidence_document(
@@ -228,27 +275,54 @@ def evidence_document(
     rtmrs: list[str] | None = None,
     quote_field: str = "tdx_quote",
     tee_type: str | None = None,
+    bound: bool = False,
+    load: dict[str, Any] | None = None,
+    switch_text: str = "[]",
+    signed_changes: dict[str, Any] | None = None,
+    outer_changes: dict[str, Any] | None = None,
 ) -> Built:
     """``quote_field``: the attested body's name for its quote (``tdx_quote``; ``quote`` as VM
     version 1.5.0 writes it). ``tee_type``: the document's ``tee_type`` member (absent when None;
-    production sends ``"tdx"``)."""
+    production sends ``"tdx"``).
+
+    ``bound``: VM image 1.6.0's form (module docstring), the quote named ``quote``, with
+    ``load`` (default ``workload()``) and ``switch_text`` hashed into REPORTDATA. After the quote
+    is made, ``signed_changes`` replaces members of the signed body's ``evidence`` (the body is
+    signed with them: ``None`` drops a member) and ``outer_changes`` members of the document."""
+    gpu = inst.gpu_evidence() if gpus is None else gpus
+    gpu_text = json.dumps(gpu)
+    load = workload() if load is None else load
+    if report is None:
+        report = (
+            bound_report_data(
+                inst, evidence_nonce, load, gpu_text, switch_text, certificate=certificate
+            )
+            if bound
+            else report_data(inst, evidence_nonce)
+        )
     quote = tee.tdx_quote(
-        report_data=report if report is not None else report_data(inst, evidence_nonce),
+        report_data=report,
         mrtd=mrtd or inst.mrtd,
         rtmrs=rtmrs or inst.rtmrs,
         td_attributes=td_attributes,
     )
     if intel is not None:
         intel.issue(quote)
-    gpu = inst.gpu_evidence() if gpus is None else gpus
-    body = (
-        attested
-        if attested is not None
-        else {
-            "evidence": {quote_field: b64(quote), "nvtrust_evidence": json.dumps(gpu)},
-            "nonce": evidence_nonce,
+    if bound:
+        inner: dict[str, Any] = {
+            "quote": b64(quote),
+            "gpu_evidence": gpu_text,
+            "nvswitch_evidence": switch_text,
+            "workload": load,
         }
-    )
+    else:
+        inner = {quote_field: b64(quote), "nvtrust_evidence": gpu_text}
+    for name, value in (signed_changes or {}).items():
+        if value is None:
+            inner.pop(name, None)
+        else:
+            inner[name] = value
+    body = attested if attested is not None else {"evidence": inner, "nonce": evidence_nonce}
     raw = attested_bytes if attested_bytes is not None else json.dumps(body).encode()
     key = signing_key or inst.key
     signature = key.sign(raw, padding.PKCS1v15(), hashes.SHA256())
@@ -262,17 +336,29 @@ def evidence_document(
     }
     if tee_type is not None:
         document["tee_type"] = tee_type
-    return Built(json.dumps(document).encode(), quote, gpu, quote[48 + 520 : 48 + 584])
+    if bound:
+        document.update(
+            {"gpu_evidence_raw": gpu_text, "nvswitch_evidence_raw": switch_text, "workload": load}
+        )
+    for name, value in (outer_changes or {}).items():
+        if value is None:
+            document.pop(name, None)
+        else:
+            document[name] = value
+    rd = quote[48 + 520 : 48 + 584]
+    gpu_nonce = nonce.key_binding(evidence_nonce, inst.e2e_pubkey).hex() if bound else rd[:32].hex()
+    return Built(json.dumps(document).encode(), quote, gpu, rd, gpu_nonce)
 
 
 def report_sha256s(gpus: list[dict[str, Any]]) -> list[str]:
     return [hashlib.sha256(base64.b64decode(g["evidence"])).hexdigest() for g in gpus]
 
 
-def gpu_answer(built: Built, **changes: Any) -> Any:
-    """The recorded NRAS exchange for ``built``'s GPU evidence under its REPORTDATA[0:32]
-    (``tests.fakes.nras.answer_for``; ``changes`` as it takes them)."""
-    return fake_nras.answer_for(built.gpu_evidence, built.report_data[:32].hex(), **changes)
+def gpu_answer(built: Built, *, nonce_hex: str | None = None, **changes: Any) -> Any:
+    """The recorded NRAS exchange for ``built``'s GPU evidence under its GPU nonce (REPORTDATA[0:32],
+    or n in the bound form; ``nonce_hex`` another; ``tests.fakes.nras.answer_for``; ``changes`` as
+    it takes them)."""
+    return fake_nras.answer_for(built.gpu_evidence, nonce_hex or built.gpu_nonce, **changes)
 
 
 @dataclass

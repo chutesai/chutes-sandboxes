@@ -25,7 +25,8 @@ The steps, one line each on standard output:
      ``--collateral-source``, Intel PCS by default);
    - ``gpu``: NVIDIA's verdict on the instance's GPUs, asked of NVIDIA's Remote Attestation
      Service directly: ``POST https://nras.attestation.nvidia.com/v4/attest/gpu`` (no key) with
-     every GPU's evidence under REPORTDATA[0:32] of the quote (``chutes_sandboxes.e2ee.nras``).
+     every GPU's evidence under the GPU nonce (``chutes_sandboxes.e2ee.nras``): REPORTDATA[0:32]
+     of the quote, or n for VM image 1.6.0's bound evidence (``checks.gpu_nonce``).
 6. ``gpu keys``: ``GET https://nras.attestation.nvidia.com/.well-known/jwks.json`` (no key), once,
    after every instance's NRAS call: NVIDIA's key set, which the answers are verified under (a set
    fetched after them names every key they were signed with).
@@ -83,7 +84,9 @@ from chutes_sandboxes.e2ee.checks import (
     INSTANCE_CHECKS,
     InstanceVerdict,
     QuoteVerifier,
+    binds_key,
     check_response,
+    gpu_nonce,
     verify_instance,
 )
 from chutes_sandboxes.e2ee.chute_evidence import (
@@ -106,7 +109,7 @@ from chutes_sandboxes.e2ee.measurements import (
     MeasurementList,
     parse_measurements,
 )
-from chutes_sandboxes.e2ee.nonce import key_binding, random_nonce
+from chutes_sandboxes.e2ee.nonce import random_nonce
 
 DEFAULT_E2E_BASE = "https://api.chutes.ai"
 E2E_PATH = "/v1/chat/completions"
@@ -271,7 +274,7 @@ def default_deps() -> Deps:
     except E2EEError as exc:
         raise MissingExtra(str(exc)) from None
     offline_quote_verifier()
-    nras.load_policy()
+    nras.load_policies()
     return Deps(verify_quote=None, fetch_collateral=intel_collateral)
 
 
@@ -626,8 +629,10 @@ def dry_run_lines(options: Options, site: str | None) -> list[str]:
     e2e, llm = options.e2e_base, options.llm_origin
     gpu = (
         f"POST {nras.NRAS_ATTEST_URL} (no key, Content-Type: application/json) for each instance "
-        "with evidence: every GPU's evidence and certificate under REPORTDATA[0:32] of its quote, "
-        f"claims version {nras.CLAIMS_VERSION} (NVIDIA SDK 2.7.3's request form); then GET "
+        "with evidence: every GPU's evidence and certificate under the GPU nonce (REPORTDATA[0:32] "
+        "of its quote, or n for VM image 1.6.0's bound evidence), "
+        f"claims version {nras.CLAIMS_VERSION} (NVIDIA SDK 2.7.3's request form), or "
+        f"{nras.VERSIONED_CLAIMS_VERSION} when their reports have NVIDIA's versioned layout; then GET "
         f"{nras.NRAS_JWKS_URL} (no key) once, after the last of them: NVIDIA's key set"
     )
     own_route = (
@@ -678,7 +683,8 @@ def dry_run_lines(options: Options, site: str | None) -> list[str]:
         "step 7 checks: I1-I7 for each instance, offline (I3: chutes-attest offline DCAP over "
         "the step-5 collateral; I6: the step-2 list; I7: NVIDIA's step-6 answer verified under "
         f"its key set and appraised with chutes-api nv-attest's policy (sha256 "
-        f"{nras.POLICY_SHA256[:16]}...) under the rule for the GPUs' architecture (HOPPER: "
+        f"{nras.POLICY_SHA256[:16]}..., or {nras.VERSIONED_POLICY_SHA256[:16]}... for claims "
+        f"{nras.VERSIONED_CLAIMS_VERSION}) under the rule for the GPUs' architecture (HOPPER: "
         f"{nras.PPCIE_PER_GPU_MODE}, BLACKWELL: {nras.NVLE_MODE}), the matched row's GPU count, "
         "switch evidence absent)",
         f"step 8 chat: {call}",
@@ -1269,11 +1275,12 @@ class Check:
         return collateral
 
     async def _gpu(self, iid: str, result: InstanceResult) -> None:
-        """Step 5's ``gpu``: NVIDIA's answer on the instance's GPUs (``nras``), asked under
-        REPORTDATA[0:32] of its quote; I7 checks it in step 7."""
+        """Step 5's ``gpu``: NVIDIA's answer on the instance's GPUs (``nras``), asked under the
+        GPU reports' nonce (``checks.gpu_nonce``: REPORTDATA[0:32] of its quote, or n in the VM
+        image 1.6.0 form); I7 checks it in step 7."""
         evidence = result.parsed
         assert evidence is not None
-        nonce = evidence.quote.report_data[:32].hex()
+        nonce = gpu_nonce(evidence, result.nonce, result.listed.e2e_pubkey)
         try:
             request = nras.gpu_request(evidence.gpu_evidence, nonce)
         except E2EEError as exc:
@@ -1307,6 +1314,11 @@ class Check:
             "request_sha256": hashlib.sha256(request).hexdigest(),
         }
         gpus = len(evidence.gpu_evidence)
+        where = (
+            "REPORTDATA[0:32]"
+            if nonce == evidence.quote.report_data[:32].hex()
+            else "n (the VM image 1.6.0 form)"
+        )
         if not fetched.ok:
             failed = failed_line(f"gpu {iid}", "nras", fetched, self.key)
             self.put(Line(failed.check, "unavailable", failed.detail + "; I7 stays unproven"))
@@ -1314,7 +1326,7 @@ class Check:
         self.emit(
             f"gpu {iid}",
             OK,
-            f"NRAS answered {fetched.summary()} for {gpus} GPUs under REPORTDATA[0:32] "
+            f"NRAS answered {fetched.summary()} for {gpus} GPUs under {where} "
             f"{nonce[:16]}... (no key; checked in step 7)",
         )
 
@@ -1604,7 +1616,7 @@ class Check:
             keys = self._top_keys(fetched.body)
             try:
                 evidence = parse_evidence(fetched.body)
-                bound = evidence.quote.report_data[:32] == key_binding(nonce, listed.e2e_pubkey)
+                bound = binds_key(evidence, nonce, listed.e2e_pubkey)
                 detail = (
                     f", v1 evidence (keys {keys}); REPORTDATA binds this nonce and the listed key: "
                     f"{'yes' if bound else 'no'}"
@@ -1639,7 +1651,7 @@ class Check:
                     if item is None:
                         continue
                     covered += 1
-                    if item.quote.report_data[:32] == key_binding(nonce, listed.e2e_pubkey):
+                    if binds_key(item, nonce, listed.e2e_pubkey):
                         bound += 1
                 detail = (
                     f", {len(parsed.entries)} evidence entries "

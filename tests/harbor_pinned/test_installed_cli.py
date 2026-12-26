@@ -445,3 +445,104 @@ async def test_a_variant_trials_environment_gets_its_signed_identity_and_plan_di
         "agent_plan_sha256": canonical_sha256(plan),
     }
     await client.aclose()
+
+
+@pytest.mark.parametrize("root", [False, True])
+async def test_a_card_mode_trial_gives_claude_code_its_compaction_point(
+    tmp_path, monkeypatch, root
+) -> None:
+    """``child.default_runner`` for a card-mode trial (the trial context's ``card_mode`` and
+    ``call_deadline``), in the variant and in installed-CLI root mode: the driver's kwargs carry
+    ``card_mode``, so Claude Code compacts at 45 percent of its own default window; an ordinary trial's
+    kwargs carry neither, and its Claude Code has no compaction override."""
+    import types
+
+    from chutes_sandboxes_runner import child, harbor_run
+    from chutes_sandboxes_runner import sandbox_session as ss
+
+    seen: list[Any] = []
+
+    async def fake_run(spec, *, client, gate, allowed_agents):
+        seen.append(spec)
+        return types.SimpleNamespace(result={"class": "completed"})
+
+    monkeypatch.setattr(harbor_run, "run_harbor_trial", fake_run)
+    plan = {"schema": "chutes.sandbox-egress-plan.v1", "setup": None, "agent": {"allow": []}}
+    spec: dict[str, Any] = {
+        "agent": "claude-code",
+        "model": {"model": MODEL, "max_output_tokens": 4096},
+        "egress": {"allow": [], "plans": {"agent": plan, "grader": None}},
+    }
+    if root:
+        spec.update(schema="chutes.sandbox-run-spec.v6", agent_mode=ss.INSTALLED_CLI_ROOT)
+        assert ss.spec_root_mode(spec)
+    pem = "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n"
+    runner = child.default_runner(
+        {
+            "tasks_root": str(tmp_path),
+            "api_url": "https://sandbox.test",
+            "trials_dir": str(tmp_path),
+            "relay_root_pem": pem,
+        }
+    )
+    for card in (True, False):
+        ctx = child.TrialContext(
+            run_id="run-1",
+            trial_id="trial-1",
+            task_id="task-a",
+            attempt=1,
+            set_doc=SHARED_SET,
+            spec=spec,
+            client=None,  # type: ignore[arg-type]
+            gate=types.SimpleNamespace(context_window=131072, url="http://127.0.0.1:1"),
+            config={},
+            call_deadline=1800.0 if card else None,
+            card_mode=card,
+        )
+        assert await runner(ctx) == {"class": "completed"}
+    carded, ordinary = (trial.agent_kwargs for trial in seen)
+    assert carded["card_mode"] is True and carded["call_deadline"] == 1800
+    assert "card_mode" not in ordinary and "call_deadline" not in ordinary
+    cli = installed_cli.ClaudeCodeRootCli if root else installed_cli.ClaudeCodeCli
+    env = cli(tmp_path, None, **carded).environment()
+    # The card-mode trial's whole environment and argv, exactly: no compaction window (the CLI's
+    # own 200,000 default, so 45 percent gives 81,000), the prompt after "--", and the settings.
+    expected = {
+        "ANTHROPIC_BASE_URL": "https://model-relay.sandbox.chutes.internal:18443",
+        "ANTHROPIC_DEFAULT_HAIKU_MODEL": MODEL,
+        "ANTHROPIC_DEFAULT_OPUS_MODEL": MODEL,
+        "ANTHROPIC_DEFAULT_SONNET_MODEL": MODEL,
+        "ANTHROPIC_MODEL": MODEL,
+        "ANTHROPIC_SMALL_FAST_MODEL": MODEL,
+        "API_TIMEOUT_MS": "3660000",
+        "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "45",
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "4096",
+        "CLAUDE_CODE_SUBAGENT_MODEL": MODEL,
+        "DISABLE_AUTOUPDATER": "1",
+        "DISABLE_BUG_COMMAND": "1",
+        "DISABLE_ERROR_REPORTING": "1",
+        "DISABLE_TELEMETRY": "1",
+    }
+    if root:
+        expected.update(
+            {
+                "ANTHROPIC_API_KEY": "chutes-relay-trial-token",
+                "HOME": "/root",
+                "IS_SANDBOX": "1",
+                "NODE_EXTRA_CA_CERTS": "/etc/chutes-relay/relay-root.pem",
+            }
+        )
+    assert env == expected
+    assert cli(tmp_path, None, **carded).argv("- a task") == [
+        "/usr/local/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+        "-p",
+        "--dangerously-skip-permissions",
+        "--settings",
+        '{"skipWebFetchPreflight":true}',
+        "--",
+        "- a task",
+    ]
+    plain = cli(tmp_path, None, **ordinary).environment()
+    assert "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE" not in plain
+    assert plain["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] == "131072"

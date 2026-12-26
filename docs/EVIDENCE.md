@@ -37,6 +37,12 @@ chutesai/chutes-sandbox-runtime at ecae6764 as its submodule.
   sandbox created from another account's private image.
 - **Format.** `application/x-tar`, built on the fly as POSIX ustar: sorted members, `mtime` 0,
   uid and gid 0, no compression. `Content-Length` is computed in advance from the member sizes.
+- **Size and digest.** The reply states the archive's size and sha256 in `X-Sandbox-Export-Bytes`
+  and `X-Sandbox-Export-Sha256`, whatever a proxy on the way does with `Content-Length`. Compare
+  them before you check the export; client 0.8.11 does, and fetches again a download that is not
+  those bytes. They say the transfer was whole, nothing about the evidence: section 7's checks do
+  that. An export that is already stored keeps its sha256 (a batch's manifest names it as
+  `export_sha256`); one of a run that has not ended is built for each request.
 - **Refusal.** A hit of the export guard (section 4) refuses the export with 500
   `bundle_secret_hit`.
 
@@ -317,12 +323,18 @@ each is available.
    the instance and its key; the evidence was asked at its fixed URL under the nonce derived from
    the runner session and the chute; Intel's DCAP over the collateral document rebuilt from the
    recorded Intel PCS answers and their issuer chains, at the verdict's recorded time;
-   REPORTDATA binds the nonce and the key, and the certificate whose RSA key signed the attested
-   body; the quote matches a row of the recorded list; NVIDIA's recorded answer verifies under
+   REPORTDATA binds the nonce and the key (from Chutes VM image 1.6.0 hashed with the pod's
+   workload and the evidence returned with the quote, the workload naming the model's chute and,
+   when the listing gives one, the listed launch config, the image digest recorded and not
+   compared), and the certificate
+   whose RSA key signed the attested body; the quote matches a row of the recorded list whose VM
+   image writes the evidence's form; NVIDIA's recorded answer verifies under
    the recorded key set up to the pinned intermediates at its recorded time and passes nv-attest's
    appraisal with exactly the row's GPU count under the rule for the GPUs' architecture
    (Protected-PCIe mode for Hopper, multi-GPU passthrough mode for Blackwell), or, from client
-   0.5.2, exactly one Blackwell GPU signing single-GPU passthrough mode (SPT); then each recorded
+   0.5.2, exactly one Blackwell GPU signing single-GPU passthrough mode (SPT), and from VM image
+   1.6.0 NVSwitch evidence naming no switch (an instance whose VM is given NVSwitches, among the
+   published 1.6.0 classes an 8-GPU H200 host, is refused); then each recorded
    field
    against that recomputation; and every chat call encrypted to an instance passed before it,
    under its key, its stored reply a chat completion naming the model.
@@ -346,9 +358,19 @@ the Protected-PCIe setup between them were not checked; for Blackwell, the NVLin
 between them, the NVSwitches and the host's NVLink fabric management were not checked; for one
 Blackwell GPU signing single-GPU passthrough mode, the instance runs as a pod on 1 of its TDX
 VM's GPUs: the VM and that GPU were attested, and the VM's other GPUs and the other chutes' pods
-that share the VM were not checked);
-which Chutes deployment answered was chosen by Chutes, the model name is the one it
-reports, and the weights are not attested. Chutes runs both the site and the inference API: these
+that share the VM were not checked). Evidence of a VM image before 1.6.0 shows
+that a genuine, measured VM quoted the key; it shows neither who asked for the quote nor which
+chute.
+From VM image 1.6.0 the measured guest names the chute and launch config of the pod that asked;
+the runner checks the chute, and the launch config when the listing gives one, and records the
+image digest without comparing it. Which key a pod asks a quote for is up to its chute's image.
+On VM image 1.6.0 and later an instance whose NVSwitch evidence names a switch is
+refused (switch evidence is not appraised), so an instance whose VM is given NVSwitches does not
+pass; among the published 1.6.0 classes those are the 8-GPU H200 hosts (B200 and B300 hosts
+manage their NVSwitches themselves and the VM sees none). A streamed reply arrives in chunks that
+the instance sealed one by one. The runner refuses a changed, added or repeated chunk and a reply
+that ends early; which chunks arrive, and in what order, rests on the route that relays them. Which
+Chutes deployment answered was chosen by Chutes, the model name is the one it reports, and the weights are not attested. Chutes runs both the site and the inference API: these
 checks separate the two services, not either from Chutes; and the runner build that made the
 checks is the operator's choice, named by its build record's digest. The offline verifier names
 it in every verified run line and, with `--runner-digest`, refuses a run whose runner image is
@@ -360,9 +382,11 @@ tests gave while they could reach them. The agent's patch runs with the same acc
 fetch from or send to those hosts while it is graded, and what it fetches is not part of the
 exported diff. The export does not show what those third-party hosts answered, or that they
 answered as they did when the task was admitted: the grade can depend on them, and the label says
-so. Egress rules are a host and its ports, not a path, so a grader that can reach
-`packages.nodebb.org`, `raw.githubusercontent.com` or `registry.npmjs.org` could fetch the task
-project's own later source, the fix included, while it runs the agent's patch. Such a trial is
+so. Egress rules are a host and its ports, not a path, so a grader that can reach a
+host that serves the task project's source could fetch the project's own later source, the fix included, while it runs the agent's patch. These hosts are
+`chutes_sandboxes.plans.SOURCE_SERVING_HOSTS`: code hosts, package registries, distributions'
+archives, documentation sites that publish their project's modules, and archives of these, each
+name with every host below it. Such a trial is
 graded and labelled but is not leaderboard-eligible: its label carries `leaderboard_eligible:
 false` and `ineligible_reason: "grading_host_can_serve_source"`, and its line reads "online
 grading, not leaderboard-eligible (a grading host can serve the project's own later source):
@@ -775,15 +799,20 @@ output no longer starts with it; no check reads that serial, and every other war
   ineligible_reason}` built from known fields, the hosts the spec's grader plan reaches and its
   digest, the `reason` of the entry R3's statement check verified when it gives the plan, else
   null, never text from an unverified list, and the eligibility exception: `leaderboard_eligible`
-  false with `ineligible_reason` `grading_host_can_serve_source` when a host is in
-  `plans.SOURCE_SERVING_HOSTS`, else true and null; a signed entry, listed or excluded, whose
+  false with `ineligible_reason` `grading_host_can_serve_source` when a host is one of
+  `plans.SOURCE_SERVING_HOSTS` or below one, else true and null; a signed entry, listed or excluded, whose
   `grading_network` the list's rules (`catalog.grading_network_entry_problem`) refuse fails R3;
   null for offline grading; `{}` for a run without patch transfer), "online grading:
   <host:ports, ...>" in the verified line and each trial's `--details` line ("online grading, not
   leaderboard-eligible (a grading host can serve the project's own later source): <host:ports,
   ...>" for such a trial, whose report's `leaderboard_eligible` is false); the hosts of every
   phase of a plan of another shape, so a label never reads offline for a grader that could reach
-  a host. R4: J12
+  a host. **Storage class** (client 0.8.11): R3 also requires each trial task's `storage_class` in
+  the spec to be the one the signed list's entry of the task gives, listed or excluded, whatever
+  its reason (`catalog.storage_class_of`; none for a task without one), for model and oracle runs
+  alike; another fails R3, naming the task and `storage_class_mismatch`. J5 then holds the
+  `runtime` of every isolated TD of the task to it: runtime policy `scratch` for `"scratch"`, the
+  policy the image's size selects without one, and none for a class the client does not know. R4: J12
   recomputed (`tee_type` allowed by `tee_requested`, every TD's session on it). R5 with
   `--client-nonce`: the spec and the signed manifest carry the nonce. R6 (client 0.4.0): J14
   recomputed offline by the shared evaluator over the export's bytes, the members' ledgers
@@ -828,13 +857,33 @@ output no longer starts with it; no check reads that serial, and every other war
     the same rule once its image carries this client); I4 and I5 (the key binding, the
     certificate's key hash and its RSA signature over the
     signed attested body); I6 against the recorded list; **I7** nv-attest's whole appraisal of
-    NVIDIA's recorded answer (the recorded request must be exactly these GPUs' evidence under
-    REPORTDATA[0:32]) under the recorded key set at the answer's recorded time, every token up to
-    a pinned NRAS intermediate, with the rule for the GPUs' architecture (`ppcie-per-gpu` for
+    NVIDIA's recorded answer (the recorded request must be exactly these GPUs' evidence under the
+    nonce their reports carry: REPORTDATA[0:32], or `n` for VM image 1.6.0's bound evidence,
+    whose NVSwitch evidence must name no switch) under the recorded key set at the answer's
+    recorded time, every token up to
+    a pinned NRAS intermediate, in the claims version the GPUs' own signed reports are judged in
+    (below), with the rule for the GPUs' architecture (`ppcie-per-gpu` for
     Hopper, `nvle` for Blackwell, any other refused) and the matched row's GPU count; then the
     verdict's recorded key digest, quote digest, TCB status, collateral dates,
     measurement, GPU count and GPU verdict against the recomputation (a GPU policy other than
     this client's is named, not failed: the client appraises under its own);
+
+    **GPU report layouts** (client 0.8.11). Newer NVIDIA drivers write part of a GPU's signed
+    report in a new layout, which NVIDIA's service judges only in its claims version 4.0. The
+    signed bytes say which layout a report has (the new one's data begins `NVDAOD`), never a driver
+    version, and each layout has one claims version: 3.0 for the earlier one, and 4.0
+    for the new one. I7 and J13 require it of the recorded request, NVIDIA's tokens and the
+    recorded verdict (`gpu.claims_version`). In 4.0 every condition of 3.0 holds, and on every GPU
+    also: its token names 4.0; the revocation answers behind its certificates are signed and fresh;
+    and NVIDIA lists no signed value below its minimum. I7's detail names four refusals:
+    `gpu_layout_unknown` (a layout version this client does not read), `gpu_layout_mixed` (GPUs of
+    one instance with different layouts), `gpu_below_minimum`, and NVIDIA's error 4024 (a report
+    that NVIDIA wants asked in a newer claims version than its layout's). The runner VM refuses the
+    first two without asking NVIDIA. The last two are added to the refusal that NVIDIA's own
+    verdict gives, from GPU tokens whose signatures verify. When only a revocation answer is unconfirmed the runner VM has
+    no verdict: the instance is `unavailable` for that run, as after an error of NVIDIA's service;
+    an export whose runner passed such an instance fails R7. Clients before 0.8.11 refuse the
+    new layout and the export of a run that used it;
   - **every chat call:** encrypted at Chutes' invoke URL to the model's chute, to an instance
     passed before the call, under its verified key; a completed one decrypted (`aead` `ok`), its
     recorded model the run's, and its stored reply a `chat.completion` naming the model list's

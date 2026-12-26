@@ -134,7 +134,7 @@ def deps(chutes: FakeChutes, clock: Clock | None = None, **kw: Any) -> attest.De
     return attest.Deps(
         now=lambda: AT,
         verify_quote=kw.pop("verify_quote", chutes.intel),
-        nvidia_policy=fake_nras.test_policy(),
+        nvidia_policy=fake_nras.test_policies(),
         quote_identity=intel_pcs.quote_identity,
         monotonic=clock or Clock(),
         sleep=kw.pop("sleep", _nosleep),
@@ -338,7 +338,7 @@ async def test_an_honest_tee_run_attests_then_encrypts_every_call(tmp_path, monk
         assert e2ee["e2e_pubkey_sha256"] == verdict["e2e_pubkey_sha256"]
         assert e2ee["e2e_path"] == ss.E2EE_PATH
         sent = body(td, chat["request_sha256"])
-        assert json.loads(sent)["model"] == MODEL and json.loads(sent)["stream"] is False
+        assert json.loads(sent)["model"] == MODEL and json.loads(sent)["stream"] is True
         outcome = done[chat["call_id"]]
         assert outcome["e2ee"]["aead"] == "ok" and outcome["e2ee"]["response_model"] == MODEL
         reply = json.loads(body(td, outcome["response_sha256"]))
@@ -347,9 +347,9 @@ async def test_an_honest_tee_run_attests_then_encrypts_every_call(tmp_path, monk
     for invoked in chutes.invoked:
         headers = invoked["headers"]
         assert headers["x-chute-id"] == CHUTE and headers["x-instance-id"] == IDS[0]
-        assert headers["x-e2e-stream"] == "false"
+        assert headers["x-e2e-stream"] == "true"  # an agent trial's call is streamed
         assert headers["x-e2e-path"] == "/v1/chat/completions"
-        assert invoked["body"]["stream"] is False
+        assert invoked["body"]["stream"] is True
     # Nothing on the plaintext route; each body under its purpose's kind.
     assert not [r for r in chutes.requests if r.url.path.endswith("/chat/completions")]
     stored = kinds(td)
@@ -1262,10 +1262,17 @@ async def test_a_reply_naming_another_model_fails_i8_and_latches(tmp_path, monke
 
 async def test_a_bounded_decompression_refuses_a_gzip_bomb(tmp_path) -> None:
     """The decrypted reply inflates at most 16 MiB: a bomb is a reply that
-    does not decrypt to a usable body, and the trial latches."""
+    does not decrypt to a usable body, and the trial latches. A whole answer (a QA run's gates
+    send the call whole; a streamed answer carries no gzip and is bounded as it is assembled,
+    tests/unit/test_runner_e2ee_stream.py)."""
     from chutes_sandboxes.e2ee import crypto
 
     chutes = make_chutes()
+    whole = chatting()
+
+    async def runner(ctx):
+        ctx.gate.e2ee_stream = False
+        return await whole(ctx)
 
     def bomb(request: httpx.Request) -> httpx.Response:
         inst = chutes.instance(request.headers["x-instance-id"])
@@ -1278,7 +1285,7 @@ async def test_a_bounded_decompression_refuses_a_gzip_bomb(tmp_path) -> None:
         return httpx.Response(200, content=handle.e2e_encrypt_response(ctx, inflated))
 
     chutes.invoke_answers.append(bomb)
-    td = await e2ee_td(tmp_path, chutes)
+    td = await e2ee_td(tmp_path, chutes, runner=runner)
     await asyncio.wait_for(td.start(), 60)
     (chat,) = of(td, "chat")
     outcome = outcomes(td)[chat["call_id"]]
@@ -1947,13 +1954,21 @@ async def test_an_instance_failure_answer_is_sent_at_once_to_another_attested_in
     assert set(found["trials"].values()) == {"pass"}
 
 
-async def test_an_instance_failure_with_no_other_attested_instance_latches_naming_it(
-    tmp_path, call_waits
+async def test_an_instance_failure_with_no_other_attested_instance_goes_to_it_after_the_backoff(
+    tmp_path, monkeypatch
 ) -> None:
-    """Only one attested instance, and it answers 500: the call is never sent back to it. A
-    fresh listing names no other, so the call follows the existing path and the trial latches,
-    with no attestation note, its cause in the fixed form. Another call still goes to the only
-    instance, cooling down or not (no other attested instance exists)."""
+    """Only one attested instance, and it answers 500: the call is not sent back to it at once. A
+    fresh listing names no other (``choose`` says so at once, ``others_now``), so the call waits
+    the backoff and the instance is allowed again, cooling down as it is; the call completes
+    there. Another call still goes to the only instance, cooling down or not (no other attested
+    instance exists)."""
+    waits: list[float] = []
+
+    def backoff(attempt: int) -> float:
+        waits.append(attempt)
+        return 0.0
+
+    monkeypatch.setattr(gate_module, "_backoff", backoff)
     chutes = make_chutes(1)
     chutes.invoke_answers.append(
         httpx.Response(500, json={"detail": "Instance returned status 500"})
@@ -1963,34 +1978,26 @@ async def test_an_instance_failure_with_no_other_attested_instance_latches_namin
     async def runner(ctx):
         gate = ctx.gate
         gate.start_trial(ctx.trial_id, ctx.attempt)
-        with pytest.raises(gate_module.GateRefused) as info:
-            await gate.chat([{"role": "user", "content": "one"}])
+        answer = await gate.chat([{"role": "user", "content": "one"}])
         loop = asyncio.get_running_loop()
         other = await gate.e2ee.choose(gate.state, loop.time() + 5, set())
-        seen.append((gate.state, str(info.value), other.instance_id, set(gate.e2ee.cooling)))
+        seen.append((gate.state, answer, other.instance_id, set(gate.e2ee.cooling)))
         await gate.finish_trial()
         return trial_result(ctx, "failed")
 
     td = await e2ee_td(tmp_path, chutes, runner=runner)
     await asyncio.wait_for(td.start(), 60)
-    ((state, message, other, cooling),) = seen
-    cause = "instance failure: upstream 500 after 1; no other attested instance"
-    assert (state.latch_detail, state.latch_note, state.latch_cause) == (
-        "model_provider_error",
-        None,
-        cause,
-    )
-    assert state.instance_failure_cause == state.named_cause == cause
-    assert claim_message(state) == f"the model gate latched: {cause}"
-    assert message == "instance failure: no other attested instance"
+    ((state, answer, other, cooling),) = seen
+    assert isinstance(answer, dict) and not state.latched
     assert other == IDS[0] and cooling == {IDS[0]}
-    (chat,) = of(td, "chat")
-    assert outcomes(td)[chat["call_id"]]["http_status"] == 500
-    listings = of(td, "e2e_instances")
-    # Prepare's, then the fresh listings of the call's looks while it waited.
-    assert listings[0]["trial_id"] is None and len(listings) >= 3
-    assert all(a["trial_id"] is not None for a in listings[1:])
-    assert j6(td, chat["trial_id"]) == ("pass", None)
+    assert waits == [2]  # the backoff before the second wire attempt
+    first, second = of(td, "chat")
+    assert outcomes(td)[first["call_id"]]["http_status"] == 500
+    assert outcomes(td)[second["call_id"]]["status"] == "completed"
+    assert first["e2ee"]["instance_id"] == second["e2ee"]["instance_id"] == IDS[0]
+    assert j6(td, first["trial_id"]) == ("pass", None)
+    found = j13(td, monkeypatch)
+    assert found["findings"] == [] and found["run"] == "pass"
 
 
 async def test_the_cool_down_ends_only_with_a_listing_fetched_after_it(tmp_path) -> None:
@@ -2089,12 +2096,20 @@ async def test_the_deadline_passing_after_an_instance_failure_names_it(
     assert len(of(td, "chat")) == 1 and len(chutes.invoked) == 0
 
 
-async def test_instance_failures_count_against_the_calls_resend_bound(
+async def test_instance_failures_count_against_the_calls_resends_at_once(
     tmp_path, monkeypatch
 ) -> None:
-    """An instance failure's resend is counted with 403's and 404's against MAX_PROMPT_RETRIES
-    (here 0): past it the trial latches naming the instance failure, with no attestation note."""
+    """An instance failure's resend at once is counted with 403's and 404's against
+    MAX_PROMPT_RETRIES (here 0): past it the call does not latch; it waits its backoff, every
+    instance allowed again, and the next attempt completes."""
     monkeypatch.setattr(gate_module, "MAX_PROMPT_RETRIES", 0)
+    waits: list[int] = []
+
+    def backoff(attempt: int) -> float:
+        waits.append(attempt)
+        return 0.0
+
+    monkeypatch.setattr(gate_module, "_backoff", backoff)
     chutes = make_chutes(2)
     chutes.invoke_answers.append(
         httpx.Response(500, json={"detail": "Instance returned status 500"})
@@ -2104,16 +2119,19 @@ async def test_instance_failures_count_against_the_calls_resend_bound(
     async def runner(ctx):
         gate = ctx.gate
         gate.start_trial(ctx.trial_id, ctx.attempt)
-        with pytest.raises(gate_module.GateRefused):
-            await gate.chat([{"role": "user", "content": "one"}])
-        seen.append((gate.state.latch_note, gate.state.named_cause))
+        answer = await gate.chat([{"role": "user", "content": "one"}])
+        seen.append((gate.state.latched, answer))
         await gate.finish_trial()
         return trial_result(ctx, "failed")
 
     td = await e2ee_td(tmp_path, chutes, runner=runner)
     await asyncio.wait_for(td.start(), 60)
-    assert seen == [(None, "instance failure: upstream 500 after 1")]
-    assert len(of(td, "chat")) == 1
+    ((latched, answer),) = seen
+    assert not latched and isinstance(answer, dict)
+    assert waits == [1]  # the one backoff, after the first attempt
+    first, second = of(td, "chat")
+    assert outcomes(td)[first["call_id"]]["http_status"] == 500
+    assert outcomes(td)[second["call_id"]]["status"] == "completed"
 
 
 class CutBody(httpx.AsyncByteStream):
@@ -2152,24 +2170,41 @@ ENDS: dict[str, dict[str, Any]] = {
 }
 
 
+# Each far end's end: its outcome's status and error code, and the response's status and the
+# body's bytes that came after its head (none before a head). A lost reply is outcome_unknown; a
+# 429 cut after its head is handled as that 429.
+LOST: dict[str, tuple[str, str, int | None, int | None]] = {
+    "connection lost": ("outcome_unknown", "connection_ended_remote_protocol_error", None, None),
+    "read error": ("outcome_unknown", "connection_ended_read_error", None, None),
+    "malformed response": (
+        "outcome_unknown",
+        "malformed_reply_remote_protocol_error",
+        None,
+        None,
+    ),
+    "a 200 cut after its head": ("outcome_unknown", "reply_cut_remote_protocol_error", 200, 11),
+    "a 429 cut after its head": ("failed", "upstream_429_other", 429, 11),
+    "a 429 reset after its head": ("failed", "upstream_429_other", 429, 11),
+}
+
+
 @pytest.mark.parametrize("end", [*ENDS, "trial ended"])
 async def test_an_encrypted_call_ended_without_a_reply_carries_its_e2ee_form(
     tmp_path, monkeypatch, end
 ) -> None:
     """J6's other cases of an encrypted call without a reply: the far end ends the connection
-    before an answer (before the deadline: closed, or reset while the answer is read), the
-    connection to Chutes fails, and the trial ends (Harbor's agent phase) while the call is in
-    flight. Each is ``outcome_unknown`` with ``E2EE_UNOPENED`` and J6 passes.
+    before an answer (closed, or reset while the answer is read), a response is cut after its
+    head (a 200, or a 429 whose Retry-After was read) or is not HTTP, and the trial ends
+    (Harbor's agent phase) while the call is in flight. Each is ``outcome_unknown`` with
+    ``E2EE_UNOPENED`` and J6 passes.
 
-    A connection the far end ended before a reply is an instance failure, as no reply by the
-    deadline is: the instance cools down and the result names it in its fixed form. The trial's
-    end is not the instance's: it is not an instance failure, and the result names no cause. (A
-    failed connection is resent:
-    ``test_a_request_that_could_not_be_sent_goes_to_another_attested_instance``.)
-
-    Only an end before any response arrived is an instance failure. A response whose head arrived
-    and whose body was cut (a 200, or a 429 whose Retry-After was read) and a malformed response
-    latch with no cool-down (a cut 429 is not waited out and resent: its outcome is unknown)."""
+    The far end's ends are lost replies (gate.py module docstring, "Lost replies"): each has its
+    error code and the bytes that came after a head stored as its response, nothing cools down,
+    and the call is sent again and completes; a 429 cut after its head is handled as that 429
+    (its Retry-After held, then sent again). The trial's end is not the instance's: the result
+    names no cause. (A failed connection is resent:
+    ``test_a_single_blip_at_the_gateway_is_resent_after_the_backoff_not_latched``.)"""
+    monkeypatch.setattr(gate_module, "_backoff", lambda attempt: 0.0)
     chutes = make_chutes(2)
     seen: list[Any] = []
 
@@ -2183,8 +2218,10 @@ async def test_an_encrypted_call_ended_without_a_reply_carries_its_e2ee_form(
                     break
                 await asyncio.sleep(0.01)
             gate.end_agent_phase()
-        with pytest.raises(gate_module.GateRefused):
-            await call
+            with pytest.raises(gate_module.GateRefused):
+                await call
+        else:
+            assert isinstance(await call, dict)
         seen.append((gate.state, set(gate.e2ee.cooling)))
         await gate.finish_trial()
         return trial_result(ctx, "failed")
@@ -2196,29 +2233,24 @@ async def test_an_encrypted_call_ended_without_a_reply_carries_its_e2ee_form(
     )
     td = await e2ee_td(tmp_path, chutes, runner=runner, provider_transport=transport_)
     await asyncio.wait_for(td.start(), 60)
-    (chat,) = of(td, "chat")
-    _unopened(outcomes(td)[chat["call_id"]])
+    chat, *rest = of(td, "chat")
     ((state, cooling),) = seen
-    if end in ("connection lost", "read error"):
-        cause = "instance failure: the connection ended before a reply"
-        assert state.latch_cause == state.instance_failure_cause == state.named_cause == cause
-        assert state.latch_note is None
-        assert claim_message(state) == f"the model gate latched: {cause}"
-        assert cooling == {IDS[0]}
+    assert cooling == set()
+    if end == "trial ended":
+        assert rest == []
+        _unopened(outcomes(td)[chat["call_id"]])
+        assert state.latch_cause == "the trial ended before the call's outcome"
+        assert state.named_cause is None
+        assert claim_message(state) == "the model gate latched"
     else:
-        if end == "trial ended":
-            cause = "the trial ended before the call's outcome"
-            assert state.latch_cause == cause and state.named_cause is None
-            assert claim_message(state) == "the model gate latched"
-        else:
-            # Named as the provider's: a response cut after its head or not HTTP, with no
-            # cool-down and no resend.
-            error = "ReadError" if end == "a 429 reset after its head" else "RemoteProtocolError"
-            form = "malformed reply" if end == "malformed response" else "reply cut after headers"
-            cause = f"{form} ({error})"
-            assert state.latch_cause == state.provider_cause == state.named_cause == cause
-            assert claim_message(state) == f"the model gate latched: {cause}"
-        assert cooling == set()
+        settled, code, status, received = LOST[end]
+        outcome = outcomes(td)[chat["call_id"]]
+        assert (outcome["status"], outcome["error_code"]) == (settled, code)
+        assert (outcome["http_status"], outcome["response_bytes"]) == (status, received)
+        assert outcome["e2ee"] == gate_module.E2EE_UNOPENED and outcome["usage"] is None
+        (resent,) = rest
+        assert outcomes(td)[resent["call_id"]]["status"] == "completed"
+        assert resent["wire_attempt"] == 2 and not state.latched
     assert j6(td, chat["trial_id"]) == ("pass", None)
     verdict, _at = j6(td, chat["trial_id"], in_the_earlier_form(td, chat["call_id"]))
     assert verdict == "fail"
@@ -2235,12 +2267,14 @@ async def test_a_call_never_returns_to_an_instance_that_failed_it(
     tmp_path, monkeypatch, call_waits
 ) -> None:
     """The first instance answers 500 (it cools down; wire attempt 2 goes to the other), the
-    other answers 404 (dropped for the run). An instance that failed a call is never chosen again
-    for that call, and no later attempt of the call goes to an instance
-    cooling down: a fresh listing names no other, so the trial latches naming the call's last
-    instance failure, with no attestation note, as when no other instance was listed at all.
-    The 404 takes the other out only until a later listing names it (one came
-    while the call waited for its deadline), and never again for this call."""
+    other answers 404 (dropped for the run). An instance that failed a call is not chosen again
+    for that call while another attested instance is listed, and no later attempt of the call
+    goes to an instance cooling down: a fresh listing names no other, so the call would wait the
+    backoff and allow the first again; with no room for it before the deadline the trial latches
+    naming the call's last instance failure, with no attestation note, as when no other instance
+    was listed at all. The 404 takes the other out only until a later listing names it, and
+    never again for this call."""
+    monkeypatch.setattr(gate_module, "_backoff", lambda attempt: 5.0)
     chutes = make_chutes(2)
     chutes.invoke_answers += [
         httpx.Response(500, json=R500),
@@ -2277,7 +2311,8 @@ async def test_a_call_never_returns_to_an_instance_that_failed_it(
     assert message == "instance failure: no other attested instance"
     assert cooling == {IDS[0]} and dropped == set()
     listings = of(td, "e2e_instances")
-    assert listings[0]["trial_id"] is None and len(listings) >= 3  # the waits' fresh listings
+    assert listings[0]["trial_id"] is None and len(listings) >= 2  # the call's fresh listing
+    assert all(a["trial_id"] is not None for a in listings[1:])
     assert j6(td, chats[0]["trial_id"]) == ("pass", None)
     found = j13(td, monkeypatch)
     assert found["findings"] == [] and found["run"] == "pass"
@@ -3031,15 +3066,17 @@ async def test_a_single_blip_at_the_gateway_is_resent_after_the_backoff_not_latc
     assert j6(td, first["trial_id"]) == ("pass", None)
 
 
-async def test_the_gateway_failing_every_attempt_latches_after_the_resend_bound(
+async def test_the_gateway_failing_every_attempt_latches_after_the_charged_failure_bound(
     tmp_path, monkeypatch
 ) -> None:
     """Every attempt's connect fails at the gateway: the call is resent after each backoff (taken
-    at once here) within ``MAX_PROMPT_RETRIES`` (2 here), never cooling or excluding an instance,
-    then latches standing on it in the plaintext path's form, "the request could not be sent
-    after 3", which the result's message names (``fault_cause``)."""
+    at once here) within ``MAX_CHARGED_FAILURES`` (2 here; ``MAX_PROMPT_RETRIES`` does not bound
+    it), never cooling or excluding an instance, then latches standing on it in the plaintext
+    path's form, "the request could not be sent after 3", which the result's message names
+    (``fault_cause``)."""
     monkeypatch.setattr(gate_module, "_backoff", lambda attempt: 0.0)
-    monkeypatch.setattr(gate_module, "MAX_PROMPT_RETRIES", 2)
+    monkeypatch.setattr(gate_module, "MAX_PROMPT_RETRIES", 0)
+    monkeypatch.setattr(gate_module, "MAX_CHARGED_FAILURES", 2)
     chutes = make_chutes(2)
     seen: list[Any] = []
 
@@ -3370,9 +3407,11 @@ async def test_the_same_trial_under_m41s_budget_latches_naming_the_budget(
 
 async def test_every_evidence_resend_counts_against_the_runs_budget(tmp_path, monkeypatch) -> None:
     """Chutes counts every evidence request against the route's bucket, a refused one too, so the
-    budget counts each wire attempt: a newly listed instance's round meets 429s, its resends take
-    the rest of a 3-request budget, and the next round is refused before anything is sent. The
-    trial latches naming the budget."""
+    budget counts each wire attempt: a newly listed instance's round meets a 503 (the round ends,
+    nothing sent again under the run's lock), the next round's request takes the rest of a
+    3-request budget, and the round after it is refused before anything is sent. The trial
+    latches naming the budget. (A 429 gives its unit back and counts against the 429 cap:
+    tests/unit/test_runner_evidence_429.py.)"""
     monkeypatch.setattr(attest, "MAX_EVIDENCE_CALLS", 3)
     chutes = make_chutes(2, nonces_per_instance=1)
     chutes.listing_ids = [IDS[0]]
@@ -3383,7 +3422,7 @@ async def test_every_evidence_resend_counts_against_the_runs_budget(tmp_path, mo
         gate.start_trial(ctx.trial_id, ctx.attempt)
         await gate.chat([{"role": "user", "content": "one"}])
         chutes.listing_ids = [IDS[1]]
-        chutes.status["chute-evidence"] = 429
+        chutes.status["chute-evidence"] = 503
         with pytest.raises(gate_module.GateRefused):
             await gate.chat([{"role": "user", "content": "two"}])
         seen.append((gate.state.latch_note, gate.state.named_cause))
@@ -3397,10 +3436,10 @@ async def test_every_evidence_resend_counts_against_the_runs_budget(tmp_path, mo
     ]
     evidence = of(td, "evidence")
     assert len(evidence) == 3
-    # Prepare's request, then one logical call of two wire attempts (the third was refused).
-    assert [e["wire_attempt"] for e in evidence] == [1, 1, 2]
-    assert len({e["logical_call_id"] for e in evidence[1:]}) == 1
-    assert {outcomes(td)[e["call_id"]]["http_status"] for e in evidence[1:]} == {429}
+    # Prepare's request, then two rounds of one wire attempt each (the third was refused).
+    assert [e["wire_attempt"] for e in evidence] == [1, 1, 1]
+    assert len({e["logical_call_id"] for e in evidence[1:]}) == 2
+    assert {outcomes(td)[e["call_id"]]["http_status"] for e in evidence[1:]} == {503}
     assert len(chutes.invoked) == 1 and len(of(td, "chat")) == 1
 
 
@@ -3702,13 +3741,14 @@ async def test_a_listed_instance_the_evidence_leaves_out_takes_one_round_then_m4
     tmp_path, answer, call_waits
 ) -> None:
     """A two-instance chute whose listing always names both, B left out of the chute's evidence
-    answer (a refusal at Chutes), and the attested A unusable for the call (404: gone; 500: an
-    instance failure). The call takes one round, which cannot decide B; B is not tried again in that
-    call, so no rate wait and no other evidence request, and the trial latches: the 404
-    ``no listed instance ...`` (final), the 500
-    ``instance failure: upstream 500 after 1; no other attested instance``, which v1 and v2 re-run.
-    The call waits (no new round: B stays undecided for the call) until its deadline, so the 404's
-    latch names the 404 it stood on; v1 and v2 still keep it final."""
+    answer (a refusal at Chutes), and the attested A unusable for the call (404: gone, in the
+    API's own form; 500: an instance failure). The call takes one round, which cannot decide B; B
+    is not tried again in that call, so no rate wait and no other evidence request. Only A is left
+    and the call excludes it until its next wait, which the scaled 2 s deadline has no room for
+    (the backoff after attempt 1 is 2 s), so the trial latches: the 404 ``upstream 404: the
+    instance is gone after 1; no other attested instance`` with the attestation's note (final),
+    the 500 ``instance failure: upstream 500 after 1; no other attested instance``, which v1 and
+    v2 re-run."""
     from chutes_sandboxes import batch_rules as br
 
     chutes = make_chutes(2, nonces_per_instance=1)
@@ -3716,12 +3756,13 @@ async def test_a_listed_instance_the_evidence_leaves_out_takes_one_round_then_m4
     chutes.chute_omit = {b}
     clock = VirtualTime()
     states: list[Any] = []
+    detail = "Instance not found" if answer == 404 else "Instance returned status 500"
 
     async def runner(ctx):
         gate = ctx.gate
         gate.start_trial(ctx.trial_id, ctx.attempt)
         await gate.chat([{"role": "user", "content": "one"}])
-        chutes.invoke_answers = [httpx.Response(answer, json={"detail": "x"})]
+        chutes.invoke_answers = [httpx.Response(answer, json={"detail": detail})]
         with pytest.raises(gate_module.GateRefused):
             await gate.chat([{"role": "user", "content": "two"}])
         states.append(gate.state)
@@ -3749,10 +3790,7 @@ async def test_a_listed_instance_the_evidence_leaves_out_takes_one_round_then_m4
         expected = (True, "instance_failure")
         decisions = {br.RERUN_ONE: expected, br.RERUN_TWO: expected}
     else:
-        cause = (
-            "upstream 404: the instance is gone after 1; no listed instance is attested with an"
-            " unused nonce"
-        )
+        cause = "upstream 404: the instance is gone after 1; no other attested instance"
         assert (state.latch_note, state.named_cause) == ("model_attestation_unavailable", cause)
         message = f"the model gate latched: model_attestation_unavailable; {cause}"
         decisions = {br.RERUN_ONE: (False, None), br.RERUN_TWO: (False, None)}
@@ -3911,3 +3949,129 @@ async def test_the_pacer_refuses_past_its_budget_or_room_and_counts_nothing_then
     pacer.refusal = None
     assert pacer.due() is None and pacer.used == 3
     assert pacer.cause() == "attestation_budget_exhausted: 3 evidence requests"
+
+
+# ------------------------------------------------- NVIDIA's versioned GPU report layout
+
+FRESH = "x-nvidia-cert-ocsp-nonce-matches"
+UNCONFIRMED: dict[str, Any] = {
+    "overall": {"x-nvidia-overall-att-result": False},
+    "device": {fake_nras.CHAIN_CLAIMS[1]: {**fake_nras.CHAIN_CLAIM, FRESH: False}},
+}
+
+
+def versioned(chutes: FakeChutes, *indices: int) -> FakeChutes:
+    for index in indices or range(len(chutes.instances)):
+        chutes.instances[index].layout = fake_nras.VERSIONED
+    return chutes
+
+
+@pytest.mark.parametrize("arch", ["HOPPER", "BLACKWELL"])
+async def test_versioned_reports_are_asked_in_claims_4_and_j13_agrees(
+    tmp_path, monkeypatch, arch
+) -> None:
+    """One instance in each layout in one run: each is asked once, in its own claims version, and
+    the shared module recomputes both."""
+    chutes = versioned(make_chutes(2, arch=arch), 1)
+    td = await e2ee_td(tmp_path, chutes)
+    await asyncio.wait_for(td.start(), 60)
+    assert td.finish_body()["state"] == "completed"
+    assert [r["body"]["claims_version"] for r in chutes.nras_requests] == ["3.0", "4.0"]
+    (evidence,) = of(td, "evidence")
+    verdicts = outcomes(td)[evidence["call_id"]]["e2ee"]["instances"]
+    assert [v["verdict"] for v in verdicts] == ["pass", "pass"]
+    assert [(v["gpu"]["claims_version"], v["gpu"]["policy_sha256"]) for v in verdicts] == list(
+        nras.POLICY_SHA256S.items()
+    )
+    found = j13(td, monkeypatch)["instances"]
+    assert [i["recheck"]["I7"]["result"] for i in found] == ["pass", "pass"]
+
+
+@pytest.mark.parametrize("code", ["gpu_layout_unknown", "gpu_layout_mixed"])
+async def test_a_layout_with_no_claims_version_is_refused_and_nvidia_never_asked(
+    tmp_path, code
+) -> None:
+    chutes = make_chutes()
+    (inst,) = chutes.instances
+    if code == "gpu_layout_unknown":
+        inst.layout = (3, 0, 0)
+    else:
+        inst.report = lambda i: fake_nras.spdm_report(
+            label=f"mixed-{i}", layout=fake_nras.VERSIONED if i == 5 else None
+        )
+    td = await e2ee_td(tmp_path, chutes)
+    await asyncio.wait_for(td.start(), 60)
+    _stopped(td, "model_attestation_failed")
+    assert chutes.nras_requests == [] and of(td, "gpu_verdict") == []
+    (evidence,) = of(td, "evidence")
+    (verdict,) = outcomes(td)[evidence["call_id"]]["e2ee"]["instances"]
+    assert verdict["verdict"] == "fail" and verdict["checks"]["I7"] == "fail"
+    assert verdict["gpu"] is None and verdict["gpu_call_id"] is None
+    assert code in verdict["detail"]
+
+
+async def test_an_unconfirmed_revocation_answer_stops_a_run_as_an_nras_503_does(tmp_path) -> None:
+    """The one instance's verdict is open: the run stops unavailable, not failed, after one
+    evidence request."""
+    seen = []
+    for edit in (
+        lambda c: c.nras_changes.update({"*": UNCONFIRMED}),
+        lambda c: c.status.update({"nras": 503}),
+    ):
+        chutes = versioned(make_chutes())
+        edit(chutes)
+        td = await e2ee_td(tmp_path, chutes)
+        await asyncio.wait_for(td.start(), 60)
+        _stopped(td, "model_attestation_unavailable")
+        (evidence,) = of(td, "evidence")
+        (verdict,) = outcomes(td)[evidence["call_id"]]["e2ee"]["instances"]
+        assert not chutes.invoked and verdict["gpu"] is None
+        seen.append((verdict["verdict"], verdict["checks"]))
+    assert seen[0] == seen[1] and seen[0][0] == "unavailable"
+
+
+@pytest.mark.parametrize("change", [UNCONFIRMED, "nras-503"], ids=["unconfirmed", "nras-503"])
+async def test_an_open_verdict_is_not_asked_again_in_the_run_and_spends_one_evidence_request(
+    tmp_path, change, call_waits
+) -> None:
+    """A later instance whose verdict stays open is left out for the rest of the run, exactly as
+    after an NRAS 503: many looks at the listing, one more evidence request, never a call to it;
+    and it is no refusal (the latch names unavailable, and no refused instance). Another run
+    decides it anew."""
+    chutes = versioned(make_chutes(2, nonces_per_instance=1))
+    chutes.listing_ids = [IDS[0]]
+    chutes.chute_omit = {IDS[1]}
+    seen: list[Any] = []
+
+    async def runner(ctx):
+        gate = ctx.gate
+        gate.start_trial(ctx.trial_id, ctx.attempt)
+        await gate.chat([{"role": "user", "content": "one"}])
+        chutes.listing_ids = [IDS[1]]
+        chutes.chute_omit = set()
+        if change == "nras-503":
+            chutes.status["nras"] = 503
+        else:
+            chutes.nras_changes["instance-2"] = change
+        with pytest.raises(gate_module.GateRefused):
+            await gate.chat([{"role": "user", "content": "two"}])
+        seen.append((gate.state.latch_note, gate.e2ee.listed_refusals()))
+        await gate.finish_trial()
+        return trial_result(ctx, "failed")
+
+    td = await e2ee_td(tmp_path, chutes, runner=runner)
+    await asyncio.wait_for(td.start(), 60)
+    assert seen == [("model_attestation_unavailable", None)]
+    asked = of(td, "evidence")
+    assert len(asked) == 2 <= attest.MAX_EVIDENCE_CALLS and len(of(td, "e2e_instances")) > 3
+    (verdict,) = outcomes(td)[asked[1]["call_id"]]["e2ee"]["instances"]
+    assert (verdict["instance_id"], verdict["verdict"]) == (IDS[1], "unavailable")
+    if change != "nras-503":  # a 503 is sent again within its bounds, an answer never
+        assert [r["label"] for r in chutes.nras_requests] == ["instance-1", "instance-2"]
+    assert len(chutes.invoked) == 1
+    # The next run asks again, and passes once NVIDIA confirms.
+    chutes.status.pop("nras", None)
+    chutes.nras_changes.clear()
+    td = await e2ee_td(tmp_path, chutes)
+    await asyncio.wait_for(td.start(), 60)
+    assert td.finish_body()["state"] == "completed"

@@ -9,7 +9,7 @@ which the runner VM fetches itself.
   for all instances, where the per-instance route (``GET /instances/{id}/evidence``, keyed) takes
   one unit per instance.
 - **One nonce** for all instances: each instance binds ``sha256(nonce + its e2e_pubkey)`` into
-  REPORTDATA[0:32] (``nonce.key_binding``), so I4 still binds each listed key. Hosted runs derive
+  its quote (``nonce.key_binding``, in its evidence form), so I4 still binds each listed key. Hosted runs derive
   it from the run and the chute (``nonce.chute_evidence_nonce``); local checks draw one at random.
 
 The answer (chutes-api ``TeeChuteEvidence``; production also sends ``excluded_instance_ids``)::
@@ -31,7 +31,7 @@ of ids). A malformed answer is refused whole (``ChuteEvidenceError``), and nothi
 
 | Status | Meaning | The instance's checks |
 |---|---|---|
-| ``entry`` | exactly one entry names the instance | I1-I7 over the entry (``checks.verify_instance`` with ``evidence=`` the entry and ``chute_id_asked=`` the answer's chute): I1 also requires that the answer was asked for the model's ``chute_id`` (the caller's own, from its recorded model list) and that the entry names the instance; I2 the call's nonce is the expected one (hosted: ``chute_evidence_nonce``); I3 the entry's quote with its collateral; I4 REPORTDATA[0:32] = sha256(call nonce + the listed key); I5 the entry's signed body names the call's nonce and carries the entry's quote and GPU evidence; I6 and I7 the entry's quote and GPUs |
+| ``entry`` | exactly one entry names the instance | I1-I7 over the entry (``checks.verify_instance`` with ``evidence=`` the entry and ``chute_id_asked=`` the answer's chute): I1 also requires that the answer was asked for the model's ``chute_id`` (the caller's own, from its recorded model list) and that the entry names the instance; I2 the call's nonce is the expected one (hosted: ``chute_evidence_nonce``); I3 the entry's quote with its collateral; I4 REPORTDATA[0:32] binds the call nonce and the listed key in the entry's form (``checks``); I5 the entry's signed body names the call's nonce and carries the entry's quote and GPU evidence (and in the bound form its NVSwitch evidence and workload); I6 and I7 the entry's quote and GPUs |
 | ``failed``, ``excluded`` | Chutes names it in ``failed_instance_ids`` or ``excluded_instance_ids`` | none: the instance is ``unavailable`` (no evidence); it is not admitted |
 | ``missing`` | named nowhere: it appeared after Chutes' answer | its own evidence (``GET /instances/{id}/evidence``, keyed; hosted: ``nonce.evidence_nonce``): per-instance evidence is fetched only for instances that appear later |
 

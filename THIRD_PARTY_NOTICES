@@ -8,8 +8,8 @@ those licences require to accompany copies are reproduced at the end of this fil
 
 1. Code, contracts and test vectors from chutes-api
 
-src/chutes_sandboxes/e2ee/nvattest/ (jwks.py, policy.py, policy/gpu_claims_v3.json, spdm.py,
-chain.py, topology.py, and environment.py's MisconfiguredError)
+src/chutes_sandboxes/e2ee/nvattest/ (jwks.py, policy.py, policy/gpu_claims_v3.json,
+policy/gpu_claims_v4.json, spdm.py, chain.py, topology.py, and environment.py's MisconfiguredError)
     chutes-api's GPU appraisal, nv-attest/chutes_nvattest/, copied with the package name changed.
 src/chutes_sandboxes/contracts/edge-retry-routes.json, tests/fixtures/api/
     chutes-api's sandbox API contract (api/sandbox/contract/) and its runner build record vectors.
@@ -159,9 +159,8 @@ src/chutes_sandboxes/shared_openshell_policy.py, runners/chutes_sandboxes_runner
 tests/fixtures/shared/sandbox_egress_plan_v1.json, tests/fixtures/shared/sandbox_member_v1.json,
 tests/fixtures/shared/sandbox_openshell_compiler_v1.json, tests/fixtures/shared/sandbox_gpu_spt_v1.json,
 tests/fixtures/shared/sandbox_runner_v1/, tests/fixtures/shared/sandbox_runner_v3/
-    Byte copies of files of https://github.com/chutesai/chutes-sandbox-runtime at
-    ecae6764fecb5d18fb45a68f367b854e573cb1ae (tools/sync_shared.py names each source and keeps
-    the copies equal to it).
+    Byte copies of files of https://github.com/chutesai/chutes-sandbox-runtime
+    (tools/sync_shared.py names each source and keeps the copies equal to it).
     PolyForm Shield License 1.0.0, as that repository publishes them: its LICENSE, whole, is
     LICENSE-PolyForm-Shield-1.0.0, which begins with the Required Notice "Copyright Chutes Global
     Corp (https://chutes.ai)".

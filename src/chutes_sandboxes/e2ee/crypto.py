@@ -38,6 +38,11 @@ unchanged and byte-compatible with the instance side (chutes SDK ``chutes/entryp
                of a fresh ML-KEM-768 public key made for this request);
     response:  the same shape, encapsulated to that response key, info "e2e-resp-v1", gzip
                inside.
+    stream:    an ``e2e_init`` event carries an ML-KEM-768 ciphertext (1,088 bytes) encapsulated
+               to that response key; the stream key is HKDF-SHA256(shared secret, salt =
+               mlkem_ct[:16], info = "e2e-stream-v1"); each chunk is nonce (12) || ciphertext ||
+               tag (16), ChaCha20-Poly1305 under the stream key with a random nonce and no AAD,
+               over the chunk's bytes as the instance's server wrote them (no gzip).
 
 What the port changes, none of it on the wire:
 
@@ -54,15 +59,18 @@ What the port changes, none of it on the wire:
   with which anyone could forge a reply) exists only inside ``build_request`` and is never
   returned.
 - **gzip is deterministic** (``mtime=0``), so the blob does not carry the sender's clock.
-- **The stream envelope ("e2e-stream-v1") is not ported**: its chunks are sealed one by one
-  without a counter, so a relay can drop or reorder them undetected, and no caller
-  streams.
+- **The stream envelope** (``E2EERequest.open_stream``, ``E2EEStream``): the stream key stays in
+  its ``E2EEStream``, which opens one chunk at a time. Its chunks carry no counter: each
+  authenticates as sealed under the stream key, and which of them arrive, and in what order,
+  rests on the relay. ``chutes_sandboxes.e2ee.stream`` refuses a repeated chunk and an answer
+  without its sealed end.
 
 Failures raise ``CryptoError`` with a ``code``: ``key_refused``, ``request_refused`` (and
 ``e2ee_crypto_refused`` or ``too_large`` for a body that is not strict JSON or is over its bound),
-``blob_truncated``, ``blob_too_large``, ``aead_failed`` (the reply does not authenticate under
-this request's key: tampered, or sealed to another key), ``decompress_failed``,
-``plaintext_too_large``, or ``e2ee_extra_missing`` (pqcrypto is not installed).
+``blob_truncated``, ``blob_too_large``, ``aead_failed`` (the reply, or a stream chunk, does not
+authenticate under this request's key: tampered, or sealed to another key),
+``decompress_failed``, ``plaintext_too_large``, ``stream_init_refused`` (an ``e2e_init`` that is
+not 1,088 bytes), or ``e2ee_extra_missing`` (pqcrypto is not installed).
 """
 
 from __future__ import annotations
@@ -95,7 +103,10 @@ MAX_REQUEST_BYTES = 16 * 1024 * 1024
 
 INFO_REQ = b"e2e-req-v1"
 INFO_RESP = b"e2e-resp-v1"
+INFO_STREAM = b"e2e-stream-v1"
 RESPONSE_PK_FIELD = "e2e_response_pk"
+# The smallest stream chunk: a nonce and a tag around no bytes.
+MIN_CHUNK_BYTES = NONCE_SIZE + TAG_SIZE
 
 
 class CryptoError(E2EEError):
@@ -230,6 +241,54 @@ class E2EERequest:
                 code="aead_failed",
             ) from None
         return gunzip_bounded(compressed)
+
+    def open_stream(self, mlkem_ct: bytes) -> E2EEStream:
+        """The stream key of a streamed reply whose ``e2e_init`` carries ``mlkem_ct``, the
+        ML-KEM-768 ciphertext encapsulated to this request's response key (module docstring).
+        Raises ``CryptoError`` ``stream_init_refused`` for a ciphertext that is not 1,088 bytes;
+        one sealed to another key gives a key under which no chunk opens (``aead_failed``)."""
+        if not isinstance(mlkem_ct, (bytes, bytearray)) or len(mlkem_ct) != MLKEM_CT_SIZE:
+            raise CryptoError(
+                f"the stream's e2e_init is not a {MLKEM_CT_SIZE}-byte ML-KEM-768 ciphertext",
+                code="stream_init_refused",
+            )
+        data = bytes(mlkem_ct)
+        shared_secret = _mlkem().decrypt(self._response_sk, data)
+        return E2EEStream(derive_key(shared_secret, data, INFO_STREAM))
+
+
+class E2EEStream:
+    """One streamed reply's key (``E2EERequest.open_stream``): opens its chunks one at a time.
+    The key lives only here; the repr shows nothing of it."""
+
+    __slots__ = ("_aead",)
+
+    def __init__(self, key: bytes) -> None:
+        self._aead = ChaCha20Poly1305(key)
+
+    def __repr__(self) -> str:
+        return "E2EEStream()"
+
+    def __reduce__(self) -> Any:
+        raise TypeError("an E2EEStream holds a key and is never serialized")
+
+    def unseal(self, chunk: bytes) -> bytes:
+        """The bytes of one chunk (nonce || ciphertext || tag). Raises ``CryptoError``
+        ``blob_truncated`` for a chunk shorter than ``MIN_CHUNK_BYTES`` and ``aead_failed`` for
+        one that does not authenticate under the stream key."""
+        if not isinstance(chunk, (bytes, bytearray)) or len(chunk) < MIN_CHUNK_BYTES:
+            raise CryptoError(
+                f"a stream chunk is shorter than its {MIN_CHUNK_BYTES}-byte minimum",
+                code="blob_truncated",
+            )
+        data = bytes(chunk)
+        try:
+            return self._aead.decrypt(data[:NONCE_SIZE], data[NONCE_SIZE:], None)
+        except InvalidTag:
+            raise CryptoError(
+                "a stream chunk does not authenticate under this reply's stream key",
+                code="aead_failed",
+            ) from None
 
 
 def public_key_bytes(e2e_pubkey_b64: str) -> bytes:

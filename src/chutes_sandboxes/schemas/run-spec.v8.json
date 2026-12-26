@@ -74,6 +74,10 @@
               "agent": {"$ref": "#/$defs/identity"},
               "grader": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/identity"}]}
             }
+          },
+          "storage_class": {
+            "$comment": "The task's signed storage class: its isolated sandboxes' runtime policy whatever the image size; absent: by image size",
+            "enum": ["scratch"]
           }
         }
       }

@@ -4,6 +4,14 @@ sandbox-api serves as ``GET /v1/sets``.
 The statement, its envelope and the checks are ``chutes_sandboxes.trust.catalog``'s; this tool
 writes them and never prints key material. Every output is create-only.
 
+**Before anything is signed** (``check``, and inside ``payload`` and ``sign``): a list in which a
+listed task has no passing reference run under its own plan is refused, naming the tasks
+(``reference_run_problems``). A task with a ``grading_network`` or a
+``storage_class`` needs its run's export for that: ``--exports <dir>`` with ``<sha256>.tar`` in it.
+The export's key is derived again with the repository's runner package (``runners/``, or installed).
+
+    python catalog/statement.py check --file catalog/sets.json [--exports <dir>]
+
     python catalog/statement.py keygen --private-out <path> --public-out <path>
 
 An ECDSA P-256 key pair: the private half PKCS#8 PEM, mode 0600, refused inside a git work tree
@@ -47,22 +55,26 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import json
 import os
 import re
 import sys
 import time
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "runners"))
 
 try:
     from cryptography.exceptions import UnsupportedAlgorithm
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import ec, ed25519, padding, rsa
 
+    from chutes_sandboxes import catalog
     from chutes_sandboxes.trust import catalog as tc
 except ModuleNotFoundError as _missing:
     if (_missing.name or "").partition(".")[0] != "cryptography":
@@ -143,8 +155,9 @@ def _window(args: argparse.Namespace) -> tuple[int, int]:
 
 
 def _payload(args: argparse.Namespace, issued_at: int, expires_at: int) -> tuple[bytes, bytes]:
-    """The task list bytes and the payload bytes for ``args``."""
-    task_list = Path(args.file).read_bytes()
+    """The task list bytes and the payload bytes for ``args``; refuses a list that may not be
+    signed (``_check_listed``)."""
+    task_list = _check_listed(args)
     payload = tc.build_payload(
         task_list,
         environment=args.environment,
@@ -154,6 +167,160 @@ def _payload(args: argparse.Namespace, issued_at: int, expires_at: int) -> tuple
         expires_at=expires_at,
     )
     return task_list, tc.payload_bytes(payload)
+
+
+# ------------------------------------------------------------------ before a list is signed
+
+REFERENCE_PASS_MICROS = 1_000_000
+
+
+def reference_run_problems(doc: Mapping[str, Any], exports: str | Path | None = None) -> list[str]:
+    """Why listed tasks of a task list may not be signed as listed, one line per task; ``[]`` when
+    every one has a passing reference run under its own plan. For each listed task of a Harbor set
+    (``SETS_WITHOUT_REFERENCES`` aside): oracle evidence at the full reward, for its own images
+    (``_check_evidence``), whose key names the plans this list gives the task now (``expected_plans``
+    over the set's hosts and the entry's ``grading_network``). That is the list's own word, so a task
+    with a ``grading_network`` or a ``storage_class`` also needs its run's export,
+    ``<exports>/<sha256>.tar`` by the key's ``bundle_sha256``: verified, an oracle run of the set
+    that holds the passing trial, its key derived from the export (the runner's ``oracle_key``, as
+    the generator derives it) equal to the list's, and its spec naming the task's storage class. An
+    export given for any other task is held to the same."""
+    problems: list[str] = []
+    runs: dict[str, Any] = {}
+    for item in doc["sets"]:
+        if item["harness"] != "harbor" or item["set_id"] in catalog.SETS_WITHOUT_REFERENCES:
+            continue
+        for task in item["tasks"]:
+            why = _reference_problem(item, task, None if exports is None else Path(exports), runs)
+            if why is not None:
+                problems.append(f"{item['set_id']}/{task['task_id']}: {why}")
+    return problems
+
+
+def _reference_problem(
+    item: Mapping[str, Any], task: dict[str, Any], exports: Path | None, runs: dict[str, Any]
+) -> str | None:
+    evidence = task.get("evidence")
+    if not isinstance(evidence, dict) or evidence.get("kind") != "oracle":
+        return "listed without a reference run"
+    if evidence.get("reward_micros") != REFERENCE_PASS_MICROS:
+        return f"its reference run did not pass (reward {evidence.get('reward_micros')})"
+    try:
+        catalog._check_evidence(item["set_id"], task)
+    except catalog.CatalogError as exc:
+        return str(exc)
+    key = evidence["key"]
+    allow = item["recommended_allow"]
+    if key["plans"] != catalog.expected_plans(
+        item["harness"], item["grading"]["mode"], allow, task
+    ):
+        return "its reference run had other network plans than the ones this list gives the task"
+    named = [name for name in ("grading_network", catalog.STORAGE_CLASS) if name in task]
+    digest = key.get("bundle_sha256")
+    path = None if exports is None or digest is None else exports / f"{digest}.tar"
+    if path is None or not path.is_file():
+        if not named:
+            return None
+        if digest is None:  # a console sandbox: no export speaks for it
+            return f"{' and '.join(named)}: its reference run is no hosted run with an export"
+        return f"{' and '.join(named)}: its reference run's export is needed ({digest}.tar)"
+    return _export_problem(path, item["set_id"], task, runs)
+
+
+def _export_problem(
+    path: Path, set_id: str, task: Mapping[str, Any], runs: dict[str, Any]
+) -> str | None:
+    from chutes_sandboxes import evidence as ev
+    from chutes_sandboxes import sandbox_session as ss
+
+    try:  # the repository's runner package, which the generator reads too
+        from chutes_sandboxes_runner.evidence import oracle_key, task_tree
+    except ImportError:
+        return "its reference run's export cannot be read here (no chutes_sandboxes_runner)"
+    task_id, wanted = task["task_id"], task.get(catalog.STORAGE_CLASS)
+    key, ref = task["evidence"]["key"], str(task["evidence"]["ref"])
+    digest = str(key["bundle_sha256"])
+    if digest not in runs:
+        try:
+            runs[digest] = ev.verify_export(ev.read_export(path.read_bytes()))
+        except ev.EvidenceError as exc:
+            runs[digest] = exc
+    run = runs[digest]
+    if isinstance(run, Exception) or run.sha256 != digest:
+        return f"its reference run's export {digest} does not verify"
+    trials = run.trials()
+    trial = trials.get(ref.removeprefix("trial:"))
+    if (
+        run.spec.get("agent") != "oracle"
+        or (run.spec.get("set") or {}).get("set_id") != set_id
+        or not run.run_checks_pass()
+        or trial is None
+        or trial.task_id != task_id
+        or trial.deadline_cut
+        or not trial.complete
+        or not trial.scored_completed
+        or (
+            trial.attempt == 2
+            and (
+                trial.j10 != "pass"
+                or any(
+                    t.task_id == task_id and t.attempt == 1 and t.flags.get("allocation_unverified")
+                    for t in trials.values()
+                )
+            )
+        )
+    ):
+        return f"the export {digest} holds no passing reference trial {ref} of the task"
+    try:
+        derived = oracle_key(
+            run,
+            trial,
+            tree_sha256=task_tree(run, trial),
+            runner_record_sha256=str(run.runner_record_sha256),
+        )
+    except ev.EvidenceError as exc:
+        return f"the export {digest} gives no key ({exc})"
+    if derived != key:
+        differs = sorted(name for name in {*derived, *key} if derived.get(name) != key.get(name))
+        return f"its evidence key is not the one its export gives ({', '.join(differs)})"
+    try:
+        ran = {
+            ss.task_storage_class(entry)
+            for entry in run.spec.get("tasks") or []
+            if isinstance(entry, dict) and entry.get("task_id") == task_id
+        }
+    except ss.SessionError:
+        return "its reference run's spec names an unknown storage class"
+    if ran != {wanted}:
+        named = ", ".join(sorted(str(value) for value in ran)) or "no"
+        return f"its reference run used storage class {named}, not the listed {wanted}"
+    return None
+
+
+MAX_SHOWN = 10
+
+
+def _check_listed(args: argparse.Namespace) -> bytes:
+    """The task list's bytes; ``Refused`` when a listed task lacks a passing reference run under
+    its own plan (module docstring)."""
+    task_list = Path(args.file).read_bytes()
+    try:
+        problems = reference_run_problems(json.loads(task_list), args.exports)
+    except (ValueError, KeyError, TypeError) as exc:
+        raise Refused(f"{args.file} is not a task list ({type(exc).__name__}: {exc})") from None
+    if problems:
+        shown = "".join(f"\n  {line}" for line in problems[:MAX_SHOWN])
+        more = f"\n  and {len(problems) - MAX_SHOWN} more" if len(problems) > MAX_SHOWN else ""
+        raise Refused(
+            f"{len(problems)} listed tasks without a passing reference run under their own plan:"
+            f"{shown}{more}"
+        )
+    return task_list
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    print(f"ok {_sha256(_check_listed(args))}: every listed task has its passing reference run")
+    return 0
 
 
 def _now(args: argparse.Namespace) -> float:
@@ -289,6 +456,12 @@ def _statement_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--audience", required=True, help="the stack's origin, https://<host>")
 
 
+def _exports_arg(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+        "--exports", help="reference runs' exports, <sha256>.tar, for tasks with hosts or a class"
+    )
+
+
 def _window_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--sequence", required=True, type=int)
     p.add_argument("--issued-at", type=int, help="Unix seconds (default: now)")
@@ -303,8 +476,12 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("keygen", help="a publisher key pair (ECDSA P-256)")
     p.add_argument("--private-out", required=True)
     p.add_argument("--public-out", required=True)
+    p = sub.add_parser("check", help="whether the list may be signed")
+    p.add_argument("--file", required=True, help="the task list (catalog/sets.json)")
+    _exports_arg(p)
     p = sub.add_parser("payload", help="the payload bytes and signing request")
     _statement_args(p)
+    _exports_arg(p)
     _window_args(p)
     p.add_argument("--out", required=True)
     p.add_argument("--request-out", required=True)
@@ -317,6 +494,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", required=True)
     p = sub.add_parser("sign", help="payload, signature and envelope with a key held by path")
     _statement_args(p)
+    _exports_arg(p)
     _window_args(p)
     p.add_argument("--key", required=True, help="the private key's path (PEM)")
     p.add_argument("--public-key", help="the public key the private key must match (PEM)")
@@ -329,6 +507,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     commands = {
         "keygen": cmd_keygen,
+        "check": cmd_check,
         "payload": cmd_payload,
         "assemble": cmd_assemble,
         "sign": cmd_sign,

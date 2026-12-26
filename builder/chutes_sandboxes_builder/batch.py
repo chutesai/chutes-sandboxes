@@ -152,6 +152,7 @@ from chutes_sandboxes_builder.recipes import (
     swebench_multilingual,
     swebench_pro,
     swebench_sanitize,
+    uncommitted_setup_base,
 )
 from chutes_sandboxes_builder.recipes.swebench_offline import identity_from_config
 from chutes_sandboxes_builder.record import (
@@ -1243,10 +1244,16 @@ def build_task(
     if "grader_ready" in names and spec.set_id not in OWN_GRADER_SETS and not separate:
         # The instance identity (repo, version, environment_setup_commit) from
         # tests/config.json: for the parser's recorded fetches, and for a generated tree only
-        # the owned build tree's rule (recipes.owned_build_tree); nothing else of it is used.
+        # the owned build tree's rule (recipes.owned_build_tree) and, for one reviewed task, its
+        # base commit (recipes.uncommitted_setup_base); nothing else of it is used.
         try:
             config = json.loads((task_dir / "tests" / "config.json").read_text())
             identity = identity_from_config(config)
+            if isinstance(prefetch, Grade41Parser):
+                base_commit = uncommitted_setup_base(
+                    spec.set_id, task_id, config.get("base_commit")
+                )
+                prefetch = Grade41Parser(setup_base=base_commit)
         except (OSError, ValueError) as exc:
             names.remove("grader_ready")
             outcomes["grader_ready"] = TaskOutcome(

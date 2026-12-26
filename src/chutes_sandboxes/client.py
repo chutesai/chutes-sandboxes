@@ -17,6 +17,16 @@
   routes) is never resent after sending. An unknown ``error_code`` is non-retryable. A directory
   download (``get_tar``) refused 429 ``too_many_operations`` is resent past ``max_attempts``, for
   up to ``TAR_BUSY_WAIT_SECONDS`` (120 s) in all (client 0.7.1).
+- **Evidence downloads** (client 0.8.11; ``EVIDENCE_ROUTES``): the API states an export's size and
+  sha256 in headers of its own (``X-Sandbox-Export-Bytes``, ``X-Sandbox-Export-Sha256``), which a
+  proxy that drops or rewrites ``Content-Length`` leaves alone. A body that is not exactly those
+  bytes (cut short, or changed) is a failed transfer like a lost reply: the GET is sent again, up
+  to ``max_attempts`` in all, then raises ``TransportFailure`` saying so. The body is hashed as it
+  comes in, and ``SandboxClient.download_evidence`` writes it to a file meanwhile, so a download
+  of any size takes no more memory than a small one; ``request`` returns the bytes. A reply without the
+  headers is not compared. A 429 ``rate_limited`` there is waited out past ``max_attempts``, by
+  its ``Retry-After``, for up to ``EVIDENCE_RATE_WAIT_SECONDS`` (15 minutes) in all, and uses up
+  no transfer attempt.
 - **Edge blocks** (client 0.5.2): a 403
   whose body is not JSON and that carries a ``cf-ray`` header is read as the site's web firewall
   (Cloudflare) refusing the request: ``ApiError`` ``edge_blocked`` (``EDGE_BLOCKED``), not
@@ -92,19 +102,22 @@ import contextlib
 import datetime
 import decimal
 import hashlib
+import io
 import json
 import logging
 import math
 import os
 import random
 import re
+import secrets
 import ssl
 import urllib.parse
 import uuid
 import weakref
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Protocol, TypeVar
+from pathlib import Path
+from typing import Any, BinaryIO, Protocol, TypeVar
 
 import httpx
 
@@ -375,6 +388,14 @@ RATE_LIMITED = "rate_limited"
 # refusal (client 0.7.1).
 TOO_MANY_OPERATIONS = "too_many_operations"
 TAR_BUSY_WAIT_SECONDS = 120.0
+# The evidence exports' routes (a run's, which a batch's exports are fetched from too, and a
+# sandbox's), and the headers in which the API states an export's size and sha256: the archive's,
+# before any transfer encoding. Both, one or neither may be there.
+EVIDENCE_ROUTES = frozenset({"/v1/runs/{id}/evidence", "/v1/sandboxes/{id}/evidence"})
+EXPORT_BYTES_HEADER = "X-Sandbox-Export-Bytes"
+EXPORT_SHA256_HEADER = "X-Sandbox-Export-Sha256"
+# How long an evidence download refused at the request rate limit is sent again, in all.
+EVIDENCE_RATE_WAIT_SECONDS = 900.0
 # Origin refusals of a same-key create replay that prove the key names no sandbox: a validation
 # refusal of the same body, or capacity_unavailable (the API leaves no resource and no key
 # row). The member cap's sandbox_quota_exceeded proves it for a run-owned body only
@@ -1093,6 +1114,65 @@ def _rate_limit_wait(exc: ApiError, left: float) -> float | None:
     return after if after <= left else None
 
 
+@dataclass(frozen=True)
+class SavedExport:
+    """An evidence export ``download_evidence`` wrote: its size in bytes and its sha256."""
+
+    size: int
+    sha256: str
+
+
+def new_part(target: Path) -> tuple[Path, BinaryIO]:
+    """A new empty file beside ``target``, open for writing: ``<name>.<16 hex>.part``, which no
+    other download uses. Opened exclusively (an existing file or link of the name is refused), with
+    the permissions any new file gets."""
+    path = target.with_name(f"{target.name}.{secrets.token_hex(8)}.part")
+    return path, open(path, "xb")
+
+
+def _stated(headers: httpx.Headers, name: str) -> str | None:
+    """A header's value in lower case, None when it is absent. One repeated with the same value (in
+    its own line, or joined with commas by a proxy) counts as one; with different values it is all
+    of them, which no size or sha256 equals."""
+    values = [v.strip().lower() for v in headers.get_list(name, split_commas=True)]
+    return ", ".join(dict.fromkeys(values)) if values else None
+
+
+def export_problem(headers: httpx.Headers, received: SavedExport) -> str | None:
+    """Why an evidence download's body, as ``received``, is not the export its reply's headers
+    state (``EXPORT_BYTES_HEADER``, ``EXPORT_SHA256_HEADER``), or None: each header that is there
+    must hold (a value that is no size or sha256 holds for nothing), and a reply without them is
+    not compared."""
+    size, digest = _stated(headers, EXPORT_BYTES_HEADER), _stated(headers, EXPORT_SHA256_HEADER)
+    if size is not None and size != str(received.size):
+        return f"{received.size} bytes received, {size[:32]} stated"
+    if digest is not None and digest != received.sha256:
+        return f"sha256 {received.sha256} received, {digest[:64]} stated"
+    return None
+
+
+def _with_body(response: httpx.Response, body: bytes) -> httpx.Response:
+    """A streamed reply with the body read from it, as ``httpx`` returns one it read itself: the
+    transfer's encoding is undone, so the headers that name it are left out."""
+    headers = [
+        (name, value)
+        for name, value in response.headers.multi_items()
+        if name.lower() not in ("content-encoding", "content-length", "transfer-encoding")
+    ]
+    return httpx.Response(
+        response.status_code,
+        headers=headers,
+        content=body,
+        request=response.request,
+        extensions=response.extensions,
+    )
+
+
+def _not_whole(attempts: int, why: str) -> str:
+    """The message of an evidence download that failed for good."""
+    return f"the evidence export was not received whole in {attempts} attempts: {why}"
+
+
 def create_outcome_unknown(exc: Exception) -> bool:
     """Whether a failed create may still have made a sandbox, so a same-key replay must settle
     it: a lost reply after sending, or a 5xx that is not a known no-resource answer,
@@ -1702,7 +1782,86 @@ class SandboxClient:
         ``timeout`` replaces the client's own for this request (the connect timeout stays).
         ``busy_wait``: a 429 ``too_many_operations`` (retryable) is sent again with the usual
         backoff past ``max_attempts``, until this many seconds have passed since the first send
-        (``_busy_wait``); then it is raised."""
+        (``_busy_wait``); then it is raised. A GET of ``EVIDENCE_ROUTES`` compares its body with
+        the size and sha256 the reply states and waits out the request rate limit (module
+        docstring, "Evidence downloads"); its whole body is then in memory (``download_evidence``
+        writes it to a file instead)."""
+        response, _ = await self._request(
+            method,
+            path,
+            json=json,
+            content=content,
+            params=params,
+            idempotency_key=idempotency_key,
+            exec_id=exec_id,
+            expect_sha256=expect_sha256,
+            content_header=content_header,
+            timeout=timeout,
+            busy_wait=busy_wait,
+        )
+        return response
+
+    async def download_evidence(
+        self, path: str, to: str | os.PathLike[str], *, expect_sha256: str | None = None
+    ) -> SavedExport:
+        """``GET`` an evidence export (``path``, one of ``EVIDENCE_ROUTES``) into the file ``to``,
+        written and hashed as it comes in, under every rule ``request`` has for such a download.
+        It goes to a new file of its own beside ``to`` (``new_part``), which takes ``to``'s place
+        only once it was received whole: a download that fails leaves ``to`` as it was, and two
+        downloads to one ``to`` never mix. A symbolic link at ``to`` is replaced, never written
+        through. ``expect_sha256``: the only export that may take ``to``'s place. Raises what
+        ``request`` raises, ``TransportFailure`` for an answer that is not a 200, ``ValueError`` for
+        another export than ``expect_sha256`` or another route, and ``OSError`` when the file cannot
+        be written."""
+        if _route_template(path) not in EVIDENCE_ROUTES:
+            raise ValueError("path is not an evidence export's")
+        target = Path(to)
+        partial, file = new_part(target)
+        try:
+            with file:
+                response, saved = await self._request("GET", path, into=file)
+                if response.status_code != 200:
+                    raise TransportFailure(
+                        f"HTTP {response.status_code} is not an evidence export", sent=True
+                    )
+            assert saved is not None  # an evidence route's
+            if expect_sha256 is not None and saved.sha256 != expect_sha256:
+                raise ValueError(f"the export is sha256 {saved.sha256}, not {expect_sha256}")
+            os.replace(partial, target)
+        except BaseException:
+            partial.unlink(missing_ok=True)
+            raise
+        return saved
+
+    async def _receive(self, response: httpx.Response, file: BinaryIO) -> SavedExport:
+        """An open reply's body written over ``file`` from its start, hashed on the way."""
+        file.seek(0)
+        file.truncate()
+        size, digest = 0, hashlib.sha256()
+        async for chunk in response.aiter_bytes():
+            file.write(chunk)
+            digest.update(chunk)
+            size += len(chunk)
+        return SavedExport(size, digest.hexdigest())
+
+    async def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        json: Any = None,
+        content: bytes | None = None,
+        params: Any = None,
+        idempotency_key: str | None = None,
+        exec_id: bool = False,
+        expect_sha256: str | None = None,
+        content_header: bool = False,
+        timeout: float | None = None,
+        busy_wait: float | None = None,
+        into: BinaryIO | None = None,
+    ) -> tuple[httpx.Response, SavedExport | None]:
+        """``request``, and for an evidence download what was received (else None). ``into``: the
+        file its body goes to, which the response then does not hold."""
         per_request: Any = httpx.USE_CLIENT_DEFAULT
         if timeout is not None:
             per_request = httpx.Timeout(timeout, connect=self._http.timeout.connect)
@@ -1713,6 +1872,9 @@ class SandboxClient:
             method, path, keyed=idempotency_key is not None, exec_id=exec_id
         )
         route = _route_template(path)
+        evidence = method == "GET" and route in EVIDENCE_ROUTES
+        rate_waited = 0.0  # what an evidence download has waited at the request rate limit
+        received: SavedExport | None = None
         attempt = 0
         # Whether an earlier attempt may have been delivered and committed. Sticky: a later
         # connect error or refusal never makes the logical request's outcome known.
@@ -1720,8 +1882,11 @@ class SandboxClient:
         while True:
             attempt += 1
             last = attempt >= self.max_attempts
+            # An evidence body goes to ``into``, or to one buffer an attempt starts empty: a
+            # failed transfer's bytes are never kept beside the next one's.
+            body = into if into is not None else io.BytesIO()
             try:
-                response = await self._http.request(
+                sent = self._http.build_request(
                     method,
                     path,
                     json=json,
@@ -1730,6 +1895,15 @@ class SandboxClient:
                     headers=self._headers(idempotency_key),
                     timeout=per_request,
                 )
+                response = await self._http.send(sent, stream=evidence)
+                if evidence:
+                    try:
+                        if response.status_code >= 400:
+                            await response.aread()
+                        else:
+                            received = await self._receive(response, body)
+                    finally:
+                        await response.aclose()
             except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as exc:
                 LOG.debug("%s %s connect failure (attempt %d)", method, route, attempt)
                 if last:
@@ -1748,7 +1922,10 @@ class SandboxClient:
                 if resendable and not last:
                     await self._backoff(attempt, None)
                     continue
-                raise TransportFailure(f"reply lost: {type(exc).__name__}", sent=True) from None
+                lost = f"reply lost: {type(exc).__name__}"
+                if evidence:
+                    lost = _not_whole(attempt, lost)
+                raise TransportFailure(lost, sent=True) from None
             LOG.debug("%s %s -> %d", method, route, response.status_code)
             if response.status_code >= 400:
                 error, readable = _envelope(response)
@@ -1790,6 +1967,16 @@ class SandboxClient:
                     LOG.debug("%s %s busy (attempt %d); sent again", method, route, attempt)
                     await self._sleep(wait)
                     continue
+                if evidence and error.error_code == RATE_LIMITED:
+                    # Refused before the route ran: no transfer attempt is used up.
+                    wait = _rate_limit_wait(error, EVIDENCE_RATE_WAIT_SECONDS - rate_waited)
+                    if wait is None:
+                        raise error
+                    LOG.debug("%s %s rate limited; sent again in %.0f s", method, route, wait)
+                    attempt -= 1
+                    rate_waited += wait
+                    await self._sleep(wait)
+                    continue
                 if error.retryable and known and not last:
                     await self._backoff(attempt, response.headers.get("Retry-After"))
                     continue
@@ -1810,7 +1997,18 @@ class SandboxClient:
                         await self._backoff(attempt, None)
                         continue
                     raise TransportFailure("content hash mismatch", sent=True)
-            return response
+            if received is not None:
+                problem = export_problem(response.headers, received)
+                if problem is not None:
+                    LOG.debug("%s %s not the stated export (attempt %d)", method, route, attempt)
+                    del body
+                    if not last:
+                        await self._backoff(attempt, None)
+                        continue
+                    raise TransportFailure(_not_whole(attempt, problem), sent=True)
+                if isinstance(body, io.BytesIO):
+                    response = _with_body(response, body.getvalue())
+            return response, received
 
     # ---------------------------------------------------------------------------- readers
 

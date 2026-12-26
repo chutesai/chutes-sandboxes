@@ -1829,9 +1829,10 @@ def test_a_trial_graded_through_a_source_serving_host_is_not_leaderboard_eligibl
 
 
 def test_every_other_online_graded_trial_stays_leaderboard_eligible() -> None:
-    """A look-alike or a parent domain is not a source-serving host; an offline run and an
-    isolated online one stay eligible; a shared_vm run is not, whatever its grader plan."""
-    for rules in (ONLINE, [{"host": "githubusercontent.com", "ports": [443]}]):
+    """A look-alike, another domain that ends in one's letters, is not a source-serving host; an
+    offline run and an isolated online one stay eligible; a shared_vm run is not, whatever its
+    grader plan."""
+    for rules in (ONLINE, [{"host": "notgithubusercontent.com", "ports": [443]}]):
         spec = {"egress": {"plans": {"grader": _plan(rules)}}}
         assert verify.grading_label(_plan(rules))["leaderboard_eligible"] is True
         assert verify.grading_ineligible_reason(spec) is None

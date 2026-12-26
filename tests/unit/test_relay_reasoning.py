@@ -201,7 +201,7 @@ def test_a_reply_without_reasoning_is_delivered_exactly_as_before() -> None:
         b'"delta":{"type":"input_json_delta","partial_json":"{\\"command\\":\\"ls -la\\"}"}}\n\n'
         b'event: content_block_stop\ndata: {"type":"content_block_stop","index":1}\n\n'
         b'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"tool_use",'
-        b'"stop_sequence":null},"usage":{"output_tokens":40}}\n\n'
+        b'"stop_sequence":null},"usage":{"input_tokens":1200,"output_tokens":40}}\n\n'
         b'event: message_stop\ndata: {"type":"message_stop"}\n\n'
     )
     # An empty reasoning field is no reasoning.

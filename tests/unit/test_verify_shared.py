@@ -1739,6 +1739,101 @@ def test_an_excluded_entry_of_another_reason_with_hosts_fails_r3(synthetic) -> N
     assert r3.result == "fail" and "only with the reason grading_needs_network" in r3.detail, r3
 
 
+# ------------------------------------------------ a task's storage class over a whole run
+
+UNSET = og.UNSET
+R3_CASES = {
+    # (the signed entry's class, the spec's, R3's result, what its detail holds)
+    "neither": (UNSET, UNSET, "pass", None),
+    "both": ("scratch", "scratch", "pass", "the storage class their entries give (scratch: "),
+    "unsigned": (UNSET, "scratch", "fail", "storage_class_mismatch"),
+    "dropped": ("scratch", UNSET, "fail", "storage_class_mismatch"),
+    "unknown-in-the-spec": (UNSET, "disk", "fail", "storage_class_mismatch"),
+    "null-in-the-spec": (UNSET, None, "fail", "storage_class_mismatch"),
+    "unknown-in-the-list": ("disk", "disk", "fail", "the list's rules refuse"),
+    "null-in-the-list": (None, UNSET, "fail", "the list's rules refuse"),
+}
+
+
+@pytest.mark.parametrize("candidate", [False, True], ids=["model", "oracle"])
+@pytest.mark.parametrize("name", R3_CASES)
+def test_r3_holds_the_specs_storage_class_to_the_signed_entrys(synthetic, name, candidate) -> None:
+    """Model and oracle runs alike: the class is the signed list's, never a request's or the
+    candidate's."""
+    signed, ran, result, needle = R3_CASES[name]
+    members = _online_run(
+        synthetic,
+        "tdx",
+        entry=None,
+        plan=None,
+        storage=signed,
+        ran_storage=ran,
+        candidate=candidate,
+    )
+    report = _report(members, allow_incomplete=True)
+    (r3,) = [c for s, c in report.checks if s == "run" and c.id == "R3"]
+    assert r3.result == result, r3
+    assert report.verified is (result == "pass"), report.problems()
+    if needle is None:
+        assert "storage class" not in r3.detail
+    else:
+        assert needle in r3.detail and "astropy__astropy-12907" in r3.detail
+
+
+@pytest.mark.parametrize("value", [None, "disk"])
+def test_a_shared_run_whose_spec_names_an_unknown_class_fails_j5(synthetic, value) -> None:
+    """A shared VM's TDs take their slot's storage, so the class changes nothing there; a null or
+    unknown one fails J5 all the same, as the runner's pre-use check (``test_runner_binding``)
+    and R3 (above) refuse it."""
+
+    def edit(spec: dict) -> None:
+        for task in spec["tasks"]:
+            task["storage_class"] = value
+
+    honest = _report(e3.shared_run_members(synthetic), allow_incomplete=True)
+    assert honest.verified, honest.problems()
+    members = e3.shared_run_members(synthetic, spec_edit=edit)
+    report = _report(members, allow_incomplete=True)
+    assert not report.verified and report.run is not None
+    failed = {r["id"] for r in report.run.report["rules"] if r["result"] == "fail"}
+    assert "J5" in failed, failed
+
+
+def test_r3_reads_an_excluded_entrys_storage_class(synthetic) -> None:
+    """A re-admission oracle run of an excluded task uses the storage its excluded entry signs,
+    whatever the reason: only the images leave R3 unverifiable, and with --allow-incomplete the run
+    verifies; the same entry with another class in the spec fails R3."""
+    options = {"entry": None, "plan": None, "candidate": True, "excluded": "sandbox_restriction"}
+    members = _online_run(synthetic, "tdx", storage="scratch", ran_storage="scratch", **options)
+    (r3,) = [c for s, c in _report(members).checks if s == "run" and c.id == "R3"]
+    assert r3.result == "unverifiable" and "storage class" not in r3.detail, r3
+    assert _report(members, allow_incomplete=True).verified
+    members = _online_run(synthetic, "tdx", storage="scratch", **options)
+    report = _report(members, allow_incomplete=True)
+    (r3,) = [c for s, c in report.checks if s == "run" and c.id == "R3"]
+    assert r3.result == "fail" and verify.STORAGE_CLASS_MISMATCH in r3.detail, r3
+    assert not report.verified
+
+
+def test_the_new_source_serving_hosts_leave_a_run_out_of_the_leaderboard(synthetic) -> None:
+    """The five online-graded swebench-verified tasks' hosts: sphinx-10435's keep a trial's label
+    eligible, the other four's name their project's documentation site and do not."""
+    for hosts, eligible in (
+        ([("www.google.com", [443]), ("www.python.org", [443])], True),
+        ([("matplotlib.org", [443])], False),
+        (
+            [("www.google.com", [443]), ("www.sphinx-doc.org", [80, 443]), ("www.w3.org", [443])],
+            False,
+        ),
+    ):
+        rules = [{"host": host, "ports": ports} for host, ports in hosts]
+        report = _report(_online_run(synthetic, "tdx", entry=rules, plan=rules))
+        assert report.verified, report.problems()
+        label = report.to_json()["grading_network"]["t1"]
+        assert label == _label(rules) and label["leaderboard_eligible"] is eligible
+        assert ("not leaderboard-eligible" in report.line()) is not eligible
+
+
 SOURCE = [
     {"host": "httpbin.org", "ports": [443]},
     {"host": "raw.githubusercontent.com", "ports": [443]},

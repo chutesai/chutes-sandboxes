@@ -252,7 +252,9 @@ def pre_use_problems(
         need(image.get("upstream_reference") == identity.get("source_reference"), "source")
         reference = f"{identity.get('repository')}@{identity.get('manifest_digest')}"
         need(params.get("image") == {"image": reference}, "create image")
-    expected = session_runtime(session, identity, spec=spec, builds=builds, imports=imports)
+    expected = session_runtime(
+        session, identity, spec=spec, task=task, builds=builds, imports=imports
+    )
     need(expected is not None and session.get("runtime") == expected, "runtime")
     return problems
 
@@ -319,13 +321,21 @@ def session_runtime(
     identity: Mapping[str, Any],
     *,
     spec: Mapping[str, Any],
+    task: Mapping[str, Any] | None = None,
     builds: Mapping[str, Any],
     imports: Mapping[str, Any],
 ) -> dict | None:
     """The ``runtime`` block the spec implies for a TD, as J5 reads it: a shared v4 TD's is the
     runtime policy v3 of the run spec v3 boundary's slot class (none when the spec names no
-    shared boundary); any other TD's is ``expected_runtime`` of its image in the runtime policy
-    set of its session's version (``runtime_schema``). None when it cannot be established."""
+    shared boundary), whatever storage class the spec's ``task`` names; any other TD's is
+    ``expected_runtime`` of its image, in that storage class (``ss.task_storage_class``), in the
+    runtime policy set of its session's version (``runtime_schema``). None when it cannot be
+    established, and for either when the task names a class the shared module does not know, an
+    explicit null included."""
+    try:
+        storage_class = ss.task_storage_class(task)
+    except ss.SessionError:
+        return None
     signed = session.get("boundary")
     if session.get("schema") == ss.SESSION_SCHEMA_V4 and (
         isinstance(signed, Mapping) and signed.get("mode") == "shared_vm"
@@ -337,7 +347,9 @@ def session_runtime(
         if not isinstance(slot_class, str) or slot_class not in ss.RUNTIME_POLICIES_V3:
             return None
         return ss.slot_runtime(slot_class)
-    return ss.expected_runtime(identity, builds, imports, schema=runtime_schema(session))
+    return ss.expected_runtime(
+        identity, builds, imports, schema=runtime_schema(session), storage_class=storage_class
+    )
 
 
 def runtime_schema(session: Mapping[str, Any]) -> str:
@@ -375,6 +387,12 @@ class RunnerClient(SandboxClient):
         self.bindings = bindings
         if self.recorder is None:
             raise ValueError("the runner's client records every call")
+
+    def set_capacity_wait(self, seconds: float) -> None:
+        """This client's capacity wait for every later create, its siblings' too
+        (``child.capacity_wait_of``: a card_mode run's longer wait)."""
+        self.capacity_wait_seconds = float(seconds)
+        self._kwargs["capacity_wait_seconds"] = float(seconds)
 
     def sibling(self, recorder: Any) -> RunnerClient:
         """The same client for another event loop (a session's own thread), appending through

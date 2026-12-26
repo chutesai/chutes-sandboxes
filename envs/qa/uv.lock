@@ -102,7 +102,7 @@ requires-dist = [
 
 [[package]]
 name = "chutes-sandboxes"
-version = "0.8.6"
+version = "0.8.12"
 source = { editable = "../../" }
 dependencies = [
     { name = "cryptography" },

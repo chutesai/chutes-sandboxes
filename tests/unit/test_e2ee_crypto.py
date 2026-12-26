@@ -417,6 +417,8 @@ def test_the_e2ee_package_has_no_network_logging_or_output_code() -> None:
         # Client 0.4.5's R7: the collateral assembly and the offline re-check open nothing either.
         "collateral.py",
         "recheck.py",
+        # The streamed reply's reader takes the bytes its caller reads.
+        "stream.py",
     }
     for path in sources:
         text = path.read_text()

@@ -650,9 +650,12 @@ def swebench41_parser_header() -> str:
 class Grade41Parser:
     """A generated swebench-verified tree's grader_ready parser environment
     (``grader_ready.swebench41``): made from grade41.py's header (``swebench41_parser_header``),
-    with no swebench package and no recorded fetches (grade41.py builds its test spec itself)."""
+    with no swebench package and no recorded fetches (grade41.py builds its test spec itself).
+    ``setup_base``: for a task of ``UNCOMMITTED_SETUP_TASKS`` its base commit
+    (``uncommitted_setup_base``), which adds ``uncommitted_setup_step``; None for every other."""
 
     header: str = field(default_factory=swebench41_parser_header)
+    setup_base: str | None = None
 
 
 # grader_ready version 3: run as /parser.py in the networked
@@ -674,6 +677,49 @@ OWNED_BUILD_TREE_STEP = (
     f"RUN set -eux; test -d {OWNED_BUILD_TREE}; chown -R -h root:root {OWNED_BUILD_TREE}; "
     'left=$(find /testbed \\( -uid +65535 -o -gid +65535 \\) -print -quit); test -z "$left"\n'
 )
+
+
+# A generated swebench-verified tree whose grader image keeps the task's test setup in a commit its
+# own eval script discards. SWE-bench's task images commit their setup (here setup.py's pinned
+# versions and tox.ini's ``pytest -rA``) over the task's base commit, and the eval script checks out
+# the test files at the base commit. Where the test patch names no file to restore, SWE-bench 4.1.0
+# writes ``git checkout <base commit>`` with no file list, which moves the whole tree to the base:
+# the setup is gone, pytest prints no per-test line, and a passing test is graded as missing (the
+# reference solution scores 0). The step moves the branch to the base commit and leaves the setup
+# uncommitted, as the script assumes: the working tree is unchanged, and that checkout then keeps it.
+# The tests, the eval script and the grading are unchanged. The task and its base commit, which the
+# build checks against the tree's tests/config.json; one task only, and its grader_ready only
+# (versions 7-9 of grader_ready.swebench41: versions 1-3 with the step first).
+UNCOMMITTED_SETUP_TASKS = {
+    "sphinx-doc__sphinx-9711": "81a4fd973d4cfcb25d01a7b0be62cdb28f82406d",
+}
+_COMMIT = re.compile(r"[0-9a-f]{40}")
+
+
+def uncommitted_setup_base(set_id: str, task_id: str, base_commit: Any) -> str | None:
+    """The base commit the task's grader image is moved to (``UNCOMMITTED_SETUP_TASKS``), None for
+    every other task. ``base_commit`` is the tree's (tests/config.json); a reviewed task whose tree
+    names another one is refused, for review."""
+    if set_id != "swebench-verified" or task_id not in UNCOMMITTED_SETUP_TASKS:
+        return None
+    base = UNCOMMITTED_SETUP_TASKS[task_id]
+    if base_commit != base:
+        raise ValueError(f"{task_id}: the tree's base commit is not the reviewed one")
+    return base
+
+
+def uncommitted_setup_step(base: str) -> str:
+    """One RUN line: the setup must be one commit over ``base``; the branch moves to ``base``; the
+    index (and so the working tree) keeps the setup, which must then differ from ``base``."""
+    if _COMMIT.fullmatch(base) is None:
+        raise ValueError("the base commit is 40 lower-case hex characters")
+    return (
+        "RUN set -eux; cd /testbed; "
+        f'test "$(git rev-parse HEAD^)" = {base}; tree=$(git write-tree); '
+        f"git reset -q --soft {base}; "
+        f'test "$(git rev-parse HEAD)" = {base}; test "$(git write-tree)" = "$tree"; '
+        'test -n "$(git diff --cached --name-only)"\n'
+    )
 
 
 def owned_build_tree(identity: dict[str, str] | None) -> bool:
@@ -715,6 +761,8 @@ def grader_ready(
     parser environment made from grade41.py's header instead (no swebench package, no recorded
     fetches); its ``identity`` decides only the owned build tree's step: for a task the rule names
     (``owned_build_tree``), versions 4-6 are versions 1-3 with ``OWNED_BUILD_TREE_STEP`` first.
+    The parser's ``setup_base`` (one reviewed task's base commit) makes versions 7-9, versions 1-3
+    with ``uncommitted_setup_step`` first.
     Every swebench-verified grader needs the identity."""
     import base64
 
@@ -772,8 +820,14 @@ def grader_ready(
             f"cd /; uv run parser.py record {args}; rm -f /parser.py\n"
         )
     owned = grade41 and owned_build_tree(identity)
+    setup_base = prefetch.setup_base if grade41 else None
+    if setup_base is not None and owned:
+        raise ValueError("one grader_ready takes one repair step, not two")
+    repair = OWNED_BUILD_TREE_STEP if owned else ""
+    if setup_base is not None:
+        repair = uncommitted_setup_step(setup_base)
     body = (
-        (OWNED_BUILD_TREE_STEP if owned else "")
+        repair
         + parser
         + _wheelhouse(
             pip_target, reference, WHEELHOUSE_SCRIPT_2 if wheelhouse_2 else WHEELHOUSE_SCRIPT
@@ -781,10 +835,13 @@ def grader_ready(
         + "ENV UV_OFFLINE=1\n"
     )
     # grader_ready.swebench41 versions 1-3 are grader_ready.swebench's 3-5 with grade41.py's
-    # parser environment; 4-6 are 1-3 with the owned build tree's step.
+    # parser environment; 4-6 are 1-3 with the owned build tree's step, 7-9 with the uncommitted
+    # setup's.
     recipe, offset = ("grader_ready.swebench41", -2) if grade41 else ("grader_ready.swebench", 0)
     if owned:
         offset += 3
+    if setup_base is not None:
+        offset += 6
     if wheelhouse_2:
         return Overlay(recipe, 5 + offset, _from(base_ref) + body)
     if reference:

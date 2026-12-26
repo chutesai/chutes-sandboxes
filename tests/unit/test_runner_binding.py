@@ -292,6 +292,50 @@ def test_a_v3_session_binds_with_runtime_policy_v2(golden_id, tee) -> None:
     assert _v3_problems(golden_id) == []
 
 
+def _on(session: dict, mode: str) -> dict:
+    """The session on the storage ``mode``'s static runtime policy v2."""
+    policy = ss.RUNTIME_POLICIES_V2[mode]
+    return dict(
+        session,
+        runtime={
+            "runtime_policy_sha256": ss.canonical_sha256(policy),
+            "storage_mode": mode,
+            "tmpfs_bytes": policy["storage"]["tmpfs_bytes"],
+        },
+    )
+
+
+@pytest.mark.parametrize("golden_id", ["GT-01", "GR-08"])
+@pytest.mark.parametrize(
+    ("storage", "mode", "problems"),
+    [
+        ({}, "tmpfs", []),  # by the image's size
+        ({}, "scratch", ["runtime"]),
+        ({"storage_class": "scratch"}, "scratch", []),
+        ({"storage_class": "scratch"}, "tmpfs", ["runtime"]),
+        ({"storage_class": "disk"}, "scratch", ["runtime"]),
+        ({"storage_class": None}, "tmpfs", ["runtime"]),
+    ],
+)
+def test_a_session_binds_on_the_storage_its_task_names(golden_id, storage, mode, problems) -> None:
+    """The pre-use check derives the runtime as J5 does: the spec's task's storage class, else the
+    image's size; a class the shared module does not know never binds."""
+    view = _v3(golden_id)
+    spec, task, _, session, accept = _v3_case(golden_id)
+    assert session["runtime"]["storage_mode"] == "tmpfs"
+    task = dict(task, **storage)
+    found = pre_use_problems(
+        _on(session, mode),
+        params=accept["params"],
+        spec=dict(spec, tasks=[task, *spec["tasks"][1:]]),
+        trial_id="t1",
+        task=task,
+        builds=view["builds"],
+        imports=view["imports"],
+    )
+    assert found == problems
+
+
 def _v1_runtime(session: dict) -> dict:
     policy = ss.RUNTIME_POLICIES["tmpfs"]
     return dict(
@@ -751,6 +795,14 @@ def test_a_shared_v4_session_binds_under_its_run_spec_v3(case, role) -> None:
         is None
     )
     assert binding.session_runtime(v4, {}, spec=spec, builds={}, imports={}) == v4["runtime"]
+    # The slot's storage is its class's, whatever storage class the task names.
+    classed = {"storage_class": "scratch"}
+    found = binding.session_runtime(v4, {}, spec=spec, task=classed, builds={}, imports={})
+    assert found == v4["runtime"]
+    # A class the shared module does not know, an explicit null included, binds no TD.
+    for bad in (None, "disk"):
+        task = {"storage_class": bad}
+        assert binding.session_runtime(v4, {}, spec=spec, task=task, builds={}, imports={}) is None
     assert _gt02_problems(role, v4, spec) == []
 
 

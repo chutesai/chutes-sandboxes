@@ -4,7 +4,9 @@ A Chutes TEE model's instance holds an ML-KEM-768 key generated inside its Intel
 Chutes' E2EE encrypts each request to that key. Encryption alone proves nothing about where the
 key lives: both Chutes clients encrypt to whatever ``GET /e2e/instances/{chute_id}`` returns. The
 attestation is the instance's evidence (``GET /instances/{id}/evidence?nonce=``), whose TDX quote
-binds ``sha256(nonce + e2e_pubkey)``. This package checks that evidence before the first byte is
+binds ``n = sha256(nonce + e2e_pubkey)``: as REPORTDATA[0:32] itself before VM image 1.6.0, and
+from 1.6.0 hashed with the pod's workload and the evidence returned with the quote
+(``evidence``, "The two forms"). This package checks that evidence before the first byte is
 encrypted to the key (I1-I7), checks each decrypted reply (I8), and gives the caller what to
 record. The hosted runner TD (which fetches everything it checks itself) and the local client
 share it.

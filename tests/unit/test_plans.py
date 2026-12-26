@@ -7,6 +7,7 @@ through the copy and this package's ``plans`` adapter.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -726,19 +727,73 @@ def test_the_shape_check_alone_refuses_an_agent_phase_with_another_key(agent) ->
 # The hosts that can serve a task project's own later source.
 
 
-def test_the_source_serving_hosts_are_the_contracts_three() -> None:
-    """One constant, equal to chutes-api's ``tasklist.SOURCE_SERVING_HOSTS``."""
-    assert plans.SOURCE_SERVING_HOSTS == (
-        "packages.nodebb.org",
-        "raw.githubusercontent.com",
-        "registry.npmjs.org",
-    )
+# sha256 of the names joined by newlines: chutes-api's ``tasklist.SOURCE_SERVING_HOSTS`` test pins the
+# same one, so a name added on one side only fails there or here.
+SOURCE_HOSTS_SHA256 = "94f753efb386f9ecfaddf206a707efaeb52fdc906362001537926f4913d06910"
+
+
+def test_the_source_serving_hosts_are_the_contracts() -> None:
+    """One constant, equal to chutes-api's: code hosts, package registries, distributions,
+    documentation sites that publish their projects' modules, and archives of these. Exact lower-case
+    names, none below another."""
+    names = plans.SOURCE_SERVING_HOSTS
+    assert hashlib.sha256("\n".join(names).encode()).hexdigest() == SOURCE_HOSTS_SHA256
+    assert len(set(names)) == len(names) == 37
+    for name in names:
+        assert plans.GRADING_HOST.fullmatch(name)
+        assert not any(name.endswith(f".{other}") for other in names)
     assert plans.INELIGIBLE_SOURCE_SERVING == "grading_host_can_serve_source"
 
 
+@pytest.mark.parametrize(
+    "host",
+    [
+        "github.com",
+        "raw.githubusercontent.com",
+        "codeload.github.com",
+        "files.pythonhosted.org",
+        "pypi.org",
+        "registry.npmjs.org",
+        "packages.nodebb.org",
+        "a.b.matplotlib.org",
+        "sphinx-doc.org",
+        "www.sphinx-doc.org",
+        "proxy.golang.org",
+        "repo.maven.apache.org",
+        "docs.rs",
+    ],
+)
+def test_a_name_stands_for_every_host_below_it(host) -> None:
+    assert plans.serves_source(host) and plans.source_serving_hosts([R(host, (443,))]) == [host]
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "notgithub.com",
+        "github.com.example.org",
+        "pypi.org.untrusted.example",
+        "nodebb.org",
+        "apache.org",
+        "org",
+        "www.google.com",
+        "www.python.org",
+        "www.w3.org",
+        "postman-echo.com",
+        "GitHub.com",
+        "github.com.",
+        "",
+        None,
+        5,
+    ],
+)
+def test_only_whole_labels_match(host) -> None:
+    assert not plans.serves_source(host)
+
+
 def test_source_serving_hosts_names_exactly_those_among_the_rules() -> None:
-    """Exact host names only (a subdomain or a look-alike is not one), sorted, each once; a plan's
-    rules of every phase (``plan_rules``); anything that is not a rule list names none."""
+    """The rules' own names, sorted, each once; a plan's rules of every phase (``plan_rules``);
+    anything that is not a rule list names none."""
     rules = [
         R("registry.npmjs.org", (443,)),
         R("httpbin.org", (80, 443)),
@@ -746,8 +801,6 @@ def test_source_serving_hosts_names_exactly_those_among_the_rules() -> None:
     ]
     assert plans.source_serving_hosts(rules) == ["raw.githubusercontent.com", "registry.npmjs.org"]
     assert plans.source_serving_hosts(NETWORK) == []
-    for host in ("githubusercontent.com", "a.raw.githubusercontent.com", "registry.npmjs.org."):
-        assert plans.source_serving_hosts([R(host, (443,))]) == []
     assert plans.source_serving_hosts([R("packages.nodebb.org", (443,))] * 2) == [
         "packages.nodebb.org"
     ]

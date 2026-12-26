@@ -1,9 +1,11 @@
 """Evidence nonces and the instance key binding.
 
 Chutes' evidence routes take a caller nonce of exactly 64 hex characters (32 bytes; chutes-api
-``validate_user_nonce``). The instance binds ``sha256(nonce + e2e_pubkey)``, the hex nonce and its
-base64 key concatenated as text (chutes SDK ``verify.py`` ``_fetch_evidence``), into
-REPORTDATA[0:32] of its TDX quote and into its GPU evidence (``key_binding``).
+``validate_user_nonce``). The instance asks its VM for a quote with ``n = sha256(nonce +
+e2e_pubkey)``, the hex nonce and its base64 key concatenated as text (chutes SDK ``verify.py``
+``_fetch_evidence``; ``key_binding``). Its GPU reports carry n. Its TDX quote's REPORTDATA[0:32] is
+n before VM image 1.6.0, and from 1.6.0 ``sha256(n ‖ workload ‖ evidence)`` (``evidence``, "The
+two forms").
 
 - Hosted runs derive the nonce from the run (``evidence_nonce``): ``sha256("chutes-sandbox-model-
   evidence-v1" || 0x00 || session_sha256 (32 bytes) || 0x00 || instance_id)``, lowercase hex. A
@@ -83,7 +85,8 @@ def random_nonce() -> str:
 
 def key_binding(nonce: str, e2e_pubkey_b64: str) -> bytes:
     """``sha256(nonce + e2e_pubkey)`` over the text the instance hashes: the nonce as sent and the
-    key exactly as listed (32 bytes; REPORTDATA[0:32] and the GPU evidence nonce)."""
+    key exactly as listed (32 bytes: the GPU evidence nonce, and REPORTDATA[0:32] before VM image
+    1.6.0 or the first input of its bound value from 1.6.0)."""
     if not isinstance(nonce, str) or not isinstance(e2e_pubkey_b64, str):
         raise NonceError("the key binding takes the nonce and the listed key as text")
     if not (nonce + e2e_pubkey_b64).isascii():

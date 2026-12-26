@@ -16127,7 +16127,22 @@
               },
               "application/x-tar": {}
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Sandbox-Export-Bytes": {
+                "description": "The archive's size in bytes, whatever a proxy does with Content-Length",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Sandbox-Export-Sha256": {
+                "description": "The archive's sha256, 64 lower-case hex characters",
+                "schema": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -18306,7 +18321,22 @@
               },
               "application/x-tar": {}
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Sandbox-Export-Bytes": {
+                "description": "The archive's size in bytes, whatever a proxy does with Content-Length",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Sandbox-Export-Sha256": {
+                "description": "The archive's sha256, 64 lower-case hex characters",
+                "schema": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -19811,7 +19841,22 @@
               },
               "application/x-tar": {}
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Sandbox-Export-Bytes": {
+                "description": "The archive's size in bytes, whatever a proxy does with Content-Length",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Sandbox-Export-Sha256": {
+                "description": "The archive's sha256, 64 lower-case hex characters",
+                "schema": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {

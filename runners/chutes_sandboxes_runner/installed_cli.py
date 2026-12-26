@@ -18,7 +18,7 @@ install the CLI from the internet and give it a model key):
   agent TD (``variant.RunnerRelay.admit``) on the way to the relay.
 - **The CLI's configuration** is ``agents``' own: Claude Code's environment (the relay as
   ``ANTHROPIC_BASE_URL``, the run's model, timeouts above the gate's 540 s deadline, or a
-  card-mode run's ``call_deadline``, telemetry and updates off), Codex's provider at the relay
+  card-mode run's ``call_deadline`` and its compaction point, telemetry and updates off), Codex's provider at the relay
   with its idle timeout (the same rule, ``agents.timeout_ms``) and retries pinned. One
   non-interactive turn with the task's instruction as one argument (``claude_code_argv``,
   ``codex_argv``).
@@ -45,10 +45,16 @@ WorkingDir to the policy identity 1000:1000; nothing is installed at the trial.
 - ``setup`` checks the executable as root (``test -x``; absent: ``InstalledCliRefused``, the trial
   fails before the CLI runs) and uploads the relay root the runner session names
   (``root_agent_kwargs``'s ``relay_root_pem``, a public certificate) into the workload as the CA
-  file ``RELAY_CA_PATH``.
+  file ``RELAY_CA_PATH``. It then makes sure ``GITCONFIG_PATH`` holds ``[safe] directory = *``
+  (``safe_directory_command``): the image gives the WorkingDir to 1000:1000, and root's git
+  refuses a repository another user owns ("dubious ownership"), so without it the CLI's startup
+  git snapshot and the agent's and verifier's git calls fail where stock Harbor's, on the task
+  image's own ownership, do not. A file, not a git call, so it holds when the agent installs git
+  later; a failure is logged, in the exec's records, and never ends the trial. Both run in the
+  setup phase, before Harbor starts the agent's timeout.
 - ``run`` runs one non-interactive turn as root (``ROOT_USER``, every exec naming it, whatever the
   image's ``USER``; ``HOME`` root's, ``ROOT_HOME``) with ``agents.claude_code_env``
-  (the relay's URL, the run's model, its window and output cap, a card-mode run's timeouts),
+  (the relay's URL, the run's model, its output cap, a card-mode run's timeouts and compaction),
   ``NODE_EXTRA_CA_CERTS`` the CA file (the relay's leaf is the relay root's, a name-constrained
   CA), ``IS_SANDBOX`` 1 (Claude Code takes ``--dangerously-skip-permissions`` as root only with
   it, as Harbor's own Claude Code agent sets it), and ``root_mode.TOKEN_ENV`` the placeholder
@@ -60,6 +66,7 @@ WorkingDir to the policy identity 1000:1000; nothing is installed at the trial.
 from __future__ import annotations
 
 import base64
+import logging
 import shlex
 import tempfile
 from pathlib import Path
@@ -72,6 +79,7 @@ from harbor.models.agent.context import AgentContext
 
 from chutes_sandboxes_runner import agents
 
+LOG = logging.getLogger("chutes_sandboxes_runner.installed_cli")
 # Where Codex reads its configuration in the agent's container (``CODEX_HOME``): a directory of
 # its own under /tmp, so the file never depends on the policy identity's home.
 CODEX_HOME = "/tmp/chutes-codex"  # noqa: S108 - the agent container's own tmp
@@ -89,6 +97,24 @@ ROOT_USER = "root"
 ROOT_HOME = "/root"
 # Where the relay root reaches the workload: the CA file its CLI trusts for the relay name.
 RELAY_CA_PATH = "/etc/chutes-relay/relay-root.pem"
+# Root mode's git configuration (``safe_directory_command``): the system file, where every git the
+# workload runs as root reads it, whether the image holds git now or the agent installs it later.
+GITCONFIG_PATH = "/etc/gitconfig"
+SAFE_DIRECTORY_LINE = "\tdirectory = *"
+
+
+def safe_directory_command(path: str = GITCONFIG_PATH) -> str:
+    """The shell command that makes sure ``path`` holds ``[safe] directory = *`` (module docstring,
+    "Installed-CLI root mode"): created when missing, appended to when it exists (after a newline
+    when its last line has none), left as it is when a ``directory = *`` line is already there.
+    Plain POSIX shell, ``grep``, ``tail`` and ``printf``: no git needed."""
+    target = shlex.quote(path)
+    return (
+        f"f={target}; "
+        "if ! grep -qsE '^[[:space:]]*directory[[:space:]]*=[[:space:]]*[*][[:space:]]*$' \"$f\"; "
+        'then if [ -s "$f" ] && [ -n "$(tail -c 1 "$f")" ]; then printf \'\\n\' >> "$f"; fi; '
+        "printf '[safe]\\n\\tdirectory = *\\n' >> \"$f\"; fi"
+    )
 
 
 class InstalledCliRefused(RuntimeError):
@@ -104,10 +130,12 @@ def agent_kwargs(
     max_output_tokens: int | None = None,
     set_id: str | None = None,
     call_deadline: int | None = None,
+    card_mode: bool = False,
 ) -> dict[str, Any]:
     """The Harbor ``AgentConfig.kwargs`` of a variant trial's agent: the relay's URL (its reserved
-    name and the runner role's port), the run's model and, for Codex, its context window; a
-    card-mode trial's ``call_deadline`` (seconds) only when given."""
+    name and the runner role's port), the run's model and context window; a
+    card-mode trial's ``call_deadline`` (seconds) only when given, and ``card_mode`` only when
+    true."""
     if agent not in IMPORT_PATHS:
         raise ValueError(f"{agent!r} is not an installed agent CLI")
     out: dict[str, Any] = {
@@ -122,6 +150,8 @@ def agent_kwargs(
         out["set_id"] = set_id
     if call_deadline is not None:
         out["call_deadline"] = int(call_deadline)
+    if card_mode:
+        out["card_mode"] = True
     return out
 
 
@@ -134,6 +164,7 @@ def root_agent_kwargs(
     max_output_tokens: int | None = None,
     set_id: str | None = None,
     call_deadline: float | None = None,
+    card_mode: bool = False,
 ) -> dict[str, Any]:
     """The Harbor ``AgentConfig.kwargs`` of a root-mode trial's agent: ``agent_kwargs``' and the
     relay root (PEM text, the runner session's ``keys.relay_root_cert_pem``). Never a token."""
@@ -148,6 +179,7 @@ def root_agent_kwargs(
         max_output_tokens=max_output_tokens,
         set_id=set_id,
         call_deadline=None if call_deadline is None else int(call_deadline),
+        card_mode=card_mode,
     )
     out["relay_root_pem"] = relay_root_pem
     return out
@@ -169,6 +201,7 @@ class InstalledCli(BaseAgent):
         max_output_tokens: int | None = None,
         set_id: str | None = None,
         call_deadline: int | None = None,
+        card_mode: bool = False,
         **kwargs: Any,
     ) -> None:
         super().__init__(logs_dir, model_name, **kwargs)
@@ -178,6 +211,7 @@ class InstalledCli(BaseAgent):
         self.max_output_tokens = max_output_tokens
         self.set_id = set_id
         self.call_deadline = call_deadline
+        self.card_mode = card_mode is True
 
     @classmethod
     def label(cls) -> str:
@@ -238,10 +272,13 @@ class ClaudeCodeCli(InstalledCli):
             context_window=self.context_window,
             max_output_tokens=self.max_output_tokens,
             call_deadline=self.call_deadline,
+            card_mode=self.card_mode,
         )
 
     def argv(self, instruction: str) -> list[str]:
-        return agents.claude_code_argv(instruction)
+        return agents.claude_code_argv(
+            instruction, card_mode=self.card_mode, version=self.version()
+        )
 
 
 class CodexCli(InstalledCli):
@@ -326,3 +363,10 @@ class ClaudeCodeRootCli(ClaudeCodeCli):
         result = await self._exec(environment, f"test -s {shlex.quote(RELAY_CA_PATH)}")
         if result.return_code != 0:
             raise InstalledCliRefused("the relay root did not reach the workload")
+        # Root's git takes the trees the image gave the policy identity (module docstring); a
+        # failure is in the exec's records and never ends the trial.
+        result = await self._exec(environment, safe_directory_command())
+        if result.return_code != 0:
+            LOG.warning(
+                "root mode: %s was not written (exit %s)", GITCONFIG_PATH, result.return_code
+            )

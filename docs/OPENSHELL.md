@@ -192,8 +192,10 @@ Messages (Claude Code), OpenAI Responses (Codex) and Chat Completions, each stre
 translated to one chat-completions call through the run's model gate (end to end encrypted to an
 attested Chutes TEE instance, or OpenRouter, labelled "not attested"). A Chutes run reaches the gate
 only with its E2EE attestation in place: the runner attests the TEE model before any trial as it
-does for a run spec v3, and every relay call is then encrypted to an attested instance. Upstream is non-streaming: a streaming request gets its
-head at once and a keep-alive every 15 s until the reply (up to the gate's 540 s deadline).
+does for a run spec v3, and every relay call is then encrypted to an attested instance. The gate reads
+that call's reply as a stream and gives the relay the complete one: a streaming request gets its
+head at once and a keep-alive every 15 s until then (up to the call's deadline: 540 s, or a
+card-mode run's own, at most 1,800 s).
 
 - **The run**: a variant run is signed as run spec v4 (`sandbox_variant: "openshell"`, a model,
   TDX, a Harbor set, the installed CLI, and the digests of its `hosted-policy-v1` template and

@@ -14,9 +14,17 @@ The SDK-free verification adds:
   evidence admitted and its absence recorded in the result. The NVSwitches and the Protected-PCIe setup between the GPUs
   are not checked; the strict ``protected-pcie`` mode is unchanged, and ``from-evidence`` never selects either mode.
 
+Two policies are packaged, one per claims version NRAS answers in, and the layout of the GPUs' own reports selects
+between them (:mod:`chutes_sandboxes.e2ee.nvattest.spdm`): ``policy/gpu_claims_v3.json`` for the legacy layout, and
+``policy/gpu_claims_v4.json`` for the versioned one, which NRAS judges only under claims 4.0. They state the same
+rules for the GPUs; the second also requires that every device token names claims 4.0, and that the revocation answers
+behind each GPU's three certificate chains are signed and fresh (``NVIDIA_SIDE_CLAIMS``). NVSwitch tokens are claims 3.0
+under both; the second policy's ``protected-pcie`` mode reads the switches' signed statuses as NVIDIA's LS10 report
+carries them (``switch_protected_pcie_status_if_signed``).
+
 ``attest()`` truthiness is necessary, not sufficient: every token of the EAT is signature-verified against the one
-JWKS snapshot and appraised against the packaged policy ``policy/gpu_claims_v3.json``, whose sha256 is emitted
-with every result and pinned by every consumer. Any miss is a :class:`PolicyError`: a decided negative (exit 1).
+JWKS snapshot and appraised against the selected policy, whose sha256 is emitted with every result and pinned by every
+consumer. Any miss is a :class:`PolicyError`: a decided negative (exit 1).
 """
 
 from __future__ import annotations
@@ -29,7 +37,7 @@ from typing import Any, Iterable, Optional
 
 from chutes_sandboxes.e2ee.nvattest.chain import ChainIdentity
 from chutes_sandboxes.e2ee.nvattest.environment import MisconfiguredError
-from chutes_sandboxes.e2ee.nvattest.jwks import TokenError, verify_token
+from chutes_sandboxes.e2ee.nvattest.jwks import TokenError, VerifierUnavailable, verify_token
 from chutes_sandboxes.e2ee.nvattest.spdm import (
     FEATURE_FLAG_NAMES,
     GpuReport,
@@ -39,10 +47,22 @@ from chutes_sandboxes.e2ee.nvattest.spdm import (
 )
 
 POLICY_PACKAGE = "chutes_sandboxes.e2ee.nvattest"
-POLICY_RESOURCE = "policy/gpu_claims_v3.json"
+# Claims version -> the packaged policy that appraises it.
+POLICY_RESOURCES = {
+    "3.0": "policy/gpu_claims_v3.json",
+    "4.0": "policy/gpu_claims_v4.json",
+}
 POLICY_SCHEMA = "chutes.nvattest-appraisal-policy"
 POLICY_VERSION = 3
 CLAIMS_VERSION = "3.0"
+# The policy for reports in the versioned opaque-data layout.
+VERSIONED_POLICY_VERSION = 4
+VERSIONED_CLAIMS_VERSION = "4.0"
+AUDITED_CLAIMS_VERSIONS = {
+    POLICY_VERSION: CLAIMS_VERSION,
+    VERSIONED_POLICY_VERSION: VERSIONED_CLAIMS_VERSION,
+}
+SWITCH_CLAIMS_VERSION = "3.0"
 MAX_ISSUER_LENGTH = 256
 MAX_VERSION_LENGTH = 64
 MAX_RECORDED_LENGTH = 128
@@ -57,6 +77,12 @@ CERT_CHAIN_FIELDS = (
     "x-nvidia-cert-expiration-date",
 )
 WARNING_CLAIM = "x-nvidia-attestation-warning"
+OVERALL_CLAIM = "x-nvidia-overall-att-result"
+# What NRAS says of the OCSP answers it fetched itself: signed, and to its own nonce. Where a policy requires them, a
+# miss says nothing about the device, so it is a no-verdict (exit 2) and not a decided negative.
+NVIDIA_SIDE_CLAIMS = frozenset(
+    {"x-nvidia-cert-ocsp-response-valid", "x-nvidia-cert-ocsp-nonce-matches"}
+)
 
 MULTI_GPU_MODES = ("none", "protected-pcie", "nvle", "from-evidence", "ppcie-per-gpu")
 # The rule sets the packaged policy defines (``from-evidence`` is a selection among them, not a rule set).
@@ -73,6 +99,7 @@ POLICY_MODE_RULE_KEYS = frozenset(
         "refuse_protected_pcie_status",
         "switch_evidence",
         "switch_protected_pcie_status",
+        "switch_protected_pcie_status_if_signed",
         "switch_lock_status",
         "unless_pcie_only",
         "pcie_only_chips",
@@ -181,6 +208,13 @@ class Policy:
     def claims_version(self) -> str:
         return self.document["claims_version"]
 
+    def leg_claims_version(self, leg: LegSpec) -> str:
+        """The claims version one leg is asked for and has to answer in."""
+
+        if leg is SWITCH_LEG:
+            return self.document.get("switch_claims_version", self.claims_version)
+        return self.claims_version
+
     def mode(self, name: str) -> dict:
         return self.document["modes"][name]
 
@@ -197,8 +231,9 @@ class Policy:
         return isinstance(rules, dict) and rules.get("gpu_count") == GPU_COUNT_EXPECTED
 
 
-def policy_bytes() -> bytes:
-    return (importlib.resources.files(POLICY_PACKAGE) / POLICY_RESOURCE).read_bytes()
+def policy_bytes(claims_version: str = CLAIMS_VERSION) -> bytes:
+    resource = POLICY_RESOURCES[claims_version]
+    return (importlib.resources.files(POLICY_PACKAGE) / resource).read_bytes()
 
 
 def _policy_misconfigured(why: str) -> MisconfiguredError:
@@ -280,13 +315,27 @@ def _validate_pcie_only_rules(name: str, rules: dict) -> None:
 
 
 def validate_policy_document(document: Any) -> None:
-    if not isinstance(document, dict) or set(document) != POLICY_TOP_LEVEL_KEYS:
+    if (
+        not isinstance(document, dict)
+        or set(document) - {"switch_claims_version"} != POLICY_TOP_LEVEL_KEYS
+    ):
         raise _policy_misconfigured("unexpected top-level keys")
-    if document["schema"] != POLICY_SCHEMA or document["version"] != POLICY_VERSION:
+    version = document["version"]
+    if (
+        document["schema"] != POLICY_SCHEMA
+        or type(version) is not int
+        or version not in AUDITED_CLAIMS_VERSIONS
+    ):
         raise _policy_misconfigured("schema or version is not the audited one")
-    if document["claims_version"] != CLAIMS_VERSION:
-        raise _policy_misconfigured("claims version is not 3.0")
-    if document["overall_required"] != {"x-nvidia-overall-att-result": True}:
+    if document["claims_version"] != AUDITED_CLAIMS_VERSIONS[version]:
+        raise _policy_misconfigured(
+            f"claims version is not {AUDITED_CLAIMS_VERSIONS[version]}"
+        )
+    # Only the policy whose two legs differ names the switches' version.
+    expected = SWITCH_CLAIMS_VERSION if version == VERSIONED_POLICY_VERSION else None
+    if document.get("switch_claims_version") != expected:
+        raise _policy_misconfigured("switch claims version is not the audited one")
+    if document["overall_required"] != {OVERALL_CLAIM: True}:
         raise _policy_misconfigured("overall_required is not the audited rule")
     for flag in ("require_eat_nonce", "require_iss_consistency", "refuse_warnings"):
         if document[flag] is not True:
@@ -341,6 +390,13 @@ def validate_policy_document(document: Any) -> None:
             raise _policy_misconfigured(
                 f"mode {name} distinct_device_certificates is not true"
             )
+        if (
+            "switch_protected_pcie_status" in rules
+            and "switch_protected_pcie_status_if_signed" in rules
+        ):
+            raise _policy_misconfigured(
+                f"mode {name} states two rules for the switches' PROTECTED_PCIE_STATUS"
+            )
         _validate_pcie_only_rules(name, rules)
     selection = document["from_evidence"]
     if (
@@ -363,8 +419,10 @@ def validate_policy_document(document: Any) -> None:
         raise _policy_misconfigured("topology is not the audited rule")
 
 
-def load_policy(data: Optional[bytes] = None) -> Policy:
-    raw = policy_bytes() if data is None else data
+def load_policy(
+    data: Optional[bytes] = None, *, claims_version: str = CLAIMS_VERSION
+) -> Policy:
+    raw = policy_bytes(claims_version) if data is None else data
     try:
         document = json.loads(raw)
     except ValueError as exc:
@@ -381,6 +439,18 @@ def _matches(actual: Any, expected: Any) -> bool:
             _matches(actual.get(key), value) for key, value in expected.items()
         )
     return type(actual) is type(expected) and actual == expected
+
+
+def _missed(actual: Any, expected: Any, name: str) -> list[str]:
+    """The names of the innermost claims in which ``actual`` misses ``expected``."""
+
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        return [
+            missed
+            for key, value in expected.items()
+            for missed in _missed(actual.get(key), value, key)
+        ]
+    return [] if _matches(actual, expected) else [name]
 
 
 def _short_string(value: Any, limit: int) -> bool:
@@ -521,11 +591,16 @@ def appraise_eat(
     jwks_origin: str,
     expected_iss: Optional[str] = None,
     now: Optional[int] = None,
+    overall_result: bool = True,
 ) -> LegAppraisal:
     """Appraise one leg's EAT (the GPU leg, or the switch leg with the GPU leg's ``iss``).
 
     Every token verifies up to a pinned anchor at ``now`` (default: the current time; an offline re-check passes the
-    time it recorded).
+    time it recorded). :class:`~chutes_sandboxes.e2ee.nvattest.jwks.VerifierUnavailable` when the leg misses the policy only in
+    ``NVIDIA_SIDE_CLAIMS``: every other rule is applied to every device first, so a decided negative stays one.
+
+    ``overall_result`` False is for an answer whose overall verdict is false. NRAS answers so too when a revocation
+    answer is unconfirmed, and never accepts then: the leg ends in that no-verdict or in a :class:`PolicyError`.
     """
 
     document = policy.document
@@ -533,13 +608,15 @@ def appraise_eat(
     overall = _verified(overall_token, jwks, f"{leg.name} overall token", policy, now)
     claims = overall.claims
     for name, expected in document["overall_required"].items():
+        if name == OVERALL_CLAIM:
+            expected = overall_result
         if not _matches(claims.get(name), expected):
             raise PolicyError(f"{leg.name} overall token: {name} is not {expected!r}")
     claims_version = claims.get("x-nvidia-ver")
-    if claims_version != policy.claims_version:
+    if claims_version != policy.leg_claims_version(leg):
         raise PolicyError(
             f"{leg.name} overall token: x-nvidia-ver is {ascii(claims_version)[:40]}, "
-            f"not {policy.claims_version}"
+            f"not {policy.leg_claims_version(leg)}"
         )
     if document["require_eat_nonce"] and claims.get("eat_nonce") != nonce:
         raise PolicyError(f"{leg.name} overall token: eat_nonce is missing or foreign")
@@ -569,15 +646,18 @@ def appraise_eat(
     kids = {overall.kid}
     signers = {overall.signer_x5c_sha256}
     devices: list[DeviceAppraisal] = []
+    unconfirmed: list[str] = []
     for index, identity in enumerate(identities):
         key = f"{leg.key_prefix}{index}"
         token = _verified(detached[key], jwks, f"{key} token", policy, now)
         device_claims = token.claims
         for name, expected in document[leg.required].items():
-            if not _matches(device_claims.get(name), expected):
+            missed = _missed(device_claims.get(name), expected, name)
+            if not set(missed) <= NVIDIA_SIDE_CLAIMS:
                 raise PolicyError(
                     f"{key}: {name} does not satisfy the appraisal policy"
                 )
+            unconfirmed += [f"{key} {name}: {claim}" for claim in missed]
         for name in document[leg.required_present]:
             if not _short_string(device_claims.get(name), MAX_VERSION_LENGTH):
                 raise PolicyError(f"{key}: {name} is missing or not a short string")
@@ -618,6 +698,12 @@ def appraise_eat(
     # Every token above verified through its x5c up to a pinned anchor (``verify_token``).
     if len(kids) > MAX_KIDS:
         raise PolicyError(f"{leg.name} tokens name too many signing keys")
+    if unconfirmed:
+        raise VerifierUnavailable(
+            f"NRAS could not confirm a certificate revocation answer ({'; '.join(unconfirmed)[:380]})"
+        )
+    if not overall_result:
+        raise PolicyError(f"{leg.name} overall token: {OVERALL_CLAIM} is not True")
     eat_block = {
         "jwks_origin": jwks_origin,
         "kids": sorted(kids),
@@ -828,7 +914,11 @@ def apply_switch_mode_rules(
     gpu_reports: list[GpuReport],
     switch_reports: list[SwitchReport],
 ) -> None:
-    """The switch half: the evidence presence rule and every switch's signed statuses."""
+    """The switch half: the evidence presence rule and every switch's signed statuses.
+
+    ``switch_protected_pcie_status_if_signed`` binds a switch only when its report carries ``PROTECTED_PCIE_STATUS``:
+    NVIDIA's LS10 report signs ``SWITCH_LOCK_STATUS`` and does not carry that type.
+    """
 
     rules = policy.mode(mode)
     if rules["switch_evidence"] == "forbidden" and switch_reports:
@@ -844,6 +934,18 @@ def apply_switch_mode_rules(
             raise _mode_miss(
                 mode,
                 f"switch {index} does not sign PROTECTED_PCIE_STATUS {rules['switch_protected_pcie_status']}",
+                gpu_reports,
+            )
+        if_signed = rules.get("switch_protected_pcie_status_if_signed")
+        if (
+            if_signed is not None
+            and switch.protected_pcie_status_raw is not None
+            and switch.protected_pcie_status != _status_int(if_signed)
+        ):
+            raise _mode_miss(
+                mode,
+                f"switch {index} signs PROTECTED_PCIE_STATUS "
+                f"{status_hex(switch.protected_pcie_status_raw)}, not {if_signed}",
                 gpu_reports,
             )
         if "switch_lock_status" in rules and switch.lock_status != _status_int(
@@ -892,6 +994,7 @@ def select_from_evidence(policy: Policy, gpu_reports: list[GpuReport]) -> str:
 
 __all__ = [
     "CLAIMS_VERSION",
+    "VERSIONED_CLAIMS_VERSION",
     "EXPLICIT_ONLY_MODES",
     "GPU_LEG",
     "MULTI_GPU_MODES",

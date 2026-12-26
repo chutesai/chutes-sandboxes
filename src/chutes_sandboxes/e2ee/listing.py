@@ -13,9 +13,13 @@
   ML-KEM-768 public key ``e2e_pubkey`` (base64 of 1,184 bytes) and single-use invocation nonces
   (``secrets.token_urlsafe(24)``, alone or after its minute bucket and a dot:
   ``{unix_time // 60}.{token}``), valid for ``nonce_expires_in`` seconds. A nonce is opaque: it is
-  checked to be header-safe and sent back exactly as listed. Keys an instance carries besides
-  these (``config_id``, ``version``) are information only and are not read. The listing names no
-  chute; the caller states the ``chute_id`` it asked for (the recorded request's).
+  checked to be header-safe and sent back exactly as listed. An instance's ``config_id`` (its
+  launch config) is kept as the listing gives it, whatever its type, and never refuses the
+  listing: only check I4 reads it, for evidence in VM image 1.6.0's bound form, where anything
+  but the launch config the quote names is a mismatch for that instance (absent or null: not
+  compared). Its ``version`` (the chute's, not the VM's) is information only and is not read.
+  The listing names no chute; the caller states the ``chute_id`` it asked for (the recorded
+  request's).
 
 Every parse is strict (bounded size, strict JSON, every field typed); a malformed answer raises
 ``ListingError`` and nothing of it is used.
@@ -112,12 +116,14 @@ def attestation_required(entry: ModelEntry) -> bool:
 @dataclass(frozen=True)
 class ListedInstance:
     """One instance of a listing. ``e2e_pubkey`` is the base64 text exactly as listed (the key
-    binding hashes this text); ``public_key`` its 1,184 bytes."""
+    binding hashes this text); ``public_key`` its 1,184 bytes; ``config_id`` its launch config as
+    the listing gives it, any JSON value (None when absent or null; module docstring)."""
 
     instance_id: str
     e2e_pubkey: str
     public_key: bytes
     nonces: tuple[str, ...]
+    config_id: Any = None
 
     @property
     def e2e_pubkey_sha256(self) -> str:
@@ -173,7 +179,7 @@ def _instance(value: Any, index: int) -> ListedInstance:
             raise ListingError(f"listed instance {index}: a nonce is not a header-safe token")
     if len(set(nonces)) != len(nonces):
         raise ListingError(f"listed instance {index}: a nonce is listed twice")
-    return ListedInstance(instance_id, str(text), key, tuple(nonces))
+    return ListedInstance(instance_id, str(text), key, tuple(nonces), value.get("config_id"))
 
 
 def parse_listing(body: bytes, chute_id: str) -> Listing:

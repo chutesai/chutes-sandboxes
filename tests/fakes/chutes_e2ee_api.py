@@ -13,6 +13,15 @@ or a real Chutes answer (the probe, ``--probe``, saves real ones).
   ``tests/fixtures/e2ee/sdk_cpu_e2e.py.txt`` that the crypto tests run as the oracle), driven
   as the chute's middleware drives it: decrypt, gunzip, pop ``e2e_response_pk``, seal
   ``gzip(reply)`` to it. Each instance's listed key is that handle's real ML-KEM-768 key.
+- A streamed invoke (``X-E2E-Stream: true`` and a body with ``"stream": true``; the route answers
+  a mismatch 500, as its whole read of a streamed answer fails) is answered as the middleware and
+  the route stream it: the handle's ``e2e_stream_begin`` ciphertext as ``data: {"e2e_init": ...}``,
+  then each line of the model server's event stream (``stream_lines``: a vLLM-shaped
+  ``chat.completion.chunk`` per piece of the reply, its usage on every event as the middleware's
+  forced ``continuous_usage_stats`` gives, the usage event, ``data: [DONE]``) sealed by
+  ``e2e_stream_chunk`` as ``data: {"e2e": ...}``, each relayed line ending in a newline.
+  ``stream_edit`` changes the event lines before they are sealed; ``stream_relay`` the relayed
+  lines (``RelayStream``: cut, delayed or changed in flight).
 - ``nras.attestation.nvidia.com``: ``POST /v4/attest/gpu`` answers each request with
   ``tests.fakes.nras``'s synthetic tokens (``nras_changes`` changes them, ``status["nras"]``
   replaces the answer, ``on_nras`` runs per call: the tests' clock) and ``GET /.well-known/jwks.json`` with
@@ -115,6 +124,109 @@ def reply_body(model: str, content: str = "ok") -> bytes:
     ).encode()
 
 
+def stream_lines(reply: bytes, piece: int = 3) -> list[bytes]:
+    """The model server's event stream of ``reply`` (a ``chat.completion``), as vLLM writes it
+    under the middleware's forced ``include_usage`` and ``continuous_usage_stats``: a role event,
+    the content (and reasoning) in pieces of ``piece`` characters, each tool call's name then its
+    arguments, the finish event, the usage event and ``data: [DONE]``, each event a ``data:``
+    line and a blank line (one item each, as the chute's passthrough iterates lines)."""
+    value = json.loads(reply)
+    (choice,) = value["choices"]
+    message = choice["message"]
+    usage = value["usage"]
+    base = {"id": value["id"], "object": "chat.completion.chunk", "created": 0}
+    base["model"] = value["model"]
+    out: list[bytes] = []
+
+    def event(delta: dict[str, Any], finish: Any = None, done: int = 0) -> None:
+        running = {
+            "prompt_tokens": usage["prompt_tokens"],
+            "completion_tokens": done,
+            "total_tokens": usage["prompt_tokens"] + done,
+        }
+        data = {
+            **base,
+            "choices": [{"index": 0, "delta": delta, "logprobs": None, "finish_reason": finish}],
+            "usage": running,
+        }
+        out.extend([b"data: " + json.dumps(data).encode() + b"\n", b"\n"])
+
+    event({"role": "assistant", "content": ""})
+    for name in ("reasoning_content", "reasoning", "content"):
+        text = message.get(name)
+        if isinstance(text, str):
+            for start in range(0, len(text), piece):
+                event({name: text[start : start + piece]}, done=1)
+    for index, call in enumerate(message.get("tool_calls") or []):
+        head = {"index": index, "id": call["id"], "type": "function"}
+        head["function"] = {"name": call["function"]["name"], "arguments": ""}
+        event({"tool_calls": [head]}, done=1)
+        arguments = call["function"]["arguments"]
+        for start in range(0, len(arguments), piece):
+            part = {"index": index, "function": {"arguments": arguments[start : start + piece]}}
+            event({"tool_calls": [part]}, done=1)
+    event({}, choice.get("finish_reason") or "stop", done=usage["completion_tokens"])
+    final = {**base, "choices": [], "usage": usage}
+    out.extend([b"data: " + json.dumps(final).encode() + b"\n", b"\n"])
+    out.extend([b"data: [DONE]\n", b"\n"])
+    return out
+
+
+class RelayStream(httpx.AsyncByteStream):
+    """The invoke route's relayed lines as a response body: each yielded in turn; ``cut_after``
+    lines then the connection closed (httpcore's ``RemoteProtocolError``) or reset (``reset``),
+    also when that is every line (a cut after the answer's end); ``delay`` seconds before each
+    line; ``stall`` seconds after the last before the close; ``started`` set once the first line is
+    out; ``closed`` set when the reader stops reading (the route's disconnect check, which aborts
+    the instance's call)."""
+
+    def __init__(
+        self,
+        lines: list[bytes],
+        *,
+        cut_after: int | None = None,
+        reset: bool = False,
+        delay: float = 0.0,
+        stall: float = 0.0,
+    ) -> None:
+        import asyncio
+
+        self.lines = lines
+        self.cut_after = cut_after
+        self.reset = reset
+        self.delay = delay
+        self.stall = stall
+        self.sent = 0
+        self.started = asyncio.Event()
+        self.closed = asyncio.Event()
+
+    async def __aiter__(self):
+        import asyncio
+
+        for line in self.lines:
+            if self.cut_after is not None and self.sent >= self.cut_after:
+                self._cut()
+            if self.delay:
+                await asyncio.sleep(self.delay)
+            self.sent += 1
+            yield line
+            self.started.set()
+        if self.cut_after is not None and self.sent >= self.cut_after:
+            self._cut()
+        if self.stall:
+            await asyncio.sleep(self.stall)
+
+    def _cut(self) -> None:
+        if self.reset:
+            raise httpx.ReadError("[Errno 104] Connection reset by peer")
+        raise httpx.RemoteProtocolError(
+            "peer closed connection without sending complete message body (incomplete chunked read)"
+        )
+
+    async def aclose(self) -> None:
+        self.closed.set()
+
+
 @dataclass
 class FakeChutes:
     """The fake API (module docstring). ``status`` overrides a route's answer by name
@@ -160,6 +272,16 @@ class FakeChutes:
     # Invoke answers to give before the instance side, in turn (``httpx.Response`` or a callable
     # of the request returning one; the runner TD's retry tests).
     invoke_answers: list[Any] = field(default_factory=list)
+    # A streamed answer's changes (module docstring): of the model server's event lines before
+    # they are sealed, and of the relayed lines (returning them, or a ``RelayStream`` of them).
+    stream_edit: Callable[[list[bytes]], list[bytes]] | None = None
+    stream_relay: Callable[[list[bytes]], Any] | None = None
+    streams: list[RelayStream] = field(default_factory=list)  # every streamed answer's body
+    # VM image 1.6.0's bound evidence form (``tests.fakes.e2ee.evidence_document(bound=True)``),
+    # its listing giving each instance ``e2ee.CONFIG_ID``; ``bound_changes``: the document's
+    # keyword arguments for it (``switch_text``, ``load``, ``signed_changes``, ...).
+    bound: bool = False
+    bound_changes: dict[str, Any] = field(default_factory=dict)
 
     def instance(self, iid: str) -> TeeInstance | None:
         return next((i for i in self.instances if i.instance_id == iid), None)
@@ -200,7 +322,14 @@ class FakeChutes:
             ]
             for token in tokens:
                 self.issued[token] = iid
-            out.append({"instance_id": iid, "e2e_pubkey": inst.e2e_pubkey, "nonces": tokens})
+            item: dict[str, Any] = {
+                "instance_id": iid,
+                "e2e_pubkey": inst.e2e_pubkey,
+                "nonces": tokens,
+            }
+            if self.bound:
+                item["config_id"] = e2ee.CONFIG_ID
+            out.append(item)
         return json.dumps(
             {"instances": out, "nonce_expires_in": 60, "nonce_expires_at": 1_762_603_260}
         ).encode()
@@ -209,7 +338,14 @@ class FakeChutes:
         override = self.evidence_for.get(inst.instance_id)
         if override is not None:
             return json.loads(override(inst, nonce))
-        built = e2ee.evidence_document(inst, nonce, intel=self.intel, instance_id=inst.instance_id)
+        built = e2ee.evidence_document(
+            inst,
+            nonce,
+            intel=self.intel,
+            instance_id=inst.instance_id,
+            bound=self.bound,
+            **(self.bound_changes if self.bound else {}),
+        )
         return json.loads(built.body)
 
     def _authorized(self, request: httpx.Request) -> bool:
@@ -282,8 +418,9 @@ class FakeChutes:
         return httpx.Response(404, json={"detail": f"fake: no route {method} {host}{path}"})
 
     def attest(self, request: httpx.Request) -> httpx.Response:
-        """NRAS: the request is the GPU evidence of one instance this fake issued, under its
-        quote's REPORTDATA[0:32]; the answer is ``tests.fakes.nras``'s."""
+        """NRAS: the request is the GPU evidence of one instance this fake issued, under the
+        nonce its GPU reports carry (its quote's REPORTDATA[0:32], or n in the bound form); the
+        answer is ``tests.fakes.nras``'s, under the request's nonce."""
         assert "authorization" not in request.headers, "NRAS is asked without a key"
         assert request.headers["content-type"] == "application/json"
         if self.on_nras is not None:
@@ -343,10 +480,101 @@ class FakeChutes:
         assert handle.e2e_set_client_pk(ctx, response_pk)
         content = self.reply_content(body) if callable(self.reply_content) else self.reply_content
         reply = reply_body(self.reply_model or self.model, content)
+        streamed = request.headers.get("x-e2e-stream", "false").lower() == "true"
+        if streamed != (body.get("stream") is True):
+            # The route reads the instance's answer in the other form than it was sent.
+            return httpx.Response(500, json={"detail": "Internal error during E2E invocation"})
+        if streamed:
+            return self.stream(handle, ctx, reply)
         sealed = handle.e2e_encrypt_response(ctx, gzip.compress(reply))
         return httpx.Response(
             200, content=sealed, headers={"content-type": "application/octet-stream"}
         )
+
+    def stream(self, handle: Any, ctx: Any, reply: bytes) -> httpx.Response:
+        """A streamed answer (module docstring): sealed line by line as the middleware does,
+        relayed as the route does."""
+        lines = stream_lines(reply)
+        if self.stream_edit is not None:
+            lines = self.stream_edit(lines)
+        init = handle.e2e_stream_begin(ctx)
+        assert init is not None
+        relayed = [_relay_event({"e2e_init": base64.b64encode(init).decode()})]
+        for line in lines:
+            if not line:
+                continue  # the middleware skips an empty chunk
+            sealed = handle.e2e_stream_chunk(ctx, line)
+            relayed.append(_relay_event({"e2e": base64.b64encode(sealed).decode()}))
+        handle.e2e_stream_end(ctx)
+        relay = self.stream_relay(relayed) if self.stream_relay is not None else relayed
+        body = relay if isinstance(relay, RelayStream) else RelayStream(relay)
+        self.streams.append(body)
+        return httpx.Response(200, headers={"content-type": "text/event-stream"}, stream=body)
+
+    def model_refusal(self, request: httpx.Request) -> httpx.Response:
+        """An ``invoke_answers`` entry: the chute refuses a request its instance decrypted with
+        400 (a vLLM validation error, ``REFUSAL_MESSAGE``). The chutes SDK's middleware answers a
+        non-streaming end-to-end call of any status with the chute's document sealed to the call's
+        response key in an envelope ``{"e2e": <base64>}``; an instance whose transport is TLS
+        alone sends the envelope base64 encoded as it is, and chutes-api's invoke route passes an
+        instance's 400 on as ``{"detail": <that text>}``."""
+        return self._refusal(request, "envelope")
+
+    def model_refusal_sealed(self, request: httpx.Request) -> httpx.Response:
+        """As ``model_refusal``, from an instance with a transport cipher of its own: the
+        envelope under that cipher (here a keyed stand-in of the same length plus a nonce and a
+        tag, which the runner cannot open), base64 encoded."""
+        return self._refusal(request, "sealed")
+
+    def model_refusal_other_key(self, request: httpx.Request) -> httpx.Response:
+        """As ``model_refusal``, with the answer sealed to another response key than the call's:
+        an envelope that does not open."""
+        return self._refusal(request, "other_key")
+
+    def _refusal(self, request: httpx.Request, form: str) -> httpx.Response:
+        iid = request.headers["x-instance-id"]
+        inst = self.instance(iid)
+        assert inst is not None
+        handle = inst.handle
+        ctx = handle.e2e_new_ctx()
+        compressed = handle.e2e_decrypt_request(ctx, request.content)
+        assert compressed is not None, "the refused request was sealed to its instance"
+        body = json.loads(gzip.decompress(compressed))
+        response_pk = base64.b64decode(body.pop("e2e_response_pk"))
+        self.invoked.append(
+            {"instance_id": iid, "body": body, "headers": dict(request.headers), "refused": True}
+        )
+        if form == "other_key":
+            from pqcrypto.kem import ml_kem_768
+
+            response_pk, _sk = ml_kem_768.generate_keypair()
+        assert handle.e2e_set_client_pk(ctx, response_pk)
+        error = {
+            "detail": {
+                "error": {
+                    "message": REFUSAL_MESSAGE,
+                    "type": "BadRequestError",
+                    "param": None,
+                    "code": 400,
+                }
+            }
+        }
+        sealed = handle.e2e_encrypt_response(ctx, gzip.compress(json.dumps(error).encode()))
+        envelope = json.dumps({"e2e": base64.b64encode(sealed).decode("ascii")}).encode()
+        if form == "sealed":
+            stream = hashlib.shake_256(b"fake transport key" + envelope).digest(len(envelope))
+            envelope = bytes(12) + bytes(a ^ b for a, b in zip(envelope, stream, strict=True))
+            envelope += bytes(16)
+        return httpx.Response(400, json={"detail": base64.b64encode(envelope).decode("ascii")})
+
+
+def _relay_event(value: dict[str, Any]) -> bytes:
+    """One relayed event: its ``data:`` line and the blank line after it."""
+    return b"data: " + json.dumps(value, separators=(",", ":")).encode() + b"\n\n"
+
+
+# The fake chute's 400 message (``FakeChutes.model_refusal``).
+REFUSAL_MESSAGE = "fake: at most 2 images may be provided in one request"
 
 
 async def collateral(quote: bytes, source: str) -> tuple[Any, bytes]:
@@ -360,11 +588,14 @@ __all__ = [
     "KEY",
     "LLM",
     "MODEL",
+    "REFUSAL_MESSAGE",
     "ROOT",
     "FakeChutes",
+    "RelayStream",
     "TeeInstance",
     "collateral",
     "oracle",
     "reply_body",
+    "stream_lines",
     "tee_instance",
 ]

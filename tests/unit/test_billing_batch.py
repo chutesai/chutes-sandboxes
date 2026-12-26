@@ -174,6 +174,14 @@ def test_a_billed_batch_fetched_by_its_owner_verifies_with_the_disclosed_account
     again = _fetch(handler, OWNER, tmp_path / "owner")
     assert (again["kept"], again["disclosed"]) == ([0], [])
     assert not [path for path, _ in asked if "/runs/" in path]
+    # The sidecar is written under a name of its own, never into a file that another fetch has.
+    sidecar.unlink()
+    unfinished = sidecar.with_name(f"{sidecar.name}.part")
+    unfinished.write_bytes(b"another fetch's")
+    assert _fetch(handler, OWNER, tmp_path / "owner")["disclosed"] == [0]
+    assert sidecar.read_bytes() == served and unfinished.read_bytes() == b"another fetch's"
+    unfinished.unlink()
+    assert sorted(path.parent.iterdir()) == [path, sidecar]
     # Another reader (a share link's, the public's): the same export, no sidecar.
     other = _fetch(handler, OTHER, tmp_path / "other")
     shared = tmp_path / "other" / "runs" / batch.export_name(0, RUN_ID)

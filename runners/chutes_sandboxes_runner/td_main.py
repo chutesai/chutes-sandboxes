@@ -131,9 +131,11 @@ from chutes_sandboxes_runner.child import (
     RunContext,
     RunReport,
     TrialRunner,
+    capacity_wait_of,
     default_runner,
     install_redaction,
     install_stream_redaction,
+    run_limits,
     run_trials,
 )
 from chutes_sandboxes_runner.manifest import StopState, build_manifest, finish_record
@@ -865,6 +867,10 @@ async def run_td(env: TdEnv) -> TdResult:
     spec, run_id = claim["spec"], claim["run_id"]
     api.run_id = run_id
     bindings.spec = spec
+    # A card_mode run's sandbox creates wait longer for capacity (``child.capacity_wait_of``);
+    # every other run's client keeps the wait it was built with.
+    if run_limits(spec)["card_mode"]:
+        client.set_capacity_wait(capacity_wait_of(True))
     model = spec.get("model") or None
     await recorder.append(
         rec.run_open(

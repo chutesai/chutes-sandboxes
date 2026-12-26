@@ -349,7 +349,7 @@ def test_the_install_snippet_keeps_the_password_out_of_argv() -> None:
     assert "sha256sum -c" in check and check.endswith(" &&")
     assert "chutes_attest-0.8.5-py3-none-any.whl" in check
     assert pip.strip() == (
-        "python -m pip install './chutes_sandboxes-0.8.6-py3-none-any.whl[verify]' \\"
+        "python -m pip install './chutes_sandboxes-0.8.12-py3-none-any.whl[verify]' \\"
     )
     assert attest.strip() == "./chutes_attest-0.8.5-py3-none-any.whl"
     assert "CHUTES_SANDBOX_TOKEN" not in extra
@@ -619,7 +619,7 @@ def test_section_14_is_the_openshell_variant_with_its_limits() -> None:
         "create. A task whose environment names a default user is refused, since the policy fixes "
         "the identity.",
         "`/tmp/chutes-codex`",
-        "Claude Code runs with its own default context window",
+        "Claude Code takes the run's context window as its compaction window",
         "`harness=claude-code+openshell`",
         "a hosted run of Claude Code with an OpenRouter model ran a Terminal-Bench 2.0 trial "
         "through the relay",
@@ -910,12 +910,17 @@ def test_step_1_states_how_a_hosted_agent_timeout_is_scored() -> None:
         "TEE runs were decided this way",
         "The offline check (section 9) re-derives this decision from the runner's signed records "
         "with the same rule",
-        # The sandbox API's agent_timeout_cut accepts only RESENT_STATUSES (529 included).
-        "every other model call of the trial was answered (or sent again after a 429, 502, 503, "
-        "504 or 529 answer, or after an instance failure, below: an answer of 500 to 599 that a "
-        "Chutes TEE model's runner sent again to another instance)",
+        # ``sandbox_session.agent_timeout_cut``: a 429 or any 5xx, or a request not sent.
+        "every other model call of the trial was answered (or sent again after an answer of 429 "
+        "or 500 to 599, or because it could not be sent)",
         "**An instance that fails a Chutes TEE model's call is avoided, and the trial says so.**",
-        "the message names the instance failure in a fixed form opening `instance failure: `",
+        "the message names what the call stood on. An answer of 500 to 599 other than 502, 503, "
+        "504 and 529, no reply by the deadline and a connection that ended before a reply have a "
+        "fixed form opening `instance failure: `",
+        "**A Chutes TEE model's call is sent again when its answer is lost.**",
+        "**A call that is sent again can be processed and billed more than once.**",
+        "The runner refuses a changed, added or repeated chunk and a reply that ends early; which "
+        "chunks arrive, and in what order, rests on the route that relays them.",
         "A call still answered 429, 502, 503 or 504 at its deadline ends the trial the same way, "
         "and its message names that answer in the same form",
         '**A model call Chutes keeps answering 529 ("overloaded") ends the trial.**',
@@ -1849,7 +1854,7 @@ def test_two_builds_at_different_times_are_byte_identical(tmp_path: Path) -> Non
         if path.is_file():
             os.utime(path, (later, later))
     two = _wheel(repo, tmp_path / "two", tmp_path / "cache-two")
-    assert one.name == two.name == "chutes_sandboxes-0.8.6-py3-none-any.whl"
+    assert one.name == two.name == "chutes_sandboxes-0.8.12-py3-none-any.whl"
     assert one.read_bytes() == two.read_bytes()
     epoch = bsa.source_date_epoch(repo, "HEAD")
     assert epoch == calendar.timegm((2026, 10, 1, 0, 0, 0))
@@ -1876,17 +1881,17 @@ def test_the_wheel_holds_only_the_client_package_with_mit_metadata(site_wheel: P
     import chutes_sandboxes
 
     expected = bsa.project(REPO_ROOT)
-    assert expected["version"] == chutes_sandboxes.__version__ == "0.8.6"
+    assert expected["version"] == chutes_sandboxes.__version__ == "0.8.12"
     assert bsa.check_wheel(site_wheel.read_bytes(), expected) == []
     with zipfile.ZipFile(site_wheel) as archive:
         names = archive.namelist()
-        metadata = archive.read("chutes_sandboxes-0.8.6.dist-info/METADATA").decode()
-        carried = archive.read("chutes_sandboxes-0.8.6.dist-info/licenses/LICENSE")
+        metadata = archive.read("chutes_sandboxes-0.8.12.dist-info/METADATA").decode()
+        carried = archive.read("chutes_sandboxes-0.8.12.dist-info/licenses/LICENSE")
         shield = archive.read(
-            "chutes_sandboxes-0.8.6.dist-info/licenses/LICENSE-PolyForm-Shield-1.0.0"
+            "chutes_sandboxes-0.8.12.dist-info/licenses/LICENSE-PolyForm-Shield-1.0.0"
         )
     assert all(
-        n.startswith(("chutes_sandboxes/", "chutes_sandboxes-0.8.6.dist-info/")) for n in names
+        n.startswith(("chutes_sandboxes/", "chutes_sandboxes-0.8.12.dist-info/")) for n in names
     )
     assert not [n for n in names if "runner" in n or "builder" in n]
     assert "chutes_sandboxes/client.py" in names
@@ -2139,7 +2144,7 @@ def _rewritten(wheel: Path, change) -> bytes:
             "License-Expression",
         ),
         (
-            lambda f: {k: v.replace(b"Version: 0.8.6", b"Version: 0.1.0") for k, v in f.items()},
+            lambda f: {k: v.replace(b"Version: 0.8.12", b"Version: 0.1.0") for k, v in f.items()},
             "METADATA Version",
         ),
         (
@@ -2176,7 +2181,7 @@ def test_check_refuses_a_wheel_that_is_not_the_client_package(site_wheel, change
 def test_the_manifest_lists_the_wheel_and_check_verifies_it(tmp_path, site_wheel) -> None:
     out = tmp_path / "a"
     manifest = _build(out, site_wheel)
-    rel = "wheel/chutes_sandboxes-0.8.6-py3-none-any.whl"
+    rel = "wheel/chutes_sandboxes-0.8.12-py3-none-any.whl"
     listed = {item["path"]: item["sha256"] for item in manifest["artifacts"]}
     assert listed[rel] == _sha256(site_wheel) == _sha256(out / rel)
     assert bsa.check(out) == []
@@ -2184,7 +2189,7 @@ def test_the_manifest_lists_the_wheel_and_check_verifies_it(tmp_path, site_wheel
     problems = bsa.check(out)
     assert any("sha256 differs" in p for p in problems)
     assert any("outside chutes_sandboxes/" in p for p in problems)
-    with pytest.raises(SystemExit, match="not version 0.8.6"):
+    with pytest.raises(SystemExit, match="not version 0.8.12"):
         _build(tmp_path / "b", tmp_path / "chutes_sandboxes-0.1.0-py3-none-any.whl")
 
 

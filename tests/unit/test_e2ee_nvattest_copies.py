@@ -4,8 +4,8 @@ equal the owner's files at chutes-api ``f49d4de4``.
 - **Equality, here.** Each copy, with the package name put back (``tools/sync_shared.py``'s one
   substitution, ``NVATTEST_RENAME``), has the sha256 of the owner's file at ``f49d4de4``
   (``OWNER_SHA256``); ``environment.py`` holds exactly the header and the owner's
-  ``MisconfiguredError``. The substitution touches only the package name: 6 times in
-  ``policy.py`` (its imports, a docstring reference and the policy's package-data lookup), once in
+  ``MisconfiguredError``. The substitution touches only the package name: 8 times in
+  ``policy.py`` (its imports, docstring references and the policy's package-data lookup), once in
   ``topology.py``, nowhere else.
 - **Equality, against a checkout.** ``tools/sync_shared.py --check --chutes-api <root>`` compares
   the copies with the owner's files (``scripts/check.sh`` runs it with ``--chutes-api``); these
@@ -27,6 +27,7 @@ from pathlib import Path
 
 import pytest
 
+from chutes_sandboxes.e2ee import nras
 from tests.conftest import REPO_ROOT
 
 sys.path.insert(0, str(REPO_ROOT / "tools"))
@@ -38,17 +39,19 @@ finally:
 OWNER_COMMIT = "f49d4de41f250e1a3eb7c3ef51cb1a7395c32ba8"
 COPY = REPO_ROOT / "src/chutes_sandboxes/e2ee/nvattest"
 # sha256 of each owner file at chutes-api f49d4de4 (nv-attest/chutes_nvattest/...); jwks.py,
-# policy.py, spdm.py, chain.py and topology.py at later text-only revisions (docstrings and comments
-# neutralised, code unchanged).
+# policy.py, spdm.py, chain.py and topology.py at later revisions, policy.py and spdm.py at the one
+# that reads a GPU report's versioned layout, with the policy that judges it (its digest is
+# ``nras``'s one pin).
 OWNER_SHA256 = {
     "jwks.py": "574a118be0aa5785de49c5a6df1238e19648a99e0f2fe2027485ed9210f9f05a",
-    "policy.py": "192614fff1b6df317693982e81f987ce1d3c6abc6873c6093ce4b1180e889b1c",
+    "policy.py": "971e9bf140084a2a6291622f6fb0e2dc8b87d5667fbff60546c6f1e205d2f855",
     "policy/gpu_claims_v3.json": "52db81ae2eee2a4a35910d1e1b946b628a2ec4c3fdf827f3a06fae81e02cce1e",
-    "spdm.py": "0176a85943c6795fd53849c216c90b113d25ec6dcc735eab5874bb06cc02d3ca",
+    "policy/gpu_claims_v4.json": nras.VERSIONED_POLICY_SHA256,
+    "spdm.py": "18aad883881631b0cfb163e94143a3085bddfd5a6b2f8d54b917b0cd3417a756",
     "chain.py": "92982c81b94fb20588c37e321cd975b96c3fc5b7ff631aa5925b3f2f56c55bd9",
     "topology.py": "5759886218548cb0d7ae54cbc8d3528de5f5109205d363b122300c6138ab74d6",
 }
-RENAMED = {"policy.py": 6, "topology.py": 1}
+RENAMED = {"policy.py": 8, "topology.py": 1}
 # sha256 of MisconfiguredError's source segment in the owner's environment.py at f49d4de4.
 MISCONFIGURED_SOURCE = (
     "class MisconfiguredError(Exception):\n"
@@ -113,6 +116,15 @@ def test_the_policy_document_is_nv1s_policy_v3() -> None:
     loaded = policy.load_policy()
     assert loaded.sha256 == OWNER_SHA256["policy/gpu_claims_v3.json"] and loaded.version == 3
     assert policy.POLICY_PACKAGE == "chutes_sandboxes.e2ee.nvattest"
+
+
+def test_the_second_policy_document_is_the_owners_policy_v4() -> None:
+    from chutes_sandboxes.e2ee.nvattest import policy
+
+    loaded = policy.load_policy(claims_version="4.0")
+    assert (loaded.version, loaded.claims_version) == (4, "4.0")
+    assert loaded.sha256 == nras.VERSIONED_POLICY_SHA256 == nras.load_policy("4.0").sha256
+    assert loaded.anchors == policy.load_policy().anchors
 
 
 def test_rename_refuses_an_owner_file_that_names_the_copy_package() -> None:

@@ -17,6 +17,8 @@ within the sandbox API's trial-cap settings.
 from __future__ import annotations
 
 import copy
+import json
+from pathlib import Path
 from typing import Any
 
 import jsonschema
@@ -29,6 +31,7 @@ from chutes_sandboxes.client import with_run_limits
 from tests.unit.test_td_main import make_run
 
 V6 = "chutes.sandbox-run-spec.v6"
+SCHEMAS = Path(batch.__file__).parent / "schemas"
 
 
 def _v6(spec: dict[str, Any]) -> dict[str, Any]:
@@ -70,6 +73,36 @@ def _at_timeout(spec: dict[str, Any], record: dict[str, Any], timeout: int) -> N
     spec["limits"]["agent_timeout_seconds"] = timeout
     spec["limits"]["worst_case_seconds"] = bound.worst_case_seconds
     spec["limits"]["run_deadline_seconds"] = bound.run_deadline_seconds
+
+
+@pytest.mark.parametrize("version", [6, 7, 8, 9])
+def test_every_run_spec_version_takes_a_tasks_storage_class(version) -> None:
+    """``tasks[].storage_class``: optional, ``scratch`` or absent, in each version's own schema,
+    whose task takes no key it does not name."""
+    schema = json.loads((SCHEMAS / f"run-spec.v{version}.json").read_text())
+    task = schema["properties"]["tasks"]["items"]
+    if "oneOf" in task:  # v6: a Harbor task or a QA item
+        task = schema["$defs"]["task"]
+    assert task["additionalProperties"] is False and "storage_class" not in task["required"]
+    assert task["properties"]["storage_class"]["enum"] == ["scratch"]
+
+
+@pytest.mark.parametrize("form", ["v8", "v6"])
+def test_a_spec_with_a_storage_class_validates(form) -> None:
+    spec, _ = _model_run()
+    spec = _v6(spec) if form == "v6" else spec
+    validate_run_spec(spec)
+    spec["tasks"][1]["storage_class"] = "scratch"
+    validate_run_spec(spec)
+    for key, value in (
+        ("storage_class", None),
+        ("storage_class", "disk"),
+        ("storage_klass", "scratch"),
+    ):
+        bad = copy.deepcopy(spec)
+        bad["tasks"][0][key] = value
+        with pytest.raises(jsonschema.ValidationError):
+            validate_run_spec(bad)
 
 
 def _model_run(task_ids=("t1", "t2", "t3")) -> tuple[dict[str, Any], dict[str, Any]]:

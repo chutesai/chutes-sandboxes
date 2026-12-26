@@ -26,7 +26,17 @@
   both timeouts are twice that deadline plus ``TIMEOUT_MARGIN_SECONDS`` instead (``timeout_ms``):
   a card-mode request can be one call past the window and its clamped re-send, each under the
   deadline (``relay``'s "Card mode"), so
-  each stays above the trial gate's deadline; every other run's are the 600000 above.
+  each stays above the trial gate's deadline; every other run's are the 600000 above. A
+  card-mode run's Claude Code also compacts at ``CARD_AUTOCOMPACT_PCT`` (45) percent, the model
+  card's stated harness setting, of the window it assumes for itself: no
+  ``CLAUDE_CODE_AUTO_COMPACT_WINDOW`` is set in card mode, as stock Harbor sets none, so 2.1.126
+  takes its 200,000 default and compacts at 45% of (200,000 - 20,000) = 81,000 tokens. It also takes
+  ``CARD_SETTINGS`` (``skipWebFetchPreflight``: its WebFetch fetches the page itself instead of
+  asking api.anthropic.com first, which the network refuses; no other access).
+- **The argv** ends ``-- <prompt>``, as Harbor's own agents end theirs, so a prompt that opens
+  with "-" is the prompt, never an option (``claude_code_argv``, ``codex_argv``): always for the
+  Claude Code checked offline with it (``DOUBLE_DASH_CHECKED``, 2.1.126), and for any other CLI
+  version only when the prompt opens with "-" (otherwise it holds no ``--``).
 
 A CLI that gave up early and retried would make a new logical call, charged to the trial: the
 timeouts here are what the local qualification held each CLI to against a relay whose reply
@@ -35,6 +45,7 @@ came after more than 300 s (``tools/qualify_relay_clis.py``).
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -48,6 +59,15 @@ RELAY_PORT = 18443
 TIMEOUT_MS = 600_000
 # How far a CLI's timeouts stay above a run's own call deadline (``timeout_ms``).
 TIMEOUT_MARGIN_SECONDS = 60
+# A card-mode run's Claude Code compacts at this percent of its window
+# (``CLAUDE_AUTOCOMPACT_PCT_OVERRIDE``), the model card's stated harness setting (autocompact at
+# 45%); in card mode no ``CLAUDE_CODE_AUTO_COMPACT_WINDOW`` is set (module docstring).
+CARD_AUTOCOMPACT_PCT = 45
+# A card-mode run's Claude Code settings, given with ``--settings`` (module docstring).
+CARD_SETTINGS = {"skipWebFetchPreflight": True}
+# The Claude Code versions whose argv ``-- <prompt>`` was checked against the pinned binary offline
+# (module docstring, "The argv").
+DOUBLE_DASH_CHECKED = frozenset({"2.1.126"})
 RELAY_PATHS = op.RELAY_RULES
 
 
@@ -128,11 +148,14 @@ def claude_code_env(
     context_window: int | None = None,
     max_output_tokens: int | None = None,
     call_deadline: float | None = None,
+    card_mode: bool = False,
 ) -> dict[str, str]:
     """Claude Code's environment for the relay (never the key: OpenShell gives the workload its
     placeholder). ``context_window`` (the run's, from its recorded models lookup and its model-limit
     cap) becomes its compaction window, ``max_output_tokens`` (the spec's) its output cap, and
-    ``call_deadline`` (a card-mode run's) sets ``API_TIMEOUT_MS`` (``timeout_ms``)."""
+    ``call_deadline`` (a card-mode run's) sets ``API_TIMEOUT_MS`` (``timeout_ms``). A card-mode
+    run (``card_mode``) sets no compaction window and compacts at ``CARD_AUTOCOMPACT_PCT`` percent
+    of the CLI's own default window (module docstring)."""
     env = {
         "ANTHROPIC_BASE_URL": base_url,
         "ANTHROPIC_MODEL": model,
@@ -148,16 +171,28 @@ def claude_code_env(
         "DISABLE_AUTOUPDATER": "1",
         "DISABLE_BUG_COMMAND": "1",
     }
-    if context_window is not None:
+    if context_window is not None and not card_mode:
         env["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] = str(int(context_window))
     if max_output_tokens is not None:
         env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = str(int(max_output_tokens))
+    if card_mode:
+        env["CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"] = str(CARD_AUTOCOMPACT_PCT)
     return env
 
 
-def claude_code_argv(prompt: str) -> list[str]:
-    """One non-interactive turn, permission prompts off as Harbor's agent runs it."""
-    return [CLAUDE_CODE.binary, "-p", prompt, "--dangerously-skip-permissions"]
+def claude_code_argv(
+    prompt: str, *, card_mode: bool = False, version: str | None = None
+) -> list[str]:
+    """One non-interactive turn, permission prompts off as Harbor's agent runs it, the prompt
+    after ``--`` for a ``version`` in ``DOUBLE_DASH_CHECKED`` or a prompt that opens with "-"
+    (module docstring, "The argv"); a card-mode run's also with ``--settings``
+    ``CARD_SETTINGS``."""
+    if version not in DOUBLE_DASH_CHECKED and not prompt.startswith("-") and not card_mode:
+        return [CLAUDE_CODE.binary, "-p", prompt, "--dangerously-skip-permissions"]
+    argv = [CLAUDE_CODE.binary, "-p", "--dangerously-skip-permissions"]
+    if card_mode:
+        argv += ["--settings", json.dumps(CARD_SETTINGS, separators=(",", ":"))]
+    return [*argv, "--", prompt]
 
 
 def _toml(value: Any) -> str:
@@ -204,14 +239,10 @@ def codex_config(
 
 
 def codex_argv(prompt: str) -> list[str]:
-    return [
-        CODEX.binary,
-        "exec",
-        "--sandbox",
-        "danger-full-access",
-        "--skip-git-repo-check",
-        prompt,
-    ]
+    """One non-interactive Codex turn; a prompt that opens with "-" after ``--`` (module
+    docstring, "The argv")."""
+    argv = [CODEX.binary, "exec", "--sandbox", "danger-full-access", "--skip-git-repo-check"]
+    return [*argv, "--", prompt] if prompt.startswith("-") else [*argv, prompt]
 
 
 def placement(agent: AgentCli) -> Mapping[str, str]:

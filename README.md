@@ -48,7 +48,9 @@ To build from a checkout instead, with [uv](https://docs.astral.sh/uv/) and Pyth
 ```sh
 # The default build: an sdist and a wheel with all three packages, in dist/.
 uv build --build-constraints tools/build-constraints.txt --require-hashes .
-# The site's artifacts, the client-only wheel among them, from HEAD of a clean tree.
+# The site's artifacts, the client-only wheel among them, from HEAD of a clean tree. The build
+# packages come from PyPI, checked by hash; --find-links tests/fixtures/wheelhouse takes the
+# committed ones instead.
 uv run --frozen --project envs/harbor \
   python tools/build_site_artifacts.py --out dist/site-artifacts/
 # The development environment (Harbor, the e2ee extra, pytest, ruff, mypy) and the checks.

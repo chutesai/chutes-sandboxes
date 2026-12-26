@@ -479,11 +479,21 @@ def test_the_clis_timeouts_sit_above_the_call_deadline_only_in_card_mode() -> No
     url = agents.relay_url(agents.RELAY_NAME, agents.RELAY_PORT)
     plain = agents.claude_code_env(url, MODEL, context_window=WINDOW, max_output_tokens=CAP)
     card = agents.claude_code_env(
-        url, MODEL, context_window=WINDOW, max_output_tokens=CAP, call_deadline=1800
+        url, MODEL, context_window=WINDOW, max_output_tokens=CAP, call_deadline=1800, card_mode=True
     )
     assert plain["API_TIMEOUT_MS"] == "600000" and card["API_TIMEOUT_MS"] == "3660000"
-    assert {k: v for k, v in card.items() if k != "API_TIMEOUT_MS"} == {
-        k: v for k, v in plain.items() if k != "API_TIMEOUT_MS"
+    # A card-mode run compacts at 45 percent of the CLI's own default window: no window is set.
+    assert "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE" not in plain
+    assert card["CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"] == "45"
+    assert plain["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] == str(WINDOW)
+    assert "CLAUDE_CODE_AUTO_COMPACT_WINDOW" not in card
+    changed = (
+        "API_TIMEOUT_MS",
+        "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE",
+        "CLAUDE_CODE_AUTO_COMPACT_WINDOW",
+    )
+    assert {k: v for k, v in card.items() if k not in changed} == {
+        k: v for k, v in plain.items() if k not in changed
     }
     assert agents.codex_config(url, MODEL) == agents.codex_config(
         url, MODEL, stream_idle_timeout_ms=agents.timeout_ms(None)
@@ -509,20 +519,33 @@ class Environment:
 
 
 async def test_the_installed_clis_take_a_card_mode_call_deadline(tmp_path: Path) -> None:
-    """A card-mode trial's kwargs carry ``call_deadline`` (an ordinary trial's carry none and
-    configure each CLI as before): Claude Code's ``API_TIMEOUT_MS`` and Codex's
-    ``stream_idle_timeout_ms`` are its deadline plus 60 s."""
+    """A card-mode trial's kwargs carry ``call_deadline`` and ``card_mode`` (an ordinary trial's
+    carry neither): Claude Code's ``API_TIMEOUT_MS`` and Codex's
+    ``stream_idle_timeout_ms`` are its deadline plus 60 s, and Claude Code compacts at 45
+    percent of its own default window (no window set), in the variant and in root mode alike."""
     plain = installed_cli.agent_kwargs("claude-code", MODEL, context_window=WINDOW)
-    assert "call_deadline" not in plain
+    assert "call_deadline" not in plain and "card_mode" not in plain
     card = installed_cli.agent_kwargs(
-        "claude-code", MODEL, context_window=WINDOW, call_deadline=1800
+        "claude-code", MODEL, context_window=WINDOW, call_deadline=1800, card_mode=True
     )
-    assert card == {**plain, "call_deadline": 1800}
+    assert card == {**plain, "call_deadline": 1800, "card_mode": True}
     claude = installed_cli.ClaudeCodeCli(tmp_path, None, **card)
     assert claude.environment()["API_TIMEOUT_MS"] == "3660000"
-    assert (
-        installed_cli.ClaudeCodeCli(tmp_path, None, **plain).environment()["API_TIMEOUT_MS"]
-        == "600000"
+    assert claude.environment()["CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"] == "45"
+    assert "CLAUDE_CODE_AUTO_COMPACT_WINDOW" not in claude.environment()
+    ordinary = installed_cli.ClaudeCodeCli(tmp_path, None, **plain).environment()
+    assert ordinary["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] == str(WINDOW)
+    assert ordinary["API_TIMEOUT_MS"] == "600000"
+    assert "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE" not in ordinary
+    pem = "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n"
+    root = installed_cli.root_agent_kwargs(
+        "claude-code", MODEL, relay_root_pem=pem, call_deadline=1800.0, card_mode=True
+    )
+    assert root["card_mode"] is True and root["call_deadline"] == 1800
+    env = installed_cli.ClaudeCodeRootCli(tmp_path, None, **root).environment()
+    assert env["CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"] == "45"
+    assert "card_mode" not in installed_cli.root_agent_kwargs(
+        "claude-code", MODEL, relay_root_pem=pem
     )
 
     async def config(**kwargs: Any) -> str:
@@ -534,7 +557,7 @@ async def test_the_installed_clis_take_a_card_mode_call_deadline(tmp_path: Path)
 
     codex_plain = installed_cli.agent_kwargs("codex", MODEL, context_window=WINDOW)
     codex_card = installed_cli.agent_kwargs(
-        "codex", MODEL, context_window=WINDOW, call_deadline=1800
+        "codex", MODEL, context_window=WINDOW, call_deadline=1800, card_mode=True
     )
     url = agents.relay_url(agents.RELAY_NAME, agents.RELAY_PORT)
     assert await config(**codex_plain) == agents.codex_config(url, MODEL, context_window=WINDOW)

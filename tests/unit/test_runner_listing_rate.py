@@ -323,13 +323,16 @@ async def test_a_29_instance_pool_completes_its_40_call_trial_at_the_listing_rat
     assert sum(1 for w in waits if w > 0) >= 1
 
 
-async def test_a_held_rounds_evidence_slot_counts_from_its_send_time(tmp_path, monkeypatch) -> None:
-    """Through ``choose`` (evidence rate 3, the listing rate at its value): a round
-    whose evidence slot is taken before its fresh listing (the held path) waits out the listing
-    rate's minute before its request goes. The slot is stamped again when the request goes, so
-    its resends keep the run at 3 evidence requests in any minute (stamped at the take, the run
-    sent 4 in one minute). Three one-GPU instances listed one at a time, one nonce each; a listing
-    takes 5 s once (network time), each resend waits 1 s."""
+async def test_a_rounds_refused_evidence_is_never_resent_under_the_lock(
+    tmp_path, monkeypatch
+) -> None:
+    """Through ``choose`` (evidence rate 3, the listing rate at its value): a trial's round whose
+    evidence answers 503 ends there, nothing sent again under the run's lock (a resend would fall
+    inside the route's minute); the call's next round goes on its next fresh listing, a listing
+    minute later. Every round is one wire attempt, the run stays within the evidence rate, and
+    every call completes. (Prepare's resends and the rate's slot stamping are the pacer's own
+    tests.) Three one-GPU instances listed one at a time, one nonce each; a listing takes 5 s
+    once (network time)."""
     monkeypatch.setattr(attest, "EVIDENCE_RATE", 3)
     monkeypatch.setattr(gate_module, "retry_delay_from", lambda *a, **k: 1.0)
     chutes, ids = pool_chutes(3)
@@ -337,7 +340,9 @@ async def test_a_held_rounds_evidence_slot_counts_from_its_send_time(tmp_path, m
     chutes.listing_pick = lambda _n: [ids[pick["k"]]]
     clock = VirtualTime()
     inner = transport(chutes)
-    answers = {1: 429, 2: 429, 4: 429, 5: 429, 6: 429}  # by evidence request, from 0
+    # By evidence request, from 0: 503s, each ending its round (tests/unit/test_runner_evidence_429.py
+    # for the route's minute and the 429s).
+    answers = {1: 503, 2: 503, 4: 503, 5: 503, 6: 503}
     seen = {"evidence": 0, "listings": 0}
 
     async def handler(request: httpx.Request) -> httpx.Response:
@@ -372,8 +377,11 @@ async def test_a_held_rounds_evidence_slot_counts_from_its_send_time(tmp_path, m
     await asyncio.wait_for(td.start(), 60)
     assert all(outcomes(td)[c["call_id"]]["status"] == "completed" for c in of(td, "chat"))
     assert len(of(td, "chat")) == 3
-    assert most_in_a_window(clock.evidence, attest.EVIDENCE_WINDOW) == 3
-    # The third call took the held path: its top listing at 1120 found the evidence minute not
-    # yet over (the second round's requests at 1065-1067), its fresh listing waited to 1180.
-    assert clock.listings == [1000.0, 1060.0, 1120.0, 1180.0, 1240.0]
-    assert clock.evidence == [1000.0, 1065.0, 1066.0, 1067.0, 1180.0, 1181.0, 1182.0, 1240.0]
+    assert most_in_a_window(clock.evidence, attest.EVIDENCE_WINDOW) <= attest.EVIDENCE_RATE
+    evidence = of(td, "evidence")
+    assert [e["wire_attempt"] for e in evidence] == [1] * 8  # never resent within a round
+    statuses = [outcomes(td)[e["call_id"]]["http_status"] for e in evidence]
+    assert statuses == [200, 503, 503, 200, 503, 503, 503, 200]
+    # Each round after a 503 waited for the call's next fresh listing (one a minute).
+    assert clock.listings == [1000.0, 1060.0, 1120.0, 1180.0, 1240.0, 1300.0, 1360.0, 1420.0]
+    assert clock.evidence == [1000.0, 1065.0, 1120.0, 1180.0, 1240.0, 1300.0, 1360.0, 1420.0]

@@ -66,6 +66,12 @@ from typing import Any
 
 PRE_TRIAL_SECONDS = 60  # q: task copy and trial upsert; a new runner deadline
 CAPACITY_WAIT_SECONDS = 600  # c: child.DEFAULT_CAPACITY_WAIT_SECONDS, client's capacity wait
+# A card_mode run's sandbox creates wait this long for capacity instead (``child.capacity_wait_of``).
+# Not a phase budget (``phase_budgets`` keep c = 600, the signed value): the agent sandbox's create
+# waits inside Harbor's environment start, bounded by S_t, and a patch-transfer grader's create
+# takes any wait past c + r from its own running wait (``harbor_run.grader_start_budget``), so a
+# trial's create and start stay within the budgets above.
+CARD_CAPACITY_WAIT_SECONDS = 1800
 CREATE_REQUEST_SECONDS = 30  # r: SL-01's 30 s create bound (the API's create deadline and resends)
 GRADER_START_SECONDS = 1200  # g: harbor_run.START_BUDGET_SEC (grader wait; agent start floor)
 SETUP_SECONDS = 360  # u: harbor_run.TERMINUS_SETUP_SEC (Harbor agents/base.py:59)

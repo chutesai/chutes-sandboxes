@@ -49,7 +49,7 @@ import copy
 import re
 import shutil
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -284,6 +284,19 @@ def rewrite_network(
 
 
 # ----------------------------------------------------------------------- budgets and lifetime
+
+
+def grader_start_budget(
+    create_seconds: float, phases: Mapping[str, Any] = budgets.PHASE_BUDGETS
+) -> float:
+    """A patch-transfer grader's running wait after a create that took ``create_seconds``:
+    ``START_BUDGET_SEC`` (g), less what the create took past its own budget (the capacity wait c
+    and the create request r), so the grader's create and start stay within c + r + g, the trial
+    budget's share for them (``budgets.task_budget``). A card_mode run's longer capacity wait
+    (``budgets.CARD_CAPACITY_WAIT_SECONDS``) takes what it waits past c from this running wait,
+    never from the trial's other budgets; a create within c + r leaves it whole."""
+    over = max(0.0, create_seconds - (phases["capacity_wait"] + phases["create_request"]))
+    return float(START_BUDGET_SEC) - over
 
 
 def build_timeout_multiplier(build_timeout_sec: float) -> float:
@@ -551,9 +564,12 @@ async def _create_grader(
     spec: HarborTrialSpec,
     lifetime: int,
     sandboxes: list[dict[str, str]],
+    clock: Callable[[], float] | None = None,
 ) -> str:
-    """Create the grader and wait until it is ``running``. Its id joins ``sandboxes`` as
-    soon as a create (or a same-key replay) names it, so the caller deletes it on any failure.
+    """Create the grader and wait until it is ``running``, the create and the wait together
+    within their budget (``grader_start_budget``; ``clock`` the event loop's by default). Its id
+    joins ``sandboxes`` as soon as a create (or a same-key replay) names it, so the caller deletes
+    it on any failure.
     Its plan is the trial's grader plan exactly (``spec.grader_plan``, the
     signed spec's in the runner TD), which the caller checked; the run allowlist is the agent's
     network and does not bound it."""
@@ -580,6 +596,8 @@ async def _create_grader(
         # replay, the child posts `cancelled` first and then deletes.
         return not deletes_deferred()
 
+    now = clock or asyncio.get_running_loop().time
+    began = now()
     try:
         grader_id = track(await client.create_sandbox(body, idempotency_key=key))
     except asyncio.CancelledError:
@@ -597,7 +615,10 @@ async def _create_grader(
             if recovered.view is not None:
                 track(recovered.view)
         raise GraderAllocationFailed(f"grader create failed: {type(exc).__name__}") from None
-    view = await client.wait_running(grader_id, budget_seconds=START_BUDGET_SEC)
+    budget = grader_start_budget(now() - began)
+    if budget <= 0:
+        raise GraderAllocationFailed("the grader's create took its start budget")
+    view = await client.wait_running(grader_id, budget_seconds=budget)
     if view.get("state") != "running":
         raise GraderAllocationFailed(f"grader did not reach running ({view.get('state')})")
     return grader_id

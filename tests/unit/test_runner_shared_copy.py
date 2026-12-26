@@ -259,12 +259,15 @@ def _imports(path: Path) -> set[str]:
 # (the envelope, the checks, the model check's parsers) stays free of it. From client 0.5.0 (the
 # OpenShell variant), the verify command's OpenShell checks (``verify_openshell.py``, OS1-OS9 over
 # the v5 chain) and the seal (``openshell.py``: the shared module's ``seal_credential_release``, the
-# one construction the TD opens); the policy compiler and the pin table stay free of it.
+# one construction the TD opens); the policy compiler and the pin table stay free of it. From client
+# 0.8.11, NVIDIA's verdict (``e2ee/nras.py``): the layout of a GPU's signed report is read by the
+# shared module's one reader (``gpu_claims_version``, J13's), loaded when a verdict is asked for.
 SHARED_MODULE_IMPORTERS = (
     "evidence.py",
     "verify.py",
     "e2ee/recheck.py",
     "e2ee/collateral.py",
+    "e2ee/nras.py",
     # Client 0.6.0: the verify command's R9 (a QA run re-checked with the caller's own pack: the
     # shared J15 over the export's view), as e2ee/recheck.py is its R7.
     "qa/recheck.py",
@@ -313,7 +316,8 @@ def test_the_client_imports_the_shared_module_only_for_the_evidence_reader():
         ("e2ee/recheck.py", True),
         ("e2ee/collateral.py", True),
         ("e2ee/checks.py", False),
-        ("e2ee/nras.py", False),
+        ("e2ee/nras.py", True),
+        ("e2ee/stream.py", False),
         ("qa/recheck.py", True),
         ("qa/pack.py", False),
         ("models_e2ee.py", False),

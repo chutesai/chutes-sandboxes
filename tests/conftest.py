@@ -183,6 +183,20 @@ def _exact_retry_waits(monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture(autouse=True)
+def _evidence_minute_apart(monkeypatch: pytest.MonkeyPatch):
+    """The runner's hold of its evidence requests for Chutes' one fetch a minute per caller and
+    chute (``attest.EVIDENCE_INTERVAL_SECONDS``) is held apart, as the listing rate is in the
+    attestation tests: most tests move no clock, and each tests another rule. Its own tests
+    (tests/unit/test_runner_evidence_429.py) set it back. An environment without the runner package
+    has no attestation."""
+    try:
+        from chutes_sandboxes_runner import attest
+    except ImportError:
+        return
+    monkeypatch.setattr(attest, "EVIDENCE_INTERVAL_SECONDS", 0.0)
+
+
+@pytest.fixture(autouse=True)
 def _tee_unset(monkeypatch: pytest.MonkeyPatch):
     """Every test starts with no TEE choice in the environment: direct
     creates ask for ``any`` unless a test sets one."""

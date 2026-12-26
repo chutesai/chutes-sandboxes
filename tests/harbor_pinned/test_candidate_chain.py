@@ -41,9 +41,9 @@ from tests.unit.test_candidate_pipeline import (
     _task,
     generate,
 )
+from tests.unit.test_generate import facts_for
 
 pytestmark = pytest.mark.anyio
-EXCLUSIONS = SERVED.parent / "exclusions.json"  # the reviewed facts file
 NEW_TB2, OLD_TB2 = "train-fasttext", "regex-log"
 NEW_SWE, OLD_SWE = "astropy__astropy-12907", "pytest-dev__pytest-5809"
 BUILT = (
@@ -223,6 +223,7 @@ async def test_one_chain_from_the_candidate_to_the_x2_task_list(
     pins = tmp_path / "pins.json"
     pins.write_bytes(chutes_env.pin_set)
     out = tmp_path / "x2.json"
+    facts = facts_for(c1_path, tmp_path)  # its per-task values name candidate tasks only
     argv = [
         *("sets", "--mode", "x2", "--candidate", str(c1_path), "--candidate-sha256", c1_sha),
         *("--task-list", str(chain.task_list), "--task-list-sha256", chain.task_list_sha),
@@ -230,7 +231,7 @@ async def test_one_chain_from_the_candidate_to_the_x2_task_list(
         *("--source-commit", "0" * 40, "--records", str(chain.records), "--pins", str(pins)),
         *("--evidence", str(tb2_lines), "--evidence", str(swe_lines)),
         *("--seeding-records", str(tb2_records), "--seeding-records", str(swe_records)),
-        *("--exclusions", str(EXCLUSIONS), "--exclusions-sha256", _sha(EXCLUSIONS.read_bytes())),
+        *("--exclusions", str(facts), "--exclusions-sha256", _sha(facts.read_bytes())),
     ]
     capsys.readouterr()
     assert generate.main([*argv, "--out", str(out)]) == 0, capsys.readouterr().err

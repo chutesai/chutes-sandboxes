@@ -23,7 +23,7 @@ writes the runner's records, in this process:
    instance named nowhere there gets its own keyed evidence call): ``collateral`` (Intel's DCAP
    collateral for its quote, through chutes-attest's collateral seam) and ``gpu_verdict``
    (``POST https://nras.attestation.nvidia.com/v4/attest/gpu``, no key: NVIDIA's verdict on its
-   GPUs under REPORTDATA[0:32]).
+   GPUs under the GPU nonce: REPORTDATA[0:32], or n for VM image 1.6.0's bound evidence).
 6. ``gpu_keys``: NVIDIA's key set, once, after the answers it verifies.
 7. I1-I7 per instance (``checks.verify_instance``: Intel DCAP to the pinned root, the key bound to
    the nonce, the attestation key's signature, a row of the recorded list, and NVIDIA's answer
@@ -106,6 +106,7 @@ from chutes_sandboxes.e2ee.checks import (
     INSTANCE_CHECKS,
     InstanceVerdict,
     check_response,
+    gpu_nonce,
     verify_instance,
 )
 from chutes_sandboxes.e2ee.chute_evidence import (
@@ -1232,7 +1233,8 @@ class Gateway:
             self.emit(f"collateral {iid}", "ok", f"from {source}")
         entry = self.entry
         assert entry is not None and entry.chute_id is not None
-        report_nonce = evidence.quote.report_data[:32].hex()
+        # The GPU reports' nonce: REPORTDATA[0:32], or n in the VM image 1.6.0 form.
+        report_nonce = gpu_nonce(evidence, check.nonce, check.listed.e2e_pubkey)
         try:
             body = nras.gpu_request(evidence.gpu_evidence, report_nonce)
         except E2EEError as exc:

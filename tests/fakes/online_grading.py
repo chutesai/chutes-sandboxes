@@ -45,7 +45,7 @@ def plan_of(hosts: list | None) -> dict[str, Any]:
 def label(hosts: list, reason: str | None = REASON) -> dict[str, Any]:
     """The trial's label: the constant, the hosts, the reason, the plan
     digest and the eligibility (not when a host can serve the project's own later source)."""
-    source = any(rule["host"] in plans.SOURCE_SERVING_HOSTS for rule in hosts)
+    source = any(plans.serves_source(rule["host"]) for rule in hosts)
     return {
         "label": "online_grading",
         "hosts": copy.deepcopy(hosts),
@@ -70,11 +70,18 @@ def _entry_image(pin: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def signed_list(entry: Any, excluded: str | None = None) -> tuple[bytes, bytes]:
+# A key left out (a ``storage_class`` of None is an explicit null).
+UNSET = object()
+
+
+def signed_list(
+    entry: Any, excluded: str | None = None, storage: Any = UNSET
+) -> tuple[bytes, bytes]:
     """GT-02's set as a signed served list whose one task carries ``entry``: a hosts list (wrapped
     as ``network``), a whole ``grading_network`` value (a dict), or nothing (None); and its catalog
     statement under the test catalog key. With ``excluded`` (a reason) the task is not listed: its
-    excluded entry, of that reason, carries ``entry`` instead."""
+    excluded entry, of that reason, carries ``entry`` instead. ``storage``: the entry's
+    ``storage_class``."""
     spec = gt02_spec()
     (task,) = spec["tasks"]
     item = {
@@ -94,6 +101,8 @@ def signed_list(entry: Any, excluded: str | None = None) -> tuple[bytes, bytes]:
         item["grading_network"] = (
             copy.deepcopy(entry) if isinstance(entry, dict) else network(entry)
         )
+    if storage is not UNSET:
+        item["storage_class"] = storage
     document = {
         **LIST_HEAD,
         "sets": [
@@ -140,17 +149,24 @@ def online_run_members(
     candidate: bool = False,
     grader_ran: list | None = None,
     excluded: str | None = None,
+    storage: Any = UNSET,
+    ran_storage: Any = UNSET,
 ) -> dict[str, bytes]:
     """The run export: its served list gives the task ``entry`` (``signed_list``, on an excluded
     entry of reason ``excluded`` when given), its spec signs the grader plan of ``plan``'s hosts
     (the ``none`` plan for None); a ``candidate`` run's spec names a candidate catalog instead of
     the list (an oracle run's planning). ``grader_ran``: the hosts of the plan the grader TD ran
-    instead of the spec's (its session and the runner's records name it)."""
-    task_list, statement = signed_list(entry, excluded)
+    instead of the spec's (its session and the runner's records name it). ``storage`` is the signed
+    entry's ``storage_class`` and ``ran_storage`` the spec's task's (UNSET: no key; the run's TDs are
+    shared slots, whose storage is their class's whatever the task's)."""
+    task_list, statement = signed_list(entry, excluded, storage)
     grader = plan_of(plan)
 
     def spec_edit(spec: dict[str, Any]) -> None:
         spec["egress"]["plans"]["grader"] = grader
+        if ran_storage is not UNSET:
+            for task in spec["tasks"]:
+                task["storage_class"] = ran_storage
         spec["set"]["catalog_sha256"] = None if candidate else hashlib.sha256(task_list).hexdigest()
         spec["set"]["candidate_catalog_sha256"] = CANDIDATE_SHA if candidate else None
         spec["set"]["catalog_statement_sha256"] = hashlib.sha256(statement).hexdigest()

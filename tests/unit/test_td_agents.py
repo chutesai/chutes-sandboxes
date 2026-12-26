@@ -178,6 +178,17 @@ def test_claude_code_env_names_the_runs_window_and_cap_only_when_given() -> None
         for k, v in card.items()
         if not k.startswith("CLAUDE_CODE_AUTO") and k != "CLAUDE_CODE_MAX_OUTPUT_TOKENS"
     } == base
+    # The compaction point is a card-mode run's only: 45 percent of the CLI's own default window,
+    # so a card-mode run sets no window.
+    assert (
+        "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE" not in base
+        and "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE" not in card
+    )
+    carded = ag.claude_code_env(
+        "https://relay:18443", "m", context_window=131072, max_output_tokens=32768, card_mode=True
+    )
+    window = {k: v for k, v in card.items() if k != "CLAUDE_CODE_AUTO_COMPACT_WINDOW"}
+    assert carded == {**window, "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "45"}
 
 
 def test_the_claude_code_version_is_the_sets_images() -> None:

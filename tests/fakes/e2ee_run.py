@@ -212,8 +212,10 @@ def pinned(monkeypatch: Any) -> Pinned:
         return intel.verify(raw, document, now=now, **kwargs)
 
     monkeypatch.setattr(offline, "verify_tdx_quote_offline", verify)
-    policy = fake_nras.test_policy()  # built from the packaged policy, before it is replaced
-    monkeypatch.setattr(nras, "load_policy", lambda: policy)
+    policies = fake_nras.test_policies()  # built from the packaged ones, before they are replaced
+    monkeypatch.setattr(
+        nras, "load_policy", lambda claims_version=nras.CLAIMS_VERSION: policies[claims_version]
+    )
     monkeypatch.setattr(ss, "NRAS_X5C_ANCHOR_SHA256S", (fake_nras.anchor(),))
     return Pinned(roots=roots, intel=intel)
 
@@ -283,11 +285,15 @@ def material(
     instances: int = 1,
     arch: str = "HOPPER",
     one_gpu: bool = False,
+    bound: bool = False,
+    layout: tuple[int, int, int] | None = None,
 ) -> Material:
     """The honest bodies for a run whose runner session's sha256 is ``session_sha256``; ``arch``
     the instances' GPUs (``BLACKWELL``: B300s signing MPT, on an ``8xb300`` row); ``one_gpu``
     (client 0.5.2, with ``BLACKWELL``): each instance one RTX PRO 6000 signing SPT, on an
-    ``8xpro_6000`` row of 8 GPUs (the one-GPU form)."""
+    ``8xpro_6000`` row of 8 GPUs (the one-GPU form); ``bound``: VM image 1.6.0's evidence form on
+    a 1.6.1 row, the listing giving each instance its launch config; ``layout``: the GPU reports in
+    NVIDIA's versioned opaque-data layout, asked and answered in claims 4.0."""
     out = Material(
         session_sha256=session_sha256,
         intel=intel,
@@ -296,6 +302,7 @@ def material(
                 instance_id=e3.uuid4(f"e2ee instance {n}"),
                 label=f"e2ee-run-instance-{n}",
                 arch=arch,
+                layout=layout,
                 **({"gpus": 1} if one_gpu else {}),
             )
             for n in range(instances)
@@ -334,12 +341,15 @@ def material(
                 if arch == "BLACKWELL"
                 else "8xh200 [synthetic]"
             ),
-            version="1.5.0",
+            version=fake.BOUND_VERSION if bound else "1.5.0",
             expected_gpus=(
                 ("pro_6000",) if one_gpu else ("b300",) if arch == "BLACKWELL" else ("h200",)
             ),
         ),
     )
+    if bound:
+        for inst in out.instances:
+            inst.config_id = fake.CONFIG_ID
     out.listing = fake.listing_body(*out.instances)
     out.documents = []
     for inst in out.instances:
@@ -349,9 +359,10 @@ def material(
             intel=intel,  # type: ignore[arg-type]
             instance_id=inst.instance_id,
             tee_type="tdx",
+            bound=bound,
         )
         out.documents.append(json.loads(built.body))
-        rd0 = built.report_data[:32].hex()
+        rd0 = built.gpu_nonce
         request = nras.gpu_request(built.gpu_evidence, rd0)
         out.gpu_requests.append(request)
         out.gpu_answers.append(fake_nras.answer_body(request, iat=NRAS_IAT))
@@ -414,7 +425,7 @@ def verdicts(item: Material, ids: dict[str, Any], times: dict[str, dt.datetime])
             gpu=answer,
             at=times["evidence"],
             verify_quote=_verifier(item.intel),
-            nvidia_policy=fake_nras.test_policy(),
+            nvidia_policy=fake_nras.test_policies(),
         )
         recorded = verdict.outcome()
         recorded.update(
@@ -571,6 +582,8 @@ def runner_edit(
     tamper: Tamper | None = None,
     arch: str = "HOPPER",
     one_gpu: bool = False,
+    bound: bool = False,
+    layout: tuple[int, int, int] | None = None,
 ) -> e3.RunnerEdit:
     """The ``evidence_v3.RunnerEdit`` that turns GT-02's plaintext model calls into the attested
     ones (module docstring), with ``tamper`` applied to the material."""
@@ -587,6 +600,8 @@ def runner_edit(
             instances=instances,
             arch=arch,
             one_gpu=one_gpu,
+            bound=bound,
+            layout=layout,
         )
         return _write(records, view, manifest, item, tamper)
 
@@ -865,15 +880,24 @@ def members(
     edit: Callable[[dict[str, bytes]], None] | None = None,
     arch: str = "HOPPER",
     one_gpu: bool = False,
+    bound: bool = False,
+    layout: tuple[int, int, int] | None = None,
 ) -> dict[str, bytes]:
     """The run bundle v3 of the attested run (module docstring); ``arch`` its instances' GPUs,
-    ``one_gpu`` one RTX PRO 6000 signing SPT each (``material``)."""
+    ``one_gpu`` one RTX PRO 6000 signing SPT each, ``bound`` VM image 1.6.0's evidence form,
+    ``layout`` the GPU reports' versioned layout (``material``)."""
     return e3.shared_run_members(
         pins.roots,
         tee_type=tee_type,
         plain_model=False,
         runner_edit=runner_edit(
-            pins.intel, instances=instances, tamper=tamper, arch=arch, one_gpu=one_gpu
+            pins.intel,
+            instances=instances,
+            tamper=tamper,
+            arch=arch,
+            one_gpu=one_gpu,
+            bound=bound,
+            layout=layout,
         ),
         edit=edit,
     )

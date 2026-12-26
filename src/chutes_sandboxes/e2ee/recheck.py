@@ -59,7 +59,7 @@ from chutes_sandboxes import sandbox_session as ss
 from chutes_sandboxes.e2ee import E2EEError, checks, nonce, nras
 from chutes_sandboxes.e2ee.chute_evidence import ChuteEvidenceError, parse_chute_evidence
 from chutes_sandboxes.e2ee.collateral import CollateralError, assemble
-from chutes_sandboxes.e2ee.evidence import Evidence, EvidenceError, parse_evidence
+from chutes_sandboxes.e2ee.evidence import BOUND_FORM, Evidence, EvidenceError, parse_evidence
 from chutes_sandboxes.e2ee.listing import (
     Listing,
     ListingError,
@@ -786,22 +786,44 @@ def _instance(
     )
     for name, check in verdict_object.checks.items():
         item.checks[name] = (check.result, check.detail)
+    parsed = evidence if evidence is not None else _parsed(evidence_body)
+    bound = parsed is not None and checks.evidence_form(parsed).form == BOUND_FORM
     if listing_open:
-        # Checked against no listing, I1 and I4 fail; the listing is only not in the export.
-        for name in ("I1", "I4"):
+        # Checked against no listing, I1 and I4 fail; the listing is only not in the export. In
+        # the bound form I7 also needs the listed key (n is the GPU nonce), so it is unproven too.
+        for name in ("I1", "I4", *(("I7",) if bound else ())):
             item.checks[name] = (UNPROVEN, "the listing's bytes are not in the export")
+    if verdict_object.gpu is not None and verdict_object.gpu.unconfirmed:
+        # Open for the runner VM, which may ask again in another run; here it passed the instance.
+        structural["I7"].append(
+            (
+                FAIL,
+                "the runner VM passed an instance on an answer that gives no verdict: "
+                f"{verdict_object.gpu.detail}",
+            )
+        )
     _merge(item, structural)
     item.tcb_status = verdict_object.tcb_status
     item.collateral = verdict_object.collateral
     item.measurement = verdict_object.measurement
     item.gpu_count = verdict_object.gpu_count
-    parsed = evidence if evidence is not None else _parsed(evidence_body)
     if parsed is not None:
         item.gpu_evidence = tuple(parsed.gpu_evidence)
-        rd0 = parsed.quote.report_data[:32].hex()
-        if item.gpu_nonce is not None and item.gpu_nonce != rd0:
-            item.checks["I7"] = (FAIL, "the NRAS call names another nonce than REPORTDATA[0:32]")
-        item.gpu_nonce = rd0
+        listed_key = listing.instance(instance_id)
+        if listed_key is not None:
+            rd0: str | None = checks.gpu_nonce(parsed, expected, listed_key.e2e_pubkey)
+        else:
+            # Without the listed key the bound form has no n to compare (I7 took I1's result).
+            rd0 = None if bound else parsed.quote.report_data[:32].hex()
+        if rd0 is not None and item.gpu_nonce is not None and item.gpu_nonce != rd0:
+            item.checks["I7"] = (
+                FAIL,
+                "the NRAS call names another nonce than REPORTDATA[0:32]"
+                if rd0 == parsed.quote.report_data[:32].hex()
+                else "the NRAS call names another nonce than n (the VM image 1.6.0 form)",
+            )
+        if rd0 is not None:
+            item.gpu_nonce = rd0
     if measurements is not None and parsed is not None:
         rows = measurements.matches(parsed.quote)
         item.row = rows[0] if rows else None

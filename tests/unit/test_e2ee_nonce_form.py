@@ -2,8 +2,9 @@
 characters) or the same token after its minute bucket and a dot (``{unix_time // 60}.{token}``,
 41 characters today). The instance listing's parse and the shared module's chat check (the client's
 and the runner's copies) take both forms and keep the nonce exactly as listed; a nonce that is not
-header-safe (it is sent in ``X-E2E-Nonce``) is refused. An instance's keys besides its own
-(``config_id``, ``version``) are not read."""
+header-safe (it is sent in ``X-E2E-Nonce``) is refused. An instance's ``config_id`` is kept as
+the listing gives it, whatever its value, and never refuses the listing (check I4 compares it, in
+VM image 1.6.0's bound form only); its ``version`` is not read."""
 
 from __future__ import annotations
 
@@ -31,7 +32,7 @@ NOT_HEADER_SAFE = [
 ]
 
 
-def _listing(nonces: list[str], **extra: str) -> bytes:
+def _listing(nonces: list[str], **extra: object) -> bytes:
     value = json.loads(fx.listing_body(fx.Instance()))
     value["instances"][0].update(nonces=nonces, **extra)
     return json.dumps(value).encode()
@@ -47,12 +48,21 @@ def test_a_bucketed_and_a_bare_nonce_are_listed_exactly_as_issued() -> None:
     assert instance.nonces == (BUCKETED, BARE, "a" * 128)
 
 
-def test_the_extra_instance_keys_are_not_read() -> None:
+def test_config_id_is_kept_as_it_came_and_version_is_not_read() -> None:
     body = _listing([BUCKETED], **EXTRA)
     parsed = listing.parse_listing(body, fx.CHUTE)
     (instance,) = parsed.instances
     assert instance.nonces == (BUCKETED,) and instance.instance_id == fx.Instance().instance_id
-    assert not any(hasattr(instance, key) for key in EXTRA)
+    assert instance.config_id == EXTRA["config_id"]
+    assert not hasattr(instance, "version")
+
+
+@pytest.mark.parametrize("config_id", [7, "", "x" * 300, ["k"], None])
+def test_a_malformed_config_id_does_not_refuse_the_listing(config_id) -> None:
+    (instance,) = listing.parse_listing(
+        _listing([BUCKETED], config_id=config_id), fx.CHUTE
+    ).instances
+    assert instance.config_id == config_id
 
 
 @pytest.mark.parametrize("nonce", NOT_HEADER_SAFE)

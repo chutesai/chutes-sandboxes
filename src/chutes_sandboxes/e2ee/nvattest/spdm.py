@@ -7,10 +7,19 @@ MEASUREMENTS response (NVIDIA's layout, ``verifier/attestation/__init__.py:61-91
     MeasurementRecordLength(3, LE) MeasurementRecord(L1) Nonce(32) OpaqueLength(2, LE)
     OpaqueData(L2) Signature(remainder)
 
-The opaque data is a TLV list ``type u16 LE | size u16 LE | value``. NRAS signature-verifies exactly the
-bytes the relying party submits, so every field parsed here from a report whose detached token passed the
-appraisal policy is device-signed. The parser is total and bounded: truncation, a TLV past the opaque block
-or a second occurrence of a consumed type is a :class:`SpdmError` (a decided negative). Unknown TLV types
+The opaque data has one of two layouts, told apart by its first six bytes and by nothing else (NVIDIA's
+``Opaque Data Format`` specification, docs.nvidia.com/attestation/specs):
+
+- legacy: a TLV list ``type u16 LE | size u16 LE | value``;
+- versioned: the 12-byte header ``"NVDAOD" | profile u16 LE (0) | major | minor |
+  patch | padding``, then a list ``type u16 LE | value type u16 LE | size u16 LE | value``. Types and values are the
+  legacy ones. The version is the header's: the ``OPAQUE_DATA_VERSION`` entry holds it in another encoding and is not
+  read. A profile or major version this build does not know is refused; minor and patch are compatible by the
+  specification.
+
+NRAS signature-verifies exactly the bytes the relying party submits, so every field parsed here from a report whose
+detached token passed the appraisal policy is device-signed. The parser is total and bounded: truncation, a TLV past
+the opaque block or a second occurrence of a consumed type is a :class:`SpdmError` (a decided negative). Unknown TLV types
 are skipped. Consumed fields are sized exactly as NVIDIA's pinned parsers accept them: ``FEATURE_FLAG`` and
 ``OPAQUE_DATA_VERSION`` are unsigned little-endian integers of any width >= 1; statuses and ``DEVICE_PDI``
 are kept raw (statuses are compared as ``int.from_bytes(raw, "little")``); ``SWITCH_PDI`` must be a multiple
@@ -30,6 +39,10 @@ RESPONSE_HEADER_LENGTH = 8
 NONCE_LENGTH = 32
 OPAQUE_LENGTH_SIZE = 2
 TLV_HEADER_LENGTH = 4
+VERSIONED_MAGIC = b"NVDAOD"
+VERSIONED_HEADER_LENGTH = 12
+VERSIONED_ENTRY_HEADER_LENGTH = 6
+VERSIONED_MAJOR = 2
 PDI_LENGTH = 8
 SWITCH_GPU_PDI_COUNT = 8
 
@@ -109,7 +122,7 @@ def little_endian_hex(raw: bytes) -> str:
     return raw[::-1].hex()
 
 
-def _opaque_tlvs(report: bytes) -> list[tuple[int, bytes]]:
+def _opaque_block(report: bytes) -> bytes:
     if not isinstance(report, (bytes, bytearray)):
         raise SpdmError("report is not bytes")
     report = bytes(report)
@@ -129,15 +142,57 @@ def _opaque_tlvs(report: bytes) -> list[tuple[int, bytes]]:
     offset += OPAQUE_LENGTH_SIZE
     if offset + opaque_length > len(response):
         raise SpdmError("opaque data runs past the end of the report")
-    opaque = response[offset : offset + opaque_length]
+    return response[offset : offset + opaque_length]
+
+
+def _versioned_major(opaque: bytes) -> Optional[int]:
+    """The major version of a versioned opaque block; ``None`` for the legacy layout."""
+
+    if not opaque.startswith(VERSIONED_MAGIC):
+        return None
+    if len(opaque) < VERSIONED_HEADER_LENGTH:
+        raise SpdmError("the versioned opaque-data header is truncated")
+    profile = int.from_bytes(opaque[6:8], "little")
+    if profile != 0:
+        raise SpdmError(f"opaque-data profile {profile} is not known to this verifier")
+    major, minor, patch = opaque[8], opaque[9], opaque[10]
+    if major != VERSIONED_MAJOR:
+        raise SpdmError(
+            f"opaque-data version {major}.{minor}.{patch} is not known to this verifier, which reads version "
+            f"{VERSIONED_MAJOR}: a newer NVIDIA driver needs a newer verifier"
+        )
+    return major
+
+
+def opaque_layout(report: bytes) -> Optional[int]:
+    """Which layout a report's opaque data has: ``None`` for the legacy one, else the major version.
+
+    :class:`SpdmError` for a versioned block of an unknown profile or major version. A report whose opaque block cannot
+    be found at all counts as legacy: :func:`parse_gpu_report` refuses it.
+    """
+
+    try:
+        opaque = _opaque_block(report)
+    except SpdmError:
+        return None
+    return _versioned_major(opaque)
+
+
+def _opaque_tlvs(report: bytes) -> list[tuple[int, bytes]]:
+    opaque = _opaque_block(report)
     tlvs: list[tuple[int, bytes]] = []
-    position = 0
+    position, header_length = 0, TLV_HEADER_LENGTH
+    if _versioned_major(opaque) is not None:
+        position, header_length = VERSIONED_HEADER_LENGTH, VERSIONED_ENTRY_HEADER_LENGTH
     while position < len(opaque):
-        if position + TLV_HEADER_LENGTH > len(opaque):
+        if position + header_length > len(opaque):
             raise SpdmError("opaque-data TLV header runs past the opaque block")
         tlv_type = int.from_bytes(opaque[position : position + 2], "little")
-        tlv_size = int.from_bytes(opaque[position + 2 : position + 4], "little")
-        position += TLV_HEADER_LENGTH
+        # The size is the header's last field in both layouts; the versioned one names a value type before it.
+        tlv_size = int.from_bytes(
+            opaque[position + header_length - 2 : position + header_length], "little"
+        )
+        position += header_length
         if position + tlv_size > len(opaque):
             raise SpdmError(f"opaque-data TLV {tlv_type} runs past the opaque block")
         tlvs.append((tlv_type, opaque[position : position + tlv_size]))
@@ -289,8 +344,11 @@ def describe_gpu_report(report: bytes) -> str:
     if isinstance(flag, int):
         flag = FEATURE_FLAG_NAMES.get(flag, flag)
     version_raw = values.get(GPU_OPAQUE_DATA_VERSION)
+    major = opaque_layout(report)
     version = (
-        None
+        major
+        if major is not None
+        else None
         if version_raw is None
         else int.from_bytes(version_raw, "little")
         if version_raw
@@ -312,8 +370,8 @@ def parse_gpu_report(report: bytes) -> GpuReport:
             raise SpdmError(
                 f"FEATURE_FLAG {feature_flag_value} is not a known multi-GPU mode"
             )
-    opaque_data_version: Optional[int] = None
-    if GPU_OPAQUE_DATA_VERSION in values:
+    opaque_data_version = opaque_layout(report)
+    if opaque_data_version is None and GPU_OPAQUE_DATA_VERSION in values:
         opaque_data_version = _le_uint(
             values[GPU_OPAQUE_DATA_VERSION], "OPAQUE_DATA_VERSION"
         )

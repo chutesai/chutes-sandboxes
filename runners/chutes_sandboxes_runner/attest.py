@@ -21,7 +21,8 @@ reading of the same bytes):
 4. for up to ``MAX_ROUND_INSTANCES`` listed instances that the chute's evidence names (listing
    order): ``collateral``, the four Intel PCS GETs of its quote (``e2ee.collateral``; one
    canonical body each), and ``gpu_verdict``, ``POST https://nras.attestation.nvidia.com/
-   v4/attest/gpu`` with every GPU of the instance under REPORTDATA[0:32] (keyless);
+   v4/attest/gpu`` with every GPU of the instance under the GPU nonce (keyless;
+   ``e2ee.checks.gpu_nonce``: REPORTDATA[0:32], or n for VM image 1.6.0's bound evidence);
 5. ``gpu_keys``: ``GET`` NRAS's key set once, after the answers it verifies;
 6. I1-I7 per instance (``e2ee.checks.verify_instance``: I3 is chutes-attest's offline DCAP over
    the collateral assembled from the stored bodies, I7 nv-attest's appraisal under the rule for
@@ -64,18 +65,48 @@ carries it. A call with no usable attested instance waits for the next listing u
 
 **Evidence budget and rate** (``EvidencePacer``, one per run): every evidence request, prepare's
 and each resend included (Chutes counts each against the route's bucket, a refused one too), takes
-one unit of ``MAX_EVIDENCE_CALLS`` and goes only while fewer than ``EVIDENCE_RATE`` of the run's
-went in the last ``EVIDENCE_WINDOW`` seconds. The evidence routes allow 60 a minute for every
+one unit of ``MAX_EVIDENCE_CALLS`` (a request answered 429 gives it back and counts against
+``MAX_EVIDENCE_429`` instead: "Evidence 429s" below) and goes only while fewer than
+``EVIDENCE_RATE`` of the run's went in the last ``EVIDENCE_WINDOW`` seconds. The evidence routes allow 60 a minute for every
 caller of a bucket together (one global bucket at Chutes' 3b5609f4; per caller, keyed by the
 source address for a keyless request, in a later chutes-api revision), and every runner TD
-sends its evidence requests keyless and directly, from the run project's one NAT, so all runs
-share one bucket and no limiter is shared between them (each run is its own runner TD;
+sends its evidence requests keyless and directly, so all runs count against
+one bucket and no limiter is shared between them (each run is its own runner TD;
 nothing passes through the sandbox API). The share is static: at most ``MAX_CONCURRENT_RUNS``
 runs at once (chutes-api's ``RUNNER_SLOTS_MAX``) times ``EVIDENCE_RATE`` stays below the
 bucket's 60 (16 x 3 = 48: the rest for the bucket's other callers and for the skew between our
 send times and Chutes' minute counters). The budget covers attesting every instance of a
 29-instance pool once (15 rounds of 2) with room for resends and churn; the reasoning is at the
 constants.
+
+**Evidence 429s** (``EvidencePacer.answered_429``): the chute's evidence route answers 429 when
+the caller's one fetch a minute per chute is taken (with a Retry-After of
+the seconds left) or the per-caller or global rate is spent. The request is keyless,
+so the caller is the source address. A 429 gives its unit back to
+``MAX_EVIDENCE_CALLS`` and counts against ``MAX_EVIDENCE_429`` instead (both per run). Its wait
+(``evidence_429_wait``) is its Retry-After plus up to ``EVIDENCE_429_JITTER`` seconds, never
+sooner, at most ``EVIDENCE_429_WAIT_CAP``; a Retry-After that is not a finite, non-negative number
+counts as none, and with none the wait is a backoff with full jitter from
+``EVIDENCE_429_BACKOFF_FLOOR`` up to ``EVIDENCE_429_BACKOFF_FIRST`` doubling to at most
+``EVIDENCE_429_BACKOFF_CAP``. At prepare the call is sent again after each wait while it fits in
+its room: ``PREPARE_EVIDENCE_429_SECONDS`` at most, and no more than the run start's allowance
+(``RUN_START_SECONDS``, ``budgets.RUN_OVERHEAD_PARTS`` ``run_start``) leaves after prepare's time
+so far and the next call's ``PREPARE_RETRY_SECONDS``; with no room left it is not sent again.
+Then prepare stops the run (``model_attestation_unavailable``, "no listed instance could
+be checked"). In a trial's round a 429 ends the round at once, nothing sent again under the run's
+lock: the run's next round waits for the 429's wait (``EvidencePacer.hold``), the call waits for
+it with the lock released (other calls take attested instances meanwhile), and the 429 cap ends
+the call as the evidence budget does. Each run fetches its own evidence, with its own run nonce;
+nothing is shared between runs.
+
+**The route's minute** (``EVIDENCE_INTERVAL_SECONDS``): Chutes keeps a caller's one fetch a minute
+per chute once a request reached the route's work, which a 200 and a 5xx both did (it gives the
+minute back only for a 4xx); a request without an answer may have. After any of these the run's
+next evidence request waits out the minute (``EvidencePacer.hold``), so the run never spends a 429
+on its own pacing. A 502, 503, 504, 529 or no answer is sent again only after it: at prepare
+within the call's ``PREPARE_RETRY_SECONDS``; in a trial's round not at all, the round ending as
+for a 429 and the next round waiting out the minute. Every other answer keeps the attestation
+calls' rule.
 
 **Listing rate** (``ListingPacer``, one per run): every instance listing (``GET /e2e/instances/{chute_id}``, prepare's and every
 later one, each wire attempt, resends included) goes only while none of the run's went in the last
@@ -92,15 +123,18 @@ constants.
 
 **Cool-down** (``cool``):
 an instance that answered a call with an instance failure
-(a 5xx other than 502, 503, 504 and 529) or gave no reply by the call's deadline is out of the
-run's candidates for ``COOL_DOWN_SECONDS``, and after that until a listing fetched since names it
-again with the key it was verified under; its verdict is not changed, and it is never used
-without it. While another attested instance is listed, no call goes to it. Once a call has had
-an instance failure, none of its later wire attempts goes to an instance cooling down, nor to any
-instance that failed that call (``choose``'s ``others_only`` and ``exclude``, which the gate
-keeps for the whole logical call: it raises ``NO_OTHER_INSTANCE`` instead). When
-every attested instance listed is cooling down, any other call goes to the one whose cool-down
-ends first (equal ends ranked as in "Per call"), with an unused nonce.
+(a 5xx other than 502, 503, 504 and 529, a stream's error event with a 5xx code or none, or a
+stream that ended cleanly without its sealed end) or gave no reply by the call's deadline is out
+of the run's candidates for ``COOL_DOWN_SECONDS``, and after that until a listing fetched since
+names it again with the key it was verified under; its verdict is not changed, and it is never
+used without it. While another attested instance is listed, no call goes to it. Once a call has
+had an instance failure, none of its wire attempts until its next wait goes to an instance
+cooling down, nor to any instance that failed that call (``choose``'s ``others_only`` and
+``exclude``) while another attested instance is listed; when none is, ``choose`` raises
+``NO_OTHER_INSTANCE`` (at once with ``others_now``) and the gate waits its backoff and allows
+those instances again. When every attested instance listed is cooling down, any other call goes
+to the one whose cool-down ends first (equal ends ranked as in "Per call"), with an unused
+nonce.
 
 **At capacity** (``at_capacity``): an instance the invoke route answered 429 "Instance is at
 maximum capacity" for (it holds the chute's concurrency, or itself answered 429) is no instance
@@ -110,12 +144,15 @@ listed. The gate sends that call again at once to another attested instance that
 an unused nonce (``has_other``), or, with none, after its retry wait.
 
 **Gone, then listed again**:
-an instance the invoke route answered 404, 409 or 410 for (``drop``) is out of the
-run's candidates only until a listing fetched after that answer names it again (``gone``, by
-listing generation): Chutes' edge can answer 404 ``{"error":"not found"}`` for every attested
-instance of a chute for minutes while its listings go on naming them, and dropping them for the
-rest of the run would leave its later trials with no usable instance. The call that had the 404
-never sends to that instance again (the gate's ``exclude``, as for an instance failure).
+an instance the invoke route answered 404, 409 or 410 for in chutes-api's own form ("Instance not
+found", the gate's ``instance_named``; ``drop``) is out of the run's candidates only until a
+listing fetched after that answer names it again (``gone``, by listing generation), and the call
+that had the answer does not send to it again until the call's next wait (the gate's
+``exclude``, as for an instance failure; ``_unusable`` names ``NO_OTHER_INSTANCE`` when only
+excluded or cooling instances are left, and the gate then waits and allows them again). Chutes'
+edge can answer 404 ``{"error":"not found"}`` for every attested instance of a chute for minutes
+while its listings go on naming them; that answer names no instance, so the gate drops nothing
+for it and waits its backoff (the gate's module docstring, "Route outages").
 
 **A call waits for an instance**: when a fresh listing names no attested instance
 the call may use (none listed, each gone, cooling down only for a call that may not use one, or
@@ -125,20 +162,22 @@ released, for the next listing it may make (``_relist_wait``: the listing rate's
 never sooner than one listing interval after its own last look), lists again and tries again, until
 its deadline. Only the deadline ends it, and the latch then names what the call stood on
 (``"no listed instance is attested with an unused nonce"``, ``NO_OTHER_INSTANCE`` or the listing's
-problem), also when a later look meets the deadline itself. The
+problem), also when a later look meets the deadline itself. A call that excludes an instance
+(the gate's ``others_now``, which it sets whenever it excludes one) has ``NO_OTHER_INSTANCE``
+raised at once instead, and the gate waits its backoff and allows those instances again. The
 evidence budget's and the evidence rate's refusals end the call at once.
 
 **No wait under the run's lock**: a look never
 sleeps holding the run's lock. When the listing rate holds the call's next listing, when the
-evidence rate holds a round, and when a listing answered 429, 502, 503, 504, 529 or nothing is to be
-sent again, the look stops there and ``choose`` waits outside the lock (the rate's next slot, or the
-resend's Retry-After or backoff and then the slot), so the run's other calls take instances from a
-fresh listing meanwhile. A resent listing stays one logical call (its next wire attempt at the
+evidence rate holds a round, when a listing answered 429, 502, 503, 504, 529 or nothing is to be
+sent again, and when a round's evidence answered 429, the look stops there and ``choose`` waits
+outside the lock (the rate's next slot, or the resend's or the 429's Retry-After or backoff and
+then the slot), so the run's other calls take instances from a fresh listing meanwhile. A resent listing stays one logical call (its next wire attempt at the
 call's next look, within the same bounds), and a 429's Retry-After holds every listing of the run
 until it ends (``ListingPacer.hold``); a round held by the evidence rate decides on a listing made
-after the wait. A round's own resends (evidence, collateral, NVIDIA, each within its bounds and
-the evidence budget), a billed run's renewal asked after a listing 401, and the network calls
-themselves still run under the lock.
+after the wait. A round's own resends (evidence after a 502, 503, 504, 529 or no answer,
+collateral, NVIDIA, each within its bounds and the evidence budget), a billed run's renewal asked
+after a listing 401, and the network calls themselves still run under the lock.
 
 **Billed runs list faster**: a run that calls Chutes with its user's own
 credential (``billing``; the gate's ``renewal`` is set) lists at most
@@ -156,6 +195,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import math
 import random
 import re
 import time
@@ -170,6 +210,7 @@ from chutes_sandboxes.e2ee import collateral as e2ee_collateral
 from chutes_sandboxes.e2ee.chute_evidence import ChuteEvidence, parse_chute_evidence
 from chutes_sandboxes.e2ee.listing import ListedInstance, Listing, ModelEntry, parse_listing
 from chutes_sandboxes.e2ee.measurements import MeasurementList, parse_measurements
+from chutes_sandboxes_runner import budgets
 from chutes_sandboxes_runner import gate as gate_module
 from chutes_sandboxes_runner import sandbox_session as ss
 from chutes_sandboxes_runner.gate import (
@@ -279,6 +320,24 @@ PREPARE_RETRY_SECONDS = 120.0
 PREPARE_LISTING_SECONDS = 240.0
 LISTING_MAX_ATTEMPTS = 10
 LISTING_RATE_LIMITED = 429
+# The evidence route's 429 (module docstring, "Evidence 429s"): the most 429 answers a run takes
+# (each gives its unit back to MAX_EVIDENCE_CALLS), the jitter added to a Retry-After, the backoff
+# without one (full jitter from the floor up to the first ceiling, which doubles to the cap), and
+# prepare's room for the waits: the run start's allowance less PREPARE_RETRY_SECONDS (300 - 120 =
+# 180 s, two waits of a 60 s Retry-After and their jitter, so three attempts).
+EVIDENCE_LIMITED = 429
+MAX_EVIDENCE_429 = 24
+EVIDENCE_429_JITTER = 5.0
+EVIDENCE_429_BACKOFF_FLOOR = 5.0
+EVIDENCE_429_BACKOFF_FIRST = 10.0
+EVIDENCE_429_BACKOFF_CAP = 60.0
+RUN_START_SECONDS = budgets.RUN_OVERHEAD_PARTS["run_start"]
+PREPARE_EVIDENCE_429_SECONDS = RUN_START_SECONDS - PREPARE_RETRY_SECONDS
+# The longest wait a 429 (or the route's minute) holds the run's evidence requests.
+EVIDENCE_429_WAIT_CAP = 120.0
+# The route's one fetch a minute per caller and chute (module docstring, "The route's
+# minute").
+EVIDENCE_INTERVAL_SECONDS = 60.0
 # Each call's own bound (seconds) and its answer's bound (bytes): the bounds J13 reads.
 TIMEOUTS = {
     "measurements": 30.0,
@@ -296,6 +355,35 @@ MAX_BYTES = {
     "gpu_verdict": nras.MAX_ANSWER_BYTES,
     "gpu_keys": nras.MAX_KEYS_BYTES,
 }
+
+
+def evidence_429_wait(retry_after: str | None, limited: int, draw: float) -> float:
+    """The wait after the run's ``limited``-th evidence 429 (module docstring, "Evidence 429s"):
+    its Retry-After (delta-seconds or an HTTP date) plus ``draw`` (from [0, 1]) times
+    ``EVIDENCE_429_JITTER``, never sooner than the Retry-After; without a usable one (not a finite,
+    non-negative number), from ``EVIDENCE_429_BACKOFF_FLOOR`` up to ``EVIDENCE_429_BACKOFF_FIRST``
+    doubled per earlier 429, at most ``EVIDENCE_429_BACKOFF_CAP``, at ``draw`` of the way. At most
+    ``EVIDENCE_429_WAIT_CAP`` either way."""
+    draw = min(max(draw, 0.0), 1.0)
+    seconds = gate_module._retry_after_seconds((retry_after or "").strip())
+    if math.isfinite(seconds) and seconds >= 0:  # inf, NaN and the unparsable (-1) fall through
+        wait = seconds + draw * EVIDENCE_429_JITTER
+    else:
+        ceiling = min(
+            EVIDENCE_429_BACKOFF_CAP,
+            EVIDENCE_429_BACKOFF_FIRST * 2 ** min(max(limited - 1, 0), 16),
+        )
+        wait = EVIDENCE_429_BACKOFF_FLOOR + draw * (ceiling - EVIDENCE_429_BACKOFF_FLOOR)
+    return min(wait, EVIDENCE_429_WAIT_CAP)
+
+
+class _EvidenceLimited(Exception):
+    """A trial's round whose evidence answered 429, or a 502, 503, 504, 529 or nothing inside the
+    route's minute: it ends, nothing sent again under the run's lock; the run is held ``seconds``."""
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__(f"the evidence request is held {seconds:.1f} s")
+        self.seconds = seconds
 
 
 class AttestationStop(Exception):
@@ -325,19 +413,22 @@ class Deps:
 
     now: Callable[[], datetime] = _now
     verify_quote: Any = None  # None: chutes-attest's offline DCAP (checks.offline_quote_verifier)
-    nvidia_policy: Any = None  # None: the packaged nv-attest policy (nras.load_policy)
+    # None: the packaged nv-attest policies by claims version (nras.load_policies)
+    nvidia_policy: Any = None
     quote_identity: Callable[[bytes], tuple[str, str]] = e2ee_collateral.quote_identity
     monotonic: Callable[[], float] = time.monotonic
     sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep
     # One draw per candidate of a pick: the random order among instances that rank equal
     # (``ModelAttestation._pick``).
     draw: Callable[[], float] = random.random
+    # One draw in [0, 1) per evidence 429's wait (``evidence_429_wait``).
+    jitter: Callable[[], float] = random.random
 
 
 def load_verifiers(deps: Deps | None = None) -> tuple[Any, Any]:
     """The runner TD's in-TD verifiers, the e2ee extra's (``chutes-sandboxes[e2ee]``, which the
     runner images' environments install): chutes-attest's offline DCAP over dcap-qvl for I3, the
-    packaged nv-attest policy (its copies read NRAS's tokens with PyJWT) for I7, and pqcrypto's
+    packaged nv-attest policies (its copies read NRAS's tokens with PyJWT) for I7, and pqcrypto's
     ML-KEM-768 for the envelope. Returns ``(verify_quote, nvidia_policy)``, ``deps``' own when
     given; ``AttestationStop`` (unavailable) when one is missing. The runner build runs the same
     function in the image (``tools/check_runner_verifiers.py``)."""
@@ -347,7 +438,7 @@ def load_verifiers(deps: Deps | None = None) -> tuple[Any, Any]:
     deps = deps or Deps()
     try:
         verify_quote = deps.verify_quote or e2ee_checks.offline_quote_verifier()
-        policy = deps.nvidia_policy or nras.load_policy()
+        policy = deps.nvidia_policy or nras.load_policies()
         crypto._mlkem()
     except (MissingExtra, E2EEError, RuntimeError) as exc:
         raise AttestationStop(
@@ -370,32 +461,58 @@ class EvidencePacer:
         budget: int | None = None,
         rate: int | None = None,
         window: float | None = None,
+        limited_cap: int | None = None,
     ) -> None:
         # The module's values unless given (read here, so a test may scale them).
         self.budget = MAX_EVIDENCE_CALLS if budget is None else budget
         self.rate = EVIDENCE_RATE if rate is None else rate
         self.window = EVIDENCE_WINDOW if window is None else window
+        self.limited_cap = MAX_EVIDENCE_429 if limited_cap is None else limited_cap
         self._monotonic = monotonic
         self._sleep = sleep
         self.sent: list[float] = []  # each request's time, in order
+        # The requests answered 429 (module docstring, "Evidence 429s"): given back to the
+        # budget, counted against ``limited_cap``.
+        self.limited = 0
+        # A 429's wait: no evidence request of the run before it (``hold``), on ``monotonic``.
+        self.not_before = float("-inf")
         # Why ``take`` last refused: ATTESTATION_BUDGET_EXHAUSTED or DEADLINE_BEFORE_INSTANCE.
         self.refusal: str | None = None
 
     @property
     def used(self) -> int:
-        return len(self.sent)
+        """The budget's units taken: every request but those answered 429."""
+        return len(self.sent) - self.limited
+
+    def _spent(self) -> bool:
+        return self.used >= self.budget or self.limited >= self.limited_cap
+
+    def answered_429(self) -> None:
+        """The last request was answered 429: its unit given back, a 429 counted."""
+        self.limited += 1
+
+    def hold(self, seconds: float) -> None:
+        """No evidence request of the run before ``seconds`` from now, at most
+        ``EVIDENCE_429_WAIT_CAP`` (a later answer only moves the end later); a value that is not
+        a finite positive number holds nothing."""
+        if math.isfinite(seconds) and seconds > 0:
+            seconds = min(seconds, EVIDENCE_429_WAIT_CAP)
+            self.not_before = max(self.not_before, self._monotonic() + seconds)
 
     def delay(self) -> float:
-        """Seconds until the next request may go (0: now)."""
+        """Seconds until the next request may go (0: now): the rate's slot, and no sooner than a
+        429's hold or the route's minute."""
+        now = self._monotonic()
+        held = max(0.0, self.not_before - now)
         if len(self.sent) < self.rate:
-            return 0.0
-        return max(0.0, self.sent[-self.rate] + self.window - self._monotonic())
+            return held
+        return max(held, self.sent[-self.rate] + self.window - now)
 
     def due(self) -> float | None:
-        """``delay``, or None when the budget is spent (``refusal`` then names it, as ``take``
-        does): what a look reads before a round, so it never waits for the rate under the run's
-        lock."""
-        if self.used >= self.budget:
+        """``delay``, or None when the budget or the 429 cap is spent (``refusal`` then names
+        it, as ``take`` does): what a look reads before a round, so it never waits for the rate
+        under the run's lock."""
+        if self._spent():
             self.refusal = ATTESTATION_BUDGET_EXHAUSTED
             return None
         return self.delay()
@@ -406,7 +523,7 @@ class EvidencePacer:
         seconds (the call's deadline or its resend bound); ``refusal`` says which. Waits out the
         rate otherwise."""
         while True:
-            if self.used >= self.budget:
+            if self._spent():
                 self.refusal = ATTESTATION_BUDGET_EXHAUSTED
                 return False
             wait = self.delay()
@@ -423,9 +540,10 @@ class EvidencePacer:
 
     def cause(self) -> str:
         """The latch cause of the last refusal: "attestation_budget_exhausted: N evidence
-        requests" or the call's deadline."""
+        requests" (N every request the run sent, those answered 429 included) or the call's
+        deadline."""
         if self.refusal == ATTESTATION_BUDGET_EXHAUSTED:
-            return f"{ATTESTATION_BUDGET_EXHAUSTED}: {self.used} evidence requests"
+            return f"{ATTESTATION_BUDGET_EXHAUSTED}: {len(self.sent)} evidence requests"
         return DEADLINE_BEFORE_INSTANCE
 
 
@@ -621,6 +739,8 @@ class ModelAttestation:
         self._verify_quote: Any = None
         self._policy: Any = None
         self._seq = 0
+        # When prepare began, on the event loop's clock (the evidence 429s' room at prepare).
+        self._prepare_began: float | None = None
 
     # ---------------------------------------------------------------------------- records
 
@@ -672,6 +792,7 @@ class ModelAttestation:
 
     async def prepare(self) -> None:
         """Prepare (module docstring); ``AttestationStop`` when no instance passed."""
+        self._prepare_began = asyncio.get_running_loop().time()
         self._verifiers()
         run = (None, None)
         listed = await self._fetch(
@@ -915,20 +1036,7 @@ class ModelAttestation:
         if not await self.pacer.take(retry):
             return None
         retry = max(0.0, retry - (loop.time() - began))  # less the rate's wait
-        evidence = await self._fetch(
-            "evidence",
-            ss.chute_evidence_url(self.chute_id, self.nonce),
-            trial=trial,
-            retry=retry,
-            headers={"Accept": "application/json"},
-            e2ee={
-                **dict.fromkeys(ss.ACCEPT_E2EE_KEYS),
-                "chute_id": self.chute_id,
-                "nonce": self.nonce,
-            },
-            defer=True,
-            pace=self.pacer.take,
-        )
+        evidence = await self._evidence(trial, retry, prepare=listing is None)
         if not evidence.ok:
             return []
         records: list[dict[str, Any]] = []
@@ -988,6 +1096,91 @@ class ModelAttestation:
         finally:
             await self.gate.append_deferred(evidence, e2ee={"instances": records})
 
+    async def _evidence(
+        self, trial: tuple[str | None, int | None], retry: float, *, prepare: bool
+    ) -> Fetched:
+        """The round's chute evidence, one logical call: its first request taken from the
+        ``pacer`` by the caller. Any answer that reached the route (a 200 or a 5xx) or none holds
+        the run's next request for the route's minute (module docstring, "The route's minute").
+        A 502, 503, 504, 529 or no answer is sent again as every attestation call is
+        (``gate.ModelGate.fetch_retrying``'s rule: within ``retry`` seconds, at most
+        ``gate.MAX_FETCH_ATTEMPTS``, each resend the pacer's), never inside that minute: at
+        prepare after it, in a trial's round not at all (``_EvidenceLimited``). A 429 (module
+        docstring, "Evidence 429s"): at prepare sent again after ``evidence_429_wait`` while it
+        fits in its room and the 429 cap; in a trial's round the run is held that long and
+        ``_EvidenceLimited`` raised, nothing sent again."""
+        loop = asyncio.get_running_loop()
+        began = loop.time()
+        # Prepare's room for 429 waits: at most PREPARE_EVIDENCE_429_SECONDS, and what the run
+        # start's allowance leaves after prepare's time so far and the next call's bound.
+        elapsed = began - (self._prepare_began if self._prepare_began is not None else began)
+        room = min(
+            PREPARE_EVIDENCE_429_SECONDS, RUN_START_SECONDS - elapsed - PREPARE_RETRY_SECONDS
+        )
+        stop, limited_stop = began + retry, began + room
+        trial_id, attempt = trial
+        logical = self._logical("evidence")
+        wire = faults = 0
+        while True:
+            wire += 1
+            result = await self.gate.fetch(
+                purpose="evidence",
+                url=ss.chute_evidence_url(self.chute_id, self.nonce),
+                logical_call_id=logical,
+                wire_attempt=wire,
+                trial_id=trial_id,
+                attempt=attempt,
+                timeout=TIMEOUTS["evidence"],
+                max_bytes=MAX_BYTES["evidence"],
+                headers={"Accept": "application/json"},
+                e2ee={
+                    **dict.fromkeys(ss.ACCEPT_E2EE_KEYS),
+                    "chute_id": self.chute_id,
+                    "nonce": self.nonce,
+                },
+                defer=True,
+            )
+            if result.call_id is None:
+                return result
+            if result.status is None or result.status == 200 or result.status >= 500:
+                # The request reached the route's work (or may have): its minute is taken.
+                self.pacer.hold(EVIDENCE_INTERVAL_SECONDS)
+            if result.status == EVIDENCE_LIMITED:
+                self.pacer.answered_429()
+                wait = evidence_429_wait(result.retry_after, self.pacer.limited, self.deps.jitter())
+                LOG.warning(
+                    "chute evidence answered 429 (%d of the run's %d); the next request waits "
+                    "%.1f s",
+                    self.pacer.limited,
+                    self.pacer.limited_cap,
+                    wait,
+                )
+                if not prepare:
+                    self.pacer.hold(wait)
+                    raise _EvidenceLimited(wait)
+                if self.pacer.limited >= self.pacer.limited_cap:
+                    return result
+                if loop.time() + wait >= limited_stop:
+                    return result
+                await self.deps.sleep(wait)
+                if not await self.pacer.take(limited_stop - loop.time()):
+                    return result
+                continue
+            faults += 1
+            again = result.status in gate_module.RETRY_STATUSES or result.status is None
+            if not again or faults >= gate_module.MAX_FETCH_ATTEMPTS:
+                return result
+            if not prepare:
+                # Not sent again under the run's lock, nor inside the route's minute: the round
+                # ends, and the call's next round waits the minute out with the lock released.
+                raise _EvidenceLimited(self.pacer.delay())
+            delay = gate_module.retry_delay_from(result.status or 503, result.retry_after, faults)
+            if loop.time() + max(delay, self.pacer.delay()) >= stop:
+                return result
+            await self.deps.sleep(delay)
+            if not await self.pacer.take(stop - loop.time()):  # waits out the rest of the minute
+                return result
+
     async def _gather(
         self,
         listed: ListedInstance,
@@ -997,7 +1190,7 @@ class ModelAttestation:
         retry: float,
     ) -> _Gathered:
         """One candidate's collateral calls and its NRAS call (naming the round's evidence
-        call, whose entry gave the GPU evidence and REPORTDATA)."""
+        call, whose entry gave the GPU evidence and the GPU nonce)."""
         item = _Gathered(listed)
         entry = answer.entry(listed.instance_id)
         assert entry is not None
@@ -1030,7 +1223,8 @@ class ModelAttestation:
                 item.collateral = e2ee_collateral.assemble(bodies)
             except E2EEError as exc:
                 LOG.warning("collateral not assembled (%s)", exc.code)
-        rd0 = quote.report_data[:32].hex()
+        # The GPU reports' nonce: REPORTDATA[0:32], or n in the VM image 1.6.0 form.
+        rd0 = e2ee_checks.gpu_nonce(entry, self.nonce, listed.e2e_pubkey)
         try:
             item.gpu_request = nras.gpu_request(entry.gpu_evidence, rd0)
         except E2EEError as exc:
@@ -1144,8 +1338,8 @@ class ModelAttestation:
     def drop(self, instance_id: str) -> None:
         """An instance the invoke route answered 404, 409 or 410 for: out of the run's candidates
         until a listing fetched after this answer names it again (module
-        docstring, "Gone, then listed again"). The call that had the answer never sends to it again
-        (the gate's ``exclude``)."""
+        docstring, "Gone, then listed again"). The call that had the answer does not send to it
+        again until the call's next wait (the gate's ``exclude``)."""
         self.gone[instance_id] = self.generation
         LOG.warning(
             "instance %s answered gone; out until a later listing names it again", instance_id
@@ -1163,8 +1357,9 @@ class ModelAttestation:
 
     def cool(self, instance_id: str) -> None:
         """An instance that failed a call (an instance failure: the gate's
-        ``INSTANCE_FAILURE_STATUSES`` answer, no reply by the call's deadline, or the connection
-        ended before a reply): out of the
+        ``INSTANCE_FAILURE_STATUSES`` answer, a stream's error event with a 5xx code or none, a
+        stream that ended cleanly without its sealed end, or no reply by the call's deadline):
+        out of the
         run's candidates for ``COOL_DOWN_SECONDS`` from now (a later failure extends it), then
         until a listing fetched after that names it (module docstring, "Cool-down")."""
         until = self.deps.monotonic() + COOL_DOWN_SECONDS
@@ -1313,11 +1508,14 @@ class ModelAttestation:
         others_only: bool = False,
         exclude: frozenset[str] | set[str] = frozenset(),
         waiting: Any = None,
+        others_now: bool = False,
     ) -> Choice:
         """The instance and nonce of one encrypted call (module docstring, "Per call"); the
         gate's ``AttestationUnavailable`` when none can be had by the call's deadline.
         ``others_only``: the call has had an instance failure, so never to an instance cooling
-        down; ``exclude``: never to an instance that failed this call or answered it gone.
+        down; ``exclude``: never to an instance that failed this call or answered it gone;
+        ``others_now``: ``NO_OTHER_INSTANCE`` is raised on the look that finds it, not waited out
+        to the deadline (the gate then waits its backoff and allows those instances again).
         ``waiting``: the gate's mark of this call's instance wait
         (``gate.InstanceWait``): its ``began`` is set when the call first waits here, so a seal
         names the wait only once the call waited.
@@ -1392,6 +1590,8 @@ class ModelAttestation:
                 continue
             room = float("inf")
             found = result
+            if others_now and found.reason == NO_OTHER_INSTANCE:
+                raise found
             wait = self._relist_wait()
             if wait >= left:
                 if left > 0:
@@ -1502,12 +1702,21 @@ class ModelAttestation:
                 # The round would wait out the evidence rate: waited for outside the lock, then a
                 # fresh listing at the next look.
                 return _Due(due)
-            verdicts = await self._round(
-                trial,
-                listing=listing,
-                retry=min(left, PREPARE_RETRY_SECONDS),
-                absent=call.absent,
-            )
+            try:
+                verdicts = await self._round(
+                    trial,
+                    listing=listing,
+                    retry=min(left, PREPARE_RETRY_SECONDS),
+                    absent=call.absent,
+                )
+            except _EvidenceLimited as limited:
+                # The round's evidence answered 429, or a resent answer came inside the route's
+                # minute (module docstring, "Evidence 429s", "The route's minute"): nothing is sent
+                # again under the run's lock; the call waits for the hold with it released (or
+                # ends as the budget does once the budget or the 429 cap is spent).
+                if self.pacer.due() is None:
+                    raise AttestationUnavailable(self.pacer.cause()) from None
+                return _Due(max(limited.seconds, self.pacer.delay()))
             spent = self.pacer.refusal == ATTESTATION_BUDGET_EXHAUSTED
             if verdicts is None or (not verdicts and spent):
                 # The run's evidence budget is spent (the round's first request, or a resend
@@ -1528,12 +1737,13 @@ class ModelAttestation:
     ) -> AttestationUnavailable:
         """The refusal of a look whose fresh listing names no instance the call may use and none
         left to decide: ``NO_OTHER_INSTANCE`` when only instances cooling down or excluded by the
-        call are attested and listed and the call may not use them,
+        call are attested and listed and the call may not use them (it excludes some, or may not
+        use one cooling down: the gate then waits and allows them again),
         else "no listed instance is attested with an unused nonce"; returned, for the call waits.
         Raised at once when the listing names only instances refused at I1-I7 (none attested, none
         undecided): an attestation failure, fail closed and never waited out."""
         note = self._note()
-        if others_only and self._listed_cooling(exclude):
+        if (others_only or exclude) and self._listed_cooling(exclude):
             return AttestationUnavailable(NO_OTHER_INSTANCE, note)
         refusal = AttestationUnavailable(
             "no listed instance is attested with an unused nonce", note

@@ -26,7 +26,11 @@ sent again under it.
 ``DIR/runs/<index>-<run_id>.tar`` for every run the batch created, each run's export as ``GET
 /v1/runs/{id}/evidence`` serves it. It resumes: an export already on disk whose sha256 is the
 manifest's ``export_sha256`` is not fetched again; the API's ``evidence_building`` answer is waited
-out by the client's retries. For a run billed to a Chutes account (its spec's ``billing``; client
+out by the client's retries, and so is the request rate limit, for up to 15 minutes. A download
+that is not the size and sha256 the API states for the export is sent again, then fails, and
+leaves no file (client 0.8.11). Each export goes to disk as it comes in, so its size takes no
+memory, under a name of its own (``<index>-<run_id>.tar.<16 hex>.part``) until it is whole and the
+manifest's: two fetches into one ``DIR`` never mix, and a failed one leaves the export there. For a run billed to a Chutes account (its spec's ``billing``; client
 0.6.1) it also asks ``GET /v1/runs/{id}/billing-disclosure``, which answers the run's owner only,
 and writes the answer beside the export, byte for byte, as ``<index>-<run_id>.tar.disclosure.json``
 (``verify_batch`` and ``verify`` read it for R10); another reader's 404 writes nothing, and any other
@@ -347,16 +351,16 @@ async def fetch_batch(client: Any, batch_id: str, directory: Path) -> dict[str, 
     for child, path in created:
         run_id = child["run_id"]
         want = child.get("export_sha256")
-        if path.is_file() and want and hashlib.sha256(path.read_bytes()).hexdigest() == want:
+        if want and path.is_file() and _file_sha256(path) == want:
             kept.append(child["index"])
             continue
-        response = await client.request("GET", f"/v1/runs/{run_id}/evidence")
-        data = response.content
-        if want and hashlib.sha256(data).hexdigest() != want:
-            raise ValueError(f"run {run_id}'s export is not the manifest's export_sha256")
-        partial = path.with_suffix(".part")
-        partial.write_bytes(data)
-        os.replace(partial, path)
+        route = f"/v1/runs/{run_id}/evidence"
+        try:
+            await client.download_evidence(route, path, expect_sha256=want or None)
+        except ValueError as exc:
+            raise ValueError(
+                f"run {run_id}'s export is not the manifest's export_sha256 ({exc})"
+            ) from None
         fetched.append(child["index"])
     disclosed: list[int] = []
     warnings: list[str] = []
@@ -372,12 +376,18 @@ async def fetch_batch(client: Any, batch_id: str, directory: Path) -> dict[str, 
     }
 
 
+def _file_sha256(path: Path) -> str:
+    with open(path, "rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
 def _billed(export_path: Path) -> bool:
     """Whether the export's run spec names ``billing`` (a run billed to a Chutes account)."""
     from chutes_sandboxes import evidence as ev
 
     try:
-        spec = ev.read_export(export_path.read_bytes()).optional_json("request/spec.json")
+        data = ev.file_member(export_path, "request/spec.json")
+        spec = None if data is None else json.loads(data)
     except Exception:  # noqa: BLE001 - an export the reader refuses is verify's to report
         return False
     return isinstance(spec, dict) and spec.get("billing") is not None
@@ -394,7 +404,7 @@ async def fetch_disclosure(
     ``warnings`` (the run and the status or cause, never the answer's body), and the fetch goes on:
     that run's export then verifies as committed, not disclosed."""
     from chutes_sandboxes import evidence as ev
-    from chutes_sandboxes.client import ApiError, TransportFailure
+    from chutes_sandboxes.client import ApiError, TransportFailure, new_part
 
     sidecar = ev.disclosure_sidecar(export_path)
     if sidecar.is_file() or not _billed(export_path):
@@ -418,9 +428,13 @@ async def fetch_disclosure(
                 "verifies as committed, not disclosed"
             )
         return False
-    partial = sidecar.with_name(sidecar.name + ".part")
-    partial.write_bytes(response.content)
-    os.replace(partial, sidecar)
+    partial, file = new_part(sidecar)
+    try:
+        with file:
+            file.write(response.content)
+        os.replace(partial, sidecar)
+    finally:
+        partial.unlink(missing_ok=True)
     return True
 
 

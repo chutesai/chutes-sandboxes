@@ -12,7 +12,8 @@ environment's interpreter, as the runner TD would:
 the runner recipe in a container of the stage image (``/opt/runner/.venv``, networking disabled)
 and ``scripts/check.sh`` in a ``uv sync --frozen --no-dev --no-editable`` environment of each
 runner env (the Containerfile's install). It prints one JSON line ``{schema, passed, modules,
-distributions, policy_sha256, problems}`` and exits 1 unless ``passed``.
+distributions, policy_sha256, policy_sha256s, problems}`` (the policy for claims 3.0, and every
+packaged one by its claims version) and exits 1 unless ``passed``.
 """
 
 from __future__ import annotations
@@ -47,24 +48,25 @@ def check() -> dict[str, Any]:
         except metadata.PackageNotFoundError:
             distributions[name] = None
             problems.append(f"{name} is not installed")
-    policy_sha256 = None
+    policy_sha256s: dict[str, str] = {}
     try:
         from chutes_sandboxes_runner import attest
     except ImportError as exc:
         problems.append(f"the runner package does not import ({type(exc).__name__})")
     else:
         try:
-            _, policy = attest.load_verifiers()
+            _, policies = attest.load_verifiers()
         except attest.AttestationStop as exc:
             problems.append(exc.reason)
         else:
-            policy_sha256 = policy.sha256
+            policy_sha256s = {version: policy.sha256 for version, policy in policies.items()}
     return {
         "schema": SCHEMA,
         "passed": not problems,
         "modules": modules,
         "distributions": distributions,
-        "policy_sha256": policy_sha256,
+        "policy_sha256": policy_sha256s.get("3.0"),
+        "policy_sha256s": policy_sha256s,
         "problems": problems,
     }
 

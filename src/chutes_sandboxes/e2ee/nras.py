@@ -12,18 +12,34 @@ The caller makes the two calls and records every byte; this module opens no conn
   ``gpu_request(gpu_evidence, nonce)``, every GPU of the instance in one request. The body is
   NVIDIA SDK 2.7.3's remote attester's (``gpu/attest_gpu_remote.py`` ``build_payload``)::
 
-      {"nonce": <REPORTDATA[0:32] hex>, "evidence_list": [{"evidence", "certificate"}, ...],
-       "arch": <the entries' architecture>, "claims_version": "3.0"}
+      {"nonce": <the GPU nonce, hex>, "evidence_list": [{"evidence", "certificate"}, ...],
+       "arch": <the entries' architecture>, "claims_version": <"3.0" or "4.0">}
 
   as ``json.dumps`` writes it (the bytes chutes-api's nv-attest sends). The nonce is the one each
-  GPU report's SPDM request carries, REPORTDATA[0:32] of the instance's quote, so the GPU
-  evidence is bound to the same value as the instance's key (I4). ``/v4``: NRAS answers claims
-  version 3.0 only there; ``/v3`` answers 2.0 whatever is asked, which the policy refuses.
+  GPU report's SPDM request carries, the key binding n (``checks.gpu_nonce``): REPORTDATA[0:32]
+  of the instance's quote before VM image 1.6.0, n itself from 1.6.0 (where REPORTDATA[0:32]
+  hashes n with the workload and this evidence), so the GPU evidence is bound to the same value
+  as the instance's key (I4). ``/v4``: NRAS answers claims
+  versions 3.0 and 4.0 only there; ``/v3`` answers 2.0 whatever is asked, which the policy
+  refuses. The claims version is the one the GPUs' own signed reports are judged in ("Two report
+  layouts" below).
   NRAS needs no key.
 - ``gpu_keys``: ``GET NRAS_JWKS_URL``, once per run, AFTER the ``gpu_verdict`` answers it is to
   verify. NRAS rotates its signing key every few minutes and keeps about two days of keys, so a
   set fetched after the answers names every key they were signed with, and only the recorded set
   lets a later re-check verify them: the caller stores it with the run.
+
+**Two report layouts** (client 0.8.11): a newer NVIDIA driver writes the opaque data of a GPU's
+signed report in a versioned layout, which NRAS gives a good verdict on only in claims version
+4.0. The report's own bytes decide (the shared module's ``gpu_claims_version``, J13's, by the
+signed block's first six; never a driver version), and nothing is tried twice: 3.0 for the legacy
+layout, 4.0 for the versioned one. A layout version
+this client does not read (``gpu_layout_unknown``) and GPUs of one instance with different layouts
+(``gpu_layout_mixed``) are refused before NVIDIA is asked. Under 4.0 the second packaged policy
+(version 4) applies: every condition of version 3, and on every GPU token its claims version and
+that the revocation answers behind its three certificate chains are signed and fresh. A miss of
+those revocation claims only says that NVIDIA could not confirm them, so it is no verdict
+(``unavailable``, as when NRAS fails), never a pass; any other miss beside it stays a refusal.
 
 ``appraise`` then decides from those bytes and the recorded time of the answer, with no network,
 what chutes-api's ``chutes-nvattest --multi-gpu-mode ppcie-per-gpu --expected-gpu-count N``
@@ -34,17 +50,19 @@ decides after NRAS (its ``verifier.py`` without the SDK), with nv-attest's own c
 1. the GPU evidence in canonical form: 1-64 entries of exactly ``certificate``, ``evidence`` and
    ``arch`` (one architecture), canonical base64, each certificate a PEM chain naming a device
    identity (``chain.chain_identity``), no certificate or identity twice;
-2. the recorded request is ``gpu_request`` of this evidence under REPORTDATA[0:32], byte for byte,
+2. the recorded request is ``gpu_request`` of this evidence under the GPU nonce, byte for byte,
    so NVIDIA judged exactly these reports under this nonce;
 3. NRAS answered HTTP 200 with ``[["JWT", <overall token>], {"GPU-<i>": <token>, ...}]``;
-4. ``policy.appraise_eat`` under the packaged policy (version 3, sha256 ``POLICY_SHA256``) with the
+4. ``policy.appraise_eat`` under the claims version's packaged policy (``POLICY_SHA256S``) with the
    recorded key set at the recorded time: every token verified through its key's ``x5c`` up to a
-   pinned NRAS intermediate (004 or 005), claims version 3.0, NVIDIA's overall verdict true, the
+   pinned NRAS intermediate (004 or 005), that claims version, NVIDIA's overall verdict true, the
    nonce on every token, every per-GPU claim the policy requires, no NRAS warning;
 5. beyond the policy, what J13 recomputes from the stored bodies (the shared module's
    ``model_attestation_detail``), so that this check is never weaker than J13: the overall token and
    every GPU token are NRAS's (``iss`` is ``NRAS_ISSUER``), and the overall token's ``submods``
-   name each GPU's token by the sha256 of its text;
+   name each GPU's token by the sha256 of its text; in claims 4.0 no GPU token lists a signed value
+   below NVIDIA's minimum (``gpu_below_minimum``; NVIDIA fails its own verdict for one too, and
+   step 4's refusal then names it);
 6. the rule for the GPUs' one architecture (step 1 refuses a mix; an architecture without a
    rule is refused here, before NVIDIA's answer is read), with ``expected_gpu_count`` the matched
    measurement row's ``gpu_count`` and the GPUs' device identity certificates:
@@ -109,6 +127,8 @@ NRAS_ATTEST_URL = f"{NRAS_ORIGIN}/v4/attest/gpu"
 NRAS_JWKS_URL = f"{NRAS_ORIGIN}/.well-known/jwks.json"
 NRAS_ISSUER = NRAS_ORIGIN
 CLAIMS_VERSION = "3.0"
+# The claims version of a report in the versioned layout (module docstring, "Two report layouts").
+VERSIONED_CLAIMS_VERSION = "4.0"
 # The GPU rule by the GPUs' architecture (nv-attest's modes of these names; the shared module's
 # ``GPU_MODE_BY_ARCHITECTURE``): any other architecture has none, and is refused.
 PPCIE_PER_GPU_MODE = "ppcie-per-gpu"
@@ -123,6 +143,16 @@ SWITCH_EVIDENCE = "absent"
 # its digest is pinned here, beside chutes-api's ``NVATTEST_POLICY_SHA256`` and sek8s
 # chutes-attest's, and moves with them.
 POLICY_SHA256 = "52db81ae2eee2a4a35910d1e1b946b628a2ec4c3fdf827f3a06fae81e02cce1e"
+# The policy for claims 4.0 (nv-attest ``policy/gpu_claims_v4.json``, version 4). This line is the
+# one place that names its digest.
+VERSIONED_POLICY_SHA256 = "ad727a357b0d417c9f6e109636b30e074b714cbc22e125e5d1258d2d829a4db1"
+# Claims version -> the packaged policy's digest.
+POLICY_SHA256S = {
+    CLAIMS_VERSION: POLICY_SHA256,
+    VERSIONED_CLAIMS_VERSION: VERSIONED_POLICY_SHA256,
+}
+# NRAS's error for a report or a reference file that needs a newer claims version than was asked.
+NEWER_CLAIMS_ERROR = 4024
 GPU_ITEM_KEYS = frozenset({"certificate", "evidence", "arch"})
 MAX_GPUS = 64
 MAX_ARCHITECTURE = 64
@@ -275,10 +305,32 @@ def _entries(gpu_evidence: Any) -> list[Mapping[str, Any]]:
     return list(gpu_evidence)
 
 
+def _shared() -> ModuleType:
+    """The shared module's copy, whose layout reader J13 uses (imported when first needed)."""
+    from chutes_sandboxes import sandbox_session
+
+    return sandbox_session
+
+
+def claims_version_of(gpu_evidence: Sequence[Mapping[str, Any]]) -> str:
+    """The claims version these GPU entries are asked and judged in, by their signed reports' one
+    layout (module docstring, "Two report layouts"). Raises ``GpuVerdictError`` with the code
+    ``gpu_layout_unknown`` or ``gpu_layout_mixed``, which the message names too."""
+    shared = _shared()
+    try:
+        return str(shared.gpu_claims_version(gpu_evidence))
+    except shared.SessionError as exc:
+        text = str(exc)
+        codes = (shared.GPU_LAYOUT_MIXED, shared.GPU_LAYOUT_UNKNOWN)
+        raise GpuVerdictError(text, code=next(c for c in codes if c in text)) from None
+
+
 def gpu_request(gpu_evidence: Sequence[Mapping[str, Any]], nonce: str) -> bytes:
     """The ``gpu_verdict`` request body (module docstring) for these GPU entries under ``nonce``
-    (REPORTDATA[0:32] in lower-case hex). Raises ``GpuVerdictError`` for entries that are not in
-    canonical form."""
+    (the GPU nonce, ``checks.gpu_nonce``, in lower-case hex), in the claims version
+    their reports' layout takes. Raises
+    ``GpuVerdictError`` for entries that are not in canonical form, and for a layout that has no
+    claims version (``claims_version_of``)."""
     if not isinstance(nonce, str) or not NONCE_HEX.fullmatch(nonce):
         raise GpuVerdictError("the GPU nonce is not 64 lower-case hex characters")
     entries = _entries(gpu_evidence)
@@ -289,7 +341,7 @@ def gpu_request(gpu_evidence: Sequence[Mapping[str, Any]], nonce: str) -> bytes:
             for entry in entries
         ],
         "arch": entries[0]["arch"],
-        "claims_version": CLAIMS_VERSION,
+        "claims_version": claims_version_of(entries),
     }
     return json.dumps(payload).encode("utf-8")
 
@@ -312,15 +364,29 @@ def _nvattest() -> tuple[ModuleType, ModuleType, ModuleType, ModuleType, ModuleT
 
 
 @functools.cache
-def load_policy() -> Any:
-    """The packaged appraisal policy (nv-attest's ``Policy``); its sha256 must be
-    ``POLICY_SHA256`` (a packaging defect raises, never a verdict)."""
-    policy = _nvattest()[0].load_policy()
-    if policy.sha256 != POLICY_SHA256:
+def load_policy(claims_version: str = CLAIMS_VERSION) -> Any:
+    """The packaged appraisal policy for a claims version (nv-attest's ``Policy``); its sha256
+    must be the pinned one (``POLICY_SHA256S``; a packaging defect raises, never a verdict)."""
+    policy = _nvattest()[0].load_policy(claims_version=claims_version)
+    pinned = POLICY_SHA256S[claims_version]
+    if policy.sha256 != pinned:
         raise RuntimeError(
-            f"the packaged GPU appraisal policy is {policy.sha256}, not the pinned {POLICY_SHA256}"
+            f"the packaged GPU appraisal policy is {policy.sha256}, not the pinned {pinned}"
         )
     return policy
+
+
+def load_policies() -> dict[str, Any]:
+    """Every packaged policy by its claims version, each checked against its pin."""
+    return {version: load_policy(version) for version in POLICY_SHA256S}
+
+
+def _policy_for(policy: Any, claims_version: str) -> Any:
+    """The policy for a claims version: the packaged one for None, else the caller's (one by claims
+    version, or a single one, whose own claims version every token must then name)."""
+    if policy is None:
+        return load_policy(claims_version)
+    return policy[claims_version] if isinstance(policy, Mapping) else policy
 
 
 # ------------------------------------------------------------------------------ the verdict
@@ -337,7 +403,8 @@ class GpuVerdict:
     answer was appraised at all (False: no answer, no key set, or input refused before);
     ``mode`` the rule the GPUs' architecture takes (None: evidence refused before the rule was
     chosen, or an architecture without a rule); ``one_gpu`` whether step 6 applied ``nvle``'s
-    one-GPU form (``SINGLE_GPU_RULES``)."""
+    one-GPU form (``SINGLE_GPU_RULES``); ``claims_version`` the one the reports' layout takes; ``unconfirmed`` whether NVIDIA answered and
+    left nothing open but a revocation answer (claims 4.0; ``unavailable``)."""
 
     result: str
     detail: str
@@ -352,6 +419,8 @@ class GpuVerdict:
     appraised: bool
     mode: str | None = None
     one_gpu: bool = False
+    claims_version: str = CLAIMS_VERSION
+    unconfirmed: bool = False
 
     @property
     def label(self) -> str:
@@ -386,7 +455,7 @@ class GpuVerdict:
             "mode": self.mode,
             "expected_gpu_count": self.expected_gpu_count,
             "switch_evidence": SWITCH_EVIDENCE,
-            "claims_version": CLAIMS_VERSION,
+            "claims_version": self.claims_version,
             "policy_sha256": self.policy_sha256,
             "token_kid": self.token_kid,
         }
@@ -502,6 +571,51 @@ def _token_claims(token: str) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+def _named_causes(
+    detached: Mapping[str, str],
+    answer: GpuAnswer,
+    policy: Any,
+    jwks_module: ModuleType,
+    *,
+    versioned: bool,
+    false: bool,
+) -> str:
+    """What the refusal of NRAS's answer adds from its GPU tokens, else ""; for the text only. A
+    token is read here only once its signature verifies.
+
+    - claims 4.0: the GPUs with signed values below NVIDIA's minimum (the shared module's
+      ``opaque_minimum_text``). NVIDIA fails their ``measres`` too, which the policy meets first.
+    - NVIDIA's verdict is ``false`` and its tokens say that the evidence needs a newer claims
+      version (``NEWER_CLAIMS_ERROR``): a layout is asked in its one version, so a reference file
+      NVIDIA changed can refuse GPUs that passed before."""
+    tokens: dict[str, dict[str, Any]] = {}
+    for name, token in sorted(detached.items()):
+        try:
+            tokens[name] = jwks_module.verify_token(
+                token,
+                answer.keys.document if answer.keys is not None else {},
+                anchors=policy.anchors,
+                now=answer.answered_at,
+            ).claims
+        except _UNREADABLE:
+            continue
+    text = str(_shared().opaque_minimum_text(tokens)) if versioned else ""
+    named = []
+    for name, claims in tokens.items():
+        details = claims.get("x-nvidia-error-details")
+        if isinstance(details, Mapping) and details.get("code") == NEWER_CLAIMS_ERROR:
+            named.append(name)
+    if false and named:
+        version, layout = (
+            (VERSIONED_CLAIMS_VERSION, "versioned") if versioned else (CLAIMS_VERSION, "legacy")
+        )
+        text += (
+            f"; NVIDIA's error {NEWER_CLAIMS_ERROR} for {', '.join(named)}: this evidence needs a "
+            f"newer claims version than {version}, which reports in the {layout} layout are asked in"
+        )
+    return text
+
+
 def appraise(
     gpu_evidence: Sequence[Mapping[str, Any]],
     nonce: str,
@@ -510,13 +624,18 @@ def appraise(
     expected_gpu_count: int,
     policy: Any = None,
 ) -> GpuVerdict:
-    """NVIDIA's verdict on these GPU entries under ``nonce`` (REPORTDATA[0:32] hex), checked
+    """NVIDIA's verdict on these GPU entries under ``nonce`` (the GPU nonce, hex), checked
     (module docstring, steps 1-6). ``expected_gpu_count`` is the matched measurement row's
-    ``gpu_count``; ``policy`` defaults to the packaged one (``load_policy``); tests pass a policy
-    with a test anchor. Never raises for what NVIDIA, Chutes or the record supplied: every outcome
+    ``gpu_count``; ``policy`` defaults to the packaged one of the claims version
+    (``load_policies``); tests pass policies with a test anchor (``_policy_for``). Never raises for what NVIDIA, Chutes or the record supplied: every outcome
     is a verdict."""
     policy_module, jwks_module, chain_module, spdm_module, environment = _nvattest()
-    policy = load_policy() if policy is None else policy
+    try:
+        claims_version = claims_version_of(_entries(gpu_evidence))
+    except GpuVerdictError:
+        claims_version = CLAIMS_VERSION  # step 1 refuses the evidence, saying why
+    versioned = claims_version == VERSIONED_CLAIMS_VERSION
+    policy = _policy_for(policy, claims_version)
     reports: list[bytes] = []
     if isinstance(gpu_evidence, (list, tuple)):
         for entry in gpu_evidence:
@@ -527,7 +646,13 @@ def appraise(
                 break
     digests = tuple(hashlib.sha256(report).hexdigest() for report in reports)
     count = len(gpu_evidence) if isinstance(gpu_evidence, (list, tuple)) else 0
-    state: dict[str, Any] = {"kid": None, "appraised": False, "mode": None, "one_gpu": False}
+    state: dict[str, Any] = {
+        "kid": None,
+        "appraised": False,
+        "mode": None,
+        "one_gpu": False,
+        "unconfirmed": False,
+    }
 
     def verdict(result: str, detail: str) -> GpuVerdict:
         return GpuVerdict(
@@ -546,6 +671,8 @@ def appraise(
             appraised=state["appraised"],
             mode=state["mode"],
             one_gpu=state["one_gpu"],
+            claims_version=claims_version,
+            unconfirmed=state["unconfirmed"],
         )
 
     try:
@@ -570,8 +697,9 @@ def appraise(
         if bytes(answer.request) != expected:
             raise _Refused(
                 "fail",
-                "the recorded NRAS request is not these GPUs' evidence under REPORTDATA[0:32] "
-                "(nv-attest's request form, claims version 3.0)",
+                "the recorded NRAS request is not these GPUs' evidence under the GPU nonce "
+                "(REPORTDATA[0:32], or n for VM image 1.6.0's bound evidence; nv-attest's request "
+                f"form, claims version {claims_version})",
             )
         # The rule for the GPUs' one architecture (step 1 refused a mix).
         architecture = gpu_evidence[0]["arch"]
@@ -612,7 +740,11 @@ def appraise(
             ).kid
         except _UNREADABLE:
             pass  # appraise_eat names the reason
-        # 4. nv-attest's appraisal of every token at the recorded time.
+        # 4. nv-attest's appraisal of every token at the recorded time. In claims 4.0 NVIDIA's own
+        # verdict is false too when only a revocation answer is unconfirmed: the appraisal then
+        # says whether anything else is missed (a refusal) or not (``unconfirmed``: no verdict).
+        unconfirmed: str | None = None
+        false = _token_claims(overall).get(policy_module.OVERALL_CLAIM) is False
         try:
             appraisal = policy_module.appraise_eat(
                 eat,
@@ -623,9 +755,15 @@ def appraise(
                 jwks=answer.keys.document,
                 jwks_origin=NRAS_ORIGIN,
                 now=answer.answered_at,
+                overall_result=not (versioned and false),
             )
+        except jwks_module.VerifierUnavailable as exc:
+            appraisal, unconfirmed = None, exc.reason
         except policy_module.PolicyError as exc:
-            raise _Refused("fail", f"NVIDIA's answer fails the appraisal: {exc}") from None
+            causes = _named_causes(
+                detached, answer, policy, jwks_module, versioned=versioned, false=false
+            )
+            raise _Refused("fail", f"NVIDIA's answer fails the appraisal: {exc}{causes}") from None
         except _UNREADABLE as exc:
             # A key set or token ``cryptography`` cannot read (a malformed extension, say) is a
             # decided negative like any token that does not verify, never an exception.
@@ -634,12 +772,17 @@ def appraise(
             ) from None
         # 5. What J13 recomputes beyond the policy.
         top = _token_claims(overall)
-        if top.get("iss") != NRAS_ISSUER or appraisal.iss != NRAS_ISSUER:
+        if top.get("iss") != NRAS_ISSUER or (
+            appraisal is not None and appraisal.iss != NRAS_ISSUER
+        ):
             raise _Refused("fail", f"the overall token's issuer is not {NRAS_ISSUER}")
         submods = top.get("submods")
         for name, token in sorted(detached.items()):
             if not isinstance(submods, dict) or submods.get(name) != _digest_of(token):
                 raise _Refused("fail", f"the overall token's digest of {name} is not its token's")
+            below = _shared().opaque_minimum_problem(_token_claims(token)) if versioned else None
+            if below is not None:
+                raise _Refused("fail", f"{name}: {below}")
         # 6. The rule for the GPUs' architecture.
         try:
             parsed = [spdm_module.parse_gpu_report(report) for report in reports]
@@ -660,13 +803,18 @@ def appraise(
             raise _Refused("fail", str(exc)) from None
         except environment.MisconfiguredError as exc:  # pragma: no cover - checked above
             raise _Refused("unavailable", str(exc)) from None
+        if appraisal is None:
+            # Nothing but NVIDIA's confirmation of a revocation answer is missing: no verdict, as
+            # when NRAS answers with an error.
+            state["appraised"], state["unconfirmed"] = False, True
+            raise _Refused("unavailable", f"NVIDIA's verdict is open: {unconfirmed}")
     except _Refused as refused:
         return verdict(refused.result, refused.detail)
     claims = [device.claims for device in appraisal.devices]
     drivers = sorted({str(c.get("driver_version")) for c in claims})
     vbioses = sorted({str(c.get("vbios_version")) for c in claims})
     verified = (
-        f"NRAS's verdict on {count} GPUs verifies (claims {CLAIMS_VERSION}, overall true, "
+        f"NRAS's verdict on {count} GPUs verifies (claims {claims_version}, overall true, "
         f"{len(appraisal.eat['kids'])} signing key(s), each up to a pinned anchor, measres "
         f"success, driver {', '.join(drivers)}, VBIOS {', '.join(vbioses)}); mode {mode}: "
     )
@@ -706,15 +854,20 @@ __all__ = [
     "PAGE_TEXTS",
     "POLICY_SHA256",
     "PPCIE_PER_GPU_MODE",
+    "POLICY_SHA256S",
     "SINGLE_GPU_RULES",
     "SPT",
+    "VERSIONED_CLAIMS_VERSION",
+    "VERSIONED_POLICY_SHA256",
     "GpuAnswer",
     "GpuKeys",
     "GpuVerdict",
     "GpuVerdictError",
     "apply_gpu_rule",
     "appraise",
+    "claims_version_of",
     "gpu_request",
+    "load_policies",
     "load_policy",
     "one_gpu_form",
     "parse_gpu_keys",

@@ -97,18 +97,22 @@ The five steps of the site's Start page, each with the section that details it:
   trial by the verifier's reward: `completed` with that reward, 0 included, and the API's own
   detail `agent_timeout` (naming the runner TD and the record where the agent phase ended) in
   place of `model_provider_error`. It does so only when the runner's signed records show that
-  cut, every other model call of the trial was answered (or sent again after a 429, 502, 503,
-  504 or 529 answer, or after an instance failure, below: an answer of 500 to 599 that a Chutes
-  TEE model's runner sent again to another instance), the verdict is bound as for any `completed`
+  cut, every other model call of the trial was answered (or sent again after an answer of 429 or
+  500 to 599, or because it could not be sent), the verdict is bound as for any `completed`
   trial, and the run deadline did not cut the trial. Any other model failure keeps `failed` with
-  `model_provider_error`. This path has run live: on 2026-11-14 four Terminal-Bench 2.0 trials
+  `model_provider_error`. A trial cut this way in which a call was sent again for any other reason
+  below also keeps `failed`. This path has run live: on 2026-11-14 four Terminal-Bench 2.0 trials
   of hosted Kimi K3 TEE runs were decided this way, and those runs' exports verified offline.
   The offline check (section 9)
   re-derives this decision from the runner's signed records with the same rule: when they show the cut and the API states that cut and the claim's
   own reward, the export verifies and the line counts the trial as an API upgrade, re-derived;
   otherwise the trial is named and the export is not verified.
+- **A model call's deadline.** A model call of a hosted agent run has 540 s from the moment the
+  runner VM receives it, every resend and wait included. In a card-mode run
+  ([section 18](#18-installed-cli-root-mode)) it has the deadline the run's signed specification
+  names in `limits.call_deadline_seconds`, 540 to 1,800 s.
 - **A model call Chutes keeps answering 529 ("overloaded") ends the trial.** The runner VM
-  sends it again, as it does a 429 or 503, until the call's 540 s deadline; a 529 is charged no
+  sends it again, as it does a 429 or 503, until the call's deadline; a 529 is charged no
   tokens. If Chutes still answers 529 then, or the trial ends while the call waits to be sent
   again, the trial is `failed` with `model_provider_error`, and the detail's message names the
   529 (for example `the model gate latched: upstream 529 after 12`). For a Chutes TEE model the
@@ -120,64 +124,94 @@ The five steps of the site's Start page, each with the section that details it:
 - **A rate limit holds the whole run's new model calls.** When a chat call to the model is
   answered 429 (rate limited) or 529 (overloaded) with a `Retry-After`, the runner VM sends no new
   chat call, or resend, for any trial of the run until that wait ends, at most 30 seconds. A call
-  already sent is never cut, and no call waits past its own 540 s deadline: a call the wait would
+  already sent is never cut, and no call waits past its own deadline: a call the wait would
   take past it ends as at that deadline. The same holds for OpenRouter, whose rate limits are
   those of your own key.
-- **An instance that fails a Chutes TEE model's call is avoided, and the trial says so.** For a
-  Chutes TEE model, an instance failure is an answer of 500 to 599 other than 502, 503, 504 and 529
-  (Chutes relays the instance's own status), no reply by the call's 540 s deadline, or a connection
-  that ends before any response arrives after the call was sent (the far end closes it without
-  answering, or resets it). The runner VM keeps every new call away from that instance for 15
-  minutes while another attested instance is listed. A failed answer is sent again at once, within
-  the call's deadline and at most 6 times for the call, to another attested instance; for the rest
-  of that call it never goes back to an instance that failed it, or to one that is avoided. A call
-  without a reply is not sent again. When no other attested instance can take the call, or the
-  deadline or the 6 resends pass first, or the call has no reply, the trial is `failed` with
-  `model_provider_error`, and the message names the instance failure in a fixed form opening
+- **A Chutes TEE model's call is sent again when its answer is lost.** The runner VM sends the call
+  again, encrypted anew and with a fresh nonce, when the connection ended before an answer or in
+  the middle of one; when what came is not HTTP; when a reply ended before its sealed end, or
+  carried the model server's own error with a 5xx code or none; when Chutes answered 403 (the
+  nonce refused), 404, 409, 410 or 500 to 599; and when the call could not be sent. It goes on
+  until the call's deadline, for up to 40 failures of one call; answers of 429, 503 and 529 do not
+  count towards the 40. After a failure that names an instance the call goes out again at once,
+  after a refused nonce as soon as the run may list the instances again (below), together up to 6
+  times. After any other failure it waits first, and once it has waited out a failure that counts
+  towards the 40, it waits after every later one: 2, 4, 8 and 16 s after attempts 1 to 4, then
+  30 s, each up to a quarter longer and at most 30 s. The `Retry-After` of a 429, 502, 503, 504 or
+  529 counts when it is longer, at most 30 s. So a short outage of the route to the model delays a
+  call and does not end its trial. A reply that opens but is not in the expected form is asked for
+  again once. The agent gets one complete reply, and nothing of a lost one.
+- **A call that is sent again can be processed and billed more than once.** Chutes may have
+  processed a call whose answer was lost. In a run billed to your own Chutes account you can then be
+  billed for each time. Each failed attempt also counts against the trial's and the run's budget
+  as one request with the call's whole token reservation; an attempt answered 429, 503 or 529 is
+  charged no tokens.
+- **An instance that fails a Chutes TEE model's call is avoided, and the trial says so.** An
+  instance failure is an answer of 500 to 599 other than 502, 503, 504 and 529 (Chutes relays the
+  instance's own status), a reply that carries the model server's error with a 5xx code or none, a
+  reply that ends in order but before its sealed end, or no reply by the call's deadline. The
+  runner VM keeps every new call away from that instance for 15 minutes, and then until a new
+  instance listing names it, while another checked instance is listed. The failed call goes to
+  another checked instance. When every one listed has failed the call or is avoided, the call waits
+  and all of them are allowed again, first the one whose 15 minutes end first. A connection that
+  breaks is not counted as the instance's failure: the call's next attempt prefers another
+  instance, and none is avoided.
+  When the call cannot be sent again, because its next wait would pass its deadline or its 40
+  failures are used up, the trial is `failed` with `model_provider_error`, and the message names
+  what the call stood on. An answer of 500 to 599 other than 502, 503, 504 and 529, no reply by the
+  deadline and a connection that ended before a reply have a fixed form opening
   `instance failure: ` (for example `the model gate latched: instance failure: upstream 500 after
-  1; no other attested instance`, `the model gate latched: instance failure: no reply by the call's
-  deadline` or `the model gate latched: instance failure: the connection ended before a reply`),
-  after `model_attestation_unavailable` or
-  `model_attestation_failed` when the instance check is what stopped it. The trial stays `failed`;
-  the message lets a campaign tell this provider fault from any other end and run such a trial again
-  by its own rule (a batch's `one_rerun_v2`, section 15). A wrong answer, an agent timeout, a budget
-  cap and an attestation failure never carry this form. Nor does a response cut off after its status
-  line and headers arrived, a response that is not HTTP, or the connection's own timeout: each ends
-  the trial `failed` with `model_provider_error`, its message naming it (`the model gate latched:
-  reply cut after headers (RemoteProtocolError)`, `the model gate latched: malformed reply
-  (RemoteProtocolError)`, or `the model gate latched: no complete reply (ReadTimeout)`), and so does a
-  call to a model that is not a Chutes TEE model without a reply by its deadline (`the model gate
-  latched: no reply by the call's deadline`). The runner VM also names the model's own refusals it
-  stops on (`the model gate latched: upstream 400`, `the model gate latched: the reply was withheld
-  (secret_in_body)`), so a trial the verifier did not grade whose message names no cause (`the model
-  gate latched` alone) is not counted against the model: it is `provider_error` (section 15).
-- **A call that could not be sent, and any other model's server error, are sent again, and the
-  trial says so.** A call that could not be sent (the connection could not be made, or writing the
-  call failed) is sent again after a wait (2, 4, 8 and 16 s, then 30 s), within the call's 540 s
-  deadline and at most 6 times for the call, for every model. For a Chutes TEE model that failure
-  is at Chutes' gateway, not the instance's: no instance is avoided for it, and the call goes to
-  any attested instance with a fresh nonce. For a model that is not a Chutes TEE model (Chutes'
-  other models, and OpenRouter), an answer of 500 to 599 other than 502, 503, 504 and 529 is sent
-  again the same way (the answer's `Retry-After` counts when it is longer, at most 30 s). A call
-  whose connection ended after the whole call was written is never sent again: the provider may
-  have received it. When the call still stands on such an end at its deadline or after the 6
-  resends, the trial is `failed` with `model_provider_error`, and the message names it in a fixed
-  form (for example `the model gate latched: upstream 500 after 7` or `the model gate latched: the
-  request could not be sent after 7`); a batch's `one_rerun_v2` runs such a trial again once
+  2; no other attested instance`, `the model gate latched: instance failure: no reply by the call's
+  deadline` or `the model gate latched: instance failure: the connection ended before a reply`).
+  Other ends have their own names: `the model gate
+  latched: reply cut after headers (RemoteProtocolError)`, with `(StreamIncomplete)` for a reply
+  that ended before its sealed end, `the model gate latched: upstream 200: the stream carried an
+  error`, `the model gate latched: malformed reply (RemoteProtocolError)` and `the model gate
+  latched: the request could not be sent after 3`. When the instance check is what stopped the
+  call, or a 403, 404, 409 or 410 left no room for another attempt, `model_attestation_unavailable`
+  or `model_attestation_failed` comes first. The trial stays `failed`; the message lets a campaign
+  tell this provider fault from any other end and run such a trial again by its own rule (a batch's
+  default `provider_rerun_v3`; `one_rerun_v2` takes only the forms section 15 names). A wrong
+  answer, a budget cap and an attestation failure never open with `instance failure: `. When the
+  agent's time runs out while a call waits to be sent again, the message names what the call stood
+  on, so it can open with it.
+- **What ends a trial at once.** A reply that does not open under the call's key, a changed, added
+  or repeated chunk, a reply that fails its checks, a reply that carries a secret of the run, the
+  model server's error with a 4xx code and the connection's own timeout (`the model gate latched:
+  no complete reply (ReadTimeout)`) end the trial `failed` with `model_provider_error`, and the
+  call is not sent again. A Claude Code or Codex call that a Chutes TEE model's own server refuses
+  with 400 is answered to the agent with that 400, and the trial goes on; a 400 whose content the
+  runner VM cannot open is passed on at most 3 times in a trial. The runner VM also names the
+  refusals it stops on (`the model gate latched: upstream 400`, `the model gate latched: the reply
+  was withheld (secret_in_body)`), so a trial the verifier did not grade whose message names no
+  cause (`the model gate latched` alone) is not counted against the model: it is `provider_error`
   (section 15).
-- **A Chutes TEE model's call waits for an instance it can use.** When Chutes answers a call 404,
-  409 or 410 for an instance (the instance gone, or a refusal at Chutes), the runner VM sends the
-  call at once to another checked instance and keeps that instance out of new calls until a later
-  instance listing names it again; the call that had the answer never goes back to it. When no
-  checked instance can take a call, or the instance listing cannot be read, the call waits and reads
-  the listing again (after 20 seconds, or longer when the run's listing rate holds it: one listing a
-  minute, three for a run billed to your own Chutes account) until its 540 s deadline; only then
-  does the trial end `failed` with `model_provider_error`, the message naming what the call stood on
-  (for example `the model gate latched: model_attestation_unavailable; no listed instance is
-  attested with an unused nonce`, after the answer the call stood on when it had one). When the
-  agent's time runs out while a call waits, the message names the wait (`the model gate latched:
-  model_attestation_unavailable; the trial ended while the call waited 312 s for an instance`). A
-  listing that names only instances refused at the instance check ends the call at once.
+- **Another model's call is sent again when it was not sent or the server failed.** For a model
+  that is not a Chutes TEE model (Chutes' other models, and OpenRouter), a call that could not be
+  sent (the connection could not be made, or writing the call failed) and an answer of 500 to 599
+  other than 502, 503, 504 and 529 are sent again after a wait (2, 4, 8 and 16 s, then 30 s; the
+  answer's `Retry-After` counts when it is longer, at most 30 s), within the call's deadline and at
+  most 6 times for the call. A call whose connection ended after the whole call was written is not
+  sent again: the provider may have received it. When the call still stands on such an end at its
+  deadline or after the 6 resends, the trial is `failed` with `model_provider_error`, and the
+  message names it in a fixed form (for example `the model gate latched: upstream 500 after 7` or
+  `the model gate latched: the request could not be sent after 7`); a batch's `one_rerun_v2` runs
+  such a trial again once (section 15). A call without a reply by its deadline ends the trial the
+  same way (`the model gate latched: no reply by the call's deadline`).
+- **A Chutes TEE model's call waits for an instance it can use.** An answer of 404, 409 or 410 that
+  names the instance (Chutes' `Instance not found`, for example) takes that instance out of the
+  run's calls until a later instance listing names it again, and out of this call until the call's
+  next wait. The call goes at once to another checked instance. The same answer without an instance
+  named takes none out: the call waits and is sent again. When no checked instance can take a call,
+  or the instance listing cannot be read, the call waits and reads the listing again (after 20
+  seconds, or longer when the run's listing rate holds it: one listing a minute, three for a run
+  billed to your own Chutes account) until its deadline; only then does the trial end `failed` with
+  `model_provider_error`, the message naming what the call stood on (for example `the model gate
+  latched: model_attestation_unavailable; no listed instance is attested with an unused nonce`,
+  after the answer the call stood on when it had one). When the agent's time runs out while a call
+  waits, the message names the wait (`the model gate latched: model_attestation_unavailable; the
+  trial ended while the call waited 312 s for an instance`). A listing that names only instances
+  refused at the instance check ends the call at once.
 - **New trials wait while the model is unavailable.** When as many trials of a run in a row as
   half its parallel trials (at least two) end on a model provider failure with no model call
   answered between, the runner VM starts no new trial for 1 minute, then starts one. When a model
@@ -188,10 +222,13 @@ The five steps of the site's Start page, each with the section that details it:
   instance listing names 5 of the chute's instances. When a fresh listing names no checked
   instance with an unused nonce, the runner VM checks up to 2 of its newly listed instances (the
   chute's evidence, Intel's collateral and NVIDIA's verdict, as before the first trial) and sends
-  the call to one that passed. A run makes at most 24 evidence requests in all, each resend
-  included, and at most 6 in any minute, so that the 8 runs the service holds at once stay below
-  Chutes' 60 evidence requests a minute; a check waits for its turn within the call's 540 s
-  deadline. When the run's evidence requests are spent, or the call's deadline comes first, before
+  the call to one that passed. A run makes at most 24 evidence requests, each resend included. After
+  an answered one the next waits a minute, for Chutes gives a caller a chute's evidence once a
+  minute. After a request refused with 429 the next waits as long as the `Retry-After` says and up
+  to 5 s more, at most 120 s, and the refused one does not count towards the 24; a run takes at most
+  24 such refusals. Each run sends at most 3 requests in any minute, so that all runs at once stay
+  below Chutes' 60 a minute. A check waits for its turn within the call's deadline. When the run's
+  evidence requests are spent, or the call's deadline comes first, before
   the call has a checked instance, the trial is `failed` with `model_provider_error` and the
   message names which (`the model gate latched: model_attestation_unavailable;
   attestation_budget_exhausted: 24 evidence requests` or `the model gate latched:
@@ -205,8 +242,11 @@ The five steps of the site's Start page, each with the section that details it:
   list and the chute's evidence (both without a key), the instance listing, Intel's DCAP
   collateral and NVIDIA's verdict on the GPUs, all directly over its own TLS, and checks I1-I7.
   Every model call then goes encrypted to an instance that passed, and each reply is decrypted and
-  checked in the runner VM. Nothing is ever sent to such a model in plaintext: when no instance
-  passes, the run stops `model_attestation_failed` (an instance was refused) or
+  checked in the runner VM. A streamed reply arrives in chunks that the instance sealed one by one.
+  The runner refuses a changed, added or repeated chunk and a reply that ends early; which chunks
+  arrive, and in what order, rests on the route that relays them. Nothing is ever sent to such a
+  model in plaintext: when no instance passes, the run stops `model_attestation_failed` (an
+  instance was refused) or
   `model_attestation_unavailable` (nothing could be decided) before any trial; when no checked
   instance can take a call later, or a reply fails its checks, the trial ends `failed` with
   `model_provider_error` and the message names `model_attestation_failed` or
@@ -215,7 +255,7 @@ The five steps of the site's Start page, each with the section that details it:
 
 ## 2. Install
 
-`chutes_sandboxes` is a wheel (`chutes_sandboxes-0.8.6-py3-none-any.whl` at this version) served
+`chutes_sandboxes` is a wheel (`chutes_sandboxes-0.8.12-py3-none-any.whl` at this version) served
 behind your site's sign-in; the site shows its file name and sha256 next to the download. It
 needs Python 3.12 and installs into the same environment as verifiers (0.3.1 or 0.4.0) or
 Harbor 0.25.0 (0.24.0 for the tasks section 4 names). The site serves the wheel, and
@@ -228,8 +268,8 @@ refused on these routes, and the site serves no wheel under `/dl/`. Compare the 
 shows, and install it only if the check passes:
 
 ```sh
-echo "<sha256 shown on the site>  chutes_sandboxes-0.8.6-py3-none-any.whl" | sha256sum -c &&
-  python -m pip install ./chutes_sandboxes-0.8.6-py3-none-any.whl
+echo "<sha256 shown on the site>  chutes_sandboxes-0.8.12-py3-none-any.whl" | sha256sum -c &&
+  python -m pip install ./chutes_sandboxes-0.8.12-py3-none-any.whl
 ```
 
 **The verify extra.** Checking an evidence export's TEE evidence offline (section 9, "Verifying an
@@ -252,7 +292,7 @@ Download it the same way, compare its sha256, then install both files together:
 
 ```sh
 echo "<sha256 shown on the site>  chutes_attest-0.8.5-py3-none-any.whl" | sha256sum -c &&
-  python -m pip install './chutes_sandboxes-0.8.6-py3-none-any.whl[verify]' \
+  python -m pip install './chutes_sandboxes-0.8.12-py3-none-any.whl[verify]' \
     ./chutes_attest-0.8.5-py3-none-any.whl
 ```
 
@@ -759,7 +799,8 @@ rate limit shows in seconds, not as an agent timeout minutes later.
   architecture: Hopper GPUs must all run in NVIDIA's Protected-PCIe mode, and Blackwell GPUs must
   all sign NVIDIA's multi-GPU passthrough mode (MPT); either way the evidence must cover exactly
   the GPU count of the matched measurement, each GPU with its own device certificate, and any
-  other architecture, or a mix, is refused. An instance whose evidence names exactly one
+  other architecture, or a mix, is refused. NVIDIA is asked in the claims version for the layout of
+  the GPUs' signed reports: 3.0, or 4.0 for the layout newer NVIDIA drivers write (client 0.8.11). An instance whose evidence names exactly one
   Blackwell GPU passes when that GPU signs NVIDIA's single-GPU passthrough mode (SPT),
   and the check states: "This instance runs as a pod on 1 of its TDX VM's GPUs. The VM (Intel
   TDX, measured image) and this pod's GPU (NVIDIA's verdict, SPT) are attested. The VM's other
@@ -1008,10 +1049,14 @@ for a Harbor job.
   grading, in the run view `GET /v1/runs/{id}`, in each trial row and in each trial's
   `result.json`), and in the offline check's line (section 9).
 - **Not leaderboard-eligible: a grading host that can serve the project's source.** Egress rules
-  are a host and its ports, not a path. `packages.nodebb.org`, `raw.githubusercontent.com` and
-  `registry.npmjs.org` can serve a task project's own later source, so a grader that reaches one
-  while it runs the agent's patch could fetch the fix. A task whose `grading_network.hosts` names
-  any of them still runs, but its trials are not leaderboard-eligible: their label's
+  are a host and its ports, not a path. Some hosts can serve a task project's own later source, so
+  a grader that reaches one while it runs the agent's patch could fetch the fix: code hosts
+  (`github.com`, `githubusercontent.com` and others), package registries (`pypi.org`,
+  `pythonhosted.org`, `npmjs.org` and others), distributions' archives, documentation sites that
+  publish their project's modules (`matplotlib.org`, `sphinx-doc.org`), and archives of these. The
+  whole list is `chutes_sandboxes.plans.SOURCE_SERVING_HOSTS`; from client 0.8.11 on each name
+  stands for every host below it too (`codeload.github.com`). A task whose `grading_network.hosts`
+  names any of them still runs, but its trials are not leaderboard-eligible: their label's
   `leaderboard_eligible` is `false` with `ineligible_reason` `grading_host_can_serve_source`, the
   run's `leaderboard_eligible` is `false`, and the wording is "online grading, not
   leaderboard-eligible (a grading host can serve the project's own later source): <host:ports,
@@ -1036,6 +1081,17 @@ for a Harbor job.
 - **Public egress for the agent.** A task whose entry carries `agent_network`:
   `{"label": "public_internet", "reason": "..."}` runs its agent phase with public egress (`*` on
   ports 80 and 443); the reason says why the task needs it. Only a Harbor set's task carries it.
+- **A task on disk storage.** A task whose entry carries `storage_class`: `"scratch"` runs each of
+  its Isolated VM sandboxes, agent and grader, on the VM's encrypted scratch disk (about 30 GiB for
+  the image and everything written) whatever its image's size. Without the field an image of up to
+  4 GiB unpacked shares 8 GiB of the VM's memory with everything written
+  ([section 13](#13-trust-boundary)). Only a Harbor set's task carries it, listed or excluded; it
+  comes from the signed task list for model and oracle runs alike, and no request can set it (a
+  request that carries it is refused). The run specification signs it in the task's entry
+  (`tasks[].storage_class`), each sandbox's signed session names the storage it ran on, and the
+  offline check compares the three (section 9). It applies to hosted runs: a sandbox you create
+  yourself for such a task takes the rule by image size. Clients before 0.8.11 refuse the
+  evidence export of a run with such a task (rule J5).
 - **The image of an OpenShell variant run.** A task whose entry carries `openshell_image` (an
   image object as `image` is, never null) has its own build for the variant, made over its agent
   image: a hosted OpenShell variant run ([section 14](#14-the-openshell-sandbox-variant)) runs its
@@ -1142,7 +1198,9 @@ attestation in a browser.
   NVIDIA's verdict on each of its GPUs, under the rule for their architecture (any other
   architecture, or a mix, is refused):
   - Hopper GPUs: "The GPUs run in NVIDIA's Protected-PCIe multi-GPU mode; the NVSwitches and the
-    Protected-PCIe setup between the GPUs were not checked."
+    Protected-PCIe setup between the GPUs were not checked." On Chutes VM image 1.6.0 and later an
+    8-GPU H200 host passes its NVSwitches through to the VM and the evidence names them; such
+    instances are refused (below).
   - Blackwell GPUs: "The GPUs are Blackwell GPUs whose signed reports name NVIDIA's multi-GPU
     passthrough mode (MPT), exactly the matched measurement's GPU count, each with its own device
     certificate; the NVLink encryption between the GPUs, the NVSwitches and the host's NVLink
@@ -1155,6 +1213,33 @@ attestation in a browser.
     "Shared VM: 1 of 8 GPUs attested"), and its recorded verdict detail names it ("I1-I7 pass; I7
     nvle, shared VM: 1 of 8 GPUs attested (SPT)"); the mode stays `nvle`. Any other count or mode
     is refused.
+  - Newer NVIDIA drivers write a GPU's signed report in a new layout. The runner VM reads the layout
+    from the report itself and asks NVIDIA in the claims version for it: 3.0 for the earlier layout,
+    4.0 for the new one. An instance with a layout it does not know, or with GPUs in
+    different layouts, is refused. If NVIDIA cannot confirm that a certificate behind its verdict is
+    still valid, the instance is not used in that run, and the next run asks again.
+  - **What binds the key, by VM image.** The instance asks its VM for a quote over
+    `n = sha256(nonce + key)`, and the runner VM checks the quote against its own `n` for the
+    listed key.
+    - Before Chutes VM image 1.6.0 the quote's report data holds `n` itself. The evidence shows
+      that a genuine, measured VM quoted this key; it shows neither who asked for the quote nor
+      which chute.
+    - From VM image 1.6.0 the report data holds `sha256(n ‖ image digest ‖ sha256(chute_id) ‖
+      sha256(config_id) ‖ sha256(GPU evidence) ‖ sha256(NVSwitch evidence))`. The measured guest
+      makes this binding: its attestation service reads the image digest of the pod that asked
+      from the container runtime and the pod's chute and launch config from its labels, and
+      hashes them with the value the pod asked for and the evidence it returns with the quote.
+      The runner VM checks that the chute is the one it called and that the launch config is the
+      one Chutes' instance listing gives (not compared when the listing gives none); the quote
+      must match a measurement whose VM image writes this form (1.6.0 or later, compared as
+      numbers), and evidence of the earlier form must match an earlier image. The image digest is
+      recorded in the stored evidence, not compared with any list of published digests. Which
+      key a pod asks a quote for is up to its chute's image.
+    - NVIDIA is asked about the GPUs under `n`, which their reports carry. On VM image 1.6.0 and
+      later, an instance whose NVSwitch evidence names any switch is refused, because switch
+      evidence is not appraised: an instance whose VM is given NVSwitches does not pass. Among
+      the published 1.6.0 classes those are the 8-GPU H200 hosts; B200 and B300 hosts manage
+      their NVSwitches themselves and the VM sees none.
 
   Each call is then
   encrypted end to end to that instance (Chutes' E2EE: ML-KEM-768 and ChaCha20-Poly1305) and its
@@ -1281,7 +1366,19 @@ attestation in a browser.
 machine: a hosted run's (`GET /v1/runs/{id}/evidence`) or a sandbox's
 (`GET /v1/sandboxes/{id}/evidence`, once the sandbox is closed). The API builds an export at its
 first request and keeps it; while that build is not done it answers 503 `evidence_building` with a
-`Retry-After`, and the client sends the request again after it. It prints one line,
+`Retry-After`, and the client sends the request again after it. The API states an export's size and
+sha256 in the headers `X-Sandbox-Export-Bytes` and `X-Sandbox-Export-Sha256`. A download through
+the client (`batch fetch`, or a request of either route) that is not exactly those bytes, cut
+short or changed, counts as a failed transfer: it is sent again, at most 5 attempts in all, then
+fails with "the evidence export was not received whole", and `batch fetch` leaves no file for it.
+`batch fetch` writes each export to disk as it comes in, so its size takes no memory; in your own
+code `SandboxClient.download_evidence(path, to)` does the same, while `request` returns the bytes.
+Both write to a new file of their own beside the target, which takes the target's place only once
+the export is whole, so a failed download leaves an export already there as it was.
+A download refused at the request rate limit (429 `rate_limited`) waits as long as its
+`Retry-After` says and is sent again, for up to 15 minutes in all. An API that states neither
+header is read as it answers; compare such a download with the batch manifest's
+`export_sha256`. The check prints one line,
 `verified: ...` or `not verified: ...`, which always names the trust environment it checked
 against, for example
 `verified: run <id> (environment vms; tdx; Isolated VM; your client_nonce): 41 checks pass (6 service-asserted); runner build sandbox/runner/harbor@sha256:<digest> (build record <digest>), not pinned by you; runner chain complete to its signed close, no J1-J12 rule fails, evidence complete; 13 trials (signed by the runner: completed 9, failed 4)`.
@@ -1757,8 +1854,9 @@ asyncio.run(main())
 - **The scratch disk.** A sandbox in `scratch` storage mode keeps its image, writable layer and
   pull staging on the VM's scratch disk, a host-provided disk: a data disk in a Shared VM, a
   partition of the boot disk in an Isolated VM. Every sandbox in a Shared VM uses this mode, and
-  so does a sandbox in an Isolated VM whose image unpacks to more than 4 GiB; otherwise (`tmpfs`
-  mode) all three stay in the VM's memory. The signed session names the mode and the VM's image
+  so does a sandbox in an Isolated VM whose image unpacks to more than 4 GiB, or whose hosted task
+  the signed task list gives the storage class `scratch` (section 7); otherwise (`tmpfs` mode) all
+  three stay in the VM's memory. The signed session names the mode and the VM's image
   version. Each boot formats the scratch disk under a new key held only in the VM's memory, so
   the host can neither read it nor write content of its own, and nothing on it outlives a reboot.
   - **A replayed, moved or unwritten block is refused:** the VM keeps a SHA-256 tag for every
@@ -2090,9 +2188,10 @@ python -m chutes_sandboxes.openshell seal --sandbox ID --policy POLICY.yaml \
   variant, with a Chutes TEE model (called end to end encrypted to an attested instance) or an
   OpenRouter model (labelled "not attested"). The run's runner VM serves each trial's agent VM a
   model relay: Anthropic Messages (Claude Code), OpenAI Responses (Codex) and Chat Completions,
-  streaming or not, each turned into one call through the run's model gate. A streaming request
-  gets its head at once and a keep-alive every 15 s until the reply, within the gate's 540 s
-  deadline.
+  streaming or not, each turned into one call through the run's model gate. The runner VM reads a
+  Chutes TEE model's reply as a stream and hands the agent the complete one: a streaming request
+  gets its head at once and a keep-alive every 15 s until then, within the call's deadline
+  (section 1).
   - **The relay's address and certificate.** The relay listens on the runner VM's VPC address,
     on the relay port (18443), over TLS with a certificate for the relay name signed by the run's
     relay root, a certificate authority limited to the relay name that the runner VM makes in its
@@ -2145,8 +2244,9 @@ python -m chutes_sandboxes.openshell seal --sandbox ID --policy POLICY.yaml \
   - **The trial driver's limits.** A task set that does not grade in shared mode (one graded by
     patch transfer, such as SWE-bench Verified) is refused for these agents before any create. A
     task whose environment names a default user is refused, since the policy fixes the identity.
-    Codex keeps its configuration in `/tmp/chutes-codex` in the agent's container, and Claude
-    Code runs with its own default context window. Each run is labelled
+    Codex keeps its configuration in `/tmp/chutes-codex` in the agent's container. Claude Code
+    takes the run's context window as its compaction window; in a card-mode run it compacts as
+    [section 18](#18-installed-cli-root-mode) says. Each run is labelled
     `harness=claude-code+openshell` or `harness=codex+openshell` and kept on its own board, not
     compared with standard runs.
 - **Tested live.** The vms stack has offered the variant on Intel TDX, for direct sandboxes and
@@ -2271,17 +2371,19 @@ model's instances, its own signed record and its own evidence export.
   ended in a platform fault (a trial cut short because its run's runner VM was lost or restarted
   included) runs once more, and so does one whose trial's signed result names a provider fault
   in the runner VM's fixed forms (section 1): a 529, a 429, 502, 503 or 504 still standing at the
-  call's deadline, an instance failure of the model's service, a call that could not be sent,
-  for a model that is not a Chutes TEE model an answer of 500 to 599 other than 502, 503, 504 and
-  529, or, for a Chutes TEE model, a call left without a checked instance when the run's evidence
-  requests were spent or the call's deadline came first. `one_rerun_v1` re-runs the same, except
-  that of the 429, 502, 503 and 504 standing at the deadline it takes only the form in which the
-  instance listing then also answered 529, and a connection ended before a reply, a call that
-  could not be sent, the other models' 500 to 599 and a call left without a checked instance stay
-  final under it. A trial whose message names no cause (`the model gate latched` alone) is final
-  under both. A wrong answer, an agent timeout, a budget cap and an attestation
-  failure are final. `"none"` is strict one-shot. A task that never started because its run's
-  runner failed first runs again in a later run; that is not its re-run.
+  call's deadline, an instance failure whose message opens `instance failure: `, a call that could
+  not be sent, for a model that is not a Chutes TEE model an answer of 500 to 599 other than 502,
+  503, 504 and 529, or, for a Chutes TEE model, a call left without a checked instance when the
+  run's evidence requests were spent or the call's deadline came first. `one_rerun_v1` re-runs the
+  same, except that of the 429, 502, 503 and 504 standing at the deadline it takes only the form in
+  which the instance listing then also answered 529, and a connection ended before a reply, a call
+  that could not be sent, the other models' 500 to 599 and a call left without a checked instance
+  stay final under it. A trial whose message names no cause (`the model gate latched` alone) is
+  final under both. A wrong answer, an agent timeout, a budget cap and an attestation failure are
+  final, but for one case: `one_rerun_v2` re-runs a trial whose agent's time ran out while a call
+  waited to be sent again after a connection that ended before a reply. `"none"` is strict one-shot.
+  A task that never started because its run's runner failed first runs again in a later run; that is
+  not its re-run.
 - **Following it.** `GET /v1/batches/{id}` (`python -m chutes_sandboxes.batch status <id>`) shows
   the runs pending, running and done, the score over the whole selection (resolved tasks over all
   of its tasks; a task not run, faulted twice or stopped counts as not resolved and is listed by
@@ -2310,7 +2412,8 @@ model's instances, its own signed record and its own evidence export.
   service's memory only, for the batch's life; after a restart of the service the batch waits for
   `PUT /v1/batches/{id}/model-key`.
 - **Checking it offline.** `python -m chutes_sandboxes.batch fetch <id> <dir>` saves the batch's
-  manifest and each run's evidence export (an export already saved is kept; a manifest whose run
+  manifest and each run's evidence export (an export already saved is kept; one not received whole
+  is fetched again, section 9; a manifest whose run
   index or run id would not make one file name inside the directory's runs folder is refused
   before anything is saved), and
   `python -m chutes_sandboxes.verify_batch <dir>` checks them on your machine, the runs in parallel
@@ -2501,10 +2604,20 @@ relay, the relay of the OpenShell variant (section 14). Grading is the set's own
   `boundary_not_isolated` (`boundary`), `tee_not_relay` (`tee`), `card_mode_required`
   (`card_mode`), `spec_v6_only` (`agent_mode`) and `relay_plan_refused` (`egress`).
   `chutes_sandboxes.errors.AGENT_MODE_SCOPE_REASONS` holds each reason's field and message.
-- **The trial.** The agent VM starts from the task's `openshell_ready` image. Claude Code runs one
-  non-interactive turn as root with the relay's address, the run's model, its context window and
-  output cap, and the relay's CA file (`NODE_EXTRA_CA_CERTS`). Its egress is the set's agent
-  allowlist plus the relay, which it reaches in the agent phase only.
+- **Card mode.** Root mode runs in card mode only. Each model call then has the run's longer
+  deadline (section 1), and the relay answers as a vLLM 0.35 server with the run's context window
+  does: a prompt over the window gets that server's 400, and a reply that runs past the window is
+  asked for once more with the tokens that are left. Both calls count against the budget,
+  and both can be billed. Claude Code is not told the window: version 2.1.126 takes its own default
+  of 200,000 tokens and compacts at 81,000, which is 45 percent
+  (`CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=45`) of 180,000, the default less 20,000. Its WebFetch fetches a
+  page without asking api.anthropic.com about it first (`skipWebFetchPreflight`).
+- **The trial.** The agent VM starts from the task's `openshell_ready` image. Before the agent's
+  time starts, the runner VM adds `[safe] directory = *` to `/etc/gitconfig` in the agent's
+  container, so that root's git takes the working directory, which belongs to uid 1000. Claude Code
+  runs one non-interactive turn as root with the relay's address, the run's model, its output cap
+  and the relay's CA file (`NODE_EXTRA_CA_CERTS`). Its egress is the set's agent allowlist plus the
+  relay, which it reaches in the agent phase only.
 - **The relay token.** The runner VM mints a token for each trial once it has checked the trial's
   agent VM, and places it in the environment of that agent's Claude Code exec only. The token
   passes through the service in that exec request, and it sits in the workload's environment, so

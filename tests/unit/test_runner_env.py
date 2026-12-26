@@ -212,6 +212,7 @@ def test_the_verifier_check_passes_in_an_env_with_the_extra() -> None:
     assert report["distributions"]["dcap-qvl"] == _extra_pin("e2ee", "dcap-qvl")
     assert report["distributions"]["pqcrypto"] == _extra_pin("e2ee", "pqcrypto")
     assert report["policy_sha256"] == nras.POLICY_SHA256
+    assert report["policy_sha256s"] == nras.POLICY_SHA256S
 
 
 def test_the_verifier_check_runs_isolated_as_the_image_runs_it() -> None:
@@ -245,7 +246,7 @@ def test_a_runner_loader_refusal_fails_the_check(monkeypatch) -> None:
     a packaged policy whose sha256 is not the pinned one) fails it."""
     from chutes_sandboxes_runner import attest
 
-    def refused() -> Any:
+    def refused(claims_version: str) -> Any:
         raise RuntimeError("the packaged GPU appraisal policy is not the pinned one")
 
     monkeypatch.setattr(attest.nras, "load_policy", refused)

@@ -508,8 +508,10 @@ async def test_the_root_driver_runs_the_openshell_ready_recipes_cli_as_root(tmp_
     assert driver.name() == "claude-code+root"
     environment = _Environment()
     await driver.setup(environment)
-    assert [user for _, _, user in environment.execs] == ["root", "root"]
+    assert [user for _, _, user in environment.execs] == ["root", "root", "root"]
     assert environment.execs[0][0] == f"test -x {agents.CLAUDE_CODE.binary}"
+    # Root's git takes the trees the image gave 1000:1000 (``safe_directory_command``), last.
+    assert environment.execs[2][0] == installed_cli.safe_directory_command()
     assert environment.uploads == [(installed_cli.RELAY_CA_PATH, RELAY_ROOT.encode())]
     env = driver.environment()
     assert (env["HOME"], env["IS_SANDBOX"]) == ("/root", "1")

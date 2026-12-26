@@ -137,6 +137,25 @@ def test_an_attested_run_verifies_and_its_line_names_j13_and_the_mark(
     assert recheck.measurements["url"] == ss.MEASUREMENTS_URL
 
 
+def test_a_bound_form_run_verifies_under_n_and_j13_agrees(pins) -> None:
+    """VM image 1.6.0's bound evidence form: R7 re-checks I1-I7 (I4 over the signed workload and
+    evidence, NVIDIA's answer under n) and J13 recomputes the run as passed."""
+    members = e2ee_run.members(pins, bound=True)
+    report = _report(members)
+    assert report.verified
+    assert _rules(report, "J13") == ["pass"]
+    assert _check(report, "R7").result == "pass"
+    recheck = report.model_attestation
+    assert recheck is not None and recheck.result == "pass"
+    (instance,) = recheck.instances
+    assert {name: result for name, (result, _d) in instance.checks.items()} == dict.fromkeys(
+        ("I1", "I2", "I3", "I4", "I5", "I6", "I7"), "pass"
+    )
+    assert "VM image 1.6.0 form" in instance.checks["I4"][1]
+    assert "recorded, not compared" in instance.checks["I4"][1]
+    assert instance.measurement["version"] == "1.6.1"
+
+
 def test_json_carries_the_recheck_and_details_print_each_part(capsys, tmp_path, pins) -> None:
     """``--json`` gives ``model_attestation`` (each instance's checks, the measurement list as
     recorded, each chat call) and ``trust.online`` false; ``--details`` prints the list, each
@@ -826,18 +845,28 @@ def test_collateral_stale_at_the_recorded_time_leaves_r7_unverifiable(pins) -> N
         ("chat:0", "the decrypted reply is not in the export"),
     ],
 )
-def test_a_body_the_export_does_not_carry_leaves_r7_unverifiable(pins, name, finding) -> None:
+@pytest.mark.parametrize("bound", [False, True], ids=["unbound", "bound"])
+def test_a_body_the_export_does_not_carry_leaves_r7_unverifiable(
+    pins, name, finding, bound
+) -> None:
     """A body the runner recorded that the export does not carry: R7 cannot decide, so it is
-    unverifiable, never a pass (J6 then also fails R2: every recorded body must be exported)."""
+    unverifiable, never a pass (J6 then also fails R2: every recorded body must be exported).
+    In VM image 1.6.0's bound form too, where without the listing's bytes there is no listed key
+    and so no n for I7: it takes I1's result, never a fail against REPORTDATA[0:32]."""
 
     def tamper(item: e2ee_run.Material) -> None:
         item.dropped = {name}
 
-    report = _report(e2ee_run.members(pins, tamper=tamper))
+    report = _report(e2ee_run.members(pins, tamper=tamper, bound=bound))
     r7 = _check(report, "R7")
     assert r7.result == "unverifiable", r7.detail
     assert finding in r7.detail, r7.detail
     assert not report.verified
+    if bound and name == "listing":
+        recheck = report.model_attestation
+        assert recheck is not None
+        (instance,) = recheck.instances
+        assert instance.checks["I7"][0] == "unproven", instance.checks["I7"]
 
 
 def test_a_verdict_naming_no_collateral_call_is_refused_by_the_record_rules(pins) -> None:
@@ -992,3 +1021,128 @@ def test_the_bodies_r7_reads_are_the_exports_own(pins) -> None:
     report.run.view["bodies"][sha] = base64.b64encode(b"other bytes").decode()
     assert verify.run_body_reader(report.run)(sha) is None
     assert body("0" * 64) is None
+
+
+# ------------------------------------------------- NVIDIA's versioned GPU report layout
+
+
+@pytest.mark.parametrize("bound", [False, True])
+@pytest.mark.parametrize(
+    "kw", [{}, {"arch": "BLACKWELL"}, {"arch": "BLACKWELL", "one_gpu": True}], ids=str
+)
+def test_a_run_on_versioned_reports_verifies_in_claims_4(pins, kw, bound) -> None:
+    """R2 (J13) and R7 both re-check the recorded 4.0 exchange, and the report reads as a legacy
+    run's but for the claims version and its policy."""
+    layout = fake_nras.VERSIONED
+    report = _report(e2ee_run.members(pins, layout=layout, bound=bound, **kw))
+    assert report.verified and _rules(report, "J13") == ["pass"]
+    assert _check(report, "R7").result == "pass"
+    (instance,) = report.model_attestation.instances  # type: ignore[union-attr]
+    assert instance.gpu["claims_version"] == "4.0"
+    assert instance.gpu["policy_sha256"] == nras.VERSIONED_POLICY_SHA256
+    assert instance.notes == [] and instance.mismatches == []
+    assert json.loads(instance.gpu_request)["claims_version"] == "4.0"
+    legacy = _report(e2ee_run.members(pins, bound=bound, **kw))
+    assert _check(legacy, "R7").detail == _check(report, "R7").detail
+    (old,) = legacy.model_attestation.instances  # type: ignore[union-attr]
+    assert (old.gpu["claims_version"], old.gpu["policy_sha256"]) == ("3.0", nras.POLICY_SHA256)
+    assert old.gpu_detail.replace("claims 3.0", "claims 4.0") == instance.gpu_detail
+
+
+def _asked_in(version: str):
+    """A request, and NVIDIA's answer to it, in the other layout's claims version."""
+
+    def tamper(item: e2ee_run.Material) -> None:
+        request = json.loads(item.gpu_requests[0])
+        request["claims_version"] = version
+        item.gpu_requests[0] = json.dumps(request).encode()
+        item.gpu_answers[0] = fake_nras.answer_body(item.gpu_requests[0], iat=e2ee_run.NRAS_IAT)
+
+    return tamper
+
+
+def _verdict_states(version: str):
+    def tamper(item: e2ee_run.Material) -> None:
+        def edit(verdicts: list[dict[str, Any]]) -> None:
+            verdicts[0]["gpu"] = {**verdicts[0]["gpu"], "claims_version": version}
+
+        item.edit_verdicts = edit
+
+    return tamper
+
+
+def _open_revocation(item: e2ee_run.Material) -> None:
+    name = fake_nras.CHAIN_CLAIMS[0]
+    chain = {**fake_nras.CHAIN_CLAIM, "x-nvidia-cert-ocsp-response-valid": False}
+    _nvidia_says(device={name: chain})(item)
+
+
+@pytest.mark.parametrize(
+    ("layout", "tamper", "needle", "j13"),
+    [
+        (fake_nras.VERSIONED, _asked_in("3.0"), "form, claims version 4.0)", "fail"),
+        (None, _asked_in("4.0"), "form, claims version 3.0)", "fail"),
+        (fake_nras.VERSIONED, _verdict_states("3.0"), "GPU claims_version is not the", "fail"),
+        (None, _verdict_states("4.0"), "GPU claims_version is not the", "fail"),
+        (
+            fake_nras.VERSIONED,
+            _nvidia_says(
+                device={
+                    "x-nvidia-mismatch-opaque-data-records": [
+                        {"id": 37, "name": "FSP_UCODE_MIN_SVN"}
+                    ]
+                }
+            ),
+            "FSP_UCODE_MIN_SVN (type 37) (gpu_below_minimum)",
+            "fail",
+        ),
+        (
+            fake_nras.VERSIONED,
+            _nvidia_says(device={"x-nvidia-gpu-claims-version": "3.0"}),
+            "x-nvidia-gpu-claims-version does not satisfy",
+            "fail",
+        ),
+    ],
+    ids=["asked-3", "asked-4", "states-3", "states-4", "minimum", "device-version"],
+)
+def test_a_run_recorded_in_the_other_claims_version_is_not_verified(
+    pins, layout, tamper, needle, j13
+) -> None:
+    report = _report(e2ee_run.members(pins, layout=layout, tamper=tamper))
+    assert not report.verified and _rules(report, "J13") == [j13]
+    r7 = _check(report, "R7")
+    assert r7.result == "fail"
+    (instance,) = report.model_attestation.instances  # type: ignore[union-attr]
+    said = " | ".join([d for _r, d in instance.checks.values()] + instance.mismatches)
+    assert needle in said, said
+
+
+def test_a_passed_instance_with_an_open_revocation_answer_is_not_verified(pins) -> None:
+    """A runner that passed an instance on an answer NVIDIA left open: no evidence is missing, so
+    R7 fails it rather than leaving it open."""
+    layout = fake_nras.VERSIONED
+    report = _report(e2ee_run.members(pins, layout=layout, tamper=_open_revocation))
+    assert not report.verified
+    assert _check(report, "R7").result == "fail"
+    (instance,) = report.model_attestation.instances  # type: ignore[union-attr]
+    result, detail = instance.checks["I7"]
+    assert result == "fail" and "could not confirm a certificate revocation answer" in detail
+
+
+@pytest.mark.parametrize("version", ["3.0", "4.0"])
+def test_online_gpu_asks_again_in_the_recorded_claims_version(
+    capsys, tmp_path, pins, monkeypatch, version
+) -> None:
+    layout = fake_nras.VERSIONED if version == "4.0" else None
+    members = e2ee_run.members(pins, layout=layout)
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST":
+            body = fake_nras.answer_body(request.content, iat=int(time.time()) - 60)
+            return httpx.Response(200, content=body)
+        return httpx.Response(200, content=fake_nras.jwks_body())
+
+    seen = _transport(monkeypatch, answer)
+    code, lines, _ = _cli(capsys, tmp_path, members, "--allow-incomplete", "--online-gpu")
+    assert code == 0 and f"verifies (claims {version}, overall true" in lines[1]
+    assert json.loads(seen[0].content)["claims_version"] == version

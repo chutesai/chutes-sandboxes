@@ -8,14 +8,16 @@ Test-only: nothing here is NVIDIA's.
   PROTECTED_PCIE_STATUS 0xaa) unless told otherwise; for ``arch="BLACKWELL"`` multi-GPU
   passthrough mode instead (FEATURE_FLAG MPT, OPAQUE_DATA_VERSION 1, no PROTECTED_PCIE_STATUS, as
   real B300 reports sign it). nv-attest's own parsers read them
-  (``chain.chain_identity``, ``spdm.parse_gpu_report``).
+  (``chain.chain_identity``, ``spdm.parse_gpu_report``). ``layout`` writes the reports in NVIDIA's
+  versioned opaque-data layout.
 - ``answer_body(request)``: NRAS's ``/v4/attest/gpu`` answer to a request body, ``[["JWT",
   overall], {"GPU-<i>": token}]``, every token ES384-signed by a test signing key whose
   certificate a test intermediate issued, with the claims NRAS's claims 3.0 answers carry (the
-  recorded capture's set) and every claim nv-attest's policy requires; keyword arguments change one
-  thing at a time.
+  recorded capture's set) and every claim nv-attest's policy requires, or for a request in claims
+  4.0 that version's three new claims too; keyword arguments change one thing at a time.
 - ``jwks_body()``: the key set naming the test signing key with ``x5c`` [signing certificate,
   test intermediate].
+- ``test_policies()``: ``test_policy()`` for each claims version.
 - ``test_policy()``: the packaged appraisal policy with the test intermediate added to its pinned
   anchors, under the packaged digest (as nv-attest's synthetic vectors do), so verdicts record the
   digest every consumer pins. The packaged policy alone refuses every token here.
@@ -86,6 +88,13 @@ CHAIN_CLAIM = {
     "x-nvidia-cert-expiration-date": "2027-05-26T21:06:24",
     "x-nvidia-cert-revocation-reason": None,
 }
+# What claims 4.0 adds to every GPU token (as NVIDIA's 4.0 answers carry them).
+NEW_CLAIMS_4: dict[str, Any] = {
+    "x-nvidia-gpu-claims-version": "4.0",
+    "x-nvidia-attester-claims": {},
+    "x-nvidia-mismatch-opaque-data-records": None,
+}
+VERSIONED = (2, 0, 0)
 CHAIN_CLAIMS = (
     "x-nvidia-gpu-attestation-report-cert-chain",
     "x-nvidia-gpu-driver-rim-cert-chain",
@@ -221,15 +230,20 @@ def jwks_body(*keys: dict[str, Any]) -> bytes:
 
 
 @functools.cache
-def test_policy() -> Any:
+def test_policy(claims_version: str = nras.CLAIMS_VERSION) -> Any:
     """The packaged policy plus the test anchor, under the packaged digest (module docstring)."""
-    packaged = nras.load_policy()
+    packaged = nras.load_policy(claims_version)
     document = copy.deepcopy(packaged.document)
     document["signer"]["x5c_anchor_sha256s"] = [
         *document["signer"]["x5c_anchor_sha256s"],
         anchor(),
     ]
     return type(packaged)(document=document, sha256=packaged.sha256)
+
+
+def test_policies() -> dict[str, Any]:
+    """``test_policy`` for every claims version (``nras.load_policies``' form)."""
+    return {version: test_policy(version) for version in nras.POLICY_SHA256S}
 
 
 def sign(claims: Mapping[str, Any], *, kid: str = KID, key: Any = None) -> str:
@@ -245,8 +259,14 @@ def sign(claims: Mapping[str, Any], *, kid: str = KID, key: Any = None) -> str:
 # ------------------------------------------------------------------------- the GPU evidence
 
 
-def _tlv(kind: int, value: bytes) -> bytes:
-    return struct.pack("<HH", kind, len(value)) + value
+def _tlv(kind: int, value: bytes, layout: tuple[int, int, int] | None = None) -> bytes:
+    """One opaque-data entry: type, size, value; in the versioned layout with a value type between
+    type and size (0x82: raw hardware configuration, which no reader looks at)."""
+    if layout is None:
+        return struct.pack("<HH", kind, len(value)) + value
+    if kind == 34:  # OPAQUE_DATA_VERSION, as a real versioned report writes it: minor, then major
+        value = bytes([layout[1], layout[0]])
+    return struct.pack("<HHH", kind, 0x82, len(value)) + value
 
 
 def spdm_report(
@@ -256,19 +276,24 @@ def spdm_report(
     opaque_data_version: int | None = 1,
     status: int | None = STATUS_ON,
     label: str = "gpu",
+    layout: tuple[int, int, int] | None = None,
+    profile: int = 0,
 ) -> bytes:
     """A GET_MEASUREMENTS request (37 bytes, the nonce at 4..36) and a MEASUREMENTS response with
-    one measurement record, the nonce, the opaque-data TLVs and a placeholder signature."""
+    one measurement record, the nonce, the opaque-data TLVs and a placeholder signature.
+    ``layout`` (major, minor, patch): the opaque data in NVIDIA's versioned layout."""
     request = bytes([0x11, 0xE0, 0x01, 0xFF]) + nonce + b"\0"
     record = hashlib.sha384(label.encode()).digest()
     opaque = b""
+    if layout is not None:
+        opaque = b"NVDAOD" + struct.pack("<H", profile) + bytes([*layout, 0])
     if status is not None:
-        opaque += _tlv(21, bytes([status]))
+        opaque += _tlv(21, bytes([status]), layout)
     if opaque_data_version is not None:
-        opaque += _tlv(34, struct.pack("<I", opaque_data_version))
+        opaque += _tlv(34, struct.pack("<I", opaque_data_version), layout)
     if feature_flag is not None:
-        opaque += _tlv(36, struct.pack("<I", feature_flag))
-    opaque += _tlv(22, b"\x01" * 32)  # SWITCH_PDI: four 8-byte PDIs, as H200s sign them
+        opaque += _tlv(36, struct.pack("<I", feature_flag), layout)
+    opaque += _tlv(22, b"\x01" * 32, layout)  # SWITCH_PDI: four 8-byte PDIs, as H200s sign them
     header = bytes([0x11, 0x60, 0x00, 0x00, 0x01]) + len(record).to_bytes(3, "little")
     response = header + record + nonce + struct.pack("<H", len(opaque)) + opaque
     return request + response + b"\x5a" * 96
@@ -305,14 +330,15 @@ def gpu_evidence(
     *,
     arch: str = "HOPPER",
     report: Callable[[int], bytes] | None = None,
+    layout: tuple[int, int, int] | None = None,
 ) -> list[dict[str, Any]]:
     """``count`` GPU entries for an instance ``label`` (module docstring); ``report(i)`` replaces
     GPU ``i``'s report. BLACKWELL GPUs sign multi-GPU passthrough mode (MPT, no status)."""
 
     def default(i: int) -> bytes:
         if arch == "BLACKWELL":
-            return spdm_report(feature_flag=MPT, status=None, label=f"{label}-{i}")
-        return spdm_report(label=f"{label}-{i}")
+            return spdm_report(feature_flag=MPT, status=None, label=f"{label}-{i}", layout=layout)
+        return spdm_report(label=f"{label}-{i}", layout=layout)
 
     return [
         {
@@ -339,12 +365,13 @@ def answer_body(
     key: Any = None,
     iat: int = IAT,
 ) -> bytes:
-    """NRAS's answer to ``request`` (a ``nras.gpu_request`` body) as claims 3.0 answers carry it.
+    """NRAS's answer to ``request`` (a ``nras.gpu_request`` body) in the claims version it asks.
     ``overall`` and ``device`` update every overall or GPU claim set (a value ``...`` removes the
     claim); ``device_for`` one GPU's; ``names`` renames the detached keys; ``submods`` replaces the
     overall token's digests."""
     sent = json.loads(request)
     nonce = sent["nonce"]
+    new = NEW_CLAIMS_4 if sent["claims_version"] == nras.VERSIONED_CLAIMS_VERSION else {}
 
     def apply(claims: dict[str, Any], change: Mapping[str, Any] | None) -> dict[str, Any]:
         for name, value in (change or {}).items():
@@ -363,6 +390,7 @@ def answer_body(
         claims: dict[str, Any] = {
             **copy.deepcopy(DEVICE_CLAIMS),
             **{name: dict(CHAIN_CLAIM) for name in CHAIN_CLAIMS},
+            **copy.deepcopy(new),
             "eat_nonce": nonce,
             "iss": nras.NRAS_ISSUER,
             "iat": iat,
@@ -377,7 +405,7 @@ def answer_body(
         detached[keys[index]] = sign(claims, kid=kid, key=key)
     top: dict[str, Any] = {
         "sub": "NVIDIA-PLATFORM-ATTESTATION",
-        "x-nvidia-ver": nras.CLAIMS_VERSION,
+        "x-nvidia-ver": sent["claims_version"],
         "nbf": iat - 60,
         "iss": nras.NRAS_ISSUER,
         "x-nvidia-overall-att-result": True,
@@ -427,6 +455,7 @@ __all__ = [
     "KID",
     "MPT",
     "SPT",
+    "VERSIONED",
     "anchor",
     "answer_body",
     "answer_for",
@@ -437,5 +466,6 @@ __all__ = [
     "pki",
     "sign",
     "spdm_report",
+    "test_policies",
     "test_policy",
 ]

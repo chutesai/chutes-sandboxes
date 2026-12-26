@@ -188,6 +188,25 @@ def read_export(data: bytes) -> Export:
     return Export(hashlib.sha256(data).hexdigest(), members)
 
 
+def file_member(path: str | os.PathLike[str], name: str) -> bytes | None:
+    """One member of an export on disk, read without the rest of it (an export can be larger than
+    memory should hold); None when it has none. Of the archive only the headers up to that member
+    are read, so this says nothing of the export as a whole (``read_export``)."""
+    try:
+        with tarfile.open(path, mode="r:") as archive:
+            for info in archive:
+                if info.name != name:
+                    continue
+                if not info.isfile() or real_size(info) > MAX_MEMBER_BYTES:
+                    raise EvidenceError(f"export member {name} is refused")
+                handle = archive.extractfile(info)
+                assert handle is not None
+                return handle.read()
+    except tarfile.TarError as exc:
+        raise NotAnExport(f"the export is not a tar archive ({type(exc).__name__})") from None
+    return None
+
+
 def _check_files(export: Export, bundle: dict[str, Any]) -> None:
     """``bundle.json.files`` lists every other member with its sha256 and size, and nothing
     else; ``required`` names members that are present."""

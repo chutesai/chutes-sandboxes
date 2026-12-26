@@ -372,8 +372,8 @@ def test_the_builder_arguments_are_required(tmp_path, capsys, flag):
 
 def test_a_committed_entrys_grading_network_is_carried_into_the_site_list(tmp_path, capsys):
     """A committed patch-transfer entry's ``grading_network`` (its online grading: the grader's plan
-    and the label the site shows) is carried unchanged into the site list; the other entries are as
-    before."""
+    and the label the site shows) and its ``storage_class`` are carried unchanged into the site
+    list; the other entries carry neither."""
     network = {
         "label": "online_grading",
         "hosts": [{"host": "httpbin.org", "ports": [80, 443]}],
@@ -383,6 +383,7 @@ def test_a_committed_entrys_grading_network_is_carried_into_the_site_list(tmp_pa
     (swe,) = [item for item in committed["sets"] if item["set_id"] == "swebench-verified"]
     (entry,) = [t for t in swe["tasks"] if t["task_id"] == "pytest-dev__pytest-7205"]
     entry["grading_network"] = network
+    entry["storage_class"] = "scratch"
     task_list = tmp_path / "sets.json"
     task_list.write_text(json.dumps(committed, indent=2) + "\n")
     out = tmp_path / "sets.vms.json"
@@ -394,6 +395,8 @@ def test_a_committed_entrys_grading_network_is_carried_into_the_site_list(tmp_pa
     (site_swe,) = [item for item in doc["sets"] if item["set_id"] == "swebench-verified"]
     carried = {t["task_id"]: t.get("grading_network") for t in site_swe["tasks"]}
     assert carried == {"pytest-dev__pytest-6202": None, "pytest-dev__pytest-7205": network}
-    assert "grading_network" not in {
+    stored = {t["task_id"]: t.get("storage_class") for t in site_swe["tasks"]}
+    assert stored == {"pytest-dev__pytest-6202": None, "pytest-dev__pytest-7205": "scratch"}
+    assert not {"grading_network", "storage_class"} & {
         key for t in site_swe["tasks"] if t["task_id"] != "pytest-dev__pytest-7205" for key in t
     }

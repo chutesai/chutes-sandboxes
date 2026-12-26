@@ -111,6 +111,8 @@ FORBIDDEN_ENV = (TOKEN_ENV, KEY_ENV, "OPENROUTER_API_KEY", "CHUTES_API_KEY", "RU
 # the sandbox API's 60 s cancel grace (SL-04).
 CANCEL_WAIT_SEC = CANCEL_JOIN_SEC + 5.0
 DEFAULT_CAPACITY_WAIT_SECONDS = 600.0  # budgets.CAPACITY_WAIT_SECONDS: the client's capacity wait
+# A card_mode run's (budgets.CARD_CAPACITY_WAIT_SECONDS).
+CARD_CAPACITY_WAIT_SECONDS = float(budgets.CARD_CAPACITY_WAIT_SECONDS)
 PRE_TRIAL_SEC = float(budgets.PRE_TRIAL_SECONDS)  # q: the trial upsert's bound
 TEARDOWN_SEC = float(budgets.TEARDOWN_SECONDS)  # k: a cut trial's deletes
 DEADLINE_PASSED = "run_deadline_passed"
@@ -237,6 +239,12 @@ class TrialContext:
 
 
 TrialRunner = Callable[[TrialContext], Awaitable[dict[str, Any]]]
+
+
+def capacity_wait_of(card_mode: bool) -> float:
+    """How long the run's sandbox creates (agent and grader) wait for capacity: a card_mode run's
+    ``CARD_CAPACITY_WAIT_SECONDS``, every other run's ``DEFAULT_CAPACITY_WAIT_SECONDS``."""
+    return CARD_CAPACITY_WAIT_SECONDS if card_mode else DEFAULT_CAPACITY_WAIT_SECONDS
 
 
 def run_limits(spec: Mapping[str, Any]) -> dict[str, Any]:
@@ -951,6 +959,7 @@ def default_runner(config: dict[str, Any]) -> TrialRunner:
                 max_output_tokens=int(model["max_output_tokens"]),
                 set_id=(ctx.spec.get("set") or {}).get("set_id"),
                 call_deadline=getattr(ctx, "call_deadline", None),
+                card_mode=bool(getattr(ctx, "card_mode", False)),
             )
             model_name = None
             agent_mode = ss.INSTALLED_CLI_ROOT
@@ -966,6 +975,7 @@ def default_runner(config: dict[str, Any]) -> TrialRunner:
                 max_output_tokens=int(model["max_output_tokens"]),
                 set_id=(ctx.spec.get("set") or {}).get("set_id"),
                 call_deadline=getattr(ctx, "call_deadline", None),
+                card_mode=bool(getattr(ctx, "card_mode", False)),
             )
             model_name = None
             egress_plan = ((ctx.spec.get("egress") or {}).get("plans") or {}).get("agent")

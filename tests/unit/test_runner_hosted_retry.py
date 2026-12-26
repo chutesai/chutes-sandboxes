@@ -3,10 +3,12 @@ runner.
 
 Chutes' edge can answer ``POST /e2e/invoke`` 404 ``{"error":"not found"}`` on every attested
 instance of a chute for minutes while every listing goes on naming them. These tests replay that
-pattern and check the four runner rules: a gone instance comes back with a later listing (never
-within the call that had the 404), a call with no usable instance waits for the next listing until
-its deadline, billed runs list 3 times a minute, and the circuit breaker holds new trials while the
-model is unavailable.
+pattern and check the runner's rules: the edge's 404 names no instance, so the call waits its
+backoff and is sent again preferring another instance, nothing dropped; a 404 in the API's own
+form ("Instance not found") drops the instance until a later listing names it again and keeps it
+out of the call until the call's next wait; a call with no usable instance waits for the next
+listing until its deadline; billed runs list 3 times a minute; and the circuit breaker holds new
+trials while the model is unavailable. (tests/unit/test_runner_route_outage.py runs whole outages.)
 
 Function-based tests over ``td_main.run_td`` with the fake Chutes of ``tests.fakes.chutes_e2ee_api``
 (as tests/unit/test_runner_e2ee.py), and over ``attest`` and ``gate`` directly.
@@ -44,6 +46,7 @@ from tests.unit.test_td_main import _process_state  # noqa: F401 (an autouse fix
 
 pytestmark = pytest.mark.anyio
 EDGE_404 = {"error": "not found"}  # the body Chutes' edge answers
+INSTANCE_404 = {"detail": "Instance not found"}  # chutes-api's own answer for the instance
 TOKEN_LISTING = re.compile(r"-l([0-9]+)-n[0-9]+-")
 
 
@@ -89,10 +92,10 @@ async def test_a_404_burst_on_every_instance_no_longer_latches_six_parallel_tria
     """The pattern, six trials at once: every listing names both attested instances with fresh
     nonces, first the one Chutes' edge answers 404 for that listing's nonces (A for the first
     listing's, B for the second's, A for the third's, B for the fourth's). The calls spread over
-    both instances, so every listing made has its 404. Each 404 takes its instance out only until
-    the next listing, the call is resent at once to the other, and every trial's every call
-    completes: nothing latches, every 404 is a recorded ``failed`` attempt followed by the call's
-    next wire attempt on the other instance, and J6 and J13 pass."""
+    both instances, so every listing made has its 404. The edge's 404 names no instance: the call
+    waits its backoff (taken at once here) and is sent again, preferring another instance, and
+    every trial's every call completes: nothing latches, every 404 is a recorded ``failed``
+    attempt followed by the call's next wire attempt, and J6 and J13 pass."""
     chutes = make_chutes(2, nonces_per_instance=20)
     a, b = IDS
     order = {1: [a, b], 2: [b, a], 3: [a, b], 4: [b, a]}
@@ -134,14 +137,17 @@ async def test_a_404_burst_on_every_instance_no_longer_latches_six_parallel_tria
     completed = [c for c in chats if results[c["call_id"]]["status"] == "completed"]
     assert len(completed) == 6 * 4
     for refused in gone:
-        # Each 404 is followed by the next wire attempt of its call, on the other instance.
+        # Each 404 is followed by the next wire attempt of its call (the other instance is
+        # preferred, but the same one is taken when only it has an unused nonce of the listing;
+        # the preference itself is checked in
+        # test_the_call_that_had_the_404_goes_to_the_other_and_the_next_call_returns).
         nxt = [
             c
             for c in chats
             if c["logical_call_id"] == refused["logical_call_id"]
             and c["wire_attempt"] == refused["wire_attempt"] + 1
         ]
-        assert len(nxt) == 1 and nxt[0]["e2ee"]["instance_id"] != refused["e2ee"]["instance_id"]
+        assert len(nxt) == 1
     # A came back after its 404 at the first listing: later calls went to it again.
     first_a_404 = min(chats.index(c) for c in gone if c["e2ee"]["instance_id"] == a)
     assert any(
@@ -156,15 +162,18 @@ async def test_a_404_burst_on_every_instance_no_longer_latches_six_parallel_tria
 # ---------------------------------------------------------------- gone, then listed again
 
 
-async def test_the_call_that_had_the_404_never_returns_there_but_the_next_call_does(
-    tmp_path, monkeypatch
+@pytest.mark.parametrize("answer", [EDGE_404, INSTANCE_404], ids=["edge", "instance"])
+async def test_the_call_that_had_the_404_goes_to_the_other_and_the_next_call_returns(
+    tmp_path, monkeypatch, answer
 ) -> None:
-    """A 404 excludes its instance for the rest of that call (as an instance failure does), even
-    once a later listing names it again; the run's next call is sent there again after a listing
-    made since the 404."""
+    """The edge's 404 sends the call's next attempt to the other instance (it avoids the one that
+    answered; nothing is dropped); a 404 in the API's own form drops its instance until a later
+    listing names it again and keeps it out of the call until the call's next wait (as an
+    instance failure does), so the call goes at once to the other. Either way the run's next call
+    is sent to A again."""
     chutes = make_chutes(2, nonces_per_instance=1)
     a, b = IDS
-    chutes.invoke_answers.append(httpx.Response(404, json=EDGE_404))
+    chutes.invoke_answers.append(httpx.Response(404, json=answer))
     td = await e2ee_td(tmp_path, chutes, calls=3)
     await asyncio.wait_for(td.start(), 60)
     assert td.finish_body()["state"] == "completed"
@@ -778,8 +787,8 @@ async def test_a_waiting_call_never_holds_the_lock_through_the_listing_rate(
             with pytest.raises(gate_module.AttestationUnavailable) as info:
                 await call
             reasons.append(info.value.reason)
-        # Each waiting call ends on the reason it stood on.
-        assert reasons == ["no listed instance is attested with an unused nonce"] * 2
+        # Each waiting call ends on the reason it stood on: only instances it excludes are listed.
+        assert reasons == [gate_module.NO_OTHER_INSTANCE] * 2
         return took
 
     attestation = deps(chutes, time.monotonic, sleep=asyncio.sleep)
@@ -813,19 +822,24 @@ def _malformed(request: httpx.Request) -> httpx.Response:
     ],
 )
 async def test_a_cut_or_malformed_reply_is_named_not_scored_and_re_run(
-    tmp_path, answer, form
+    tmp_path, monkeypatch, answer, form
 ) -> None:
     """A reply cut after its headers and a malformed reply (not HTTP) are gate-level provider
-    faults: the gate names them, the trial's result message carries the name, the class table makes
-    an ungraded trial ``provider_error`` (not scored) and provider_rerun_v3 re-runs it; the breaker
-    counts it. (A bare latch, whatever its trigger, classifies the same.)"""
+    faults: lost replies, sent again until the call's charged failures are used up (6 here; a
+    reply that is not HTTP is a broken connection, not bounded by ``MALFORMED_RESENDS``) and then
+    named; the trial's result message carries the name, the class table makes an ungraded trial
+    ``provider_error`` (not scored) and provider_rerun_v3 re-runs it; the breaker counts it. (A
+    bare latch, whatever its trigger, classifies the same.)"""
     from chutes_sandboxes_runner.results import ClaimInputs, compute_claim
 
     from chutes_sandboxes import batch_rules as br
     from tests.unit.test_runner_e2ee import _cut
 
-    chutes = make_chutes(1, nonces_per_instance=3)
-    chutes.invoke_answers.append(_cut(200) if answer == "cut" else _malformed)
+    monkeypatch.setattr(gate_module, "_backoff", lambda attempt: 0.0)
+    chutes = make_chutes(1, nonces_per_instance=10)
+    monkeypatch.setattr(gate_module, "MAX_CHARGED_FAILURES", 6)
+    attempts = 6 + 1
+    chutes.invoke_answers.extend([_cut(200) if answer == "cut" else _malformed] * attempts)
     seen: list[Any] = []
 
     async def runner(ctx):
@@ -954,7 +968,7 @@ async def test_a_waiting_calls_listing_waits_never_hold_the_runs_lock(
     )
     assert max(took) < 0.15, took
     if status is None:
-        assert reason == "no listed instance is attested with an unused nonce"
+        assert reason == gate_module.NO_OTHER_INSTANCE  # only A, which X excludes, is attested
         return
     assert reason == f"the instance listing could not be refreshed: upstream {status}"
     refreshes = [x for x in of(td, "e2e_instances") if x["trial_id"] is not None]
@@ -971,11 +985,11 @@ async def test_a_waiting_calls_listing_waits_never_hold_the_runs_lock(
 async def test_a_later_look_that_meets_the_deadline_ends_on_the_reason_the_call_waited_on(
     tmp_path,
 ) -> None:
-    """Call X waits on "no listed instance is attested with an unused nonce" (it excludes the only
-    attested A). A later look finds a newly listed B whose round (NVIDIA answering after 1.5 s) runs
-    past X's deadline. That look ends on the reason X stood on (final under v1 and v2), as the same
-    wait ending between looks does, not "the call's deadline passed before an instance", the form
-    ``one_rerun_v2`` re-runs. The round still decided B."""
+    """Call X waits on "no other attested instance" (it excludes the only attested A). A later
+    look finds a newly listed B whose round (NVIDIA answering after 1.5 s) runs past X's
+    deadline. That look ends on the reason X stood on, as the same wait ending between looks
+    does, not "the call's deadline passed before an instance", the form ``one_rerun_v2``
+    re-runs. The round still decided B."""
     chutes = make_chutes(2, nonces_per_instance=50)
     a, b = IDS
     chutes.listing_ids = [a]
@@ -1002,7 +1016,7 @@ async def test_a_later_look_that_meets_the_deadline_ends_on_the_reason_the_call_
     td, (reason, note, verified) = await _choose_after(
         tmp_path, chutes, act, provider_transport=httpx.MockTransport(handler)
     )
-    assert reason == "no listed instance is attested with an unused nonce"
+    assert reason == gate_module.NO_OTHER_INSTANCE
     assert note == "model_attestation_unavailable"
     assert b in {instance for instance, _key in verified}
     assert len(of(td, "evidence")) == 2  # prepare's and the late look's round
@@ -1052,14 +1066,15 @@ async def test_a_seal_during_a_look_that_has_not_waited_does_not_name_an_instanc
 
 
 async def test_a_seal_while_a_call_waits_after_a_404_names_the_refusal_it_stood_on(
-    tmp_path,
+    tmp_path, monkeypatch
 ) -> None:
-    """The seal's standing form. The call's first attempt is answered 404 (the
-    instance gone), and the only listed instance stays excluded for the call, so it waits; the
-    trial is sealed meanwhile. The latch names the 404 it stood on, then the wait; the class table
-    reads it ``model_unavailable`` and the breaker counts it."""
+    """The seal's standing form. The call's first attempt is answered the edge's 404, so it waits
+    its backoff (5 s here) before it is sent again; the trial is sealed meanwhile. The latch names
+    the 404 it stood on, then the wait; the class table reads it ``model_unavailable`` and the
+    breaker counts it."""
     from chutes_sandboxes import batch_rules as br
 
+    monkeypatch.setattr(gate_module, "retry_delay_from", lambda *a, **k: 5.0)
     chutes = make_chutes(1, nonces_per_instance=3)
     chutes.invoke_answers.append(httpx.Response(404, json=EDGE_404))
     seen: list[Any] = []
@@ -1078,12 +1093,9 @@ async def test_a_seal_while_a_call_waits_after_a_404_names_the_refusal_it_stood_
     td = await e2ee_td(tmp_path, chutes, runner=runner)
     await asyncio.wait_for(td.start(), 60)
     ((state),) = seen
-    assert state.latch_note == "model_attestation_unavailable"
-    assert re.fullmatch(
-        r"upstream 404: the instance is gone after 1; the trial ended while the call waited"
-        r" [0-9]+ s for an instance",
-        state.latch_cause,
-    )
+    assert state.latch_note is None
+    cause = "upstream 404: the instance is gone; the trial ended during the retry wait"
+    assert state.latch_cause == state.named_cause == cause
     assert state.provider_latched
     message = latch_messages(state)
     assert br.not_scored_cause(_published("failed", message)) == "model_unavailable"

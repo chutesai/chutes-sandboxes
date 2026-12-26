@@ -431,8 +431,53 @@ GRADER_PLAN_REFUSED = "grader_plan_shape"
 # The leaderboard-eligibility exception: hosts that can serve a task project's own later
 # source. Egress rules are host and port only, so a grader that reaches one, while it runs the
 # agent's patch, could fetch the fix: such a trial or task is listed and runs, but is not
-# leaderboard-eligible. One constant, equal to chutes-api's.
-SOURCE_SERVING_HOSTS = ("packages.nodebb.org", "raw.githubusercontent.com", "registry.npmjs.org")
+# leaderboard-eligible. Each name stands for itself and every host below it (``serves_source``). One
+# constant, equal to chutes-api's. A project's documentation site counts when it publishes the
+# project's modules (matplotlib.org each release's, www.sphinx-doc.org the current ones).
+SOURCE_SERVING_HOSTS = (
+    # code hosts, and what serves their files and project pages
+    "bitbucket.org",
+    "codeberg.org",
+    "docs.rs",
+    "github.com",
+    "github.io",
+    "githubusercontent.com",
+    "gitlab.com",
+    "gitlab.io",
+    "googlesource.com",
+    "sourceforge.net",
+    # package registries and their mirrors
+    "anaconda.org",
+    "crates.io",
+    "golang.org",
+    "jsdelivr.net",
+    "maven.apache.org",
+    "maven.org",
+    "npmjs.com",
+    "npmjs.org",
+    "nuget.org",
+    "packages.nodebb.org",
+    "packagist.org",
+    "pypi.org",
+    "pythonhosted.org",
+    "rubygems.org",
+    "unpkg.com",
+    "yarnpkg.com",
+    # distributions, whose source and binary packages carry the projects' code
+    "debian.org",
+    "launchpad.net",
+    "launchpadcontent.net",
+    "ubuntu.com",
+    # documentation sites that publish the documented modules
+    "matplotlib.org",
+    "readthedocs.io",
+    "readthedocs.org",
+    "sphinx-doc.org",
+    # archives and dataset hosts that keep copies of the above, or of the benchmark itself
+    "archive.org",
+    "huggingface.co",
+    "softwareheritage.org",
+)
 INELIGIBLE_SOURCE_SERVING = "grading_host_can_serve_source"
 
 
@@ -449,12 +494,20 @@ def plan_rules(plan: Any) -> list[Rule]:
     return rules
 
 
+def serves_source(host: Any) -> bool:
+    """Whether a rule's host is one of ``SOURCE_SERVING_HOSTS`` or below one, by whole labels:
+    ``codeload.github.com`` is below ``github.com``, ``notgithub.com`` is not."""
+    if not isinstance(host, str):
+        return False
+    return any(host == name or host.endswith(f".{name}") for name in SOURCE_SERVING_HOSTS)
+
+
 def source_serving_hosts(rules: Any) -> list[str]:
     """The hosts among ``rules`` (egress rules, or a grading network's ``hosts``) that can serve a
-    task project's own later source (``SOURCE_SERVING_HOSTS``), sorted; ``[]`` for none."""
+    task project's own later source (``serves_source``), sorted; ``[]`` for none."""
     listed = rules if isinstance(rules, list) else []
     hosts = [rule.get("host") for rule in listed if isinstance(rule, Mapping)]
-    return sorted(host for host in SOURCE_SERVING_HOSTS if host in hosts)
+    return sorted({str(host) for host in hosts if serves_source(host)})
 
 
 def grading_hosts_problem(rules: Any, platform: Mapping[str, Any] | None = None) -> str | None:

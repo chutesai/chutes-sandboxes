@@ -776,6 +776,48 @@ def test_a_generated_tree_builds_grade41s_parser_environment(tmp_path) -> None:
     assert swebench41_parser_header().encode() not in old
 
 
+def test_a_generated_trees_reviewed_setup_step_reaches_its_grader_ready_alone(
+    tmp_path, monkeypatch
+) -> None:
+    """A task of ``recipes.UNCOMMITTED_SETUP_TASKS`` builds grader_ready with the step at the base
+    commit its tests/config.json names, first after the FROM line, and its record's recipe covers
+    it; agent_ready has no step; a tree at another base commit refuses grader_ready."""
+    from chutes_sandboxes_builder.recipes import uncommitted_setup_step
+
+    committed = Path(__file__).resolve().parents[2] / "catalog/bench/swebench-verified/grade41.py"
+    tree = {
+        "eval_sh": SWE_EVAL_SH % b"python -m pip install -e .",
+        "grade41": committed.read_bytes(),
+    }
+
+    def build(name: str) -> tuple[list, FakeBuildExecutor, Path]:
+        catalog, _ = _swe_upstream(tmp_path / name, TEST_SH, **tree)
+        ex = FakeBuildExecutor()
+        spec = _swe_spec(tmp_path / name, catalog, ["agent_ready", "grader_ready"])
+        return run_batch(spec, ex), ex, tmp_path / name / "out"
+
+    def recipe(out: Path) -> str:
+        return json.loads((out / f"{SWE_TASK}.grader_ready.record.json").read_text())[
+            "recipe_sha256"
+        ]
+
+    plain, ex, plain_out = build("plain")
+    assert [o.status for o in plain] == ["built", "built"]
+    assert not any("git reset" in text for text in ex.containerfiles)
+    monkeypatch.setitem(recipes.UNCOMMITTED_SETUP_TASKS, SWE_TASK, SWE_BASE_COMMIT)
+    repaired, ex, out = build("repaired")
+    assert [o.status for o in repaired] == ["built", "built"], repaired
+    step = uncommitted_setup_step(SWE_BASE_COMMIT)
+    with_step = [text for text in ex.containerfiles if step in text]
+    assert with_step == [ex.containerfiles[-1]]
+    assert with_step[0].split("\n", 1)[1].startswith(step)
+    assert recipe(out) != recipe(plain_out)
+    monkeypatch.setitem(recipes.UNCOMMITTED_SETUP_TASKS, SWE_TASK, "f" * 40)
+    (agent, grader), _, _ = build("moved")
+    assert agent.status == "built"
+    assert grader.status == "refused" and "not the reviewed one" in grader.message
+
+
 def test_a_test_sh_without_an_install_line_has_no_preflight(tmp_path) -> None:
     catalog, _ = _swe_upstream(tmp_path)
     ex = FakeBuildExecutor(preflight_exit=1)  # would refuse, if it ran

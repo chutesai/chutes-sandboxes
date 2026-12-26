@@ -16,7 +16,7 @@ chutes-api nv-attest's GPU appraisal (``CHUTES_API_NVATTEST_COPIES``) is the cod
 GPU check, ``chutes_sandboxes.e2ee.nras``.
 Its copies live in the subpackage ``chutes_sandboxes.e2ee.nvattest``, so a copy is the owner's
 bytes with exactly one substitution, the package name (``NVATTEST_RENAME``: its imports and the
-policy's package-data lookup); ``jwks.py``, ``spdm.py``, ``chain.py`` and the policy document name
+policy's package-data lookup); ``jwks.py``, ``spdm.py``, ``chain.py`` and the policy documents name
 no package and are equal byte for byte. Of ``environment.py`` only ``MisconfiguredError``, the one
 name ``policy.py`` imports from it, is copied (``CHUTES_API_NVATTEST_CLASSES``): the copy holds a
 fixed header and that class's source exactly.
@@ -93,9 +93,9 @@ CHUTES_API_COPIES = [
     ),
 ]
 # chutes-api nv-attest's appraisal (module docstring), as of f49d4de4 (the SDK-free verify_token up
-# to the pinned NRAS anchors, policy v3 52db81ae with its ppcie-per-gpu mode; later owner revisions
-# changed docstrings and comments only). Compared and synced with NVATTEST_RENAME applied to the
-# owner's bytes.
+# to the pinned NRAS anchors, policy v3 52db81ae with its ppcie-per-gpu mode) and of its later
+# revision with policy v4, which judges the versioned report layout in claims 4.0. Compared and
+# synced with NVATTEST_RENAME applied to the owner's bytes.
 NVATTEST_OWNER = "nv-attest/chutes_nvattest"
 NVATTEST_COPY = "src/chutes_sandboxes/e2ee/nvattest"
 NVATTEST_RENAME = (b"chutes_nvattest", b"chutes_sandboxes.e2ee.nvattest")
@@ -105,6 +105,7 @@ CHUTES_API_NVATTEST_COPIES = [
         "jwks.py",
         "policy.py",
         "policy/gpu_claims_v3.json",
+        "policy/gpu_claims_v4.json",
         "spdm.py",
         "chain.py",
         "topology.py",
