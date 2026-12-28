@@ -1545,6 +1545,33 @@ def test_the_readmes_python_runs_as_it_is_written(chutes_env, monkeypatch, capsy
     assert "from chutes_sandboxes.runtime import" in verifiers
 
 
+def test_the_readmes_evidence_download_is_one_the_client_makes(monkeypatch) -> None:
+    """The line README.md gives for the evidence of the sandbox just used, run as it stands, asks
+    for that sandbox's own export, by a route the client knows."""
+    import asyncio
+    from types import SimpleNamespace
+
+    from chutes_sandboxes.client import EVIDENCE_ROUTES, SandboxClient, _route_template
+
+    asked = []
+
+    async def download_evidence(self, path: str, to: str) -> None:
+        asked.append((path, to))
+
+    monkeypatch.setattr(SandboxClient, "download_evidence", download_evidence)
+    monkeypatch.setenv("CHUTES_SANDBOX_URL", "https://sandbox.test")
+    monkeypatch.setenv("CHUTES_SANDBOX_TOKEN", "test-token")
+    text = _flat(README.read_text())
+    (line,) = re.findall(r"`(asyncio\.run\(SandboxClient\(\)[^`]*)`", text)
+    sandbox = SimpleNamespace(id="00000000-0000-4000-8000-000000000001")
+    eval(line, {"asyncio": asyncio, "SandboxClient": SandboxClient, "sandbox": sandbox})  # noqa: S307
+    ((path, to),) = asked
+    assert (path, to) == (f"/v1/sandboxes/{sandbox.id}/evidence", "evidence.tar")
+    assert _route_template(path) in EVIDENCE_ROUTES
+    assert f"python -m chutes_sandboxes.verify {to}" in text
+    assert "until then the download is refused with 409 `evidence_not_final`" in text
+
+
 def test_the_readme_installs_the_versions_the_adapters_are_built_for() -> None:
     """The install line right above each adapter's example pins what the suites run."""
     import harbor

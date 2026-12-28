@@ -61,9 +61,10 @@ fails raises an exception: do not use what that sandbox gave you.
   minute or two; after ten minutes without one it raises `ChutesPlatformFault`.
 - It works in a notebook as in a script. It belongs to the process that created it: a forked
   process creates its own.
-- `id` names the sandbox. Once it is closed,
+- `id` names the sandbox. Its evidence is ready once its machine is deleted, about half a minute
+  after `close()`; until then the download is refused with 409 `evidence_not_final`.
   `asyncio.run(SandboxClient().download_evidence(f"/v1/sandboxes/{sandbox.id}/evidence",
-  "evidence.tar"))` downloads its evidence, with `SandboxClient` from `chutes_sandboxes.client`, and
+  "evidence.tar"))` downloads it, with `SandboxClient` from `chutes_sandboxes.client`, and
   `python -m chutes_sandboxes.verify evidence.tar` checks it on your machine (see
   [Verify an evidence export](#verify-an-evidence-export)).
 
