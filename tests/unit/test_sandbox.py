@@ -134,6 +134,7 @@ def test_files_are_written_and_read_where_commands_run(chutes_env) -> None:
         with pytest.raises(ChutesSandboxError) as info:
             sandbox.read("/work/none")
         assert info.value.error_code == "file_not_found"
+        assert "there is no file '/work/none' in the sandbox" in str(info.value)
         assert sandbox.run("true").exit_code == 0  # a missing file leaves the sandbox usable
     argvs = [body["argv"] for body in _exec_bodies(chutes_env)]
     assert argvs.count(["pwd"]) == 1  # asked once, at the first relative path

@@ -54,6 +54,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from chutes_sandboxes.canonical import canonical_bytes
+from chutes_sandboxes.credentials import URL_ENV
 from chutes_sandboxes.trust.roots import ENVIRONMENTS as ENVIRONMENTS
 from chutes_sandboxes.trust.roots import PUBLISHER_FILES as PUBLISHER_FILES
 from chutes_sandboxes.trust.roots import builtin_catalog_key
@@ -404,8 +405,9 @@ def catalog_trust(base_url: str, environ: Mapping[str, str] | None = None) -> Ca
     )
     if environment is None:
         raise StatementError(
-            f"no catalog environment is known for {audience}; set {ENVIRONMENT_ENV} "
-            f"(vms) and {KEY_ENV}"
+            f"no catalog environment is known for {audience}. If its host name is mistyped, "
+            f"correct {URL_ENV} (this client knows {', '.join(ENVIRONMENTS.values())}); for "
+            f"another site, set {ENVIRONMENT_ENV} (vms) and {KEY_ENV}"
         )
     if environment not in ENVIRONMENTS:
         raise StatementError(f"{ENVIRONMENT_ENV} must be vms")

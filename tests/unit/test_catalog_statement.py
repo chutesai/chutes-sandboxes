@@ -363,6 +363,13 @@ def test_without_a_known_environment_the_trust_is_refused(monkeypatch) -> None:
         tc.catalog_trust("https://10.0.0.1:8443")
 
 
+def test_a_mistyped_host_is_pointed_at_the_address_variable(monkeypatch) -> None:
+    _no_trust_variables(monkeypatch)
+    with pytest.raises(tc.StatementError) as info:
+        tc.catalog_trust("https://vm.chutes.ai/api/sandbox")
+    assert "correct CHUTES_SANDBOX_URL (this client knows https://vms.chutes.ai)" in str(info.value)
+
+
 def test_an_environment_without_a_built_in_key_is_refused(monkeypatch) -> None:
     """Every environment carries a built-in key from client 0.3.10; one without (simulated by
     removing vms's row) is refused, naming the variable that supplies the key."""

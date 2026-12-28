@@ -266,9 +266,14 @@ class SandboxLifecycle:
             raise self.scored_failure("sandbox_not_running", "the sandbox is not running")
         return self.sandbox_id
 
-    async def _api_failure(self, exc: Exception) -> core.ChutesSandboxError:
+    async def _api_failure(
+        self, exc: Exception, *, read: str | None = None
+    ) -> core.ChutesSandboxError:
+        """The failure of an operation; ``read`` is the path of a file that was asked for."""
         if isinstance(exc, ApiError):
             code, message, request_id = exc.error_code, exc.message, exc.request_id
+            if code == "file_not_found" and read is not None:
+                message = f"there is no file {read!r} in the sandbox"
         else:
             code, message, request_id = "transport_error", str(exc), None
         await self._refresh_flag()
@@ -665,7 +670,7 @@ class SandboxLifecycle:
                     raise self._over_cap(path, max_bytes)
             fetched = await client.get_file(sandbox_id, path)
         except (ApiError, TransportFailure) as exc:
-            raise await self._api_failure(exc) from None
+            raise await self._api_failure(exc, read=path) from None
         self._calls.append(
             {
                 "op": "file_get",
