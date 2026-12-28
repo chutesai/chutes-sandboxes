@@ -5,14 +5,30 @@ single-step tasks with a shared verifier). Direct use of `ChutesRuntime` and
 `ChutesEnvironment` and the hosted runner have passed live tests in real TDs; where a part has
 not, its section says so.
 
+### First steps
+
+`Sandbox` runs commands in one sandbox. It needs the wheel and two variables, and no harness:
+
+```python
+from chutes_sandboxes import Sandbox
+
+with Sandbox("python:3.12-slim") as sandbox:
+    print(sandbox.run("python -c 'print(6 * 7)'").stdout)
+```
+
+It prints `42`, deletes the sandbox and checks its final transcript and attestation, by the same
+code as `ChutesRuntime`. The [README](../README.md) shows the install, the network
+(`allow=["pypi.org"]`), your own image and a benchmark. The rest of this guide is for a harness.
+
 ### Quickstart
 
 The five steps of the site's Start page, each with the section that details it:
 
 1. **Sign in** to the site with your Chutes account ([section 5](#5-variables)).
-2. **The URL and token.** Set `CHUTES_SANDBOX_URL` to the sandbox API base URL your site gives
-   (its origin, or the origin and a path prefix), without `/v1`, and `CHUTES_SANDBOX_TOKEN` to
-   your personal API token from your site's account page ([section 5](#5-variables)).
+2. **The URL and token.** Set `CHUTES_SANDBOX_URL` to the sandbox API base URL your site gives,
+   without `/v1` (on vms.chutes.ai, https://vms.chutes.ai/api/sandbox), and
+   `CHUTES_SANDBOX_TOKEN` to your personal API token from your site's account page
+   ([section 5](#5-variables)).
 3. **Install the wheel** into the Python 3.12 environment your harness runs in: download it,
    compare its sha256 with the one the site shows, and install it only if they match
    ([section 2](#2-install)).
@@ -255,7 +271,7 @@ The five steps of the site's Start page, each with the section that details it:
 
 ## 2. Install
 
-`chutes_sandboxes` is a wheel (`chutes_sandboxes-0.8.13-py3-none-any.whl` at this version) served
+`chutes_sandboxes` is a wheel (`chutes_sandboxes-0.8.14-py3-none-any.whl` at this version) served
 behind your site's sign-in; the site shows its file name and sha256 next to the download. It
 needs Python 3.12 and installs into the same environment as verifiers (0.3.1 or 0.4.0) or
 Harbor 0.25.0 (0.24.0 for the tasks section 4 names). The site serves the wheel, and
@@ -268,8 +284,8 @@ refused on these routes, and the site serves no wheel under `/dl/`. Compare the 
 shows, and install it only if the check passes:
 
 ```sh
-echo "<sha256 shown on the site>  chutes_sandboxes-0.8.13-py3-none-any.whl" | sha256sum -c &&
-  python -m pip install ./chutes_sandboxes-0.8.13-py3-none-any.whl
+echo "<sha256 shown on the site>  chutes_sandboxes-0.8.14-py3-none-any.whl" | sha256sum -c &&
+  python -m pip install ./chutes_sandboxes-0.8.14-py3-none-any.whl
 ```
 
 **The verify extra.** Checking an evidence export's TEE evidence offline (section 9, "Verifying an
@@ -292,7 +308,7 @@ Download it the same way, compare its sha256, then install both files together:
 
 ```sh
 echo "<sha256 shown on the site>  chutes_attest-0.8.5-py3-none-any.whl" | sha256sum -c &&
-  python -m pip install './chutes_sandboxes-0.8.13-py3-none-any.whl[verify]' \
+  python -m pip install './chutes_sandboxes-0.8.14-py3-none-any.whl[verify]' \
     ./chutes_attest-0.8.5-py3-none-any.whl
 ```
 
@@ -314,12 +330,13 @@ install.
   - Imports: otherwise a tagless or tagged reference resolves only to a unique digest already
     admitted, an import that `GET /v1/images` lists whose source reference names that
     repository (and that tag, when it has one). The create sends it as `repository@digest`. No
-    match is `image_not_allowed`, and two or more digests are `image_ambiguous`. Nothing is
-    pulled or imported. `python:3.12-slim` is imported and `GET /v1/images` lists the rest; any
+    match is `image_not_allowed`, which names the import command and the images there are, and two
+    or more digests are `image_ambiguous`. Nothing is pulled or imported. `python:3.12-slim` is imported and `GET /v1/images` lists the rest; any
     other image needs an import first. A digest reference is sent as given.
   - `ChutesConfig(build_ref=...)` (a record sha, or `{set_id, task_id, variant}`, which the API
-    resolves to the newest registration) skips the lookup. A failed lookup is a retryable
-    `ChutesPlatformFault` before any sandbox exists.
+    resolves to the newest registration) skips the lookup. A lookup the site refuses, for a token
+    it does not accept or an address without the API, is a `ChutesRequestError`; one that fails is
+    a retryable `ChutesPlatformFault`. No sandbox exists in either case.
 - **Writes.** `ChutesRuntime.write` creates the parent with `mkdir -p`, then sends
   `PUT /v1/sandboxes/{id}/tar` with the same one-member archive (mode 0644) that the sandbox's
   file upload builds, cut at its end-of-archive blocks. The archive, header and end blocks
@@ -750,8 +767,10 @@ retry:
     `chutes.ai`, or a base URL set only in the agent's environment or yours (`OPENAI_BASE_URL`
     and `OPENAI_API_BASE`; for a `chutes/` model also `CHUTES_BASE_URL` and `CHUTES_API_BASE`).
     An installed agent calls the model from inside the sandbox, where a gateway on your machine
-    cannot be reached, so it is refused for a Chutes TEE model, and so is one whose
-    `--allow-agent-host` names a `chutes.ai` host. A simulated user's model (`--user-agent`,
+    cannot be reached, so it is refused when its calls would go to a Chutes TEE model, and so is one
+    whose `--allow-agent-host` names a `chutes.ai` host. An agent whose base URL is another
+    address (such as `ANTHROPIC_BASE_URL` in your shell, for `claude-code`) is not on a Chutes
+    route; the next item applies to it. A simulated user's model (`--user-agent`,
     `--user-model`) is checked the same way, and so is a trial that runs in an attached sandbox. A model that Chutes' list carries without
     confidential compute is called as configured, labelled "not attested"; a model the list does
     not carry, or a list that cannot be read, is refused. A loopback base URL that is a gateway of
@@ -762,6 +781,18 @@ retry:
   - Limits: code inside a sandbox with public egress can still reach `llm.chutes.ai` in
     plaintext, and a local proxy that forwards to Chutes looks like any other local server.
   - No live Harbor job has called a Chutes TEE model this way.
+
+- **Installed agents take their key along.** An installed agent (`claude-code`, `codex`,
+  `mini-swe-agent` and Harbor's others) runs inside the sandbox, and Harbor puts the model key it
+  finds in the agent's env or in yours on the agent's commands. The secret-env guard (section 5)
+  keeps a secret of your shell out of the sandbox, so the adapter refuses such a trial with
+  `secret_env_refused`, a request error, before any request, and names the variable. The same goes
+  for an `--ae` value that holds such a secret, whatever the agent. An agent that calls the model
+  from your machine, such as `-a terminus-2`, needs no key in the sandbox. To let the key in, name
+  its variable: `CHUTES_SANDBOX_ENV_ALLOW=ANTHROPIC_API_KEY`. The adapter reads the key with
+  Harbor 0.25.0's own resolution (and `CLAUDE_CODE_OAUTH_TOKEN` for `claude-code`). An agent that
+  reads another key itself (such as `cursor-cli`), and an installed agent on Harbor 0.24.0, is
+  refused at its first command that carries the key, in the sandbox.
 
 ### Model check
 
@@ -878,11 +909,12 @@ for a Harbor job.
 
 ## 5. Variables
 
-- `CHUTES_SANDBOX_URL`: the sandbox API base URL your site gives, without `/v1`: the site
-  origin, or the origin followed by the path prefix the site serves the API under (for example
-  `https://<your site>/<prefix>`). The client keeps the prefix and appends `/v1/...`.
-- `CHUTES_SANDBOX_TOKEN`: your personal API token, shown on your site's account page after you
-  sign in with your Chutes account.
+- `CHUTES_SANDBOX_URL`: the sandbox API base URL your site gives, without `/v1`: the address the
+  site serves the API at, with its path prefix (on vms.chutes.ai,
+  https://vms.chutes.ai/api/sandbox; the site's origin alone is its web pages). The client keeps
+  the prefix and appends `/v1/...`.
+- `CHUTES_SANDBOX_TOKEN`: your personal API token, made on your site's account page after you
+  sign in with your Chutes account (on vms.chutes.ai, https://vms.chutes.ai/sandboxes/token/).
 - `CHUTES_VMS_API_KEY` (optional): a vms API key (`cvk_...`) with the `sandbox` scope, read when
   `CHUTES_SANDBOX_TOKEN` is unset or empty; `CHUTES_SANDBOX_TOKEN` may hold such a key too. The
   site answers a key's own refusals itself, before anything reaches the sandbox API:
@@ -952,7 +984,8 @@ for a Harbor job.
   contain the value of a host variable whose name matches `*KEY*`, `*TOKEN*`, `*SECRET*` or
   `*PASSWORD*` (8 characters or more; names in `CHUTES_SANDBOX_ENV_ALLOW` are exempt). **Env values
   containing the token are always refused**, at any length, and `CHUTES_SANDBOX_ENV_ALLOW` does not
-  exempt them.
+  exempt them. In Harbor the guard also reads what the trial's agent would carry, before the
+  sandbox is created (section 4, "Installed agents take their key along").
 - **A sandbox create's `env`** (`POST /v1/sandboxes`; a verifiers runtime's `env`, Harbor's
   startup environment) holds at most 256 variables, each name `[A-Za-z_][A-Za-z0-9_]*` of at most
   128 bytes, each value at most 32 KiB, and all names and values together at most 256 KiB, values
