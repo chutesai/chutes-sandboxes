@@ -2099,25 +2099,25 @@ asyncio.run(main())
   - right after the create, that the sandbox's view names the boundary asked for: the mode, and
     for a shared VM the domain's name and id, the slot class asked for and the domain's container
     runtime;
-  - that its signed session names the boundary asked for (for a shared VM, the view's domain, VM,
-    slot class and container runtime) and the view's TEE, from one read of the attestation view.
-    The read comes before the first use of a sandbox in a shared VM, and of one in an Isolated VM
-    whose attestation is verified by then; for any other it comes at the end, as said below.
+  - in a shared VM, and in an Isolated VM whose attestation is verified at the start, before
+    anything runs in it, that its signed session names the boundary asked for (for a shared VM,
+    the view's domain, VM, slot class and container runtime) and the view's TEE, from one read of
+    the attestation view, which is not repeated later. Any other sandbox gets this check at the
+    end, as said below.
 
   On a mismatch before the first use the sandbox is deleted before anything runs in it, and the
   start fails with `boundary_mismatch`, a retryable `ChutesPlatformFault` whatever the candidate
-  flag says: nothing has run in the sandbox, and nothing a candidate does can cause it.
-  A Harbor separate
-  verifier's sandbox starts after its agent's candidate, so its `boundary_mismatch` is classified
-  as its other pre-start faults are. A mismatch of the container runtime is a trust failure, not
-  a placement one: there the start fails with `boundary_mismatch` as a `ChutesScoredFailure`,
-  which is never retried, whatever the candidate flag says and in either kind of environment,
-  and so does `create_trust_domain` when the domain's view names another runtime than the one
-  asked for. A shared sandbox whose attestation view cannot be read then
-  is deleted too. For a sandbox asked for in an Isolated VM whose attestation is not verified
-  yet, or cannot be read then, the check is made where the attestation is read later (Harbor's
-  finalization barrier and `ChutesRuntime.teardown`'s terminal check): a mismatch there fails
-  with `boundary_mismatch`, and no result stands.
+  flag says: nothing has run in the sandbox, and nothing a candidate does can cause it. A Harbor
+  separate verifier's sandbox starts after its agent's candidate, so its `boundary_mismatch` is
+  classified as its other pre-start faults are. A mismatch of the container runtime is a trust
+  failure, not a placement one: there the start fails with `boundary_mismatch` as a
+  `ChutesScoredFailure`, which is never retried, whatever the candidate flag says and in either
+  kind of environment, and so does `create_trust_domain` when the domain's view names another
+  runtime than the one asked for. A shared sandbox whose attestation view cannot be read then is
+  deleted too. For a sandbox asked for in an Isolated VM whose attestation is not verified yet, or
+  cannot be read then, the check is made where the attestation is read later (Harbor's
+  finalization barrier and `ChutesRuntime.teardown`'s terminal check): a mismatch there fails with
+  `boundary_mismatch`, and no result stands.
 
   Like the TEE checks, these compare the values the service reports: the client does not verify
   the signatures. Only an offline check of the evidence does. `python -m chutes_sandboxes.verify`
