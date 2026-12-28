@@ -955,13 +955,17 @@ class ChutesEnvironment(BaseEnvironment):
             )
         return self._client
 
-    def _guard(self, env: dict[str, str] | None) -> None:
+    @staticmethod
+    def _refuse_secrets(env: dict[str, str] | None) -> None:
         try:
             bearer = active_bearer(HOLDER)
         except Exception:  # noqa: BLE001 - the client raises the real error on use
             bearer = None
+        refuse_secret_env(env, bearer=bearer, registered=HOLDER.registered_secrets())
+
+    def _guard(self, env: dict[str, str] | None) -> None:
         try:
-            refuse_secret_env(env, bearer=bearer, registered=HOLDER.registered_secrets())
+            self._refuse_secrets(env)
         except SecretEnvRefused as exc:
             if self.sandbox_id is None:
                 raise ChutesRequestError("secret_env_refused", str(exc)) from None
@@ -1170,6 +1174,7 @@ class ChutesEnvironment(BaseEnvironment):
         """Before any request, a direct trial's agent environment decides its agent's model
         route (``harbor_e2ee``): a trial that would call a Chutes TEE model around the E2EE
         gateway is refused (``model_e2ee_required``) unless ``CHUTES_SANDBOX_MODEL_E2EE=off``.
+        So is one whose agent would take a host secret into the sandbox (``secret_env_refused``).
         The agent, and a simulated user's agent, are read from the trial's ``config.json``;
         without one there is no Harbor trial to check, and one that cannot be read fails closed.
         A separate verifier's environment and hosted sandboxes run no agent of their own."""
@@ -1218,7 +1223,18 @@ class ChutesEnvironment(BaseEnvironment):
             route["user_agent"] = await harbor_e2ee.decide(
                 harbor_e2ee.agent_route(config.user_agent)
             )
+        for agent in (config.agent, config.user_agent):
+            if agent is not None:
+                self._refuse_carried_secrets(agent)
         self.model_route = route
+
+    def _refuse_carried_secrets(self, agent: Any) -> None:
+        """The secret guard on what the trial's agent would put on its commands
+        (``harbor_e2ee.carried_env``), so a trial it would end does not get a sandbox first."""
+        try:
+            self._refuse_secrets(harbor_e2ee.carried_env(agent))
+        except SecretEnvRefused as exc:
+            raise harbor_e2ee.credential_refusal(agent, exc) from None
 
     # ------------------------------------------------------------------ the trust boundary
 

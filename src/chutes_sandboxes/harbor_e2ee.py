@@ -37,6 +37,11 @@ with Harbor's model, before any sandbox exists:
   refused for a Chutes TEE model whatever its configuration (the opt-out aside).
 - ``other`` (OpenRouter, another provider): "not attested".
 
+**An installed agent's credential** (``carried_env``): an installed agent runs inside the sandbox
+and takes the credential Harbor resolves for it along, from the agent's env or the host
+environment. The adapter's secret guard keeps your host's secrets out of the sandbox, so the
+adapter refuses such a trial before any sandbox (``secret_env_refused``) and names the variable.
+
 What this cannot see: code inside a sandbox with public egress can still reach
 ``llm.chutes.ai`` in plaintext, and a local proxy that forwards to Chutes looks like any other
 local server.
@@ -68,6 +73,7 @@ from typing import Any
 import httpx
 from harbor.models.job.plugin import BaseJobPlugin
 
+from chutes_sandboxes.credentials import ALLOW_ENV, SecretEnvRefused
 from chutes_sandboxes.errors import ChutesRequestError
 
 LOG = logging.getLogger("chutes_sandboxes.harbor")
@@ -82,6 +88,8 @@ TEE_SUFFIX = "-TEE"
 BASE_URL_ENVS = ("OPENAI_BASE_URL", "OPENAI_API_BASE")
 CHUTES_BASE_URL_ENVS = ("CHUTES_BASE_URL", "CHUTES_API_BASE")
 NO_MODEL_AGENTS = ("oracle", "nop")
+CLAUDE_CODE = "claude-code"
+CLAUDE_CODE_TOKEN_ENV = "CLAUDE_CODE_OAUTH_TOKEN"  # noqa: S105 - a variable name, not a value
 REFUSAL = "model_e2ee_required"
 NOT_ATTESTED = "not attested"
 PROBE_TIMEOUT = 5.0
@@ -327,6 +335,52 @@ def agent_route(agent: Any, environ: Mapping[str, str] | None = None) -> ModelRo
     )
 
 
+def carried_env(agent: Any) -> dict[str, str]:
+    """The env ``agent`` (a Harbor ``AgentConfig``) puts on its commands in the sandbox: its own
+    env, which Harbor sets on every command of the agent's phases, and an installed agent's
+    credential and endpoint as Harbor resolves them. Claude Code reads one more credential itself:
+    a subscription's ``CLAUDE_CODE_OAUTH_TOKEN``, which it leaves out for another provider's
+    model. Empty for an agent Harbor cannot resolve, whose trial Harbor fails itself."""
+    env = _agent_env(agent)
+    if (agent.name or agent.import_path) in NO_MODEL_AGENTS or not _installed(_agent_class(agent)):
+        return env
+    connection = _connection(agent)
+    if connection is None:
+        return env
+    carried = {**env, **{str(k): str(v) for k, v in dict(connection.env or {}).items()}}
+    if agent.name == CLAUDE_CODE and connection.provider in (None, "anthropic"):
+        token = env.get(CLAUDE_CODE_TOKEN_ENV) or os.environ.get(CLAUDE_CODE_TOKEN_ENV)
+        if token:
+            carried[CLAUDE_CODE_TOKEN_ENV] = token
+    return carried
+
+
+def credential_refusal(agent: Any, refused: SecretEnvRefused) -> ChutesRequestError:
+    """``secret_env_refused`` before any sandbox: ``agent`` would take a host secret along."""
+    name = agent.name or agent.import_path
+    details = {"agent": name, "variable": refused.name, "holders": list(refused.holders)}
+    if not refused.holders:
+        return ChutesRequestError(
+            "secret_env_refused",
+            f"agent {name} would take the token of this sandbox client into the sandbox, in "
+            f"{refused.name}. Take that variable out of the agent's env",
+            details=details,
+        )
+    holders = ",".join(refused.holders)
+    if _installed(_agent_class(agent)):
+        message = (
+            f"agent {name} runs inside the sandbox and would take the value of your {holders} "
+            f"with it. Use an agent that calls the model from your machine, such as "
+            f"-a terminus-2, or let the value in: {ALLOW_ENV}={holders}"
+        )
+    else:
+        message = (
+            f"the env of agent {name} would take the value of your {holders} into the sandbox, in "
+            f"{refused.name}. Leave it out of --ae, or let the value in: {ALLOW_ENV}={holders}"
+        )
+    return ChutesRequestError("secret_env_refused", message, details=details)
+
+
 async def chutes_tee(model_id: str) -> tuple[bool | None, str]:
     """Whether Chutes runs ``model_id`` as a TEE model: True (an id ending in ``-TEE``, or
     ``confidential_compute`` true), False (listed without it), or None (unknown: not listed, or
@@ -404,8 +458,8 @@ def refusal(route: ModelRoute, why: str) -> ChutesRequestError:
         message = (
             f"agent {route.agent} is an installed agent: it calls {route.model_id} from inside "
             f"the sandbox ({where}), where the E2EE gateway on your machine cannot be reached; "
-            f"{why}. Installed agents are not supported for Chutes TEE models; "
-            f"{E2EE_ENV}={E2EE_OFF} runs it anyway, in plaintext, recorded as {NOT_ATTESTED}"
+            f"{why}. Use an agent that calls the model from your machine, such as "
+            f"-a terminus-2. {_remedy()}"
         )
     else:
         message = (

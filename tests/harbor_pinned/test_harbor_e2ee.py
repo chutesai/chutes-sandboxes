@@ -7,7 +7,7 @@ What is shown: the route of each kind of agent configuration (a ``chutes/`` mode
 installed agent, an installed agent's ``--allow-agent-host``, a loopback endpoint, another
 provider); the environment refuses a Chutes TEE model around the gateway before any request,
 installed agents included, unless ``CHUTES_SANDBOX_MODEL_E2EE=off`` (then recorded "not
-attested"); a listed non-TEE Chutes model runs in plaintext, "not attested", and an unlisted model
+attested"), and an agent that would take a host secret into the sandbox; a listed non-TEE Chutes model runs in plaintext, "not attested", and an unlisted model
 or an unreadable list is refused; a loopback gateway of the trial's model is "E2EE · attested TEE
 instance", another model's is refused, another local server is not attested; and through Harbor's
 own plugin loading and ``Job``, ``ChutesE2EEPlugin`` starts the gateway and points Terminus-2 at
@@ -17,6 +17,7 @@ it, the trial's calls are end-to-end encrypted to an admitted instance, and
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 from pathlib import Path
 from typing import Any
@@ -62,7 +63,9 @@ PREFLIGHT_KEY = "harbor-preflight-placeholder"
 
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch):
-    for name in (*ENV_NAMES, he.E2EE_ENV, "CHUTES_API_KEY", "OPENAI_API_KEY"):
+    keys = ("CHUTES_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL")
+    keys += ("ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "OPENROUTER_API_KEY")
+    for name in (*ENV_NAMES, he.E2EE_ENV, *keys):
         monkeypatch.delenv(name, raising=False)
     he.forget_model_list()
     yield
@@ -318,6 +321,135 @@ async def test_the_opt_out_runs_it_recorded_not_attested(
     # opt_out marks only a trial the opt-out let through, not every trial run with it.
     other = await he.decide(he.agent_route(terminus(f"openrouter/{MODEL}")))
     assert other["opt_out"] is False and other["label"] == "not attested (not a Chutes route)"
+
+
+# ---------------------------------------------------- an agent that takes a host secret along
+
+CANARY = "canary-0123456789"
+
+
+@pytest.mark.parametrize(
+    ("agent", "environ", "holders", "works"),
+    [
+        # Claude Code with a base URL of its own: not a Chutes route, so only the key stands
+        # in the way.
+        (
+            AgentConfig(name="claude-code", model_name=MODEL),
+            {"ANTHROPIC_API_KEY": CANARY, "ANTHROPIC_BASE_URL": "https://model.example"},
+            "ANTHROPIC_API_KEY",
+            "-a terminus-2",
+        ),
+        (
+            AgentConfig(name="claude-code", model_name="anthropic/some-model"),
+            {"CLAUDE_CODE_OAUTH_TOKEN": CANARY},
+            "CLAUDE_CODE_OAUTH_TOKEN",
+            "-a terminus-2",
+        ),
+        (
+            AgentConfig(name="mini-swe-agent", model_name=f"openrouter/{MODEL}"),
+            {"OPENROUTER_API_KEY": CANARY, "ANOTHER_TOKEN": CANARY},
+            "OPENROUTER_API_KEY,ANOTHER_TOKEN",
+            "-a terminus-2",
+        ),
+        (
+            terminus(f"openrouter/{MODEL}", env={"MODEL_KEY": "${OPENROUTER_API_KEY}"}),
+            {"OPENROUTER_API_KEY": CANARY},
+            "OPENROUTER_API_KEY",
+            "Leave it out of --ae",
+        ),
+    ],
+    ids=["claude-code-key", "claude-code-token", "mini-swe-agent", "agent-env"],
+)
+async def test_an_agent_that_takes_a_host_secret_along_is_refused_before_any_request(
+    chutes, chutes_env, tmp_path, monkeypatch, agent, environ, holders, works
+) -> None:
+    for name, value in environ.items():
+        monkeypatch.setenv(name, value)
+    env = _environment(tmp_path, agent)
+    with pytest.raises(ChutesRequestError) as refused:
+        await env.start(force_build=False)
+    assert refused.value.error_code == "secret_env_refused"
+    message = refused.value.message
+    assert str(agent.name) in message and works in message
+    assert f"CHUTES_SANDBOX_ENV_ALLOW={holders}" in message and CANARY not in str(refused.value)
+    assert not chutes_env.requests and env.sandbox_id is None
+    # The remedy the text names lets the trial start.
+    monkeypatch.setenv("CHUTES_SANDBOX_ENV_ALLOW", holders)
+    allowed = _environment(tmp_path, agent, "allowed")
+    await allowed.start(force_build=False)
+    await allowed.stop(delete=True)
+
+
+async def test_the_sandbox_token_never_goes_along(chutes, chutes_env, tmp_path) -> None:
+    agent = terminus(f"openrouter/{MODEL}", env={"SITE_TOKEN": "${CHUTES_SANDBOX_TOKEN}"})
+    with pytest.raises(ChutesRequestError, match="SITE_TOKEN. Take that variable out") as refused:
+        await _environment(tmp_path, agent).start(force_build=False)
+    assert "CHUTES_SANDBOX_ENV_ALLOW" not in refused.value.message
+    assert not chutes_env.requests
+
+
+@pytest.mark.parametrize(
+    ("agent", "environ"),
+    [
+        # Terminus-2 calls the model from this machine with the key.
+        (terminus(f"openrouter/{MODEL}"), {"OPENROUTER_API_KEY": CANARY}),
+        # Claude Code leaves a subscription's token out for another provider's model.
+        (
+            AgentConfig(
+                name="claude-code",
+                model_name=f"openrouter/{MODEL}",
+                base_url="https://model.example",
+                env={"OPENROUTER_API_KEY": "not-a-host-secret"},
+            ),
+            {"CLAUDE_CODE_OAUTH_TOKEN": CANARY},
+        ),
+        (AgentConfig(name="mini-swe-agent", model_name=f"openrouter/{MODEL}"), {}),
+        (AgentConfig(name="oracle"), {"ANTHROPIC_API_KEY": CANARY}),
+    ],
+    ids=["terminus-2", "claude-code-other-provider", "no-key", "oracle"],
+)
+async def test_a_key_that_stays_on_the_machine_refuses_nothing(
+    chutes, chutes_env, tmp_path, monkeypatch, agent, environ
+) -> None:
+    for name, value in environ.items():
+        monkeypatch.setenv(name, value)
+    env = _environment(tmp_path, agent)
+    await env.start(force_build=False)
+    await env.stop(delete=True)
+    assert len(chutes_env.sandboxes) == 1
+
+
+@pytest.mark.parametrize("name", ["claude-code", "codex", "opencode", "mini-swe-agent", "aider"])
+async def test_the_env_the_guard_reads_is_the_env_the_agent_sends(
+    tmp_path, monkeypatch, name
+) -> None:
+    """The variables that hold the key on the pinned agent's own commands are among the ones
+    ``carried_env`` gives, so a trial refused for its key is one the agent would have ended."""
+    from harbor.agents.factory import AgentFactory
+    from harbor.environments.base import ExecResult
+    from harbor.models.agent.context import AgentContext
+
+    provider = "anthropic" if name == "claude-code" else "openai"
+    monkeypatch.setenv(f"{provider.upper()}_API_KEY", CANARY)
+    config = AgentConfig(name=name, model_name=f"{provider}/some-model")
+    sent: set[str] = set()
+
+    class Environment:
+        default_user = None
+
+        async def exec(self, command, env=None, **_: Any) -> ExecResult:
+            sent.update(key for key, value in (env or {}).items() if value == CANARY)
+            return ExecResult(stdout="CODEX_RUNTIME_ID 1000 1000\n", stderr="", return_code=0)
+
+        async def upload_file(self, *_: Any, **__: Any) -> None: ...
+
+        async def upload_dir(self, *_: Any, **__: Any) -> None: ...
+
+    agent = AgentFactory.create_agent_from_config(config, logs_dir=tmp_path)
+    with contextlib.suppress(Exception):
+        await agent.run("say hello", Environment(), AgentContext())  # type: ignore[arg-type]
+    carried = {key for key, value in he.carried_env(config).items() if value == CANARY}
+    assert sent and sent <= carried
 
 
 async def test_only_off_opts_out(chutes, chutes_env, tmp_path, monkeypatch) -> None:
