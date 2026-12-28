@@ -510,3 +510,11 @@ def test_the_cli_refuses_from_part_and_a_missing_url(
     monkeypatch.delenv("CHUTES_SANDBOX_URL")
     assert cli.main(["list"]) == 2
     assert "CHUTES_SANDBOX_URL" in capsys.readouterr().err
+
+
+def test_the_cli_names_the_token_page_for_a_refused_token(cli_env, capsys, monkeypatch) -> None:
+    monkeypatch.setenv("CHUTES_SANDBOX_TOKEN", "vsbx1.canary")
+    assert cli.main(["list"]) == 1
+    err = capsys.readouterr().err
+    assert "refused: unauthorized: https://sandbox.test does not accept the token in " in err
+    assert "Create one at your site's token page" in err and "canary" not in err

@@ -410,13 +410,18 @@ def _arm_pre_start_fault(stack, kind: str) -> dict:
         stack.faults.connect_error_once[create] = 1
     elif kind == "replay-absent":  # outcome unknown, then the same-key replay proves absence
         stack.faults.sequence[create] = ["502:bad_gateway", "503:capacity_unavailable"]
+    elif kind == "sets-refused":  # the token expired while the agent ran
+        stack.faults.status_once[("GET", "/v1/sets")] = [(401, "unauthorized", False, {})]
+        return {"catalog_set": "terminal-bench-2"}
     else:
         stack.faults.status_once[("GET", "/v1/sets")] = [(500, "internal_error", False, {})]
         return {"catalog_set": "terminal-bench-2"}
     return {}
 
 
-@pytest.mark.parametrize("kind", ["refused", "capacity", "connect", "replay-absent", "sets"])
+@pytest.mark.parametrize(
+    "kind", ["refused", "capacity", "connect", "replay-absent", "sets", "sets-refused"]
+)
 @pytest.mark.parametrize(
     ("flag", "expected"),
     [(True, ChutesScoredFailure), (UNSET, ChutesScoredFailure), (False, ChutesPlatformFault)],

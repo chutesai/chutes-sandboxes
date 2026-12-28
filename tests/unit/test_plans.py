@@ -214,9 +214,9 @@ def test_verifiers_mappings() -> None:
 @pytest.mark.parametrize(
     ("entry", "why"),
     [
-        ("pypi.org:notaport", "unparseable entry"),
-        ("https://pypi.org/simple", "the entry carries a path"),
-        ("ftp://pypi.org", "unsupported scheme"),
+        ("pypi.org:notaport", "unparseable entry; write a host name such as pypi.org"),
+        ("https://pypi.org/simple", "the entry carries a path; allow the whole host, 'pypi.org'"),
+        ("ftp://pypi.org", "unsupported scheme; write the host name alone"),
     ],
     ids=["unparseable", "path", "scheme"],
 )

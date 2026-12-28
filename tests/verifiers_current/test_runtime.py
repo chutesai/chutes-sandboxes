@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import asyncio
 import json
+import subprocess
 import sys
+import textwrap
 
 import pytest
 from verifiers.v1.errors import SandboxError
 
 from chutes_sandboxes import errors as core
-from chutes_sandboxes import plans
+from chutes_sandboxes import lifecycle, plans
 from chutes_sandboxes import runtime as rt
 from chutes_sandboxes.plans import PUBLIC_RULE
 from chutes_sandboxes.runtime import (
@@ -254,7 +256,7 @@ async def test_teardown_deletes_after_failed_start(chutes_env) -> None:
 async def test_teardown_terminal_check_fails(
     chutes_env, monkeypatch, close, attestation, code
 ) -> None:
-    monkeypatch.setattr(rt, "FINALIZE_POLL_SEC", 0.2)
+    monkeypatch.setattr(lifecycle, "FINALIZE_POLL_SEC", 0.2)
     chutes_env.faults.close_transcript = close
     chutes_env.faults.attestation = attestation
     runtime = ChutesRuntime(ChutesConfig(allow=["*"]))
@@ -1837,3 +1839,118 @@ def _started(session) -> bool | None:
             return None  # a create whose outcome is unknown is never pre-start
         return False
     return runtime.candidate_started
+
+
+# ----------------------------------------------------------- refusals that say what to do
+
+
+async def test_a_wrong_token_is_a_refusal_not_a_retryable_fault(chutes_env, monkeypatch) -> None:
+    monkeypatch.setenv("CHUTES_SANDBOX_TOKEN", "vsbx1.canary")
+    runtime = ChutesRuntime(ChutesConfig(allow=[], image="python:3.12-slim"))
+    with pytest.raises(ChutesRequestError) as info:
+        await runtime.start()
+    assert info.value.error_code == "unauthorized" and not info.value.retryable
+    assert "does not accept the token in CHUTES_SANDBOX_TOKEN" in info.value.message
+    assert "canary" not in str(info.value) and isinstance(info.value, SandboxError)
+    assert chutes_env.calls("POST", "/v1/sandboxes") == [] and runtime.sandbox_id is None
+
+
+async def test_an_address_without_the_api_is_a_refusal_that_names_the_right_one(
+    chutes_env,
+) -> None:
+    chutes_env.faults.bare_status_once[("GET", "/v1/sets")] = [404] * 9
+    runtime = ChutesRuntime(ChutesConfig(allow=[]))
+    runtime._client_or_new().backoff_base = 0.0
+    with pytest.raises(ChutesRequestError) as info:
+        await runtime.start()
+    assert not info.value.retryable
+    assert "https://vms.chutes.ai/api/sandbox" in info.value.message
+
+
+async def test_an_unknown_image_names_the_import_command_and_the_ready_images(chutes_env) -> None:
+    with pytest.raises(ChutesRequestError) as info:
+        await ChutesRuntime(ChutesConfig(allow=[], image="python:3.13-slim")).start()
+    assert info.value.error_code == "image_not_allowed"
+    assert (
+        "python -m chutes_sandboxes.images import docker.io/library/python:3.13-slim"
+        in info.value.message
+    )
+    assert "Ready to use now: python:3.12-slim" in info.value.message
+
+
+async def test_the_apis_refusal_of_a_plan_is_explained(chutes_env) -> None:
+    details = {"path": "agent.allow[0]", "reason": "platform_endpoint"}
+    chutes_env.faults.status_once[("POST", "/v1/sandboxes")] = [
+        (400, "egress_policy_invalid", False, {}, details)
+    ]
+    with pytest.raises(ChutesRequestError) as info:
+        await ChutesRuntime(ChutesConfig(allow=["example.org"])).start()
+    assert info.value.message.startswith("agent.allow[0] is an address of the sandbox service")
+    assert info.value.details == details
+
+
+async def test_a_program_without_the_network_logs_what_to_write_once(chutes_env, caplog) -> None:
+    runtime = ChutesRuntime(ChutesConfig(allow=[], image="python:3.12-slim"))
+    await runtime.start()
+    lookup = ["sh", "-c", "echo 'Temporary failure in name resolution' >&2; exit 2"]
+    with caplog.at_level("WARNING", logger="chutes_sandboxes"):
+        first = await runtime.run(lookup, {})
+        await runtime.run(lookup, {})
+    await runtime.teardown()
+    assert first.exit_code == 2 and first.stderr == "Temporary failure in name resolution\n"
+    (record,) = [r for r in caplog.records if "look up a host name" in r.getMessage()]
+    assert "allow" in record.getMessage()
+
+
+def test_cleanup_at_the_interpreters_exit_reaches_a_named_host(tmp_path) -> None:
+    """verifiers' atexit backstop: asyncio's own name lookups take no work at that point."""
+    code = """
+        import atexit, os, threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_DELETE(self):
+                print("DELETE", self.path)
+                self.send_response(204)
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        os.environ["CHUTES_SANDBOX_URL"] = f"http://localhost:{server.server_port}"
+        os.environ["CHUTES_SANDBOX_TOKEN"] = "canary"
+        from chutes_sandboxes.runtime import ChutesConfig, ChutesRuntime
+
+        runtime = ChutesRuntime(ChutesConfig(allow=[]))
+        runtime.sandbox_id = "sbx-1"
+        atexit.register(runtime.cleanup)
+    """
+    done = subprocess.run(
+        [sys.executable, "-c", textwrap.dedent(code)], capture_output=True, text=True, timeout=60
+    )
+    assert done.stdout == "DELETE /v1/sandboxes/sbx-1\n", done.stderr
+
+
+def test_the_adapter_without_verifiers_names_the_install() -> None:
+    code = """
+        import sys
+
+        class Missing:
+            def find_spec(self, name, path=None, target=None):
+                if name.split(".")[0] == "verifiers":
+                    raise ModuleNotFoundError(f"No module named {name!r}", name=name)
+
+        sys.meta_path.insert(0, Missing())
+        try:
+            import chutes_sandboxes.runtime
+        except ModuleNotFoundError as exc:
+            print(exc.name, exc)
+    """
+    done = subprocess.run(
+        [sys.executable, "-c", textwrap.dedent(code)], capture_output=True, text=True, timeout=60
+    )
+    assert done.stdout.startswith("verifiers chutes_sandboxes.runtime is"), done
+    assert "python -m pip install verifiers==0.4.0. " in done.stdout
+    assert "chutes_sandboxes.Sandbox" in done.stdout

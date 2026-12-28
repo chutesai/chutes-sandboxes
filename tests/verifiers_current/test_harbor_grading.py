@@ -35,8 +35,7 @@ from verifiers.v1.tasksets.harbor.taskset import (
 from verifiers.v1.trace import AgentInfo, Trace, TraceTask
 from verifiers.v1.utils.compile import resolve_runtime_config
 
-from chutes_sandboxes import plans
-from chutes_sandboxes import runtime as rt
+from chutes_sandboxes import lifecycle, plans
 from chutes_sandboxes.runtime import (
     ChutesConfig,
     ChutesRequestError,
@@ -202,7 +201,7 @@ async def test_a_verifier_box_without_terminal_evidence_fails_the_episode(
     """``provision_runtime`` stops the box in its own ``finally``, so the terminal check's
     failure reaches ``grade`` and, with no retries left, fails the episode: no reward stands
     without the sandbox's evidence."""
-    monkeypatch.setattr(rt, "FINALIZE_POLL_SEC", 0.2)
+    monkeypatch.setattr(lifecycle, "FINALIZE_POLL_SEC", 0.2)
     chutes_env.faults.attestation = "failed"
     task = _task(tmp_path, verifier=VerifierConfig(network_allow=[]))
     solution = _trace(task, ok=True)

@@ -36,7 +36,7 @@ URL_ENV = "CHUTES_SANDBOX_URL"
 ALLOW_ENV = "CHUTES_SANDBOX_ENV_ALLOW"
 CAPACITY_WAIT_ENV = "CHUTES_SANDBOX_CAPACITY_WAIT"
 MAX_CAPACITY_WAIT_SECONDS = 3600.0
-BEARER_GRAMMAR = re.compile(r"^[\x21-\x7E]{1,256}$")
+BEARER_GRAMMAR = re.compile(r"^[\x21-\x7E]{1,256}\Z")
 # The site's vms API key (its BE accepts it on the sandbox routes beside sandbox tokens).
 VMS_API_KEY = re.compile(r"cvk_[0-9a-f]{16}_[A-Za-z0-9_-]{43}")
 SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSWORD", re.IGNORECASE)
@@ -47,12 +47,14 @@ _TEMPLATE = re.compile(HARBOR_TEMPLATE_PATTERN)
 
 
 class SecretEnvRefused(Exception):
-    """An env value would carry a secret. ``name`` is the variable; the value is never kept."""
+    """An env value would carry a secret. ``name`` is the variable and ``holders`` the host
+    variables that hold the same secret; the value is never kept."""
 
-    def __init__(self, name: str, reason: str) -> None:
+    def __init__(self, name: str, reason: str, *, holders: Iterable[str] = ()) -> None:
         super().__init__(f"env variable {name!r} refused: {reason}")
         self.name = name
         self.reason = reason
+        self.holders = tuple(holders)
 
 
 class BearerUnavailable(Exception):
@@ -121,6 +123,17 @@ def environ_bearer(environ: Mapping[str, str] | None = None) -> str | None:
     ``CHUTES_VMS_API_KEY``; ``None`` when neither is set. Not checked against the grammar."""
     source = os.environ if environ is None else environ
     return source.get(TOKEN_ENV) or source.get(KEY_ENV) or None
+
+
+def bearer_name(
+    holder: CredentialHolder | None = None, environ: Mapping[str, str] | None = None
+) -> str | None:
+    """The variable the active bearer comes from, or ``None`` when the holder gives it or there is
+    none."""
+    if (HOLDER if holder is None else holder).token() is not None:
+        return None
+    source = os.environ if environ is None else environ
+    return next((name for name in (TOKEN_ENV, KEY_ENV) if source.get(name)), None)
 
 
 def active_bearer(
@@ -192,15 +205,15 @@ def refuse_secret_env(
     source = os.environ if environ is None else environ
     key = source.get(KEY_ENV)
     always = [s for s in ([bearer] if bearer else []) + list(registered) + [key] if s]
-    ambient = [value for _, value in ambient_secrets(environ)]
+    ambient = ambient_secrets(environ)
     for name, raw in env.items():
         value = "" if raw is None else str(raw)
         for secret in always:
             if secret in value:
                 raise SecretEnvRefused(str(name), "contains the active credential")
-        for secret in ambient:
-            if secret in value:
-                raise SecretEnvRefused(str(name), "contains a host secret")
+        holders = [holder for holder, secret in ambient if secret in value]
+        if holders:
+            raise SecretEnvRefused(str(name), "contains a host secret", holders=holders)
 
 
 def template_names(value: str) -> list[str]:

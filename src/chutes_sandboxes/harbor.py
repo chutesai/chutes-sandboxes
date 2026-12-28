@@ -75,7 +75,7 @@ from harbor.models.verifier.result import VerifierResult
 from harbor.utils.path_filter import filter_paths_by_patterns
 from harbor.verifier.base import BaseVerifier
 
-from chutes_sandboxes import harbor_e2ee, plans
+from chutes_sandboxes import harbor_e2ee, hints, plans
 from chutes_sandboxes.archives import (
     UPLOAD_BODY_MAX_BYTES,
     ArchiveRefused,
@@ -151,8 +151,6 @@ TESTED_HARBOR = "0.25.0"
 SEPARATE_MIN_HARBOR = (0, 25)
 FINALIZE_POLL_SEC = 120  # the barrier's poll budget
 START_BUDGET_SEC = 960
-# Create refusals that are request errors (no sandbox exists): ChutesRequestError.
-_REQUEST_STATUSES = frozenset({400, 401, 403, 409, 413})
 # Hosted cancellation (post `cancelled`, then delete, then exit). The runner sets its cancel
 # event here for the trial; once the event is set, Harbor's own cleanup stops the work but every
 # DELETE is left to the runner child, which posts first. Unset in direct use.
@@ -1095,15 +1093,15 @@ class ChutesEnvironment(BaseEnvironment):
             if create_outcome_unknown(exc):
                 # An attempt may have committed, whatever the last answer was.
                 outcome = await _shielded(self._orphan_cleanup())
-                if outcome.view is None and outcome.resolved and exc.status in _REQUEST_STATUSES:
-                    raise ChutesRequestError(
-                        exc.error_code, exc.message, request_id=exc.request_id, details=exc.details
-                    ) from None
+                if (
+                    outcome.view is None
+                    and outcome.resolved
+                    and exc.status in hints.REQUEST_STATUSES
+                ):
+                    raise self._refused(exc) from None
                 raise self._after_recovery(outcome, exc.error_code, exc.message) from None
-            if exc.status in _REQUEST_STATUSES:
-                raise ChutesRequestError(
-                    exc.error_code, exc.message, request_id=exc.request_id, details=exc.details
-                ) from None
+            if exc.status in hints.REQUEST_STATUSES:
+                raise self._refused(exc) from None
             raise self._pre_start(exc.error_code, exc.message, exc.request_id) from None
         except TransportFailure as exc:
             if not exc.sent:
@@ -1328,10 +1326,8 @@ class ChutesEnvironment(BaseEnvironment):
                 short=short,
             )
         except ApiError as exc:
-            if exc.status in _REQUEST_STATUSES:
-                raise ChutesRequestError(
-                    exc.error_code, exc.message, request_id=exc.request_id, details=exc.details
-                ) from None
+            if exc.status in hints.REQUEST_STATUSES:
+                raise self._refused(exc) from None
             raise self._pre_start(exc.error_code, f"trust domain {name}: {exc.message}") from None
         except TransportFailure as exc:
             raise self._pre_start("transport_error", f"trust domain {name}: {exc}") from None
@@ -1489,8 +1485,10 @@ class ChutesEnvironment(BaseEnvironment):
         reference; under ``catalog_set``, the listed task's identity from ``GET /v1/sets`` (the
         task id is Harbor's ``environment_name``), refused before any sandbox when the task is
         not listed (``task_not_listed``) or has no image (``image_build_required``); else the
-        task's own ``docker_image``. A failed ``GET /v1/sets``, or one its catalog statement
-        does not sign (``catalog_unsigned``), is a pre-start fault (``_pre_start``).
+        task's own ``docker_image``. A ``GET /v1/sets`` the site refuses is a refusal
+        (``hints.failed_read``); one that fails, or that its catalog statement does not sign
+        (``catalog_unsigned``), is a pre-start fault (``_pre_start``), and so is a refused one for
+        a separate verifier.
 
         A separate verifier's sandbox with an image of its own (Harbor 0.25: the verifier
         environment's image, which holds the tests) takes ``verifier_build_ref``, else
@@ -1512,13 +1510,30 @@ class ChutesEnvironment(BaseEnvironment):
             try:
                 doc = await served_sets(self._client_or_new())
             except (ApiError, TransportFailure) as exc:
-                code = exc.error_code if isinstance(exc, ApiError) else "transport_error"
-                raise self._pre_start(code, "GET /v1/sets failed before the create") from None
+                refused, code, message = hints.failed_read(
+                    exc, "GET /v1/sets", self._client_or_new()
+                )
+                if refused and self._verifier_of is None:
+                    raise ChutesRequestError(code, message) from None
+                raise self._pre_start(code, message) from None
             except CatalogUnsigned as exc:
                 raise self._pre_start(exc.error_code, exc.message) from None
             kind, value = listed_task_source(doc, self._catalog_set, self.environment_name)
             return {kind: value}
         return {"image": self.task_env_config.docker_image}
+
+    def _refused(self, exc: ApiError) -> ChutesRequestError:
+        """The API's refusal of a request before the sandbox exists, with what to do next
+        (``hints.refused``) in direct use."""
+        message = exc.message
+        if self._run is None:
+            image = (self._create_body or {}).get("image")
+            message = hints.refused(
+                exc, self._client_or_new(), image=image if isinstance(image, str) else None
+            )
+        return ChutesRequestError(
+            exc.error_code, message, request_id=exc.request_id, details=exc.details
+        )
 
     async def _delete_then_refresh(self) -> None:
         await self._delete()

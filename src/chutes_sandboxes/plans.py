@@ -100,10 +100,34 @@ def platform_endpoints(environ: Mapping[str, str] | None = None) -> dict[str, An
     return unconfigured_platform_endpoints()
 
 
-def _request_error(exc: ep.EgressPlanError) -> ChutesRequestError:
+# Each reason a plan is refused with (``egress_plan.REFUSAL_REASONS``, and the adapters' own
+# ``block``), as the words that follow the entry it is about.
+REFUSAL_TEXTS = {
+    "not_hostname": "is not a host name: write a name such as pypi.org, or *.pypi.org for its "
+    "subdomains (no IP address, and no * inside a name)",
+    "port": f"needs ports from 1 to 65535, at most {ep.MAX_PORTS_PER_RULE} for one host and each "
+    "listed once",
+    "too_many_rules": f"has too many hosts: at most {ep.MAX_RULES_PER_PHASE} in one phase, each "
+    "listed once; *.example.org covers every subdomain of example.org",
+    "platform_endpoint": "is an address of the sandbox service itself, which a sandbox cannot "
+    "reach: leave it out",
+    "grading_not_contained": "is outside the agent phase's hosts: list the host there as well",
+    "unknown_field": "has a missing field, an unknown field or a value of the wrong type",
+    "block": "is not supported: list the hosts to allow instead",
+}
+
+
+def refusal_text(reason: Any, path: Any, host: str | None = None) -> str:
+    """A refused egress plan in one sentence: the entry (``allow[1]``), the host written there
+    when it is known, and what is wrong with it."""
+    where = str(path or "the network allowlist") + (f" ({host!r})" if host else "")
+    return f"{where} {REFUSAL_TEXTS.get(str(reason), f'is refused ({reason})')}"
+
+
+def _request_error(exc: ep.EgressPlanError, host: str | None = None) -> ChutesRequestError:
     return ChutesRequestError(
         "egress_policy_invalid",
-        f"{exc.reason} at {exc.path}",
+        refusal_text(exc.reason, exc.path, host),
         details={"reason": exc.reason, "path": exc.path},
     )
 
@@ -186,7 +210,7 @@ def _host_rule(host: str, ports: Sequence[int] | None = None, path: str = "$") -
     try:
         validate_rule(rule, path)
     except ep.EgressPlanError as exc:
-        raise _request_error(exc) from None
+        raise _request_error(exc, host) from None
     return rule
 
 
@@ -220,14 +244,14 @@ def _verifiers_entry(entry: str, path: str = "allow") -> list[Rule]:
     except ValueError:
         raise ChutesRequestError(
             "egress_policy_invalid",
-            f"{path}: unparseable entry",
+            f"{path}: unparseable entry; write a host name such as pypi.org",
             details={"reason": "not_hostname", "path": path},
         ) from None
     host = (parsed.hostname or "").rstrip(".")
     if parsed.path or parsed.query or parsed.fragment:
         raise ChutesRequestError(
             "egress_policy_invalid",
-            f"{path}: the entry carries a path",
+            f"{path}: the entry carries a path; allow the whole host, {host!r}",
             details={"reason": "not_hostname", "path": path},
         )
     if port is not None:
@@ -239,7 +263,7 @@ def _verifiers_entry(entry: str, path: str = "allow") -> list[Rule]:
     elif parsed.scheme:
         raise ChutesRequestError(
             "egress_policy_invalid",
-            f"{path}: unsupported scheme",
+            f"{path}: unsupported scheme; write the host name alone",
             details={"reason": "not_hostname", "path": path},
         )
     else:

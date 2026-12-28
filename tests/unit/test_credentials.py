@@ -117,3 +117,21 @@ def test_redacting_filter() -> None:
     )
     RedactingFilter(["CANARY-1"]).filter(record)
     assert "s3cret" not in record.getMessage() and "CANARY-1" not in record.getMessage()
+
+
+@pytest.mark.parametrize("value", ["canary\n", "canary token", "x" * 257, ""])
+def test_a_bearer_with_a_line_break_or_a_space_is_no_bearer(value) -> None:
+    """A token read from a file keeps the file's last line break."""
+    with pytest.raises(BearerUnavailable) as info:
+        active_bearer(CredentialHolder(), {"CHUTES_SANDBOX_TOKEN": value})
+    assert "canary" not in str(info.value)
+
+
+def test_a_refused_value_names_the_host_variables_that_hold_it() -> None:
+    environ = {"A_KEY": "canary-value", "B_TOKEN": "canary-value", "C_KEY": "another-value"}
+    with pytest.raises(SecretEnvRefused) as info:
+        refuse_secret_env({"X": "Bearer canary-value"}, bearer=None, environ=environ)
+    assert info.value.holders == ("A_KEY", "B_TOKEN") and info.value.name == "X"
+    with pytest.raises(SecretEnvRefused) as info:
+        refuse_secret_env({"X": "bearer"}, bearer="bearer", environ=environ)
+    assert info.value.holders == ()

@@ -26,6 +26,7 @@ import asyncio
 import sys
 from typing import Any
 
+from chutes_sandboxes import hints
 from chutes_sandboxes.client import (
     IMAGE_POLL_SECONDS,
     ApiError,
@@ -98,26 +99,35 @@ async def _follow(client: SandboxClient, job: dict[str, Any]) -> str:
 
 async def _run(args: argparse.Namespace) -> int:
     async with SandboxClient() as client:
-        if args.command == "upload":
-            job = await client.upload_image(args.archive, upload_id=args.resume)
-            print(await _follow(client, job))
-        elif args.command == "import":
-            print(await _follow(client, await client.import_image(args.reference)))
-        elif args.command == "status":
-            job = await client.image_job(args.job_id)
-            _say(f"import job {job['id']}: {_progress(job)}")
-            if job["state"] == "failed":
-                raise ImageJobFailed(job)
-            if job["state"] == "admitted":
-                print(job.get("reference") or "")
-        elif args.command == "list":
-            for row in await client.list_images():
-                reference = f"{row.get('repository')}@{row.get('manifest_digest')}"
-                print(f"{row.get('import_id', '-')}\t{row.get('visibility') or '-'}\t{reference}")
-        else:
-            await client.delete_image(args.import_id)
-            _say(f"deleted {args.import_id}")
+        try:
+            await _command(args, client)
+        except ApiError as exc:
+            if exc.status == 401:
+                exc.message = hints.refused(exc, client)
+            raise
     return 0
+
+
+async def _command(args: argparse.Namespace, client: SandboxClient) -> None:
+    if args.command == "upload":
+        job = await client.upload_image(args.archive, upload_id=args.resume)
+        print(await _follow(client, job))
+    elif args.command == "import":
+        print(await _follow(client, await client.import_image(args.reference)))
+    elif args.command == "status":
+        job = await client.image_job(args.job_id)
+        _say(f"import job {job['id']}: {_progress(job)}")
+        if job["state"] == "failed":
+            raise ImageJobFailed(job)
+        if job["state"] == "admitted":
+            print(job.get("reference") or "")
+    elif args.command == "list":
+        for row in await client.list_images():
+            reference = f"{row.get('repository')}@{row.get('manifest_digest')}"
+            print(f"{row.get('import_id', '-')}\t{row.get('visibility') or '-'}\t{reference}")
+    else:
+        await client.delete_image(args.import_id)
+        _say(f"deleted {args.import_id}")
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -1585,6 +1585,29 @@ async def test_a_failed_sets_read_is_a_retryable_pre_start_fault(chutes_env, tmp
     assert chutes_env.calls("POST", "/v1/sandboxes") == []
 
 
+async def test_a_wrong_token_is_a_refusal_not_a_retryable_fault(
+    chutes_env, tmp_path, monkeypatch
+) -> None:
+    """Through the catalog read and through the create: neither looks retryable to Harbor's
+    ``--retry-include ChutesPlatformFault``."""
+    monkeypatch.setenv("CHUTES_SANDBOX_TOKEN", "vsbx1.canary")
+    for name, kwargs in (("regex-log", {"catalog_set": "terminal-bench-2"}), ("a", {})):
+        with pytest.raises(ChutesRequestError) as info:
+            await _named_env(tmp_path, name, **kwargs).start(force_build=False)
+        assert info.value.error_code == "unauthorized" and not info.value.retryable
+        assert "does not accept the token in CHUTES_SANDBOX_TOKEN" in info.value.message
+        assert "canary" not in str(info.value)
+    assert not chutes_env.sandboxes
+
+
+async def test_a_refused_image_names_the_import_command(chutes_env, tmp_path) -> None:
+    chutes_env.faults.create_refusal["python:3.12-slim"] = (400, "image_not_allowed")
+    with pytest.raises(ChutesRequestError) as info:
+        await _named_env(tmp_path, "a").start(force_build=False)
+    command = "python -m chutes_sandboxes.images import docker.io/library/python:3.12-slim"
+    assert info.value.error_code == "image_not_allowed" and command in info.value.message
+
+
 async def test_catalog_set_refuses_a_task_list_its_statement_does_not_sign(
     chutes_env, tmp_path
 ) -> None:

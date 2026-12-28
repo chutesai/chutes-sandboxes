@@ -1,9 +1,9 @@
 """The ``/v1`` client (SL-01, SL-02, SL-03, SL-04).
 
-- **Base URL**: explicit, else ``CHUTES_SANDBOX_URL``, without ``/v1``: the site origin, or the
-  origin followed by the path prefix the site serves the API under (``https://<site>/<prefix>``;
-  every request keeps the prefix, as httpx joins ``base_url`` and the route); the hosted runner
-  uses its configured private listener with ``ca_bundle``.
+- **Base URL**: explicit, else ``CHUTES_SANDBOX_URL``, without ``/v1``: the address the site
+  serves the API at, with its path prefix (``https://vms.chutes.ai/api/sandbox``; every request
+  keeps the prefix, as httpx joins ``base_url`` and the route); the hosted runner uses its
+  configured private listener with ``ca_bundle``.
 - **Idempotency**: one ``Idempotency-Key`` per logical operation, reused on every resend; exec
   carries a client-chosen ``exec_id``.
 - **Resends**: a connect error before any byte was sent -> any request; an envelope
@@ -129,6 +129,7 @@ from chutes_sandboxes.credentials import (
     URL_ENV,
     CredentialHolder,
     active_bearer,
+    bearer_name,
     capacity_wait_from_environ,
 )
 from chutes_sandboxes.credentials import capacity_wait_seconds as parse_capacity_wait
@@ -1653,6 +1654,10 @@ class SandboxClient:
 
     def __repr__(self) -> str:
         return f"SandboxClient(base_url={self.base_url!r})"
+
+    def bearer_name(self) -> str | None:
+        """The variable this client's bearer comes from (``credentials.bearer_name``)."""
+        return bearer_name(self._holder, self._environ)
 
     @property
     def recorder(self) -> CallRecorder | None:

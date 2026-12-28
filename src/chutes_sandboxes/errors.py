@@ -261,6 +261,23 @@ def make_failure(
     return cls(error_code, message, sandbox_id=sandbox_id, request_id=request_id)
 
 
+def retyped(
+    err: ChutesSandboxError, classes: dict[str, type[ChutesSandboxError]]
+) -> ChutesSandboxError:
+    """``err`` as ``classes``' type of its name (the verifiers-flavoured subclasses); ``err``
+    itself when it is one already or has no type there."""
+    cls = classes.get(type(err).__name__)
+    if cls is None or isinstance(err, cls):
+        return err
+    return cls(
+        err.error_code,
+        err.message,
+        sandbox_id=err.sandbox_id,
+        request_id=err.request_id,
+        details=err.details,
+    )
+
+
 # A sandbox whose view or signed session names another boundary than the
 # one asked for is closed before its first use, and that is a pre-start ``ChutesPlatformFault``
 # whatever the agent's flag says: nothing has run in the sandbox, and nothing a candidate does can

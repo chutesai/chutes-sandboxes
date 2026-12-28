@@ -15,7 +15,6 @@ import pytest
 from verifiers.v1.errors import SandboxError
 
 from chutes_sandboxes import archives
-from chutes_sandboxes import runtime as rt
 from chutes_sandboxes.archives import UPLOAD_BODY_MAX_BYTES
 from chutes_sandboxes.errors import ChutesRequestError
 from chutes_sandboxes.runtime import ChutesConfig, ChutesRuntime
@@ -145,10 +144,10 @@ def test_the_plain_edge_is_30_mib_minus_1536_bytes() -> None:
     30 MiB - 1,536 B (one header block and two end blocks) and is exactly the cap; one byte more
     goes gzip."""
     assert UPLOAD_BODY_MAX_BYTES == 30 * MiB == 31_457_280
-    directory, body = rt.write_archive("/workspace/db.sqlite", bytes(30 * MiB - 1536))
+    directory, body = archives.write_archive("/workspace/db.sqlite", bytes(30 * MiB - 1536))
     assert directory == "/workspace" and len(body) == UPLOAD_BODY_MAX_BYTES
     assert _ends_at_its_end_blocks(body)
-    _directory, gz = rt.write_archive("/workspace/db.sqlite", bytes(30 * MiB - 1535))
+    _directory, gz = archives.write_archive("/workspace/db.sqlite", bytes(30 * MiB - 1535))
     plain = gzip.decompress(gz)
     assert len(plain) > UPLOAD_BODY_MAX_BYTES and _ends_at_its_end_blocks(plain)
 
@@ -156,7 +155,7 @@ def test_the_plain_edge_is_30_mib_minus_1536_bytes() -> None:
 def test_an_incompressible_body_over_the_cap_is_payload_too_large() -> None:
     """One byte past the plain edge, incompressible data fits neither plain nor gzip."""
     with pytest.raises(ChutesRequestError) as info:
-        rt.write_archive("/workspace/db.sqlite", os.urandom(30 * MiB - 1535))
+        archives.write_archive("/workspace/db.sqlite", os.urandom(30 * MiB - 1535))
     assert info.value.error_code == "payload_too_large"
 
 
@@ -208,7 +207,7 @@ def test_the_expanded_cap_counts_the_whole_archive(monkeypatch, path) -> None:
 
 def test_a_path_without_a_name_is_refused() -> None:
     with pytest.raises(ChutesRequestError) as info:
-        rt.write_archive("/", b"x")
+        archives.write_archive("/", b"x")
     assert info.value.error_code == "invalid_request"
 
 
