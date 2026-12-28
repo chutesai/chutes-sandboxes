@@ -2,8 +2,8 @@
 
 The adapters, ``Sandbox`` and ``python -m chutes_sandboxes.images`` raise or print these texts
 beside the API's own code. They name variables, hosts, images and commands, never the value of a
-credential. This module makes no request; ``plans.refusal_text`` has the texts for a refused
-egress plan.
+credential, nor the sandbox API's address, in which a token or a password may stand. This module
+makes no request; ``plans.refusal_text`` has the texts for a refused egress plan.
 """
 
 from __future__ import annotations
@@ -13,9 +13,11 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 from urllib.parse import urlsplit
 
+import httpx
+
 from chutes_sandboxes import plans
-from chutes_sandboxes.client import ApiError, SandboxClient, TransportFailure
-from chutes_sandboxes.credentials import TOKEN_ENV, URL_ENV
+from chutes_sandboxes.client import EDGE_BLOCKED, ApiError, SandboxClient, TransportFailure
+from chutes_sandboxes.credentials import BEARER_START, TOKEN_ENV, URL_ENV
 from chutes_sandboxes.reference import InvalidReference, Reference
 from chutes_sandboxes.reference import parse as parse_reference
 
@@ -30,16 +32,39 @@ OWN_PREFIX = "sandbox/"
 IMPORT_REGISTRIES = ("docker.io", "ghcr.io")
 # The statuses with which the API refuses a request before a sandbox exists.
 REQUEST_STATUSES = frozenset({400, 401, 403, 409, 413})
+# How a message names the sandbox API's address.
+ADDRESS = f"the sandbox API's address ({URL_ENV}, or the one given in its place)"
 # How many image names one message lists.
 IMAGES_NAMED = 8
 
 
 def token_page(base_url: str) -> str:
-    """The page of the site at ``base_url`` that makes a token."""
-    parts = urlsplit(base_url)
-    if parts.netloc and parts.path.rstrip("/") == SITE_API_PATH:
-        return f"{parts.scheme}://{parts.netloc}{TOKEN_PAGE}"
+    """The page that makes a token: vms.chutes.ai's when ``base_url`` is its sandbox API."""
+    if base_url.rstrip("/") == SITE_API_URL:
+        return SITE_API_URL.removesuffix(SITE_API_PATH) + TOKEN_PAGE
     return "your site's token page"
+
+
+def address_problem(value: str) -> str | None:
+    """Why ``value`` is not a sandbox API's address, as the end of a sentence that begins with
+    where it was given; ``None`` for one that can be used."""
+    if not isinstance(value, str):
+        return "is not an http(s) address"
+    if BEARER_START.search(value):
+        return "holds a token, not an address"
+    try:
+        parts, url = urlsplit(value), httpx.URL(value)
+    except (ValueError, httpx.InvalidURL):
+        return "is not an http(s) address"
+    if "@" in parts.netloc:
+        return "holds a user name or a password, and a sandbox API takes neither"
+    if url.scheme not in ("http", "https") or not url.host or any(c.isspace() for c in value):
+        return "is not an http(s) address"
+    if parts.query or parts.fragment:
+        return "goes on after its path: leave out the ? or # and what follows"
+    if parts.path.rstrip("/").endswith("/v1"):
+        return "ends in /v1: leave that off"
+    return None
 
 
 def _short(reference: Reference) -> str:
@@ -99,47 +124,53 @@ def refused(exc: ApiError, client: SandboxClient, *, image: str | None = None) -
         name = client.bearer_name()
         given = f"the token in {name}" if name else "the token it was given"
         return (
-            f"{client.base_url} does not accept {given}: it is mistyped, expired or revoked. "
-            f"Create one at {token_page(client.base_url)} and set {name or TOKEN_ENV} to it"
+            f"the sandbox API does not accept {given}: it is mistyped, expired or revoked, or "
+            f"another site made it. Create one at {token_page(client.base_url)} and set "
+            f"{name or TOKEN_ENV} to it"
         )
     if exc.error_code == "egress_policy_invalid" and exc.details.get("reason"):
         return plans.refusal_text(exc.details["reason"], exc.details.get("path"))
     if exc.error_code == "image_not_allowed" and image is not None:
         return unknown_image(image)
-    return exc.message
+    return exc.message or f"the sandbox API refused the request with status {exc.status}"
 
 
-def no_api(exc: ApiError, client: SandboxClient) -> str:
-    """The text for a 404 to a route every sandbox API has: the base URL is another address."""
+def api_answered(exc: ApiError) -> bool:
+    """Whether the error reply was the sandbox API's own: JSON with an ``error_code``. A proxy or
+    another web server answers without one."""
+    return exc.error_code not in (EDGE_BLOCKED, f"http_{exc.status}")
+
+
+def another_server(status: int) -> str:
+    """The text for an error reply that was not the sandbox API's own."""
     return (
-        f"{client.base_url} is not a sandbox API's address (it answered {exc.status}). Set "
-        f"{URL_ENV} to your site's, without /v1; on vms.chutes.ai it is {SITE_API_URL}"
+        f"status {status}, and not from a sandbox API. If it stays, check {ADDRESS}: your site's, "
+        f"without /v1; on vms.chutes.ai it is {SITE_API_URL}"
     )
 
 
-def unreachable(reason: str, client: SandboxClient) -> str:
+def unreachable(reason: str) -> str:
     """The text for a request that got no usable answer."""
-    return (
-        f"no usable answer from {client.base_url} ({reason}). Check the address in {URL_ENV} and "
-        "this machine's network, then try again"
-    )
+    return f"no usable answer ({reason}). Check {ADDRESS} and this machine's network, and try again"
 
 
 def failed_read(
     exc: ApiError | TransportFailure, read: str, client: SandboxClient
 ) -> tuple[bool, str, str]:
-    """A read before the create that failed: whether the site refused it, the error code and the
-    text. The site's refusal (of the token, above all) and a base URL without the API (404) are
-    refusals: sent again, they would answer the same. Anything else is a fault to try again."""
+    """A read before the create that failed: whether the sandbox API refused it, the error code and
+    the text. A 401, and a refusal in the API's own form, answer the same when sent again.
+    Anything else is a fault to try again: a proxy's 403 or 404 passes."""
+    failed = f"{read} failed before the create"
     if isinstance(exc, TransportFailure):
-        text = f"{read} failed before the create: {unreachable(exc.reason, client)}"
-        return False, "transport_error", text
-    if exc.status in REQUEST_STATUSES:
+        return False, "transport_error", f"{failed}: {unreachable(exc.reason)}"
+    if exc.status == 401:
         return True, exc.error_code, refused(exc, client)
-    if exc.status == 404:
-        return True, exc.error_code, no_api(exc, client)
-    text = f"{read} failed before the create" + (f": {exc.message}" if exc.message else "")
-    return False, exc.error_code, text
+    if not api_answered(exc):
+        text = exc.message or another_server(exc.status)
+        return False, exc.error_code, f"{failed}: {text}"
+    if exc.status in REQUEST_STATUSES or exc.status == 404:
+        return True, exc.error_code, refused(exc, client)
+    return False, exc.error_code, f"{failed}: {exc.message or f'status {exc.status}'}"
 
 
 # What a program prints when the sandbox's resolver answers no name: glibc and musl, curl and

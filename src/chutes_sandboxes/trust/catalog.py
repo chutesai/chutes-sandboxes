@@ -54,7 +54,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from chutes_sandboxes.canonical import canonical_bytes
-from chutes_sandboxes.credentials import URL_ENV
+from chutes_sandboxes.credentials import BEARER_START, URL_ENV
 from chutes_sandboxes.trust.roots import ENVIRONMENTS as ENVIRONMENTS
 from chutes_sandboxes.trust.roots import PUBLISHER_FILES as PUBLISHER_FILES
 from chutes_sandboxes.trust.roots import builtin_catalog_key
@@ -377,10 +377,14 @@ def origin_of(url: str) -> str:
         parts = urlsplit(url.strip())
         port = parts.port
     except (AttributeError, ValueError):
-        raise StatementError(f"{url!r} is not a URL") from None
+        raise StatementError(f"{URL_ENV} or {AUDIENCE_ENV} is not a URL") from None
     scheme, host = parts.scheme.lower(), parts.hostname
     if not scheme or not host:
-        raise StatementError(f"{url!r} has no origin")
+        raise StatementError(
+            f"{URL_ENV} or {AUDIENCE_ENV} is not an address with a scheme and host"
+        )
+    if BEARER_START.match(host):
+        raise StatementError(f"{URL_ENV} or {AUDIENCE_ENV} holds a token, not an address")
     netloc = f"[{host}]" if ":" in host else host
     if port is not None and port != _DEFAULT_PORTS.get(scheme):
         netloc = f"{netloc}:{port}"

@@ -39,6 +39,8 @@ MAX_CAPACITY_WAIT_SECONDS = 3600.0
 BEARER_GRAMMAR = re.compile(r"^[\x21-\x7E]{1,256}\Z")
 # The site's vms API key (its BE accepts it on the sandbox routes beside sandbox tokens).
 VMS_API_KEY = re.compile(r"cvk_[0-9a-f]{16}_[A-Za-z0-9_-]{43}")
+# The beginning of a sandbox token or a vms API key, in any case: a host name is lower-cased.
+BEARER_START = re.compile(r"vsbx1\.|cvk_[0-9a-f]", re.IGNORECASE)
 SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSWORD", re.IGNORECASE)
 AMBIENT_FLOOR = 8
 # Harbor's template pattern (hb:utils/env.py:4, 0.24.0 and 0.25.0); a pinned test asserts equality.
@@ -84,17 +86,21 @@ class CredentialHolder:
         self._lock = threading.Lock()
         self._token: _Secret | None = None
         self._extra: list[_Secret] = []
+        self.source: str | None = None
 
-    def set_token(self, token: str) -> None:
+    def set_token(self, token: str, *, source: str | None = None) -> None:
+        """``source``: the variable the token was read from, if any, which messages name."""
         if not BEARER_GRAMMAR.match(token):
             raise BearerUnavailable("bearer does not match the SL-03 grammar")
         with self._lock:
             self._token = _Secret(token)
+            self.source = source
 
     def clear(self) -> None:
         with self._lock:
             self._token = None
             self._extra = []
+            self.source = None
 
     def token(self) -> str | None:
         with self._lock:
@@ -128,10 +134,11 @@ def environ_bearer(environ: Mapping[str, str] | None = None) -> str | None:
 def bearer_name(
     holder: CredentialHolder | None = None, environ: Mapping[str, str] | None = None
 ) -> str | None:
-    """The variable the active bearer comes from, or ``None`` when the holder gives it or there is
-    none."""
-    if (HOLDER if holder is None else holder).token() is not None:
-        return None
+    """The variable the active bearer comes from: the holder's ``source``, else the environment's.
+    ``None`` when a holder was given it without one, or there is no bearer."""
+    holder = HOLDER if holder is None else holder
+    if holder.token() is not None:
+        return holder.source
     source = os.environ if environ is None else environ
     return next((name for name in (TOKEN_ENV, KEY_ENV) if source.get(name)), None)
 

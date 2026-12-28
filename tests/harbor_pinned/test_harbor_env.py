@@ -1600,6 +1600,22 @@ async def test_a_wrong_token_is_a_refusal_not_a_retryable_fault(
     assert not chutes_env.sandboxes
 
 
+@pytest.mark.parametrize("status", [403, 404, 409])
+async def test_a_refusal_that_is_not_the_apis_own_may_be_tried_again(
+    chutes_env, tmp_path, status
+) -> None:
+    """Harbor's ``--retry-include ChutesPlatformFault`` starts such a trial again; as a refusal it
+    would count as a 0."""
+    from chutes_sandboxes.errors import ChutesPlatformFault
+
+    chutes_env.faults.bare_status_once[("GET", "/v1/sets")] = [status] * 9
+    env = _named_env(tmp_path, "regex-log", catalog_set="terminal-bench-2")
+    env._client_or_new().backoff_base = 0.0
+    with pytest.raises(ChutesPlatformFault, match=f"status {status}.*CHUTES_SANDBOX_URL"):
+        await env.start(force_build=False)
+    assert not chutes_env.sandboxes
+
+
 async def test_a_refused_image_names_the_import_command(chutes_env, tmp_path) -> None:
     chutes_env.faults.create_refusal["python:3.12-slim"] = (400, "image_not_allowed")
     with pytest.raises(ChutesRequestError) as info:

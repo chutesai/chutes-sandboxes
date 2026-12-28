@@ -1855,16 +1855,16 @@ async def test_a_wrong_token_is_a_refusal_not_a_retryable_fault(chutes_env, monk
     assert chutes_env.calls("POST", "/v1/sandboxes") == [] and runtime.sandbox_id is None
 
 
-async def test_an_address_without_the_api_is_a_refusal_that_names_the_right_one(
-    chutes_env,
-) -> None:
-    chutes_env.faults.bare_status_once[("GET", "/v1/sets")] = [404] * 9
+@pytest.mark.parametrize("status", [403, 404, 409])
+async def test_a_refusal_that_is_not_the_apis_own_may_be_tried_again(chutes_env, status) -> None:
+    chutes_env.faults.bare_status_once[("GET", "/v1/sets")] = [status] * 9
     runtime = ChutesRuntime(ChutesConfig(allow=[]))
     runtime._client_or_new().backoff_base = 0.0
-    with pytest.raises(ChutesRequestError) as info:
+    with pytest.raises(ChutesPlatformFault) as info:
         await runtime.start()
-    assert not info.value.retryable
+    assert info.value.retryable and "CHUTES_SANDBOX_URL" in info.value.message
     assert "https://vms.chutes.ai/api/sandbox" in info.value.message
+    assert chutes_env.calls("POST", "/v1/sandboxes") == []
 
 
 async def test_an_unknown_image_names_the_import_command_and_the_ready_images(chutes_env) -> None:

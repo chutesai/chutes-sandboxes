@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from chutes_sandboxes import hints, plans
-from chutes_sandboxes.client import ApiError, SandboxClient, TransportFailure
+from chutes_sandboxes.client import EDGE_BLOCKED, ApiError, SandboxClient, TransportFailure
 from chutes_sandboxes.reference import parse
 
 SITE = "https://vms.chutes.ai/api/sandbox"
@@ -27,33 +27,69 @@ def _row(source: str | None, repository: str = "sandbox/x", char: str = "1") -> 
 @pytest.mark.parametrize("name", ["CHUTES_SANDBOX_TOKEN", "CHUTES_VMS_API_KEY"])
 def test_a_refused_token_names_its_variable_and_the_token_page(name) -> None:
     text = hints.refused(ApiError(401, "unauthorized", "Sign in to continue."), _client(name=name))
-    assert f"{SITE} does not accept the token in {name}" in text
+    assert f"the sandbox API does not accept the token in {name}" in text
     assert "https://vms.chutes.ai/sandboxes/token/" in text and f"set {name} to it" in text
     assert TOKEN not in text
 
 
-def test_the_token_page_is_named_only_for_an_address_that_has_one() -> None:
+def test_the_token_page_is_named_only_for_the_site_that_is_known() -> None:
     assert hints.token_page(SITE + "/") == "https://vms.chutes.ai/sandboxes/token/"
-    assert hints.token_page("http://127.0.0.1:8080") == "your site's token page"
+    for other in ("http://127.0.0.1:8080", "https://user:canary@vms.chutes.ai/api/sandbox"):
+        assert hints.token_page(other) == "your site's token page"
+
+
+@pytest.mark.parametrize(
+    ("address", "problem"),
+    [
+        (SITE, None),
+        (SITE + "/", None),
+        ("http://127.0.0.1:8080", None),
+        ("vms.chutes.ai", "is not an http"),
+        ("ftp://vms.chutes.ai", "is not an http"),
+        ("https://", "is not an http"),
+        ("https://[::1", "is not an http"),
+        ("https://vms.chutes.ai/api sandbox", "is not an http"),
+        (SITE + "/v1", "ends in /v1"),
+        (SITE + "?key=canary", "goes on after its path"),
+        (SITE + "#canary", "goes on after its path"),
+        ("https://user:canary@vms.chutes.ai/api/sandbox", "a user name or a password"),
+        ("https://canary@vms.chutes.ai", "a user name or a password"),
+        ("vsbx1.canary", "holds a token"),
+        ("https://VSBX1.canary/", "holds a token"),
+        ("cvk_0123456789abcdef_canary", "holds a token"),
+    ],
+)
+def test_an_address_that_cannot_be_used_is_told_without_its_value(address, problem) -> None:
+    text = hints.address_problem(address)
+    assert (text is None) if problem is None else (text is not None and problem in text)
+    assert "canary" not in str(text)
 
 
 @pytest.mark.parametrize(
     ("exc", "refused", "says"),
     [
         (ApiError(401, "unauthorized"), True, "does not accept the token"),
+        (ApiError(401, "http_401"), True, "does not accept the token"),
         (ApiError(403, "forbidden", "This key may not."), True, "This key may not."),
-        (ApiError(404, "http_404"), True, f"is not a sandbox API's address.*{SITE}"),
+        (ApiError(403, "forbidden"), True, "refused the request with status 403"),
+        (ApiError(404, "not_found", "Not found."), True, "Not found."),
+        (ApiError(403, "http_403"), False, f"status 403, and not from a sandbox API.*{SITE}"),
+        (ApiError(404, "http_404"), False, f"status 404, and not from a sandbox API.*{SITE}"),
+        (ApiError(409, "http_409"), False, "status 409, and not from a sandbox API"),
+        (ApiError(403, EDGE_BLOCKED, "The firewall refused it."), False, "The firewall refused"),
         (ApiError(500, "internal_error", "Try again."), False, "GET /v1/sets failed.*Try again"),
-        (ApiError(503, "edge_api_not_open"), False, "GET /v1/sets failed"),
+        (ApiError(503, "edge_api_not_open"), False, "GET /v1/sets failed.*status 503"),
         (TransportFailure("connect failed: ConnectError", sent=False), False, "CHUTES_SANDBOX_URL"),
     ],
 )
 def test_a_failed_read_is_a_refusal_only_when_the_site_answered_with_one(
     exc, refused, says
 ) -> None:
-    was, code, text = hints.failed_read(exc, "GET /v1/sets", _client())
+    address = "https://user:canary@sandbox.test"
+    was, code, text = hints.failed_read(exc, "GET /v1/sets", _client(address))
     assert was is refused and code == getattr(exc, "error_code", "transport_error")
     pytest.raises(ValueError, _raise, text).match(says)
+    assert "canary" not in text
 
 
 def _raise(text: str) -> None:

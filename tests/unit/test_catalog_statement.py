@@ -370,6 +370,17 @@ def test_a_mistyped_host_is_pointed_at_the_address_variable(monkeypatch) -> None
     assert "correct CHUTES_SANDBOX_URL (this client knows https://vms.chutes.ai)" in str(info.value)
 
 
+@pytest.mark.parametrize(
+    "address",
+    ["vsbx1.canary", "https://vsbx1.canary/", "user:canary@site.test", "https://a:canary"],
+)
+def test_an_address_that_is_none_is_refused_without_its_value(monkeypatch, address) -> None:
+    _no_trust_variables(monkeypatch)
+    with pytest.raises(tc.StatementError, match="CHUTES_SANDBOX_URL") as info:
+        tc.catalog_trust(address)
+    assert "canary" not in str(info.value)
+
+
 def test_an_environment_without_a_built_in_key_is_refused(monkeypatch) -> None:
     """Every environment carries a built-in key from client 0.3.10; one without (simulated by
     removing vms's row) is refused, naming the variable that supplies the key."""
