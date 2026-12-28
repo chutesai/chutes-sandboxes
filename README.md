@@ -55,12 +55,15 @@ fails raises an exception: do not use what that sandbox gave you.
 - Ctrl-C deletes the sandbox and leaves the check out. A later `close()` raises, because nothing
   was checked.
 - A sandbox you leave open is deleted and checked when the program ends, but a failed check is only
-  logged by then: the exit status stays. A program that a signal ends, such as SIGTERM, deletes
-  nothing: the sandbox ends by itself two hours after its start, which is its limit in any case.
+  logged by then: the exit status stays.
+- Use `with` or `close()` in a `multiprocessing` worker started by `fork` or `forkserver`, a
+  `ProcessPoolExecutor`'s among them: one it leaves open is neither deleted nor logged. A program
+  that a signal ends, such as SIGTERM, deletes nothing either. Such a sandbox ends by itself two
+  hours after its start, which is its limit in any case.
 - It starts in a few seconds when a machine is ready. Otherwise it waits for one, which takes a
   minute or two; after ten minutes without one it raises `ChutesPlatformFault`.
-- It works in a notebook as in a script. It belongs to the process that created it: a forked
-  process creates its own.
+- It works in a notebook as in a script; for each `asyncio.run(...)` on this page, write `await ...`
+  there. It belongs to the process that created it: a forked process creates its own.
 - `id` names the sandbox. Its evidence is ready once its machine is deleted, about half a minute
   after `close()`; until then the download is refused with 409 `evidence_not_final`.
   `asyncio.run(SandboxClient().download_evidence(f"/v1/sandboxes/{sandbox.id}/evidence",

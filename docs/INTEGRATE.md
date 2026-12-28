@@ -67,9 +67,10 @@ The five steps of the site's Start page, each with the section that details it:
   `tee_mismatch`, or `ChutesPlatformFault` with the same code if the candidate never started).
   An attestation view that cannot be read for the TEE check is `verdict_unbound`. The start checks
   the signed session when the attestation is verified by then, and it is not read again. A sandbox
-  whose attestation is not verified by then is used all the same, and fails here. Stop the
-  runtime before you accept a sample: its exception then replaces a success, so no sample is
-  accepted without terminal evidence.
+  in a shared VM is never used before that. One in an Isolated VM whose attestation is not verified
+  by then is used all the same: this check reads its session, and fails unless the attestation is
+  verified by the end. Stop the runtime before you accept a sample: its exception then replaces a
+  success, so no sample is accepted without terminal evidence.
 - **Where the start falls.** A `ChutesConfig` without `setup_allow` has no setup phase: the
   candidate counts as started at `begin`. With `setup_allow`, call `advance("agent")` after
   setup, so a task-setup failure stays pre-start. In Harbor 0.25.0 and 0.24.0, the start is
