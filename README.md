@@ -47,7 +47,8 @@ checked, and a check that fails raises an exception.
   run in.
 - `close()` deletes the sandbox where a `with` block does not fit. An exception, Ctrl-C and the
   end of the program delete it too, and it lives for two hours at most.
-- It starts in a few seconds when a machine is ready, and in about a minute when one has to boot.
+- It starts in a few seconds when a machine is ready. Otherwise it waits for one, which takes a
+  minute or two; after ten minutes without one it raises `ChutesPlatformFault`.
 - It works in a notebook as in a script.
 
 ## Allow the network
