@@ -76,7 +76,7 @@ CREATE_REQUEST_SECONDS = 30  # r: SL-01's 30 s create bound (the API's create de
 GRADER_START_SECONDS = 1200  # g: harbor_run.START_BUDGET_SEC (grader wait; agent start floor)
 SETUP_SECONDS = 360  # u: harbor_run.TERMINUS_SETUP_SEC (Harbor agents/base.py:59)
 FINALIZE_ALLOWANCE_SECONDS = 600  # harbor_run.FINALIZE_ALLOWANCE_SEC
-# A session's start: capacity wait 600 + create request 30 + runtime.START_BUDGET_SEC 960 + one
+# A session's start: capacity wait 600 + create request 30 + lifecycle.START_BUDGET_SEC 960 + one
 # 60 s mkdir.
 SESSION_START_SECONDS = 1650
 MODEL_CALL_DEADLINE_SECONDS = 540  # gate.CALL_DEADLINE

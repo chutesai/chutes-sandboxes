@@ -429,7 +429,7 @@ def test_phase_constants_match_the_code_that_enforces_them():
     both environments check it)."""
     runner = REPO_ROOT / "runners" / "chutes_sandboxes_runner"
     client = _constants(REPO_ROOT / "src" / "chutes_sandboxes" / "client.py")
-    runtime = _constants(REPO_ROOT / "src" / "chutes_sandboxes" / "runtime.py")
+    lifecycle = _constants(REPO_ROOT / "src" / "chutes_sandboxes" / "lifecycle.py")
     harbor = _constants(runner / "harbor_run.py")
     child = _constants(runner / "child.py")
     gate = _constants(runner / "gate.py")
@@ -446,7 +446,7 @@ def test_phase_constants_match_the_code_that_enforces_them():
     assert (
         b.SESSION_START_SECONDS
         == b.phase_budgets()["session_start"]
-        == (b.CAPACITY_WAIT_SECONDS + b.CREATE_REQUEST_SECONDS + runtime["START_BUDGET_SEC"] + 60)
+        == (b.CAPACITY_WAIT_SECONDS + b.CREATE_REQUEST_SECONDS + lifecycle["START_BUDGET_SEC"] + 60)
     )
 
 
