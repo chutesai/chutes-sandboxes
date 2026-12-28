@@ -121,10 +121,10 @@ def _terminal_problem(transcript: Mapping[str, Any], attestation: Mapping[str, A
     """What the final view of a deleted sandbox lacks."""
     if transcript.get("state") != "complete":
         state = transcript.get("state") or "unreadable"
-        return f"the deleted sandbox's transcript is {state}, not complete"
+        return f"the deleted sandbox's transcript is not complete (its state: {state})"
     if attestation.get("state") != "verified":
         state = attestation.get("state") or "unreadable"
-        return f"the deleted sandbox's attestation is {state}, not verified"
+        return f"the deleted sandbox's attestation is not verified (its state: {state})"
     return "the deleted sandbox's transcript does not hold every operation this client made"
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import _thread
 import asyncio
+import contextlib
 import functools
 import json
 import os
@@ -194,9 +195,21 @@ def test_the_sandbox_reaches_only_the_hosts_it_was_given(chutes_env, monkeypatch
 
 
 FINAL_FAILURES = [
-    ({"close_transcript": "incomplete"}, "transcript_incomplete", "transcript is incomplete"),
-    ({"close_transcript": "open"}, "transcript_incomplete", "transcript is open"),
-    ({"attestation": "failed"}, "verdict_unbound", "attestation is failed"),
+    (
+        {"close_transcript": "incomplete"},
+        "transcript_incomplete",
+        "transcript is not complete (its state: incomplete)",
+    ),
+    (
+        {"close_transcript": "open"},
+        "transcript_incomplete",
+        "transcript is not complete (its state: open)",
+    ),
+    (
+        {"attestation": "failed"},
+        "verdict_unbound",
+        "attestation is not verified (its state: failed)",
+    ),
 ]
 
 
@@ -558,6 +571,7 @@ def program(fake_stack, tmp_path, catalog_publisher_pem):
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
+                start_new_session=True,
             )
             try:
                 seen = ""
@@ -567,7 +581,8 @@ def program(fake_stack, tmp_path, catalog_publisher_pem):
                     during(process)
                 out, err = process.communicate(timeout=60)
             finally:
-                process.kill()
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(process.pid, signal.SIGKILL)  # a forked child that hangs, too
             return subprocess.CompletedProcess(process.args, process.returncode, seen + out, err)
 
         yield run
