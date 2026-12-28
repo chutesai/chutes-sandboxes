@@ -14,7 +14,8 @@ a sandbox's export offline.
 
 ``close()`` returns only when the final check passed. A failed one is logged as an error and raised,
 from ``SystemExit`` too; an exception of the caller's own stays the one raised, with a note. A check
-that Ctrl-C cut short is no pass: every later ``close()`` says that nothing was checked.
+that Ctrl-C cut short is no pass: every later ``close()`` says that nothing was checked. Each
+sandbox has one recorded outcome, and a ``close()`` after its end answers from it.
 
 The requests run on an event loop in a thread of their own, so ``Sandbox`` also works where the
 caller's thread already runs one, as a notebook's does. A sandbox belongs to the process that
@@ -31,16 +32,17 @@ import logging
 import math
 import os
 import signal
+import sys
 import threading
 import time
 import warnings
-from collections.abc import Buffer, Coroutine, Iterator, Sequence
-from dataclasses import dataclass
+from collections.abc import Buffer, Callable, Coroutine, Iterator, Sequence
+from dataclasses import dataclass, field
 from types import TracebackType
-from typing import Any, Self
+from typing import Any, Literal, Self
 
 from chutes_sandboxes import hints, plans
-from chutes_sandboxes.client import SandboxClient, address_problem, tee_from_environ
+from chutes_sandboxes.client import ApiError, SandboxClient, address_problem, tee_from_environ
 from chutes_sandboxes.credentials import (
     BEARER_GRAMMAR,
     HOLDER,
@@ -67,6 +69,10 @@ from chutes_sandboxes.lifecycle import (
 LOG = logging.getLogger("chutes_sandboxes.sandbox")
 # How often a waiting call wakes up: a platform whose lock waits ignore Ctrl-C sees it then.
 _WAKE_SECONDS = 0.5
+# The longest a call may take: none outlasts its sandbox, which ends two hours after its start.
+_CALL_SECONDS = DEFAULT_LIFETIME + 600.0
+# The longest a delete and a final check, which polls for two minutes, may take together.
+_CLOSE_SECONDS = 600.0
 # How long a started sandbox may take until its attestation reads ``verified``. The API reports a
 # sandbox as running once it has appraised it, so the first view reads so.
 ATTESTATION_WAIT_SECONDS = 60.0
@@ -140,6 +146,16 @@ class _Lifecycle(SandboxLifecycle):
         self._failure = self._failure or err
         return err
 
+    async def _api_failure(self, exc: Exception, *, read: str | None = None) -> ChutesSandboxError:
+        code = exc.error_code if isinstance(exc, ApiError) else "transport_error"
+        if not self._session_checked:  # the start: nothing runs before its check has passed
+            reason = f"status {exc.status}" if isinstance(exc, ApiError) else str(exc)
+            return self._unused(code, f"the sandbox could not be read while it started ({reason})")
+        if code == "sandbox_not_running":
+            await self._refresh_flag()
+            return self._fail(code, "the sandbox has ended and runs nothing more: create another")
+        return await super()._api_failure(exc, read=read)
+
     async def locate(self, path: str) -> str:
         """``path`` as the API takes it; a relative one is in the directory commands run in."""
         if not path.startswith("/") and self.workdir is None:
@@ -175,11 +191,6 @@ class _Lifecycle(SandboxLifecycle):
                 sandbox_id=self.sandbox_id,
             )
 
-    async def verdict(self) -> None:
-        """Raise a failure recorded while the sandbox was used, else hold the deleted sandbox to
-        its final transcript and attestation."""
-        await self._verdict()
-
     @property
     def gone(self) -> bool:
         """Whether no sandbox of this lifecycle is known to run."""
@@ -193,38 +204,27 @@ class _Lifecycle(SandboxLifecycle):
 
 
 class _Closed(Exception):
-    """A call that the closing of its sandbox refused or cut short."""
+    """A call without an answer: the closing of its sandbox refused it or cut it short, the loop
+    has stopped, or its time is up."""
 
 
+@dataclass
 class _Call[T]:
     """A coroutine on the portal's loop. ``ended`` has its outcome once it has ended, with whatever
     a cancel made it do first."""
 
-    def __init__(self) -> None:
-        self.ended: concurrent.futures.Future[T] = concurrent.futures.Future()
-        self.task: asyncio.Task[T] | None = None
-
-    def cancel(self) -> None:
-        if self.task is not None:
-            self.task.cancel()
-
-    def settle(self, task: asyncio.Task[T]) -> None:
-        if task.cancelled():
-            self.ended.set_exception(_Closed())
-        elif (error := task.exception()) is not None:
-            self.ended.set_exception(error)
-        else:
-            self.ended.set_result(task.result())
+    ended: concurrent.futures.Future[T] = field(default_factory=concurrent.futures.Future)
+    task: asyncio.Task[T] | None = None
 
 
 class _Portal:
     """An event loop in a daemon thread, and calls into it from synchronous code. ``_tasks`` and
-    ``_draining`` change in that thread alone."""
+    ``draining`` change in that thread alone."""
 
     def __init__(self) -> None:
         self._loop = InlineNamesLoop()
         self._tasks: set[asyncio.Task[Any]] = set()
-        self._draining = False
+        self.draining = False
         self._stopped = False
         self._stopping = threading.Lock()
         self._thread = threading.Thread(target=self._serve, name="chutes-sandbox", daemon=True)
@@ -235,14 +235,23 @@ class _Portal:
         try:
             self._loop.run_forever()
         finally:
+            with self._stopping:
+                self._stopped = True
             self._loop.close()
+
+    def _soon(self, step: Callable[[], object]) -> bool:
+        """Have the loop take ``step``; false when it has stopped."""
+        with self._stopping:
+            if not self._stopped:
+                self._loop.call_soon_threadsafe(step)
+            return not self._stopped
 
     def submit[T](self, coro: Coroutine[Any, Any, T], *, closing: bool = False) -> _Call[T]:
         """Start ``coro``. Once ``drain`` has begun, only the closing's own (``closing``) start."""
         call: _Call[T] = _Call()
 
         def begin() -> None:
-            if self._draining and not closing:
+            if self.draining and not closing:
                 refuse()
                 return
             call.task = self._loop.create_task(coro)
@@ -251,45 +260,55 @@ class _Portal:
 
         def end(task: asyncio.Task[T]) -> None:
             self._tasks.discard(task)
-            call.settle(task)
+            if (error := _Closed() if task.cancelled() else task.exception()) is not None:
+                call.ended.set_exception(error)
+            else:
+                call.ended.set_result(task.result())
 
         def refuse() -> None:
             coro.close()
             call.ended.set_exception(_Closed())
 
-        with self._stopping:
-            if not self._stopped:
-                self._loop.call_soon_threadsafe(begin)
-                return call
-        refuse()
+        if not self._soon(begin):
+            refuse()
         return call
 
     def call[T](self, coro: Coroutine[Any, Any, T], *, closing: bool = False) -> T:
-        """``coro``'s result. An exception raised here meanwhile (Ctrl-C) cancels it, waits for
-        what it does then (a killed command, a deleted sandbox) and is raised after."""
+        """``coro``'s result, or ``_Closed``. An exception raised here meanwhile (Ctrl-C) cancels
+        it, waits for what it does then (a killed command, a deleted sandbox) and is raised
+        after."""
         call = self.submit(coro, closing=closing)
         try:
-            self._wait(call)
-        except BaseException:
-            self._loop.call_soon_threadsafe(call.cancel)
-            self._wait(call)
+            self._wait(call, _CLOSE_SECONDS if closing else _CALL_SECONDS)
+        except BaseException as cut:
+            self.cancel(call)
+            if not isinstance(cut, _Closed):
+                with contextlib.suppress(_Closed):
+                    self._wait(call, _CLOSE_SECONDS)
             raise
         return call.ended.result()
 
-    @staticmethod
-    def _wait(call: _Call[Any]) -> None:
+    def cancel(self, call: _Call[Any]) -> None:
+        self._soon(lambda: call.task is not None and call.task.cancel())
+
+    def _wait(self, call: _Call[Any], seconds: float) -> None:
+        """Wait until ``call`` has ended, for ``seconds`` at most, and not for a loop that has
+        stopped: once the interpreter finalizes, no thread but the main one runs."""
+        ends = time.monotonic() + seconds
         while not call.ended.done():
+            if self._stopped or sys.is_finalizing() or time.monotonic() >= ends:
+                raise _Closed
             concurrent.futures.wait([call.ended], timeout=_WAKE_SECONDS)
 
     async def drain(self, closing: asyncio.Task[Any] | None) -> None:
         """Take no further call, cancel the running ones and wait until each has ended;
         ``closing`` is the task that waits."""
-        self._draining = True
+        self.draining = True
         others = {task for task in self._tasks if task is not closing}
         for task in others:
             task.cancel()
-        if others:
-            await asyncio.wait(others)
+        if others and (await asyncio.wait(others, timeout=_CLOSE_SECONDS))[1]:
+            raise _Closed
 
     @property
     def busy(self) -> bool:
@@ -298,15 +317,16 @@ class _Portal:
 
     def close(self) -> None:
         with self._stopping:
-            self._stopped = True
-            self._loop.call_soon_threadsafe(self._loop.stop)
+            if not self._stopped:
+                self._stopped = True
+                self._loop.call_soon_threadsafe(self._loop.stop)
         self._thread.join(timeout=10)
 
 
-# The sandboxes not known to be deleted, each with its portal still open.
+# The sandboxes that are not finished: in use, or not known to be deleted.
 _OPEN: set[Sandbox] = set()
-# How long the end of the program waits for all their deletes together.
-_EXIT_WAIT_SECONDS = 60.0
+# How long the end of the program waits for all of them together, then for the deletes alone.
+_EXIT_SECONDS, _EXIT_DELETE_SECONDS = 180.0, 60.0
 
 
 @contextlib.contextmanager
@@ -326,8 +346,9 @@ def _interrupts_noted() -> Iterator[list[int]]:
 
 @atexit.register
 def _close_open() -> None:
-    """Delete every sandbox this process left open, all at once, then check them. Ctrl-C ends the
-    checks and no delete. The exit status is decided before this runs, so a failure is logged."""
+    """Delete and check every sandbox this process left open, all at once, and record each outcome:
+    a ``close()`` still to come, such as a generator's, answers from it. Ctrl-C ends the checks and
+    no delete. The exit status is decided before this runs, so a failure is logged."""
     left = [sandbox for sandbox in list(_OPEN) if sandbox._pid == os.getpid()]
     if not left:
         return
@@ -341,26 +362,22 @@ def _close_open() -> None:
                     "Sandbox(...)` or close() to delete a sandbox as soon as you are done with it",
                     sandbox,
                 )
-        deletes = [
-            (sandbox, sandbox._portal.submit(sandbox._removal(), closing=True)) for sandbox in left
-        ]
-        concurrent.futures.wait([call.ended for _, call in deletes], timeout=_EXIT_WAIT_SECONDS)
-        checks = []
-        for sandbox, call in deletes:
-            if not call.ended.done() or call.ended.exception() is not None:
+        calls = [sandbox._portal.submit(sandbox._finish(), closing=True) for sandbox in left]
+        ends = time.monotonic() + _EXIT_SECONDS
+        while not (interrupts or time.monotonic() > ends or all(c.ended.done() for c in calls)):
+            time.sleep(0.05)
+        for sandbox, call in zip(left, calls, strict=True):
+            sandbox._portal.cancel(call)
+        concurrent.futures.wait([call.ended for call in calls], timeout=_EXIT_DELETE_SECONDS)
+        for sandbox, call in zip(left, calls, strict=True):
+            sandbox._outcome = sandbox._outcome or "unchecked"
+            _OPEN.discard(sandbox)
+            if not (call.ended.done() and sandbox._lifecycle.gone):
                 LOG.error(
                     "%r could not be deleted: it ends by itself two hours after its start", sandbox
                 )
-            elif not sandbox._skipped:
-                verdict = sandbox._lifecycle.verdict()
-                checks.append((sandbox, sandbox._portal.submit(verdict, closing=True)))
-        while not interrupts and any(not call.ended.done() for _, call in checks):
-            time.sleep(0.05)
-        for sandbox, call in checks:
-            if not call.ended.done():
-                LOG.error("%r: %s", sandbox, sandbox._unchecked())
-            elif (failed := call.ended.exception()) is not None:
-                LOG.error("%r: %s", sandbox, failed)
+            elif sandbox._outcome == "unchecked":
+                LOG.error("%r: %s", sandbox, sandbox._problem())
 
 
 def _refusal(message: str) -> ChutesRequestError:
@@ -444,8 +461,9 @@ def _file(path: str) -> str:
 class Sandbox:
     """A single-use sandbox in a confidential VM of its own, started here and deleted by
     ``close()`` or at the end of its ``with`` block, whatever ends it: an exception and Ctrl-C too.
-    One left open is deleted when the program ends. A program that a signal kills (SIGTERM, SIGKILL)
-    deletes nothing: its sandbox ends by itself two hours after its start.
+    One left open is deleted when the program ends. Nothing deletes it, and nothing is logged, when
+    a signal kills the program (SIGTERM, SIGKILL), or when a ``multiprocessing`` worker started by
+    ``fork`` or ``forkserver`` leaves it open: it ends by itself two hours after its start.
 
     ``image`` is a name such as ``python:3.12-slim`` or the reference of an image of yours.
     ``allow`` lists the host names the sandbox may reach on ports 80 and 443 (``pypi.org``,
@@ -478,29 +496,29 @@ class Sandbox:
             raise _refusal(str(exc)) from None
         self._pid = os.getpid()
         self._ending = threading.RLock()
-        self._closed = False
-        # The outcome of the final check: passed, failed, or skipped (Ctrl-C, or a failed start).
-        self._passed = self._skipped = False
-        self._failed: ChutesSandboxError | None = None
+        # How the sandbox ended: its final check passed, or failed with this error, or was left out
+        # or cut short. None while it is in use, and while its delete is still to be tried again.
+        self._outcome: Literal["passed", "unchecked"] | ChutesSandboxError | None = None
         self._portal = _Portal()
         _OPEN.add(self)
         try:
-            self._portal.call(self._lifecycle.start())
+            self._call(self._lifecycle.start())
         except BaseException as exc:
-            self._closed = self._skipped = True
+            self._outcome = "unchecked"
             try:
-                self._portal.call(self._removal(), closing=True)
+                self._delete()
             except ChutesSandboxError as failed:
-                LOG.error("%r: %s", self, failed)
                 exc.add_note(str(failed))
-            finally:
-                self._release()
             raise
 
     @property
     def id(self) -> str:
         """The sandbox's id, which names its evidence export."""
         return str(self._lifecycle.sandbox_id)
+
+    @property
+    def _closed(self) -> bool:
+        return self._outcome is not None or self._portal.draining
 
     def __repr__(self) -> str:
         image, state = self._lifecycle.config.image, "closed" if self._closed else "open"
@@ -516,11 +534,12 @@ class Sandbox:
         command still running after ``timeout`` seconds is stopped and exits 124; one ended by a
         signal exits 128 plus the signal's number. Each of ``stdout`` and ``stderr`` holds the
         first 16 MiB: ``stdout_truncated`` or ``stderr_truncated`` is true when there was more."""
+        self._require_open()
         argv = _argv(command)
         if timeout is not None and not (isinstance(timeout, int | float) and timeout > 0):
             raise _refusal("timeout is a number of seconds above 0")
         seconds = None if timeout is None else math.ceil(min(timeout, DEFAULT_LIFETIME))
-        result = self._use(self._lifecycle.execute(argv, {}, timeout=seconds))
+        result = self._call(self._lifecycle.execute(argv, {}, timeout=seconds))
         cut = [name for name in ("stdout", "stderr") if getattr(result, f"{name}_truncated")]
         if cut:
             warnings.warn(
@@ -535,6 +554,7 @@ class Sandbox:
     def write(self, path: str, data: str | Buffer) -> None:
         """Write ``data`` (bytes, or a string as UTF-8) to the file ``path``, with its directories.
         A relative path is in the directory commands run in."""
+        self._require_open()
         if isinstance(data, str):
             body = _utf8(data, "data")
         else:
@@ -542,11 +562,12 @@ class Sandbox:
                 body = bytes(memoryview(data))
             except TypeError:
                 raise _refusal("data is a string or bytes") from None
-        self._use(self._lifecycle.put(_file(path), body))
+        self._call(self._lifecycle.put(_file(path), body))
 
     def read(self, path: str) -> bytes:
         """The bytes of the file ``path``; a relative path is in the directory commands run in."""
-        return self._use(self._lifecycle.read(_file(path)))
+        self._require_open()
+        return self._call(self._lifecycle.read(_file(path)))
 
     def close(self) -> None:
         """Delete the sandbox, then check its final transcript and attestation. It returns only
@@ -578,56 +599,72 @@ class Sandbox:
                 error.add_note(f"while the sandbox was closed: {failed}")
 
     def _end(self, *, check: bool = True) -> None:
-        """Delete the sandbox and, with ``check``, hold it to its final transcript and attestation.
-        Returns only when that check has passed, now or before."""
-        with self._ending:
-            self._closed = True
-            if self._passed:
-                return
-            self._skipped = self._skipped or not check
+        """Delete the sandbox and, with ``check``, hold it to its final transcript and attestation,
+        unless that is done. Then answer from the recorded outcome: return when that check has
+        passed, else raise."""
+        if self in _OPEN and self._ending.acquire(timeout=2 * _CLOSE_SECONDS):
             try:
                 if self in _OPEN:
-                    self._portal.call(self._removal(), closing=True)
-                    if self._failed is None and not self._skipped:
-                        self._portal.call(self._lifecycle.verdict(), closing=True)
-                        self._passed = True
-                        return
-            except ChutesSandboxError as failed:
-                LOG.error("%r: %s", self, failed)
-                if self._lifecycle.gone:
-                    self._failed = failed
-                raise
-            except BaseException as cut:
-                self._skipped = True
-                unchecked = self._unchecked()
-                if isinstance(cut, SystemExit | GeneratorExit):
-                    raise unchecked from cut
-                cut.add_note(f"while the sandbox was closed: {unchecked}")
-                raise
+                    self._outcome = self._outcome or (None if check else "unchecked")
+                    self._delete()
             finally:
-                self._release()
-            raise self._failed or self._unchecked()
+                self._ending.release()
+        if (problem := self._problem()) is not None:
+            raise problem
 
-    async def _removal(self) -> None:
-        """End the calls still running, a create in flight among them, then delete the sandbox:
-        to its end, even if this is cancelled."""
+    def _delete(self) -> None:
+        """Wait for ``_finish``. A failed delete is raised: the next ``close()`` tries again."""
+        try:
+            self._portal.call(self._finish(), closing=True)
+        except ChutesSandboxError as failed:
+            LOG.error("%r: %s", self, failed)
+            raise
+        except BaseException as cut:
+            self._outcome = self._outcome or "unchecked"
+            if isinstance(cut, _Closed):
+                return
+            if (problem := self._problem()) is not None:
+                if isinstance(cut, SystemExit | GeneratorExit):
+                    raise problem from cut
+                cut.add_note(f"while the sandbox was closed: {problem}")
+            raise
+        finally:
+            self._release()
+
+    async def _finish(self) -> None:
+        """End the calls still running, a create in flight among them, and delete the sandbox: to
+        its end, even if this is cancelled. Then check it, unless its outcome is known, and record
+        the outcome: ``unchecked`` until the check is through."""
 
         async def remove(closing: asyncio.Task[Any] | None) -> None:
             await self._portal.drain(closing)
             await self._lifecycle.discard()
 
         await shielded(remove(asyncio.current_task()))
+        if self._outcome is None:
+            self._outcome = "unchecked"
+            try:
+                await self._lifecycle._verdict()
+                self._outcome = "passed"
+            except ChutesSandboxError as failed:
+                self._outcome = failed
+                LOG.error("%r: %s", self, failed)
 
     def _release(self) -> None:
         """Close the connections and the event loop of a sandbox that is gone. One whose delete
         failed or was cut short stays, and is tried again when the program ends."""
         if self in _OPEN and self._lifecycle.gone and not self._portal.busy:
             _OPEN.discard(self)
-            self._portal.call(self._lifecycle.release(), closing=True)
+            with contextlib.suppress(_Closed):
+                self._portal.call(self._lifecycle.release(), closing=True)
             self._portal.close()
 
-    def _unchecked(self) -> ChutesSandboxError:
-        """The final check that was not made, or not to its end."""
+    def _problem(self) -> ChutesSandboxError | None:
+        """What ``close()`` raises by the recorded outcome: nothing once the check has passed."""
+        if self._outcome == "passed":
+            return None
+        if isinstance(self._outcome, ChutesSandboxError):
+            return self._outcome
         deleted = "was deleted" if self._lifecycle.gone else "is not deleted yet"
         return ChutesScoredFailure(
             "verdict_unbound",
@@ -636,13 +673,7 @@ class Sandbox:
             sandbox_id=self._lifecycle.sandbox_id,
         )
 
-    def _use[T](self, coro: Coroutine[Any, Any, T]) -> T:
-        """``coro``'s result, from the open sandbox."""
-        try:
-            self._require_open()
-        except ChutesSandboxError:
-            coro.close()
-            raise
+    def _call[T](self, coro: Coroutine[Any, Any, T]) -> T:
         try:
             return self._portal.call(coro)
         except _Closed:

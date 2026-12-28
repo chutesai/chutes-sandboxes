@@ -310,6 +310,40 @@ def test_a_sandbox_whose_session_cannot_be_read_is_deleted_unused(chutes_env, no
     assert _exec_bodies(chutes_env) == [] and _one(chutes_env).state == "closed"
 
 
+@pytest.mark.parametrize("views", [0, 2])
+@pytest.mark.parametrize("status", [404, 500, 502, 503])
+def test_a_failed_read_while_the_start_waits_may_be_tried_again(
+    chutes_env, monkeypatch, no_backoff, status, views
+) -> None:
+    """``views`` views answer first: 0 is the wait for the start, 2 the wait for the attestation."""
+    monkeypatch.setattr(sandbox_module, "ATTESTATION_POLL_SECONDS", 0.01)
+    chutes_env.faults.attestation_pending_polls = 10**6
+    get_sandbox = lifecycle.SandboxClient.func.get_sandbox
+    seen = []
+
+    async def scripted(self, *args, **kwargs):
+        seen.append(args)
+        if len(seen) == views + 1:
+            chutes_env.faults.bare_status_once[VIEW] = [status] * 9
+        return await get_sandbox(self, *args, **kwargs)
+
+    monkeypatch.setattr(lifecycle.SandboxClient.func, "get_sandbox", scripted)
+    with pytest.raises(
+        ChutesPlatformFault, match=f"status {status}.*Nothing has run in it"
+    ) as info:
+        Sandbox(IMAGE)
+    assert info.value.retryable and _exec_bodies(chutes_env) == []
+    assert _one(chutes_env).state == "closed" and _nothing_left()
+
+
+def test_a_sandbox_that_has_ended_says_what_to_do(chutes_env) -> None:
+    with pytest.raises(ChutesSandboxError, match="has ended.*create another") as info:
+        with Sandbox(IMAGE) as sandbox:
+            _one(chutes_env).state = "failed"
+            sandbox.run("true")
+    assert info.value.error_code == "sandbox_not_running" and _nothing_left()
+
+
 def test_a_session_of_another_tee_is_refused_before_the_first_command(
     chutes_env, monkeypatch
 ) -> None:
@@ -484,6 +518,35 @@ def test_a_failed_delete_is_tried_again(chutes_env, caplog) -> None:
     assert len(chutes_env.calls(*DELETE)) == 2
 
 
+def test_a_close_without_an_answer_in_time_is_no_pass_and_is_tried_again(
+    chutes_env, monkeypatch
+) -> None:
+    sandbox = Sandbox(IMAGE)
+    chutes_env.faults.reply_delay[DELETE] = 2.0
+    monkeypatch.setattr(sandbox_module, "_CLOSE_SECONDS", 0.2)
+    started = time.monotonic()
+    with pytest.raises(ChutesScoredFailure, match="is not deleted yet.*were not checked"):
+        sandbox.close()
+    assert time.monotonic() - started < 1.9 and not _nothing_left()
+    monkeypatch.setattr(sandbox_module, "_CLOSE_SECONDS", 20.0)
+    _refused_as_unchecked(sandbox)
+    assert _one(chutes_env).state == "closed" and _nothing_left()
+
+
+def test_nothing_waits_for_a_loop_that_has_stopped(chutes_env) -> None:
+    sandbox = Sandbox(IMAGE)
+    sandbox._portal.close()
+    started = time.monotonic()
+    try:
+        with pytest.raises(ChutesRequestError, match="was closed while this call"):
+            sandbox.run("true")
+        with pytest.raises(ChutesScoredFailure, match="is not deleted yet"):
+            sandbox.close()
+    finally:
+        sandbox_module._OPEN.discard(sandbox)
+    assert time.monotonic() - started < 5
+
+
 def test_close_ends_what_another_thread_runs(chutes_env) -> None:
     sandbox = Sandbox(IMAGE)
     outcome: list[object] = []
@@ -643,11 +706,112 @@ def test_ctrl_c_at_the_end_of_the_program_deletes_every_sandbox(fake_stack, prog
     assert done.stderr.count("were not checked") == 3
 
 
+def test_ctrl_c_in_a_delete_at_the_end_of_the_program_finishes_it(fake_stack, program) -> None:
+    def interrupt(process) -> None:
+        for _ in range(3):
+            time.sleep(0.3)
+            process.send_signal(signal.SIGINT)
+
+    done = program(
+        """
+        import asyncio
+        from chutes_sandboxes.client import SandboxClient
+        delete = SandboxClient.delete_sandbox
+        async def slow(self, sandbox_id):
+            print("ready", flush=True)
+            await asyncio.sleep(2)
+            return await delete(self, sandbox_id)
+        SandboxClient.delete_sandbox = slow
+        sandbox = Sandbox(IMAGE)
+        """,
+        interrupt,
+    )
+    assert _states(fake_stack) == ["closed"] and "Traceback" not in done.stderr
+    assert done.stderr.count("was deleted, and its final transcript") == 1, done.stderr
+
+
 def test_one_failed_delete_at_the_end_of_the_program_stops_no_other(fake_stack, program) -> None:
     fake_stack.faults.status_once[DELETE] = [(403, "forbidden", False, {})]
     done = program("left = [Sandbox(IMAGE) for _ in range(3)]")
     assert sorted(_states(fake_stack)) == ["closed", "closed", "running"], done.stderr
     assert done.stderr.count("could not be deleted: it ends by itself") == 1
+
+
+LINES = """
+    def lines():
+        with Sandbox(IMAGE) as sandbox:
+            yield sandbox.run("echo one").stdout
+            yield sandbox.run("echo two").stdout
+"""
+NO_HOOK = (
+    "import atexit\n" + "atexit.unregister(sys.modules['chutes_sandboxes.sandbox']._close_open)\n"
+)
+
+
+@pytest.mark.parametrize("transcript", ["complete", "incomplete"])
+@pytest.mark.parametrize(
+    ("code", "status"),
+    [
+        ("generator = lines()\nnext(generator)", 0),
+        ("generator = lines()\nfor line in generator:\n    raise ValueError(line)", 1),
+        ("generator = lines()\nfor line in generator:\n    sys.exit(3)", 3),
+        (
+            "class Holder:\n"
+            "    def __init__(self): self.sandbox = Sandbox(IMAGE)\n"
+            "    def __del__(self): self.sandbox.close()\n"
+            "holder = Holder()",
+            0,
+        ),
+    ],
+    ids=["generator", "uncaught exception", "sys.exit", "__del__"],
+)
+def test_a_sandbox_closed_after_the_programs_end_does_not_hang(
+    fake_stack, program, code, status, transcript
+) -> None:
+    """The interpreter closes these once the loop's thread runs no more: the outcome recorded at
+    the program's end answers."""
+    fake_stack.faults.close_transcript = transcript
+    started = time.monotonic()
+    done = program("import sys\n" + textwrap.dedent(LINES) + code)
+    assert time.monotonic() - started < 30 and done.returncode == status, done.stderr
+    assert _states(fake_stack) == ["closed"] and len(fake_stack.calls(*DELETE)) == 1
+    assert ("transcript_incomplete" in done.stderr) is (transcript == "incomplete")
+    assert "were not checked" not in done.stderr
+
+
+def test_a_sandbox_the_programs_end_did_not_handle_does_not_hang_either(program) -> None:
+    started = time.monotonic()
+    done = program(f"import sys\n{NO_HOOK}" + textwrap.dedent(LINES) + "g = lines()\nnext(g)")
+    assert time.monotonic() - started < 30 and "is not deleted yet" in done.stderr
+
+
+def test_close_after_the_programs_end_answers_from_the_record(fake_stack, program) -> None:
+    """In an exit handler that runs after the sandboxes were closed."""
+    fake_stack.faults.close_transcript = "incomplete"
+    done = program("""
+        import atexit, sys
+        module = sys.modules["chutes_sandboxes.sandbox"]
+        end = module._close_open
+        atexit.unregister(end)
+        sandbox = Sandbox(IMAGE)
+        def late():
+            print(len(module._OPEN))
+            for use in (sandbox.close, sandbox.close, lambda: sandbox.run("true")):
+                try:
+                    use()
+                except Exception as exc:
+                    print(exc)
+        atexit.register(late)
+        atexit.register(end)
+    """)
+    still_open, first, again, use = done.stdout.splitlines()
+    assert (
+        still_open == "0"
+        and first == again
+        and "transcript_incomplete" in first
+        and "is closed" in use
+    )
+    assert done.stderr.count("transcript_incomplete") == 1  # logged once, when it was found
 
 
 def test_a_failed_check_at_the_end_of_the_program_is_logged(fake_stack, program) -> None:
