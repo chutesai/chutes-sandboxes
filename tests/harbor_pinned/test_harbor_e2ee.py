@@ -346,6 +346,18 @@ CANARY = "canary-0123456789"
             "-a terminus-2",
         ),
         (
+            AgentConfig(name="claude-code", model_name="bedrock/some-model"),
+            {"AWS_BEARER_TOKEN_BEDROCK": CANARY},
+            "AWS_BEARER_TOKEN_BEDROCK",
+            "-a terminus-2",
+        ),
+        (
+            AgentConfig(name="claude-code", model_name="anthropic/some-model"),
+            {"CLAUDE_CODE_USE_BEDROCK": "1", "AWS_SECRET_ACCESS_KEY": CANARY},
+            "AWS_SECRET_ACCESS_KEY",
+            "-a terminus-2",
+        ),
+        (
             AgentConfig(name="mini-swe-agent", model_name=f"openrouter/{MODEL}"),
             {"OPENROUTER_API_KEY": CANARY, "ANOTHER_TOKEN": CANARY},
             "OPENROUTER_API_KEY,ANOTHER_TOKEN",
@@ -358,7 +370,14 @@ CANARY = "canary-0123456789"
             "Leave it out of --ae",
         ),
     ],
-    ids=["claude-code-key", "claude-code-token", "mini-swe-agent", "agent-env"],
+    ids=[
+        "claude-code-key",
+        "claude-code-token",
+        "claude-code-bedrock-token",
+        "claude-code-bedrock-key",
+        "mini-swe-agent",
+        "agent-env",
+    ],
 )
 async def test_an_agent_that_takes_a_host_secret_along_is_refused_before_any_request(
     chutes, chutes_env, tmp_path, monkeypatch, agent, environ, holders, works
@@ -378,6 +397,25 @@ async def test_an_agent_that_takes_a_host_secret_along_is_refused_before_any_req
     allowed = _environment(tmp_path, agent, "allowed")
     await allowed.start(force_build=False)
     await allowed.stop(delete=True)
+
+
+async def test_each_refusal_names_the_keys_already_let_in(
+    chutes, chutes_env, tmp_path, monkeypatch
+) -> None:
+    """Two keys, let in one after the other: the second message does not take back the first."""
+    agent = AgentConfig(name="claude-code", model_name="bedrock/some-model")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "canary-of-the-key-id")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", CANARY)
+    allowed = []
+    for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"):
+        with pytest.raises(ChutesRequestError) as refused:
+            await _environment(tmp_path, agent, f"after-{len(allowed)}").start(force_build=False)
+        allowed.append(name)
+        assert refused.value.message.endswith(f"CHUTES_SANDBOX_ENV_ALLOW={','.join(allowed)}")
+        monkeypatch.setenv("CHUTES_SANDBOX_ENV_ALLOW", ",".join(allowed))
+    env = _environment(tmp_path, agent, "both")
+    await env.start(force_build=False)
+    await env.stop(delete=True)
 
 
 async def test_the_sandbox_token_never_goes_along(chutes, chutes_env, tmp_path) -> None:
