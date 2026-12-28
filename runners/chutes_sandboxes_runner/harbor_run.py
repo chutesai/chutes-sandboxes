@@ -70,7 +70,6 @@ from chutes_sandboxes.harbor import (
     ARTIFACTS_UNBOUND,
     DEFER_DELETE,
     ChutesEnvironment,
-    _shielded,
     deletes_deferred,
 )
 from chutes_sandboxes.harbor_install import (
@@ -80,6 +79,7 @@ from chutes_sandboxes.harbor_install import (
     install_script,
     install_step,
 )
+from chutes_sandboxes.lifecycle import shielded
 from chutes_sandboxes_runner import budgets
 from chutes_sandboxes_runner import sandbox_session as ss
 from chutes_sandboxes_runner.results import (
@@ -604,7 +604,7 @@ async def _create_grader(
     try:
         grader_id = track(await client.create_sandbox(body, idempotency_key=key))
     except asyncio.CancelledError:
-        recovered = await _shielded(
+        recovered = await shielded(
             client.recover_create(body, idempotency_key=key, delete=delete_now)
         )
         if recovered.view is not None:
@@ -612,7 +612,7 @@ async def _create_grader(
         raise
     except (ApiError, TransportFailure) as exc:
         if create_outcome_unknown(exc):
-            recovered = await _shielded(
+            recovered = await shielded(
                 client.recover_create(body, idempotency_key=key, delete=delete_now)
             )
             if recovered.view is not None:
@@ -1064,7 +1064,7 @@ async def _delete_all(client: SandboxClient, sandboxes: list[dict[str, str]]) ->
     all_deleted = True
     for item in sandboxes:
         try:
-            await _shielded(client.delete_sandbox(item["sandbox_id"]))
+            await shielded(client.delete_sandbox(item["sandbox_id"]))
             view = await client.get_sandbox(item["sandbox_id"])
             if view.get("state") not in ("closing", "closed", "failed"):
                 all_deleted = False
