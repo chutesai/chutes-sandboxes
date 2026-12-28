@@ -11,13 +11,10 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping
 from typing import Any
-from urllib.parse import urlsplit
-
-import httpx
 
 from chutes_sandboxes import plans
 from chutes_sandboxes.client import EDGE_BLOCKED, ApiError, SandboxClient, TransportFailure
-from chutes_sandboxes.credentials import BEARER_START, TOKEN_ENV, URL_ENV
+from chutes_sandboxes.credentials import TOKEN_ENV, URL_ENV
 from chutes_sandboxes.reference import InvalidReference, Reference
 from chutes_sandboxes.reference import parse as parse_reference
 
@@ -43,28 +40,6 @@ def token_page(base_url: str) -> str:
     if base_url.rstrip("/") == SITE_API_URL:
         return SITE_API_URL.removesuffix(SITE_API_PATH) + TOKEN_PAGE
     return "your site's token page"
-
-
-def address_problem(value: str) -> str | None:
-    """Why ``value`` is not a sandbox API's address, as the end of a sentence that begins with
-    where it was given; ``None`` for one that can be used."""
-    if not isinstance(value, str):
-        return "is not an http(s) address"
-    if BEARER_START.search(value):
-        return "holds a token, not an address"
-    try:
-        parts, url = urlsplit(value), httpx.URL(value)
-    except (ValueError, httpx.InvalidURL):
-        return "is not an http(s) address"
-    if "@" in parts.netloc:
-        return "holds a user name or a password, and a sandbox API takes neither"
-    if url.scheme not in ("http", "https") or not url.host or any(c.isspace() for c in value):
-        return "is not an http(s) address"
-    if parts.query or parts.fragment:
-        return "goes on after its path: leave out the ? or # and what follows"
-    if parts.path.rstrip("/").endswith("/v1"):
-        return "ends in /v1: leave that off"
-    return None
 
 
 def _short(reference: Reference) -> str:

@@ -40,7 +40,7 @@ from types import TracebackType
 from typing import Any, Self
 
 from chutes_sandboxes import hints, plans
-from chutes_sandboxes.client import SandboxClient, tee_from_environ
+from chutes_sandboxes.client import SandboxClient, address_problem, tee_from_environ
 from chutes_sandboxes.credentials import (
     BEARER_GRAMMAR,
     HOLDER,
@@ -374,7 +374,7 @@ def _endpoint(url: str | None) -> str:
     how = f"set {URL_ENV}, or pass url=, to your site's sandbox API, such as {hints.SITE_API_URL}"
     if not value:
         raise _refusal(f"no sandbox API address: {how}")
-    if (problem := hints.address_problem(value)) is not None:
+    if (problem := address_problem(value)) is not None:
         raise _refusal(f"the address in {URL_ENV if url is None else 'url='} {problem}: {how}")
     return value.rstrip("/")
 

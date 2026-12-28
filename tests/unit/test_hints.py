@@ -5,7 +5,13 @@ from __future__ import annotations
 import pytest
 
 from chutes_sandboxes import hints, plans
-from chutes_sandboxes.client import EDGE_BLOCKED, ApiError, SandboxClient, TransportFailure
+from chutes_sandboxes.client import (
+    EDGE_BLOCKED,
+    ApiError,
+    SandboxClient,
+    TransportFailure,
+    address_problem,
+)
 from chutes_sandboxes.reference import parse
 
 SITE = "https://vms.chutes.ai/api/sandbox"
@@ -60,9 +66,25 @@ def test_the_token_page_is_named_only_for_the_site_that_is_known() -> None:
     ],
 )
 def test_an_address_that_cannot_be_used_is_told_without_its_value(address, problem) -> None:
-    text = hints.address_problem(address)
+    text = address_problem(address)
     assert (text is None) if problem is None else (text is not None and problem in text)
     assert "canary" not in str(text)
+
+
+@pytest.mark.parametrize(
+    "address",
+    ["https://sandbox.test:canary", "https://user:canary@sandbox.test", "https://vsbx1.canary/"],
+)
+def test_the_client_and_the_images_command_refuse_it_too(address, monkeypatch, capsys) -> None:
+    from chutes_sandboxes import images
+
+    with pytest.raises(ValueError, match="the address in base_url (is|holds)") as info:
+        SandboxClient(address, environ={})
+    assert "canary" not in str(info.value)
+    monkeypatch.setenv("CHUTES_SANDBOX_URL", address)
+    assert images.main(["list"]) == 2
+    printed = capsys.readouterr().err
+    assert "the address in CHUTES_SANDBOX_URL" in printed and "canary" not in printed
 
 
 @pytest.mark.parametrize(
@@ -85,7 +107,7 @@ def test_an_address_that_cannot_be_used_is_told_without_its_value(address, probl
 def test_a_failed_read_is_a_refusal_only_when_the_site_answered_with_one(
     exc, refused, says
 ) -> None:
-    address = "https://user:canary@sandbox.test"
+    address = "https://sandbox.test/canary"
     was, code, text = hints.failed_read(exc, "GET /v1/sets", _client(address))
     assert was is refused and code == getattr(exc, "error_code", "transport_error")
     pytest.raises(ValueError, _raise, text).match(says)

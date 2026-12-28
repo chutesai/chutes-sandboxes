@@ -124,6 +124,7 @@ import httpx
 from chutes_sandboxes import archives
 from chutes_sandboxes.archives import UPLOAD_BODY_MAX_BYTES, tar_parts, write_archive
 from chutes_sandboxes.credentials import (
+    BEARER_START,
     HOLDER,
     KEY_ENV,
     URL_ENV,
@@ -1566,6 +1567,28 @@ def secret_forms(value: str) -> tuple[str, ...]:
     return tuple(sorted(form for form in forms if form))
 
 
+def address_problem(value: str) -> str | None:
+    """Why ``value`` is not a sandbox API's address, as the end of a sentence that begins with
+    where it was given; ``None`` for one that can be used."""
+    if not isinstance(value, str):
+        return "is not an http(s) address"
+    if BEARER_START.search(value):
+        return "holds a token, not an address"
+    try:
+        parts, url = urllib.parse.urlsplit(value), httpx.URL(value)
+    except (ValueError, httpx.InvalidURL):
+        return "is not an http(s) address"
+    if "@" in parts.netloc:
+        return "holds a user name or a password, and a sandbox API takes neither"
+    if url.scheme not in ("http", "https") or not url.host or any(c.isspace() for c in value):
+        return "is not an http(s) address"
+    if parts.query or parts.fragment:
+        return "goes on after its path: leave out the ? or # and what follows"
+    if parts.path.rstrip("/").endswith("/v1"):
+        return "ends in /v1: leave that off"
+    return None
+
+
 class SandboxClient:
     def __init__(
         self,
@@ -1591,6 +1614,8 @@ class SandboxClient:
         url = base_url or source.get(URL_ENV)
         if not url:
             raise ValueError(f"set {URL_ENV} or pass base_url")
+        if (problem := address_problem(url)) is not None:
+            raise ValueError(f"the address in {'base_url' if base_url else URL_ENV} {problem}")
         # This client's capacity wait; an out-of-range value (given here or in
         # CHUTES_SANDBOX_CAPACITY_WAIT) is refused before any request.
         if capacity_wait_seconds is None:
