@@ -17,7 +17,8 @@ with Sandbox("python:3.12-slim") as sandbox:
 ```
 
 It prints `42`, deletes the sandbox and checks its final transcript and attestation, by the same
-code as `ChutesRuntime`. The [README](../README.md) shows the install, the network
+code as `ChutesRuntime`. Nothing runs in it before its attestation is verified, and the block ends
+without an exception only when that check passed. The [README](../README.md) shows the install, the network
 (`allow=["pypi.org"]`), your own image and a benchmark. The rest of this guide is for a harness.
 
 ### Quickstart
@@ -63,8 +64,9 @@ The five steps of the site's Start page, each with the section that details it:
   TEE, the one asked for when a TEE was named ([section 12](#12-choosing-a-tee)). Otherwise it
   raises (`ChutesScoredFailure` with `transcript_incomplete`, `verdict_unbound` or
   `tee_mismatch`, or `ChutesPlatformFault` with the same code if the candidate never started).
-  An attestation view that cannot be read for the TEE check is `verdict_unbound`. A signed
-  session the start already checked, before the sandbox's first use, is not read again. Stop the
+  An attestation view that cannot be read for the TEE check is `verdict_unbound`. The start checks
+  the signed session when the attestation is verified by then, and it is not read again. A sandbox
+  whose attestation is not verified by then is used all the same, and fails here. Stop the
   runtime before you accept a sample: its exception then replaces a success, so no sample is
   accepted without terminal evidence.
 - **Where the start falls.** A `ChutesConfig` without `setup_allow` has no setup phase: the
@@ -593,9 +595,9 @@ graded = ChutesConfig(image="python:3.12-slim", allow=TESTS,
   entries; and a separate verifier whose image needs a build (`harbor init`'s `tests/Dockerfile`
   without a `docker_image`, unless `verifier_build_ref` or `verifier_image` names a built one).
   Hosted runs take single-step tasks with a separate verifier (a set graded `separate_verifier`;
-  "Hosted separate verifiers" below) and no multi-step tasks. **Installed agents:**
-  unsupported. The adapter refuses one that would call a Chutes TEE model (the next item but
-  one); otherwise it does not detect them in direct use.
+  "Hosted separate verifiers" below) and no multi-step tasks. **Installed agents:** refused when
+  they would call a Chutes TEE model ("Chutes TEE models" below) or take a key of your shell along
+  ("Installed agents take their key along" below). Any other one runs inside the sandbox.
 - **Separate verifiers.** For a single-step task, and for a multi-step task's last step, Harbor
   stops the agent environment, and the adapter deletes its sandbox, before the verifier's
   environment starts. At an earlier step of a multi-step task the agent sandbox stays live, with
@@ -790,9 +792,11 @@ retry:
   for an `--ae` value that holds such a secret, whatever the agent. An agent that calls the model
   from your machine, such as `-a terminus-2`, needs no key in the sandbox. To let the key in, name
   its variable: `CHUTES_SANDBOX_ENV_ALLOW=ANTHROPIC_API_KEY`. The adapter reads the key with
-  Harbor 0.25.0's own resolution (and `CLAUDE_CODE_OAUTH_TOKEN` for `claude-code`). An agent that
-  reads another key itself (such as `cursor-cli`), and an installed agent on Harbor 0.24.0, is
-  refused at its first command that carries the key, in the sandbox.
+  Harbor 0.25.0's own resolution. For `claude-code` it also reads `CLAUDE_CODE_OAUTH_TOKEN` and, for
+  a model on Bedrock, `AWS_BEARER_TOKEN_BEDROCK`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and
+  `AWS_SESSION_TOKEN`. An agent that reads another key itself (such as `cursor-cli`), and an
+  installed agent on Harbor 0.24.0, is refused at its first command that carries the key, in the
+  sandbox.
 
 ### Model check
 
@@ -2094,11 +2098,12 @@ asyncio.run(main())
   - right after the create, that the sandbox's view names the boundary asked for: the mode, and
     for a shared VM the domain's name and id, the slot class asked for and the domain's container
     runtime;
-  - before anything runs in it, that its signed session names the boundary asked for (for a
-    shared VM, the view's domain, VM, slot class and container runtime) and the view's TEE, from
-    one read of the attestation view, which is not repeated later.
+  - that its signed session names the boundary asked for (for a shared VM, the view's domain, VM,
+    slot class and container runtime) and the view's TEE, from one read of the attestation view.
+    The read comes before the first use of a sandbox in a shared VM, and of one in an Isolated VM
+    whose attestation is verified by then; for any other it comes at the end, as said below.
 
-  On a mismatch the sandbox is deleted before anything runs in it, and the start fails with
+  On a mismatch before the first use the sandbox is deleted before anything runs in it, and the start fails with
   `boundary_mismatch`, a retryable `ChutesPlatformFault` whatever the candidate flag says:
   nothing has run in the sandbox, and nothing a candidate does can cause it. A Harbor separate
   verifier's sandbox starts after its agent's candidate, so its `boundary_mismatch` is classified

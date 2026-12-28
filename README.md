@@ -37,19 +37,35 @@ with Sandbox("python:3.12-slim") as sandbox:
     print(sandbox.run("python -c 'print(6 * 7)'").stdout)
 ```
 
-It prints `42`. At the end of the block the sandbox is deleted, its transcript and attestation are
-checked, and a check that fails raises an exception.
+It prints `42`. Nothing runs in the sandbox before its attestation is verified. At the end of the
+block the sandbox is deleted, then its final transcript and attestation are checked. A check that
+fails raises an exception: do not use what that sandbox gave you.
 
 - `run(command, timeout=None)` takes a string, which a shell runs, or a list of arguments. The
   result has `exit_code`, `stdout` and `stderr`. A non-zero exit code is a result, not an
-  exception; a command stopped after `timeout` seconds exits 124.
+  exception; a command stopped after `timeout` seconds exits 124. `stdout` and `stderr` hold the
+  first 16 MiB each, and `stdout_truncated` and `stderr_truncated` say when there was more.
 - `write(path, data)` and `read(path)` move files. A relative path is in the directory commands
   run in.
-- `close()` deletes the sandbox where a `with` block does not fit. An exception, Ctrl-C and the
-  end of the program delete it too, and it lives for two hours at most.
+- `close()` deletes and checks the sandbox where a `with` block does not fit. It returns only when
+  the check passed.
+- An exception of yours in the block deletes and checks the sandbox too. It stays the one raised,
+  and a failed check is a note on it and a line in the log. `sys.exit()` does not hide a failed
+  check: the check is raised in its place.
+- Ctrl-C deletes the sandbox and leaves the check out. A later `close()` raises, because nothing
+  was checked.
+- A sandbox you leave open is deleted and checked when the program ends, but a failed check is only
+  logged by then: the exit status stays. A program that a signal ends, such as SIGTERM, deletes
+  nothing: the sandbox ends by itself two hours after its start, which is its limit in any case.
 - It starts in a few seconds when a machine is ready. Otherwise it waits for one, which takes a
   minute or two; after ten minutes without one it raises `ChutesPlatformFault`.
-- It works in a notebook as in a script.
+- It works in a notebook as in a script. It belongs to the process that created it: a forked
+  process creates its own.
+- `id` names the sandbox. Once it is closed,
+  `asyncio.run(SandboxClient().download_evidence(f"/v1/sandboxes/{sandbox.id}/evidence",
+  "evidence.tar"))` downloads its evidence, with `SandboxClient` from `chutes_sandboxes.client`, and
+  `python -m chutes_sandboxes.verify evidence.tar` checks it on your machine (see
+  [Verify an evidence export](#verify-an-evidence-export)).
 
 ## Allow the network
 
@@ -273,10 +289,9 @@ built from a checkout with the default build holds all three packages: `chutes_s
 `catalog/` holds the tools that generate and sign the benchmark catalog. The catalog a site serves
 is not committed here: `catalog/generate.py` generates it from the set definitions in
 `catalog/sets.vms-base.json`, and `GET /v1/sets` serves it with its signed statement, which the
-client checks before it uses any of it. `catalog/sets.json` is the task list of the earlier
-development stack (SWE-bench Verified and Terminal-Bench 2, reviewed 2026-10-18), kept as an input
-of the catalog tools and as the tests' task list; `catalog/sets.vms.json` is an early vms site task
-list, written by `catalog/site_list.py` on 2026-11-01.
+client checks before it uses any of it. `catalog/sets.json` is a task list of SWE-bench Verified and
+Terminal-Bench 2, an input of the catalog tools and the tests' task list; `catalog/sets.vms.json` is
+a vms site task list that `catalog/site_list.py` wrote.
 
 ## Build from a checkout
 
