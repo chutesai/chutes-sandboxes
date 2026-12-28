@@ -53,6 +53,7 @@ from tests.fakes.executor import BwrapExecutor, ExecOutcome, prepare_root
 
 PASSWORD = "fake-site-password-0123456789"
 RUNNER_TOKEN = "f" * 64
+INLINE_LIMIT = 16 * 1024 * 1024  # what an exec's answer holds of each stream
 # The kinds the sandbox API's bodies route stores (api/sandbox/bodies.py KINDS).
 BODY_KINDS = ("model_request", "model_response", "model_delivered", "scoring_input")
 # Each TEE's shared shape (a shared member's machine type, ``SHAPES_V4``).
@@ -162,6 +163,7 @@ class FakeSandbox:
     revision: int = 0
     candidate_started: bool | None = False
     attestation_state: str = "pending"
+    pending_views: int = 0  # of a running sandbox (``faults.attestation_pending_polls``)
     transcript_state: str = "open"
     records: list[dict[str, Any]] = field(default_factory=list)
     execs: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -278,6 +280,8 @@ class Faults:
     exec_202_polls: int = 0
     close_transcript: str = "complete"  # complete | incomplete | open (never terminal)
     attestation: str = "verified"
+    # So many views of a running sandbox still read ``pending``, then ``attestation``'s state.
+    attestation_pending_polls: int = 0
     candidate_started_unreadable: bool = False
     output_missing: bool = False
     grader_never_running: bool = False
@@ -1259,10 +1263,14 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
             _begin(sbx)
         return _ok(sbx.view(), 201)
 
+    def settle_attestation(sbx: FakeSandbox) -> None:
+        sbx.attestation_state = "verified" if stack.faults.attestation == "verified" else "failed"
+
     def _begin(sbx: FakeSandbox) -> None:
         sbx.state = "running"
         sbx.started_at = _now()
-        sbx.attestation_state = "verified" if stack.faults.attestation == "verified" else "failed"
+        if not stack.faults.attestation_pending_polls:
+            settle_attestation(sbx)
         first = plans.first_phase(sbx.plan)
         sbx.phase = first
         sbx.revision = 1
@@ -1289,6 +1297,10 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
             sbx.close_polls_left -= 1
             if sbx.close_polls_left == 0 and stack.faults.close_transcript != "open":
                 sbx.transcript_state = stack.faults.close_transcript
+        if sbx.state == "running" and sbx.attestation_state == "pending":
+            sbx.pending_views += 1
+            if sbx.pending_views >= stack.faults.attestation_pending_polls:
+                settle_attestation(sbx)
         if sbx.state == "starting":
             sbx.polls += 1
             grader_stuck = stack.faults.grader_never_running and sbx.owner["role"] == "grader"
@@ -1401,8 +1413,9 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
             "signal": outcome.signal,
             "timed_out": outcome.timed_out,
             "output_limit_exceeded": False,
-            "stdout": outcome.stdout.decode("utf-8", "replace"),
-            "stderr": outcome.stderr.decode("utf-8", "replace"),
+            # At most INLINE_LIMIT bytes of each stream; the flags speak of the stored streams.
+            "stdout": outcome.stdout[:INLINE_LIMIT].decode("utf-8", "replace"),
+            "stderr": outcome.stderr[:INLINE_LIMIT].decode("utf-8", "replace"),
             "stdout_sha256": out_sha,
             "stderr_sha256": err_sha,
             "stdout_bytes_total": len(outcome.stdout),

@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import _thread
 import asyncio
+import functools
 import json
 import os
+import signal
 import subprocess
 import sys
 import textwrap
@@ -27,7 +29,7 @@ from chutes_sandboxes.errors import (
     ChutesSandboxError,
     ChutesScoredFailure,
 )
-from tests.fakes.fake_api import PASSWORD
+from tests.fakes.fake_api import INLINE_LIMIT, PASSWORD
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 IMAGE = "python:3.12-slim"
@@ -61,7 +63,7 @@ def test_the_first_example(chutes_env) -> None:
     assert body["egress"]["agent"] == {"allow": []} and body["egress"]["setup"] is None
     assert "run" not in body and "env" not in body and "tee" not in body
     assert _one(chutes_env).state == "closed" and len(chutes_env.calls(*DELETE)) == 1
-    assert _nothing_left()
+    assert _nothing_left() and sandbox._lifecycle._client._http.is_closed
 
 
 def test_the_package_exports_it_without_an_adapters_packages() -> None:
@@ -94,17 +96,12 @@ def test_a_string_runs_in_a_shell_and_a_list_as_it_is(chutes_env) -> None:
             "exit_code": 3,
             "stdout": "one\n",
             "stderr": "two\n",
+            "stdout_truncated": False,
+            "stderr_truncated": False,
         }
         assert sandbox.run(["echo", "$HOME; exit 3"]).stdout == "$HOME; exit 3\n"
         assert sandbox.run("kill -9 $$").exit_code == 128 + 9
-        for command in ("", ()):
-            if command == "":
-                assert sandbox.run(command).exit_code == 0
-            else:
-                with pytest.raises(TypeError):
-                    sandbox.run(command)
-        with pytest.raises(TypeError):
-            sandbox.run(["sleep", 1])  # type: ignore[list-item]
+        assert sandbox.run("").exit_code == 0
     assert [body["argv"][:2] for body in _exec_bodies(chutes_env)][:2] == [
         ["sh", "-c"],
         ["echo", "$HOME; exit 3"],
@@ -117,9 +114,6 @@ def test_a_command_past_its_timeout_exits_124_and_the_sandbox_goes_on(chutes_env
         assert sandbox.run("sleep 30", timeout=0.5).exit_code == 124
         assert time.monotonic() - started < 15
         assert sandbox.run("echo on").stdout == "on\n"
-        for timeout in (0, -1):
-            with pytest.raises(ValueError, match="above 0"):
-                sandbox.run("true", timeout=timeout)
     assert _exec_bodies(chutes_env)[0]["timeout_seconds"] == 1  # whole seconds, rounded up
 
 
@@ -140,6 +134,50 @@ def test_files_are_written_and_read_where_commands_run(chutes_env) -> None:
     assert argvs.count(["pwd"]) == 1  # asked once, at the first relative path
 
 
+@pytest.mark.parametrize(
+    ("use", "says"),
+    [
+        (lambda s: s.run(()), "command is a string, or a list of strings"),
+        (lambda s: s.run(["sleep", 1]), "command is a string, or a list of strings"),
+        (lambda s: s.run(b"true"), "command is a string, or a list of strings"),
+        (lambda s: s.run(None), "command is a string, or a list of strings"),
+        (lambda s: s.run("echo \udcff"), "command holds a character that UTF-8 cannot encode"),
+        (lambda s: s.run("true", timeout=0), "timeout is a number of seconds above 0"),
+        (lambda s: s.run("true", timeout=float("nan")), "timeout is a number of seconds above 0"),
+        (lambda s: s.run("true", timeout="5"), "timeout is a number of seconds above 0"),
+        (lambda s: s.write("/work/a", 5), "data is a string or bytes"),
+        (lambda s: s.write("/work/a", None), "data is a string or bytes"),
+        (lambda s: s.write("/work/a", [1, 2]), "data is a string or bytes"),
+        (lambda s: s.write("/work/a", "\udcff"), "data holds a character that UTF-8 cannot encode"),
+        (lambda s: s.write(Path("/work/a"), b""), "path is a string"),
+        (lambda s: s.read(5), "path is a string"),
+    ],
+)
+def test_a_wrong_argument_is_refused_and_the_sandbox_goes_on(chutes_env, use, says) -> None:
+    with Sandbox(IMAGE) as sandbox:
+        with pytest.raises(ChutesRequestError, match=says) as info:
+            use(sandbox)
+        assert info.value.error_code == "invalid_request"
+        assert _exec_bodies(chutes_env) == []
+        for data in (b"x", bytearray(b"x"), memoryview(b"x")):
+            sandbox.write("/work/a", data)
+            assert sandbox.read("/work/a") == b"x"
+
+
+@pytest.mark.parametrize(("extra", "cut"), [(0, False), (1, True)])
+def test_output_past_what_an_answer_holds_is_named_as_cut(chutes_env, extra, cut) -> None:
+    size = INLINE_LIMIT
+    command = f"head -c {size + extra} /dev/zero | tr '\\0' a; echo note >&2"
+    with warnings.catch_warnings(record=True) as seen, Sandbox(IMAGE) as sandbox:
+        warnings.simplefilter("always")
+        result = sandbox.run(command)
+    assert len(result.stdout) == size and result.stderr == "note\n"
+    texts = [str(warning.message) for warning in seen]
+    assert len(texts) == cut and all("stdout" in t and "read()" in t for t in texts)
+    assert all(warning.filename == __file__ for warning in seen)
+    assert result.stdout_truncated is cut and result.stderr_truncated is False
+
+
 def test_the_sandbox_reaches_only_the_hosts_it_was_given(chutes_env, monkeypatch) -> None:
     with Sandbox(IMAGE, allow=["pypi.org", "*.example.org"]):
         pass
@@ -155,26 +193,98 @@ def test_the_sandbox_reaches_only_the_hosts_it_was_given(chutes_env, monkeypatch
 # ---------------------------------------------------------------------------------- the checks
 
 
-@pytest.mark.parametrize(
-    ("close", "attestation", "code"),
-    [
-        ("incomplete", "verified", "transcript_incomplete"),
-        ("open", "verified", "transcript_incomplete"),
-        ("complete", "failed", "verdict_unbound"),
-    ],
-)
-def test_the_end_of_the_block_checks_the_final_transcript(
-    chutes_env, monkeypatch, close, attestation, code
-) -> None:
+FINAL_FAILURES = [
+    ({"close_transcript": "incomplete"}, "transcript_incomplete", "transcript is incomplete"),
+    ({"close_transcript": "open"}, "transcript_incomplete", "transcript is open"),
+    ({"attestation": "failed"}, "verdict_unbound", "attestation is failed"),
+]
+
+
+def _fail_the_final_check(stack, faults=FINAL_FAILURES[0][0]) -> None:
+    """From here on the deleted sandboxes fail their final check."""
+    for name, value in faults.items():
+        setattr(stack.faults, name, value)
+    if "attestation" in faults:
+        for sandbox in stack.sandboxes.values():
+            sandbox.attestation_state = faults["attestation"]
+
+
+def _logged(caplog) -> list[str]:
+    return [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
+
+
+@pytest.fixture(autouse=True)
+def _short_final_poll(monkeypatch) -> None:
     monkeypatch.setattr(lifecycle, "FINALIZE_POLL_SEC", 0.2)
-    chutes_env.faults.close_transcript = close
-    chutes_env.faults.attestation = attestation
+
+
+@pytest.mark.parametrize(("faults", "code", "says"), FINAL_FAILURES)
+def test_the_end_of_the_block_checks_the_final_transcript(
+    chutes_env, caplog, faults, code, says
+) -> None:
     with pytest.raises(ChutesScoredFailure) as info:
         with Sandbox(IMAGE) as sandbox:
             assert sandbox.run("echo ran").stdout == "ran\n"
+            _fail_the_final_check(chutes_env, faults)
     assert info.value.error_code == code
+    assert says in info.value.message and "Do not use its results" in info.value.message
     assert _one(chutes_env).state == "closed" and _nothing_left()
-    sandbox.close()  # checked once
+    with pytest.raises(ChutesScoredFailure) as again:  # a failed check stays failed
+        sandbox.close()
+    assert again.value is info.value and len(chutes_env.calls(*DELETE)) == 1
+    (line,) = _logged(caplog)
+    assert code in line and sandbox.id in line
+
+
+def test_nothing_runs_before_the_attestation_is_verified(chutes_env, monkeypatch) -> None:
+    monkeypatch.setattr(sandbox_module, "ATTESTATION_POLL_SECONDS", 0.01, raising=False)
+    chutes_env.faults.attestation_pending_polls = 3
+    with Sandbox(IMAGE) as sandbox:
+        views = len(chutes_env.calls("GET", "/v1/sandboxes/{id}"))
+        assert _one(chutes_env).attestation_state == "verified" and views >= 4
+        assert sandbox.run("echo ran").stdout == "ran\n"
+
+
+@pytest.mark.parametrize(
+    ("faults", "code", "says"),
+    [
+        ({"attestation": "failed"}, "attestation_failed", "attestation failed"),
+        (
+            {"attestation_pending_polls": 10**6},
+            "verdict_unbound",
+            "not verified within 0.2 seconds",
+        ),
+    ],
+)
+def test_a_sandbox_without_a_verified_attestation_is_deleted_unused(
+    chutes_env, monkeypatch, faults, code, says
+) -> None:
+    monkeypatch.setattr(sandbox_module, "ATTESTATION_POLL_SECONDS", 0.01, raising=False)
+    monkeypatch.setattr(sandbox_module, "ATTESTATION_WAIT_SECONDS", 0.2, raising=False)
+    for name, value in faults.items():
+        setattr(chutes_env.faults, name, value)
+    with pytest.raises(ChutesPlatformFault, match=says) as info:
+        with Sandbox(IMAGE) as sandbox:
+            sandbox.run("echo ran")
+    assert info.value.error_code == code and info.value.retryable
+    assert "Nothing has run in it" in info.value.message
+    assert _exec_bodies(chutes_env) == [] and _one(chutes_env).state == "closed"
+    assert _nothing_left()
+
+
+@pytest.fixture
+def no_backoff(monkeypatch) -> None:
+    client = functools.partial(lifecycle.SandboxClient, backoff_base=0.0)
+    monkeypatch.setattr(lifecycle, "SandboxClient", client)
+
+
+def test_a_sandbox_whose_session_cannot_be_read_is_deleted_unused(chutes_env, no_backoff) -> None:
+    route = ("GET", "/v1/sandboxes/{id}/attestation")
+    chutes_env.faults.bare_status_once[route] = [500] * 9
+    with pytest.raises(ChutesPlatformFault) as info:
+        Sandbox(IMAGE)
+    assert info.value.error_code == "verdict_unbound"
+    assert _exec_bodies(chutes_env) == [] and _one(chutes_env).state == "closed"
 
 
 def test_a_session_of_another_tee_is_refused_before_the_first_command(
@@ -201,21 +311,53 @@ def test_a_recorded_operation_past_the_transcript_fails_the_check(chutes_env) ->
 # ------------------------------------------------------------------------------ the way out
 
 
-def test_the_sandbox_is_deleted_after_an_exception(chutes_env, monkeypatch) -> None:
+def test_the_sandbox_is_deleted_after_an_exception(chutes_env, caplog) -> None:
     with pytest.raises(ZeroDivisionError) as info:
         with Sandbox(IMAGE) as sandbox:
             sandbox.run("true")
             1 / 0  # noqa: B018
-    assert not hasattr(info.value, "__notes__")
-    monkeypatch.setattr(lifecycle, "FINALIZE_POLL_SEC", 0.2)
-    chutes_env.faults.close_transcript = "incomplete"
+    assert not hasattr(info.value, "__notes__") and _logged(caplog) == []
     with pytest.raises(ZeroDivisionError) as info:
-        with Sandbox(IMAGE):
+        with Sandbox(IMAGE) as sandbox:
+            _fail_the_final_check(chutes_env)
             1 / 0  # noqa: B018
     (note,) = info.value.__notes__
-    assert "transcript_incomplete" in note
+    (line,) = _logged(caplog)
+    assert "transcript_incomplete" in note and "transcript_incomplete" in line
+    with pytest.raises(ChutesScoredFailure, match="transcript_incomplete"):
+        sandbox.close()
     assert all(item.state == "closed" for item in chutes_env.sandboxes.values())
     assert len(chutes_env.sandboxes) == 2 and _nothing_left()
+
+
+def test_a_failed_check_is_raised_from_an_exit_of_the_program(chutes_env, caplog) -> None:
+    """``sys.exit(0)`` in the block: the program does not end with status 0."""
+    with pytest.raises(ChutesScoredFailure) as info:
+        with Sandbox(IMAGE):
+            _fail_the_final_check(chutes_env)
+            sys.exit(0)
+    assert info.value.error_code == "transcript_incomplete"
+    assert isinstance(info.value.__cause__, SystemExit) and len(_logged(caplog)) == 1
+    chutes_env.faults.close_transcript = "complete"
+    with pytest.raises(SystemExit):
+        with Sandbox(IMAGE):
+            sys.exit(0)
+    assert len(_logged(caplog)) == 1 and _nothing_left()
+
+
+def test_a_failed_check_is_raised_from_a_generator_closed_early(chutes_env, caplog) -> None:
+    def lines():
+        with Sandbox(IMAGE) as sandbox:
+            yield sandbox.run("echo one").stdout
+            yield sandbox.run("echo two").stdout
+
+    generator = lines()
+    assert next(generator) == "one\n"
+    _fail_the_final_check(chutes_env)
+    with pytest.raises(ChutesScoredFailure) as info:
+        generator.close()
+    assert isinstance(info.value.__cause__, GeneratorExit) and len(_logged(caplog)) == 1
+    assert _one(chutes_env).state == "closed" and _nothing_left()
 
 
 def _interrupt_when(condition) -> threading.Thread:
@@ -232,14 +374,114 @@ def _interrupt_when(condition) -> threading.Thread:
     return thread
 
 
+KILL = ("DELETE", "/v1/sandboxes/{id}/processes/{id}")
+VIEW = ("GET", "/v1/sandboxes/{id}")
+
+
+def _refused_as_unchecked(sandbox: Sandbox) -> None:
+    for _ in range(2):
+        with pytest.raises(ChutesScoredFailure, match="was deleted.*were not checked") as info:
+            sandbox.close()
+        assert info.value.error_code == "verdict_unbound"
+
+
 def test_ctrl_c_in_a_command_kills_it_and_deletes_the_sandbox(chutes_env) -> None:
     thread = _interrupt_when(lambda: bool(chutes_env.calls("POST", "/v1/sandboxes/{id}/exec")))
     started = time.monotonic()
-    with pytest.raises(KeyboardInterrupt):
+    with pytest.raises(KeyboardInterrupt) as info:
         with Sandbox(IMAGE) as sandbox:
             sandbox.run("sleep 60")
     thread.join()
     assert time.monotonic() - started < 30
+    assert _one(chutes_env).state == "closed" and _nothing_left()
+    routes = [(r["method"], r["route"]) for r in chutes_env.requests]
+    assert len(chutes_env.calls(*KILL)) == 1 and routes.index(KILL) < routes.index(DELETE)
+    # Nothing is asked after the delete: the final check is left out, and close() says so.
+    assert routes[-1] == DELETE
+    (note,) = info.value.__notes__
+    assert "were not checked" in note
+    _refused_as_unchecked(sandbox)
+
+
+def test_ctrl_c_in_the_final_check_is_no_pass(chutes_env, monkeypatch) -> None:
+    monkeypatch.setattr(lifecycle, "FINALIZE_POLL_SEC", 60)
+    chutes_env.faults.close_transcript = "open"
+    sandbox = Sandbox(IMAGE)
+    views = len(chutes_env.calls(*VIEW))
+    thread = _interrupt_when(lambda: len(chutes_env.calls(*VIEW)) > views)
+    started = time.monotonic()
+    with pytest.raises(KeyboardInterrupt) as info:
+        sandbox.close()
+    thread.join()
+    assert time.monotonic() - started < 20 and "were not checked" in info.value.__notes__[0]
+    assert _one(chutes_env).state == "closed" and _nothing_left()
+    _refused_as_unchecked(sandbox)
+
+
+def test_ctrl_c_in_the_delete_finishes_it(chutes_env) -> None:
+    sandbox = Sandbox(IMAGE)
+    chutes_env.faults.reply_delay[DELETE] = 1.0
+    portal = sandbox._portal
+    thread = _interrupt_when(lambda: portal.busy)
+    with pytest.raises(KeyboardInterrupt):
+        sandbox.close()
+    thread.join()
+    assert _one(chutes_env).state == "closed" and _nothing_left()
+    _refused_as_unchecked(sandbox)
+
+
+def test_a_signal_handler_that_exits_during_the_final_check_is_no_pass(
+    chutes_env, monkeypatch
+) -> None:
+    monkeypatch.setattr(lifecycle, "FINALIZE_POLL_SEC", 60)
+    chutes_env.faults.close_transcript = "open"
+    before = signal.signal(signal.SIGINT, lambda *_: sys.exit(0))
+    try:
+        sandbox = Sandbox(IMAGE)
+        views = len(chutes_env.calls(*VIEW))
+        thread = _interrupt_when(lambda: len(chutes_env.calls(*VIEW)) > views)
+        with pytest.raises(ChutesScoredFailure, match="were not checked") as info:
+            sandbox.close()
+        thread.join()
+    finally:
+        signal.signal(signal.SIGINT, before)
+    assert isinstance(info.value.__cause__, SystemExit) and _nothing_left()
+
+
+def test_a_failed_delete_is_tried_again(chutes_env, caplog) -> None:
+    sandbox = Sandbox(IMAGE)
+    chutes_env.faults.status_once[DELETE] = [(403, "forbidden", False, {})]
+    with pytest.raises(ChutesScoredFailure, match="could not be deleted. close\\(\\) tries again"):
+        sandbox.close()
+    assert _one(chutes_env).state == "running" and not _nothing_left()
+    assert len(_logged(caplog)) == 1
+    sandbox.close()  # deleted and checked now
+    sandbox.close()
+    assert _one(chutes_env).state == "closed" and _nothing_left()
+    assert len(chutes_env.calls(*DELETE)) == 2
+
+
+def test_close_ends_what_another_thread_runs(chutes_env) -> None:
+    sandbox = Sandbox(IMAGE)
+    outcome: list[object] = []
+
+    def run() -> None:
+        try:
+            outcome.append(sandbox.run("sleep 60"))
+        except ChutesSandboxError as exc:
+            outcome.append(exc)
+
+    thread = threading.Thread(target=run)
+    thread.start()
+    while not _exec_bodies(chutes_env):
+        time.sleep(0.02)
+    started = time.monotonic()
+    sandbox.close()
+    thread.join(timeout=10)
+    assert time.monotonic() - started < 20
+    (error,) = outcome
+    assert isinstance(error, ChutesRequestError) and "was closed while this call" in error.message
+    assert len(chutes_env.calls(*KILL)) == 1
     assert _one(chutes_env).state == "closed" and _nothing_left()
 
 
@@ -272,6 +514,9 @@ def test_it_works_where_an_event_loop_already_runs(chutes_env) -> None:
 def test_a_closed_sandbox_is_not_used_again(chutes_env) -> None:
     sandbox = Sandbox(IMAGE)
     assert repr(sandbox) == f"<Sandbox {IMAGE} {_one(chutes_env).id} open>"
+    assert sandbox.id == _one(chutes_env).id
+    with pytest.raises(AttributeError):
+        sandbox.id = "other"  # type: ignore[misc]
     sandbox.close()
     sandbox.close()
     assert repr(sandbox) == f"<Sandbox {IMAGE} {_one(chutes_env).id} closed>"
@@ -287,17 +532,15 @@ def test_a_closed_sandbox_is_not_used_again(chutes_env) -> None:
     assert len(chutes_env.calls(*DELETE)) == 1
 
 
-def test_a_sandbox_left_open_is_deleted_when_the_program_ends(
-    fake_stack, tmp_path, catalog_publisher_pem
-) -> None:
-    """The interpreter's own exit: its thread pools take no work then, name lookups included."""
+# ------------------------------------------------------------- the end of the program, and forks
+
+
+@pytest.fixture
+def program(fake_stack, tmp_path, catalog_publisher_pem):
+    """Run a program of its own against the fake API: ``run(code, during)`` gives it back once it
+    has ended. ``during`` is called while it runs, once it has printed ``ready``."""
     from tests.fakes.serve import LoopbackFake
 
-    code = f"""
-        from chutes_sandboxes import Sandbox
-        sandbox = Sandbox({IMAGE!r})
-        print(sandbox.run("echo hello").stdout, end="")
-    """
     with LoopbackFake(fake_stack) as served:
         environ = {
             **os.environ,
@@ -305,17 +548,172 @@ def test_a_sandbox_left_open_is_deleted_when_the_program_ends(
             "CHUTES_SANDBOX_TOKEN": PASSWORD,
             "XDG_CACHE_HOME": str(tmp_path / "cache"),
         }
-        done = subprocess.run(
-            [sys.executable, "-c", textwrap.dedent(code)],
-            env=environ,
-            cwd=REPO_ROOT,
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
+
+        def run(code: str, during=None) -> subprocess.CompletedProcess[str]:
+            lines = f"from chutes_sandboxes import Sandbox\nIMAGE = {IMAGE!r}\n"
+            process = subprocess.Popen(
+                [sys.executable, "-c", lines + textwrap.dedent(code)],
+                env=environ,
+                cwd=REPO_ROOT,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            try:
+                seen = ""
+                if during is not None:
+                    while (line := process.stdout.readline()) not in ("ready\n", ""):
+                        seen += line
+                    during(process)
+                out, err = process.communicate(timeout=60)
+            finally:
+                process.kill()
+            return subprocess.CompletedProcess(process.args, process.returncode, seen + out, err)
+
+        yield run
+
+
+def _until(condition) -> None:
+    deadline = time.monotonic() + 30
+    while not condition():
+        assert time.monotonic() < deadline
+        time.sleep(0.02)
+
+
+def _states(stack) -> list[str]:
+    return [sandbox.state for sandbox in stack.sandboxes.values()]
+
+
+def test_a_sandbox_left_open_is_deleted_when_the_program_ends(fake_stack, program) -> None:
+    """The interpreter's own exit: its thread pools take no work then, name lookups included."""
+    done = program("""
+        sandbox = Sandbox(IMAGE)
+        print(sandbox.run("echo hello").stdout, end="")
+    """)
     assert done.returncode == 0 and done.stdout == "hello\n", done.stderr
     assert "still open when the program ended" in done.stderr
-    assert _one(fake_stack).state == "closed" and len(fake_stack.calls(*DELETE)) == 1
+    assert _states(fake_stack) == ["closed"] and len(fake_stack.calls(*DELETE)) == 1
+
+
+def test_ctrl_c_at_the_end_of_the_program_deletes_every_sandbox(fake_stack, program) -> None:
+    fake_stack.faults.close_transcript = "open"  # each final check would poll for two minutes
+
+    def interrupt(process) -> None:
+        _until(lambda: "closed" in _states(fake_stack))
+        for _ in range(3):
+            process.send_signal(signal.SIGINT)
+            time.sleep(0.2)
+
+    started = time.monotonic()
+    done = program(
+        """
+        left = [Sandbox(IMAGE) for _ in range(3)]
+        print("ready", flush=True)
+        """,
+        interrupt,
+    )
+    assert time.monotonic() - started < 40
+    assert _states(fake_stack) == ["closed"] * 3, done.stderr
+    assert "Traceback" not in done.stderr
+    assert done.stderr.count("were not checked") == 3
+
+
+def test_one_failed_delete_at_the_end_of_the_program_stops_no_other(fake_stack, program) -> None:
+    fake_stack.faults.status_once[DELETE] = [(403, "forbidden", False, {})]
+    done = program("left = [Sandbox(IMAGE) for _ in range(3)]")
+    assert sorted(_states(fake_stack)) == ["closed", "closed", "running"], done.stderr
+    assert done.stderr.count("could not be deleted: it ends by itself") == 1
+
+
+def test_a_failed_check_at_the_end_of_the_program_is_logged(fake_stack, program) -> None:
+    fake_stack.faults.close_transcript = "incomplete"
+    done = program("left = [Sandbox(IMAGE) for _ in range(2)]")
+    assert _states(fake_stack) == ["closed"] * 2
+    assert done.stderr.count("transcript_incomplete") == 2
+
+
+def test_a_delete_that_failed_before_is_tried_again_at_the_end_of_the_program(
+    fake_stack, program
+) -> None:
+    fake_stack.faults.status_once[DELETE] = [(403, "forbidden", False, {})]
+    done = program("""
+        try:
+            Sandbox(IMAGE).close()
+        except Exception as exc:
+            print(exc)
+    """)
+    assert "delete_failed" in done.stdout and "is not deleted yet: trying again" in done.stderr
+    assert _states(fake_stack) == ["closed"] and len(fake_stack.calls(*DELETE)) == 2
+
+
+def test_a_create_in_flight_at_the_end_of_the_program_is_settled(fake_stack, program) -> None:
+    """Ctrl-C while the create runs sends it again to learn its sandbox's id. More of them, and
+    the program waits for that no longer; its end does."""
+
+    def interrupt(process) -> None:
+        fake_stack.faults.create_delay_once = 2.0  # the second create's, too
+        process.send_signal(signal.SIGINT)
+        _until(lambda: len(fake_stack.calls(*CREATE)) == 2)
+        for _ in range(3):
+            process.send_signal(signal.SIGINT)
+            time.sleep(0.2)
+        assert _states(fake_stack) == []
+
+    fake_stack.faults.create_delay_once = 8.0
+    done = program(
+        """
+        import threading, time
+        def tell():
+            while not any(t.name == "chutes-sandbox" for t in threading.enumerate()):
+                time.sleep(0.01)
+            time.sleep(1)
+            print("ready", flush=True)
+        threading.Thread(target=tell).start()
+        Sandbox(IMAGE)
+        """,
+        interrupt,
+    )
+    assert "KeyboardInterrupt" in done.stderr
+    assert "is not deleted yet: trying again" in done.stderr
+    assert _states(fake_stack) == ["closed"], done.stderr
+
+
+def test_a_forked_child_neither_hangs_nor_deletes_its_parents_sandbox(fake_stack, program) -> None:
+    done = program("""
+        import os, sys, warnings
+        warnings.simplefilter("ignore")
+        with Sandbox(IMAGE) as sandbox:
+            for way in range(3):
+                pid = os.fork()
+                if pid == 0:
+                    uses = (lambda: sandbox.run("true"), lambda: sandbox.read("/a"), sandbox.close)
+                    try:
+                        uses[way]()
+                    except Exception as exc:
+                        print("child:", exc, flush=True)
+                    sys.exit(0)
+                assert os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == 0
+            print(sandbox.run("echo parent").stdout, end="")
+    """)
+    assert done.returncode == 0, done.stderr
+    lines = done.stdout.splitlines()
+    assert lines[-1] == "parent" and len(lines) == 4
+    assert all("belongs to process" in line for line in lines[:3])
+    assert _states(fake_stack) == ["closed"] and len(fake_stack.calls(*DELETE)) == 1
+
+
+def test_a_forked_child_that_leaves_the_block_is_told_too(fake_stack, program) -> None:
+    done = program("""
+        import os, warnings
+        warnings.simplefilter("ignore")
+        with Sandbox(IMAGE) as sandbox:
+            pid = os.fork()
+            if pid:
+                print("child:", os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
+                print(sandbox.run("echo parent").stdout, end="")
+    """)
+    assert done.stdout == "child: 1\nparent\n" and "belongs to process" in done.stderr
+    assert done.returncode == 0 and _states(fake_stack) == ["closed"]
 
 
 # -------------------------------------------------------------------- refusals and their texts
@@ -327,13 +725,30 @@ def test_a_sandbox_left_open_is_deleted_when_the_program_ends(
         ({"CHUTES_SANDBOX_URL": None}, {}, "CHUTES_SANDBOX_URL"),
         ({"CHUTES_SANDBOX_URL": ""}, {}, "CHUTES_SANDBOX_URL"),
         ({}, {"url": ""}, "CHUTES_SANDBOX_URL"),
-        ({}, {"url": "sandbox.test"}, "not an http"),
-        ({}, {"url": "https://sandbox.test/api/v1/"}, "https://sandbox.test/api$"),
+        ({}, {"url": "canary.test"}, "the address in url= is not an http"),
+        ({}, {"url": "https://canary.test:port"}, "the address in url= is not an http"),
+        ({}, {"url": "https://canary.test/api/v1/"}, "in url= ends in /v1: leave that off"),
+        ({}, {"url": "https://canary.test/api?key=1"}, "in url= goes on after its path"),
+        ({"CHUTES_SANDBOX_URL": "vsbx1.canary"}, {}, "in CHUTES_SANDBOX_URL holds a token"),
+        ({"CHUTES_SANDBOX_URL": "https://vsbx1.canary/"}, {}, "CHUTES_SANDBOX_URL holds a token"),
+        (
+            {},
+            {"url": "https://user:canary@sandbox.test"},
+            "in url= holds a user name or a password",
+        ),
+        ({}, {"url": "user:canary@sandbox.test"}, "in url= holds a user name|is not an http"),
+        ({}, {"url": 5}, "in url= is not an http"),
         ({"CHUTES_SANDBOX_TOKEN": None}, {}, "CHUTES_SANDBOX_TOKEN"),
         ({"CHUTES_SANDBOX_TOKEN": ""}, {}, "CHUTES_SANDBOX_TOKEN"),
         ({}, {"token": ""}, "token="),
         ({}, {"token": "canary with spaces"}, "not a token"),
         ({"CHUTES_SANDBOX_TOKEN": "canary\n"}, {}, "in CHUTES_SANDBOX_TOKEN is not a token"),
+        ({}, {"token": 5}, "token= is not a token"),
+        ({}, {"image": None}, "image is a name such as 'python:3.12-slim'"),
+        ({"CHUTES_SANDBOX_TEE": "other"}, {}, "CHUTES_SANDBOX_TEE must be tdx"),
+        ({"CHUTES_SANDBOX_CAPACITY_WAIT": "soon"}, {}, "CHUTES_SANDBOX_CAPACITY_WAIT must be"),
+        ({}, {"allow": None}, "allow is a list of host names"),
+        ({}, {"allow": [5]}, "allow is a list of host names"),
         ({}, {"allow": "pypi.org"}, r"allow=\['pypi.org'\]"),
         ({}, {"allow": ["https://pypi.org/simple"]}, "allow the whole host, 'pypi.org'"),
     ],
@@ -348,7 +763,7 @@ def test_a_missing_or_unusable_setting_is_refused_before_any_request(
         else:
             monkeypatch.setenv(name, value)
     with pytest.raises(ChutesRequestError, match=names) as info:
-        Sandbox(IMAGE, **arguments)
+        Sandbox(**{"image": IMAGE, **arguments})
     assert not info.value.retryable and "canary" not in str(info.value)
     assert chutes_env.requests == [] and _nothing_left()
 
@@ -368,6 +783,26 @@ def test_a_token_argument_is_used_for_this_sandbox_alone(chutes_env, monkeypatch
         assert sandbox.run("true").exit_code == 0
         assert PASSWORD not in repr(sandbox) + repr(vars(sandbox))
     assert HOLDER.token() is None
+
+
+def test_the_sandbox_is_deleted_with_the_token_it_was_created_with(chutes_env, monkeypatch) -> None:
+    with Sandbox(IMAGE) as sandbox:
+        monkeypatch.delenv("CHUTES_SANDBOX_TOKEN")
+        monkeypatch.setenv("CHUTES_SANDBOX_URL", "https://other.test")
+        assert sandbox.run("true").exit_code == 0
+    assert _one(chutes_env).state == "closed" and _nothing_left()
+
+
+@pytest.mark.parametrize("status", [403, 404, 409, 502])
+def test_an_answer_that_is_not_the_apis_own_may_be_tried_again(
+    chutes_env, no_backoff, status
+) -> None:
+    chutes_env.faults.bare_status_once[("GET", "/v1/sets")] = [status] * 9
+    with pytest.raises(ChutesPlatformFault, match="check the sandbox API's address") as info:
+        Sandbox(IMAGE)
+    assert f"status {status}, and not from a sandbox API" in info.value.message
+    assert "CHUTES_SANDBOX_URL" in info.value.message and info.value.retryable
+    assert chutes_env.calls(*CREATE) == [] and _nothing_left()
 
 
 def test_a_wrong_token_is_refused_and_not_retryable(chutes_env, monkeypatch) -> None:

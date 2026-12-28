@@ -1,11 +1,13 @@
 """One sandbox, from its create to its checked end: the lifecycle ``ChutesRuntime`` (verifiers) and
 ``Sandbox`` share.
 
-``SandboxLifecycle`` finds the image, creates the sandbox, checks its signed session before its
-first use, runs commands, moves files, deletes it and checks its final transcript. A create or a
-delete that is cut short still ends with the sandbox deleted. It needs neither verifiers nor
-pydantic. Every failure is one of the package's three outcome types (``errors``), by the
-candidate's own flag.
+``SandboxLifecycle`` finds the image, creates the sandbox, checks its signed session, runs
+commands, moves files, deletes it and checks its final transcript. A create or a delete that is cut
+short still ends with the sandbox deleted. It needs neither verifiers nor pydantic. Every failure is
+one of the package's three outcome types (``errors``), by the candidate's own flag.
+
+The signed session is checked before the first use when the attestation reads ``verified`` by then,
+else at the terminal check. ``Sandbox`` waits for ``verified`` and lets nothing in without it.
 """
 
 from __future__ import annotations
@@ -59,15 +61,19 @@ LOG = logging.getLogger("chutes_sandboxes.lifecycle")
 FINALIZE_POLL_SEC = 120  # the same constant as the Harbor barrier
 START_BUDGET_SEC = 960  # the API waits up to 960 s for the TD start (SL-07)
 DEFAULT_LIFETIME = 7200  # SL-01 default
+INLINE_OUTPUT_BYTES = 16 * 1024 * 1024  # what an exec's answer holds of each stream
 
 
 @dataclass(frozen=True)
 class CommandResult:
-    """A finished command: its exit code and its output as text."""
+    """A finished command: its exit code and its output as text. ``stdout_truncated`` and
+    ``stderr_truncated`` say that the stream was longer than the text here."""
 
     exit_code: int
     stdout: str
     stderr: str
+    stdout_truncated: bool = False
+    stderr_truncated: bool = False
 
 
 async def shielded[T](coro: Awaitable[T]) -> T:
@@ -87,6 +93,13 @@ async def shielded[T](coro: Awaitable[T]) -> T:
     return task.result()
 
 
+def _truncated(result: Mapping[str, Any], name: str) -> bool:
+    """Whether an exec's answer holds less of the stream ``name`` than the command wrote: the
+    answer's own flag, or more bytes in all than an answer holds."""
+    total = int(result.get(f"{name}_bytes_total") or 0)
+    return bool(result.get(f"{name}_truncated")) or total > INLINE_OUTPUT_BYTES
+
+
 class InlineNamesLoop(asyncio.SelectorEventLoop):
     """An event loop that looks host names up in its own thread. asyncio's own uses a thread pool,
     which takes no work once the interpreter is exiting, when an open sandbox is still deleted."""
@@ -102,6 +115,17 @@ class InlineNamesLoop(asyncio.SelectorEventLoop):
         flags: int = 0,
     ) -> Any:
         return socket.getaddrinfo(host, port, family, type, proto, flags)
+
+
+def _terminal_problem(transcript: Mapping[str, Any], attestation: Mapping[str, Any]) -> str:
+    """What the final view of a deleted sandbox lacks."""
+    if transcript.get("state") != "complete":
+        state = transcript.get("state") or "unreadable"
+        return f"the deleted sandbox's transcript is {state}, not complete"
+    if attestation.get("state") != "verified":
+        state = attestation.get("state") or "unreadable"
+        return f"the deleted sandbox's attestation is {state}, not verified"
+    return "the deleted sandbox's transcript does not hold every operation this client made"
 
 
 class SandboxLifecycle:
@@ -626,7 +650,13 @@ class SandboxLifecycle:
         else:
             raw_code = result.get("exit_code")
             code = int(raw_code) if raw_code is not None else 1
-        return CommandResult(code, result.get("stdout") or "", result.get("stderr") or "")
+        return CommandResult(
+            code,
+            result.get("stdout") or "",
+            result.get("stderr") or "",
+            stdout_truncated=_truncated(result, "stdout"),
+            stderr_truncated=_truncated(result, "stderr"),
+        )
 
     def network_hint(self, result: CommandResult, form: str) -> str | None:
         """What to do when a failed command could not look up a host name (``hints.no_network``;
@@ -774,14 +804,13 @@ class SandboxLifecycle:
                 if transcript.get("state") == "complete" and attestation.get("state") != "verified"
                 else "transcript_incomplete"
             )
+            detail = _terminal_problem(transcript, attestation)
         if flag is False:
             raise self.platform_fault(
-                code,
-                detail or "terminal evidence missing before the start",
-                sandbox_id=self.sandbox_id,
+                code, f"{detail}. No command ran in it: try again", sandbox_id=self.sandbox_id
             )
         raise self.scored_failure(
-            code, detail or "terminal evidence check failed", sandbox_id=self.sandbox_id
+            code, f"{detail}. Do not use its results", sandbox_id=self.sandbox_id
         )
 
     async def _session_failure(
@@ -808,12 +837,13 @@ class SandboxLifecycle:
         return problem
 
     async def _check_before_use(self, client: SandboxClient, view: dict[str, Any]) -> None:
-        """The TEE and boundary check, before anything runs in a direct sandbox: its
-        signed session must name its view's TEE and the boundary asked for, from one read of the
-        attestation view, which the terminal check then does not repeat. A mismatch closes the
-        sandbox first. A shared sandbox whose attestation view cannot be read is closed too; an
-        isolated one's, or one whose attestation is not verified yet, is left to the terminal
-        check, which fails closed."""
+        """The TEE and boundary check before a direct sandbox's first use: its signed session
+        must name its view's TEE and the boundary asked for, from one read of the attestation
+        view, which the terminal check then does not repeat. A mismatch closes the sandbox first,
+        and so does an attestation view of a shared sandbox that cannot be read. An isolated
+        sandbox whose attestation view cannot be read, or whose attestation does not read
+        ``verified`` at its start, is used all the same: the terminal check makes the check then,
+        and fails without a verified attestation."""
         if self.config.run is not None:
             return
         shared = self._boundary.shared
@@ -882,19 +912,18 @@ class SandboxLifecycle:
         return await client.create_sandbox(self._create_body, idempotency_key=self._create_key)
 
     async def _teardown(self) -> None:
-        if self.sandbox_id is None:
-            if self._failure is not None:
-                raise self._recorded()
-            return
-        if not self._deleted:
-            await self._delete()
+        await self._delete()
+        await self._verdict()
+
+    async def _verdict(self) -> None:
+        """Raise the recorded failure, else make the terminal-evidence check, once."""
         if self._failure is not None:
             # Re-check a retained failure against the final flag before exposing it, so a
             # pre-start fault recorded before a later start is never raised as retryable.
             if isinstance(self._failure, core.ChutesPlatformFault):
                 await self._refresh_flag()
             raise self._recorded()
-        if not self._checked:
+        if self.sandbox_id is not None and not self._checked:
             self._checked = True
             await self._terminal_check()
 

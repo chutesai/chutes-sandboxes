@@ -17,8 +17,9 @@ is sent as ``/app/evalbench``). The bearer comes from the client's credential so
 ``--ek tee=tdx|sev-snp|any`` (else ``CHUTES_SANDBOX_TEE``, else ``any``) chooses the TEE of the
 sandboxes an environment creates in direct use. A sandbox bound in another TEE
 is closed before anything runs in it, and so is one whose signed session names another TEE than
-its view (``tee_mismatch``), read before its first use once its attestation is verified, else at
-the barrier. Hosted sandboxes bind their run's TEE.
+its view (``tee_mismatch``). The session is read before the first use when the attestation reads
+``verified`` at the start. Else the sandbox is used and the barrier makes the check, which fails
+without a verified attestation. Hosted sandboxes bind their run's TEE.
 
 The trust boundary (client 0.4.0): every sandbox is an isolated VM unless
 ``--ek boundary=shared_vm``. Then ``share=trial`` (the default) puts a trial's agent sandbox and
@@ -33,9 +34,10 @@ create the environment reads the trial's own agent from Harbor's ``config.json``
 model (an absent agent is the oracle): ``share=job`` and a named domain are for the ``oracle``
 agent only (``share_job_needs_oracle``), any other agent shares its trial's VM only with
 ``agent_grader=opt_in`` (``agent_grader_needs_opt_in``), and a config that cannot be read counts
-as another agent. A sandbox whose view or signed session names another boundary than the one
-asked for, isolated or shared, is closed before it is used (``boundary_mismatch``, a pre-start
-fault); its signed session is read once, before its first use, for its TEE and boundary.
+as another agent. A sandbox whose view names another boundary than the one asked for, isolated or
+shared, is closed before it is used (``boundary_mismatch``, a pre-start fault), and so is one whose
+signed session does, where that is read before the first use: a shared sandbox's always is, an
+isolated one's as said for its TEE.
 ``ChutesEvidencePlugin`` records each trial's boundaries, the agent it checked, its grading
 placement and ``leaderboard_eligible``.
 
@@ -142,6 +144,7 @@ from chutes_sandboxes.errors import (
 )
 from chutes_sandboxes.harbor_e2ee import ChutesE2EEPlugin as ChutesE2EEPlugin
 from chutes_sandboxes.harbor_install import InstallStep
+from chutes_sandboxes.lifecycle import shielded
 from chutes_sandboxes.rewards import REWARD_NAMES
 
 LOG = logging.getLogger("chutes_sandboxes.harbor")
@@ -1091,12 +1094,12 @@ class ChutesEnvironment(BaseEnvironment):
         try:
             view = await self._create(client)
         except asyncio.CancelledError:
-            await _shielded(self._orphan_cleanup())
+            await shielded(self._orphan_cleanup())
             raise
         except ApiError as exc:
             if create_outcome_unknown(exc):
                 # An attempt may have committed, whatever the last answer was.
-                outcome = await _shielded(self._orphan_cleanup())
+                outcome = await shielded(self._orphan_cleanup())
                 if (
                     outcome.view is None
                     and outcome.resolved
@@ -1110,7 +1113,7 @@ class ChutesEnvironment(BaseEnvironment):
         except TransportFailure as exc:
             if not exc.sent:
                 raise self._pre_start("transport_error", str(exc)) from None
-            outcome = await _shielded(self._orphan_cleanup())
+            outcome = await shielded(self._orphan_cleanup())
             raise self._after_recovery(outcome, "transport_error", str(exc)) from None
         self.sandbox_id = view["id"]
         self._register_evidence()
@@ -1158,14 +1161,14 @@ class ChutesEnvironment(BaseEnvironment):
         except asyncio.CancelledError:
             # The start was cut short: delete, then read the authoritative flag so a caller
             # deciding on a retry never sees a stale pre-start value.
-            await _shielded(self._delete_then_refresh())
+            await shielded(self._delete_then_refresh())
             raise
         except ChutesSandboxError:
-            await _shielded(self._delete())
+            await shielded(self._delete())
             raise
         except (ApiError, TransportFailure) as exc:
             failure = await self._api_failure(exc)
-            await _shielded(self._delete())
+            await shielded(self._delete())
             raise failure from None
 
     # ------------------------------------------------------------------- Chutes TEE models
@@ -1360,13 +1363,15 @@ class ChutesEnvironment(BaseEnvironment):
         self._boundary = Boundary(SHARED_VM, name, self._slot_class).joined(domain)
 
     async def _check_before_use(self, client: SandboxClient, view: dict[str, Any]) -> None:
-        """The TEE and boundary checks, before anything runs in a sandbox this environment
+        """The TEE and boundary checks before the first use of a sandbox this environment
         created in direct use: its signed session must name its view's TEE and the boundary
         asked for (for a shared VM, its view's trust domain, member and slot class), from one
-        attestation read, which the barrier then does not repeat. A mismatch closes it first. A
-        shared sandbox whose attestation view cannot be read is closed too; an isolated one's,
-        or one whose attestation is not verified yet, is left to the barrier, which fails
-        closed. Hosted and attached sandboxes are checked by their run's own rules."""
+        attestation read, which the barrier then does not repeat. A mismatch closes it first, and
+        so does a shared sandbox's attestation view that cannot be read. An isolated sandbox whose
+        attestation view cannot be read, or whose attestation does not read ``verified`` at its
+        start, is used all the same: the barrier makes the check then, and fails without a
+        verified attestation. Hosted and attached sandboxes are checked by their run's own
+        rules."""
         if self._tee is None:
             return
         assert self.sandbox_id is not None
@@ -1413,7 +1418,7 @@ class ChutesEnvironment(BaseEnvironment):
         if self._tee is None or not landed_in_replacement(view, self._boundary):
             return view
         try:
-            await _shielded(client.delete_sandbox(str(view["id"])))
+            await shielded(client.delete_sandbox(str(view["id"])))
         except (ApiError, TransportFailure):
             return view
         LOG.debug("a shared create landed in a replaced trust domain; sent once more")
@@ -1641,7 +1646,7 @@ class ChutesEnvironment(BaseEnvironment):
             )
         except asyncio.CancelledError:
             with contextlib.suppress(Exception):
-                await _shielded(self._client_or_new().kill(sandbox_id, exec_id))
+                await shielded(self._client_or_new().kill(sandbox_id, exec_id))
             raise
         except (ApiError, TransportFailure) as exc:
             raise await self._api_failure(exc) from None
@@ -2381,27 +2386,11 @@ class ChutesEnvironment(BaseEnvironment):
     async def stop(self, delete: bool) -> None:
         if not delete:
             LOG.info("delete=False is ignored: sandboxes are single use")
-        await _shielded(self._stop())
+        await shielded(self._stop())
 
     async def delete_now(self) -> None:
         """Delete the sandbox (shielded); used by patch transfer once the patch is out."""
-        await _shielded(self._delete())
-
-
-async def _shielded(coro: Any) -> Any:
-    """Run ``coro`` to completion even if cancelled, then re-raise the cancellation."""
-    task = asyncio.ensure_future(coro)
-    cancelled: asyncio.CancelledError | None = None
-    while not task.done():
-        try:
-            await asyncio.shield(task)
-        except asyncio.CancelledError as exc:
-            cancelled = exc
-        except BaseException:  # noqa: BLE001, S110 - re-raised below
-            pass
-    if cancelled is not None:
-        raise cancelled
-    return task.result()
+        await shielded(self._delete())
 
 
 # ========================================================================== patch transfer

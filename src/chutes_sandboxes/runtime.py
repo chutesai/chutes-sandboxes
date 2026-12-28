@@ -16,8 +16,11 @@ read as sandboxd captured it once the API has stored its streams.
 
 Client 0.4.0: ``ChutesConfig(boundary="shared_vm", trust_domain=<name>,
 slot_class=...)`` puts a direct sandbox in a shared VM of that direct trust domain, which the start
-joins (or creates) before the create; ``isolated`` stays the default. The view and, before the
-sandbox's first use, its signed session must name that boundary (``boundary_mismatch``).
+joins (or creates) before the create; ``isolated`` stays the default. The view and the signed
+session must name that boundary (``boundary_mismatch``). The session is checked before the
+sandbox's first use when the attestation reads ``verified`` at the start, and in a shared VM
+always. Else the sandbox is used and the terminal check makes the check, which fails without a
+verified attestation.
 """
 
 from __future__ import annotations
