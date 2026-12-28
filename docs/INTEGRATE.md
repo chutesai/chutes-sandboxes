@@ -18,8 +18,9 @@ with Sandbox("python:3.12-slim") as sandbox:
 
 It prints `42`, deletes the sandbox and checks its final transcript and attestation, by the same
 code as `ChutesRuntime`. Nothing runs in it before its attestation is verified, and the block ends
-without an exception only when that check passed. The [README](../README.md) shows the install, the network
-(`allow=["pypi.org"]`), your own image and a benchmark. The rest of this guide is for a harness.
+without an exception only when that check passed. The [README](../README.md) shows the install, the
+network (`allow=["pypi.org"]`), your own image and a benchmark. The rest of this guide is for a
+harness.
 
 ### Quickstart
 
@@ -2103,9 +2104,10 @@ asyncio.run(main())
     The read comes before the first use of a sandbox in a shared VM, and of one in an Isolated VM
     whose attestation is verified by then; for any other it comes at the end, as said below.
 
-  On a mismatch before the first use the sandbox is deleted before anything runs in it, and the start fails with
-  `boundary_mismatch`, a retryable `ChutesPlatformFault` whatever the candidate flag says:
-  nothing has run in the sandbox, and nothing a candidate does can cause it. A Harbor separate
+  On a mismatch before the first use the sandbox is deleted before anything runs in it, and the
+  start fails with `boundary_mismatch`, a retryable `ChutesPlatformFault` whatever the candidate
+  flag says: nothing has run in the sandbox, and nothing a candidate does can cause it.
+  A Harbor separate
   verifier's sandbox starts after its agent's candidate, so its `boundary_mismatch` is classified
   as its other pre-start faults are. A mismatch of the container runtime is a trust failure, not
   a placement one: there the start fails with `boundary_mismatch` as a `ChutesScoredFailure`,
