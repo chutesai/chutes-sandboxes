@@ -1201,9 +1201,10 @@ for a Harbor job.
   into the grader; the tests and the task's own files come from the task. The benchmark's own
   tests grade whatever the candidate left in the artifacts, so the verdict is as strong as those
   tests. At an earlier step of a multi-step task the agent sandbox is still running while that
-  step is graded. Separate verifiers have not passed a live test. A hosted trial of a set graded
-  `separate_verifier` is "artifacts graded in a separate grader TD from the benchmark's own
-  verifier image" and claims no more: the grader TD starts from the task's verifier image after
+  step is graded. Hosted runs with a separate verifier have passed live tests since 2026-12-28;
+  a separate verifier in your own Harbor or verifiers run has not passed one. A hosted trial of a
+  set graded `separate_verifier` is "artifacts graded in a separate grader TD from the benchmark's
+  own verifier image" and claims no more: the grader TD starts from the task's verifier image after
   the agent TD is deleted, and from the candidate it receives exactly the bytes of the artifacts
   the agent TD's downloads returned (section 4, "Hosted separate verifiers"; J16 in section 9).
   Its grader reaches the run's allowlist, hosts its agent already had, so such a run carries no

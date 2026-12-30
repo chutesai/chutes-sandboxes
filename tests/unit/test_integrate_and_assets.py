@@ -1709,7 +1709,8 @@ def test_grading_wording_covers_separate_verifiers() -> None:
     for needle in (
         "From the candidate, only those artifacts cross into the grader",
         "At an earlier step of a multi-step task the agent sandbox is still running",
-        "Separate verifiers have not passed a live test.",
+        "Hosted runs with a separate verifier have passed live tests since 2026-12-28; a separate "
+        "verifier in your own Harbor or verifiers run has not passed one.",
         # Hosted runs take them (the set's label), and DeepSWE's -1 is never a score.
         'A hosted trial of a set graded `separate_verifier` is "artifacts graded in a separate '
         "grader TD from the benchmark's own verifier image\" and claims no more",
