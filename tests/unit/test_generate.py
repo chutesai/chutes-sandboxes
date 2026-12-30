@@ -670,11 +670,12 @@ def test_the_reviewed_facts_file_holds_facts_only(tmp_path) -> None:
         "upstream_drift",
         "upstream_known_oracle_issue",
     ]
-    # Terminal-Bench-Science's 5 multi_container tasks (test_bench_tbsci); DeepSWE's 5 and
+    # Terminal-Bench-Science's 5 multi_container tasks (test_bench_tbsci); DeepSWE's 4 and
     # Terminal-Bench-Science's 7 facts from their reference-solution runs (test_bench_int2), the
     # first sandbox_restriction facts; CWE-bench's 9 sandbox_restriction facts from its console
-    # admission. Terminal-Bench 2.1's 2 (storage).
-    assert len(facts) == 22 + 44 + 6 + 33 + 5 + 5 + 5 + 7 + 9 + 2
+    # admission. Terminal-Bench 2.1's 2 (storage). Terminal-Bench 3.0/4.0/4.1's 5
+    # sandbox_restriction facts.
+    assert len(facts) == 22 + 44 + 6 + 33 + 5 + 5 + 4 + 7 + 9 + 2 + 5
     # The reference-solution runs: SWE-bench Multilingual 6 (three tests calling live hosts, three
     # images over the sandbox's storage) and NL2Repo-Bench 27 (references below the full count,
     # tests calling hosts).
@@ -697,12 +698,16 @@ def test_the_reviewed_facts_file_holds_facts_only(tmp_path) -> None:
         f for f in facts if f["set_id"].startswith("terminal-bench-") and f["set_id"][15] in "34"
     ]
     shape = [f for f in tb34 if f["reason"] in ("multi_container", "gpu_required")]
-    assert len(shape) == 44 and len(tb34) == 50
-    # The reference-solution runs: an upstream data drift and an image over the standard
-    # sandbox's storage, in each of the three sets.
+    assert len(shape) == 44 and len(tb34) == 55
+    # The reference-solution runs: an upstream data drift, an image over the standard sandbox's
+    # storage and a file too large to leave a sandbox, in each of the three sets; two graders of
+    # 4.1 that need what a sandbox does not allow.
     assert sorted({(f["match"]["task_id"], f["reason"]) for f in tb34 if f not in shape}) == [
+        ("distributed-dedup", "sandbox_restriction"),
+        ("mp-checkpoint-consolidation", "sandbox_restriction"),
         ("protein-autointerp-disulfide", "upstream_drift"),
         ("takens-embedding-lean", "image_too_large"),
+        ("vba-userform-port", "sandbox_restriction"),
     ]
     assert all(set(f["match"]) == {"task_id"} for f in tb34)
     # No Go-modules facts. The six SWE-bench Pro V2 tasks whose test.sh
@@ -1025,6 +1030,23 @@ def test_sandbox_restriction_and_upstream_drift_apply_only_when_the_oracle_did_n
     passing = x2.run(exclusions=facts, evidence=[x2.line(TB2, "regex-log")])
     assert _where(passing, TB2, "regex-log")[0] == "listed"
     assert _where(x2.run(exclusions=facts), TB2, "regex-log")[0] == "not_seeded"
+
+
+def test_a_fact_names_why_a_reference_run_ended_without_a_reward(x2) -> None:
+    """A reference solution that ran and got no reward (its grading ended first) is not called
+    untested when a reviewed fact names the task: the fact gives the reason. A platform fault alone
+    is no such run, and a passing line lists the task."""
+    facts = [_fact(TB2, "regex-log", "sandbox_restriction", "the reviewed cause")]
+    ran = _fault(TB2, "regex-log", 1, decided_class="failed")
+    fault = _fault(TB2, "regex-log", 2)
+    for seeding in ([ran], [ran, fault]):
+        reason, entry = _where(x2.run(exclusions=facts, seeding=seeding), TB2, "regex-log")
+        assert (reason, entry["detail"]) == ("sandbox_restriction", "the reviewed cause")
+    for given, seeding in ((facts, [fault]), ([], [ran])):
+        reason, entry = _where(x2.run(exclusions=given, seeding=seeding), TB2, "regex-log")
+        assert reason == "not_seeded" and entry["detail"].startswith("untested: ")
+    passing = x2.run(exclusions=facts, seeding=[ran], evidence=[x2.line(TB2, "regex-log")])
+    assert _where(passing, TB2, "regex-log")[0] == "listed"
 
 
 def test_the_oracle_facts_keep_the_exclusion_precedence(x2) -> None:

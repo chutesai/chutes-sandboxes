@@ -6,7 +6,7 @@
 - Terminal-Bench-Science's agent_ready (Terminal-Bench's overlay version 1, as 3.0) and its base
   drift pin for animal-reid (a uv override for lightglue with an agent-visible statement), through
   a batch on the fake builder for a nested task;
-- the reviewed facts and set notes (DeepSWE's eicrud as sandbox_restriction, open files), and
+- the reviewed facts and set notes (DeepSWE's four storage tasks), and
   stereo-dem-icesat2's fetched input on the exact-file list (bench_tbsci.FETCHED_AT_BUILD).
 Synthetic fixtures only."""
 
@@ -280,17 +280,14 @@ def test_a_task_whose_dockerfile_lost_the_pinned_text_is_refused(tmp_path) -> No
 # ------------------------------------------------------------------ the reviewed facts and notes
 
 
-def test_deepswes_facts_are_four_storage_tasks_and_eicrud_open_files() -> None:
+def test_deepswes_facts_are_four_storage_tasks() -> None:
     facts = {f["match"]["task_id"]: f for f in _facts() if f["set_id"] == DSWE}
     assert {t: f["reason"] for t, f in facts.items()} == {
         "boa-hierarchical-evaluation-cancellation": "image_too_large",
         "goreleaser-retry-publish-auditing": "image_too_large",
         "kgateway-consistent-hash-policy": "image_too_large",
         "prometheus-transactional-reload-status": "image_too_large",
-        "eicrud-keyset-pagination-cursor": "sandbox_restriction",
     }
-    eicrud = facts["eicrud-keyset-pagination-cursor"]
-    assert eicrud["detail"].startswith("open files:") and "verifier re-runs" in eicrud["source"]
     assert all(len(f["detail"]) <= 256 for f in facts.values())
 
 
@@ -330,7 +327,7 @@ def test_both_set_notes_fit_their_caps(set_id: str) -> None:
         assert "animal-reid" not in notes[set_id]
         assert "built from v0.1.0's sources" in notes[set_id]
     else:
-        assert "open files" in notes[set_id]
+        assert "exceed the sandbox's storage are not listed" in notes[set_id]
 
 
 # ------------------------------------------------------------------ the fetched input on the list

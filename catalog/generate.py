@@ -123,8 +123,9 @@ inputs give identical bytes.
   or that has neither a reward nor an install record, decides nothing: it holds no oracle result,
   so it is neither an oracle failure nor an install failure. A task without a reason is
   ``not_seeded``; one whose records decided nothing is recorded as untested, its detail
-  ``untested: ...`` naming the cause. Other record outcomes (``start_failed``, a second requeue)
-  decide as before. The sets without reference
+  ``untested: ...`` naming the cause, unless one of them is a ``failed`` run and a reviewed fact
+  (``FACT_ORACLE``) names the task: then the fact gives the reason. Other record outcomes
+  (``start_failed``, a second requeue) decide as before. The sets without reference
   solutions (``NO_REFERENCE_SETS``): such a set (``automationbench-public``) lists its ready
   tasks before its hosted pass (``--hosted-pass``), the set ``in_progress`` (its hosted run can
   only name listed tasks), and the pass lists the set at any reward (the pass proves the hosted
@@ -2095,7 +2096,13 @@ class _Decider:
         # A task whose finished records all decided nothing stays untested, with the
         # cause. One with a record that decided (only a pass gives no reason) keeps the detail
         # above: it was tested, and its line did not list.
+        # Unless the reference solution ran and a reviewed fact names the task: then the fact says why
+        # its runs ended without a reward.
         if undecided and not tested:
+            if named_cause and any(record.get("class") == "failed" for record in undecided):
+                cause = _first(oracle_facts)
+                assert cause is not None
+                return refused(cause, oracle_facts[cause])
             detail = _untested(undecided) + ("; " + detail if mismatched else "")
         return refused("not_seeded", detail)
 

@@ -858,13 +858,6 @@
     },
     {
       "set_id": "deepswe-1-1",
-      "match": {"task_id": "eicrud-keyset-pagination-cursor"},
-      "reason": "sandbox_restriction",
-      "detail": "open files: the grader's mongod aborts on EMFILE (WiredTiger error 24) at the container's open-file soft limit of 1,024, so 14/14 fail-to-pass tests time out and the reference solution scores 0 (every oracle run); with RLIMIT_NOFILE 65,536 all 14 pass",
-      "source": "oracle runs and verifier re-runs (Harbor 0.25.0 docker, separate verifier, 2 CPUs / 10 GiB, agent and verifier without network)"
-    },
-    {
-      "set_id": "deepswe-1-1",
       "match": {"task_id": "goreleaser-retry-publish-auditing"},
       "reason": "image_too_large",
       "detail": "image 7.71 GB + peak writes 1.19 GB against the standard sandbox's 8 GiB for the image and its writes",
@@ -967,6 +960,41 @@
       "reason": "sandbox_restriction",
       "detail": "its verifier runs the submission under chroot(8), which the sandbox refuses (no CAP_SYS_CHROOT; the workload seccomp profile denies chroot): reward 0 with the workload's capability set and no-new-privileges, 1 under Docker's default posture",
       "source": "reference-solution runs (Harbor 0.25.0, v0.1.0 f81afac4f110 built from source, 2 CPUs and 10 GiB)"
+    },
+    {
+      "set_id": "terminal-bench-3",
+      "match": {"task_id": "mp-checkpoint-consolidation"},
+      "reason": "sandbox_restriction",
+      "detail": "the reference solution hands its grader one file of 186,721,216 bytes; at most 64 MiB leave a sandbox in one file, so it could not be graded",
+      "source": "reference-solution runs (Harbor 0.25.0, the standard sandbox limits)"
+    },
+    {
+      "set_id": "terminal-bench-4",
+      "match": {"task_id": "mp-checkpoint-consolidation"},
+      "reason": "sandbox_restriction",
+      "detail": "the reference solution hands its grader one file of 186,721,216 bytes; at most 64 MiB leave a sandbox in one file, so it could not be graded",
+      "source": "reference-solution runs (Harbor 0.25.0, the standard sandbox limits)"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "mp-checkpoint-consolidation"},
+      "reason": "sandbox_restriction",
+      "detail": "the reference solution hands its grader one file of 186,721,216 bytes; at most 64 MiB leave a sandbox in one file, so it could not be graded",
+      "source": "reference-solution runs (Harbor 0.25.0, the standard sandbox limits)"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "distributed-dedup"},
+      "reason": "sandbox_restriction",
+      "detail": "the grader changes the owner of /etc/resolv.conf, which is read-only in a sandbox, so the grading of the reference solution ended without a reward",
+      "source": "reference-solution runs (Harbor 0.25.0, the standard sandbox limits)"
+    },
+    {
+      "set_id": "terminal-bench-4-1",
+      "match": {"task_id": "vba-userform-port"},
+      "reason": "sandbox_restriction",
+      "detail": "the grader gives a folder to a user id that can be as high as about 1,000,010,000; a sandbox has the ids 0 to 65,535, so the grading of the reference solution ended without a reward",
+      "source": "reference-solution runs (Harbor 0.25.0, the standard sandbox limits)"
     }
   ],
   "grading_network": [
@@ -1116,7 +1144,7 @@
     "nl2repo-bench": "Reward: passed hidden test cases over the task's count, at most 1; headline: mean reward. The agent has no network and gets the grading image's Python and packages without the project. Grading is offline (build backends prefetched), runs the task's commands in bash, deletes a submission's hook files (conftest, site, .pth) and counts hidden-test passes in the process that runs its code. Tasks whose reference misses the full count, or whose tests need the network, are not listed.",
     "automationbench-public": "The 600 scored public tasks of v1.0.6 (Zapier's leaderboard uses a private set). A function-calling agent with upstream's API-mode tools, system prompt and 50-response cap; the reward is the strict pass under upstream's rubric, with partial credit beside it.",
     "cwe-bench-2": "CWE-bench 2.0.1's 100 public tasks (Apache-2.0; a gated dataset, hosted from a private copy). Each task runs in one standard sandbox (3 vCPUs, 10 GiB of memory, 8 GiB for the image and its writes); the agent has no network. The task's deterministic verifier grades the code in the agent's sandbox after the agent ends, offline. Public files a verifier keeps its own copy of are allowed in agent images by a reviewed exact-file list. Tasks whose verifier needs the network are not listed.",
-    "deepswe-1-1": "Each task runs in one standard isolated sandbox (3 vCPUs, 10 GiB of memory, 8 GiB for the image and its writes); the agent has no network. Images are upstream's published task images, by digest. The task's collect hook takes the agent's committed changes, and the task's own verifier image grades them offline in a separate grader sandbox. Tasks whose image and writes exceed the sandbox's storage, or that need more open files than the sandbox allows, are not listed.",
+    "deepswe-1-1": "Each task runs in one standard isolated sandbox (3 vCPUs, 10 GiB of memory, 8 GiB for the image and its writes); the agent has no network. Images are upstream's published task images, by digest. The task's collect hook takes the agent's committed changes, and the task's own verifier image grades them offline in a separate grader sandbox. Tasks whose image and writes exceed the sandbox's storage are not listed.",
     "terminal-bench-science": "Each task runs in one standard isolated sandbox (3 vCPUs, 10 GiB of memory, 8 GiB for the image and its writes), whatever resources it requests. Its own verifier image grades it offline in a separate grader sandbox given only its declared artifacts. A reviewed exact-file list allows input files a verifier keeps an untampered copy of. Images are built from v0.1.0's sources. Agents reach package hosts only.",
     "gpqa": "GPQA by David Rein et al. (2023), from Idavidrein/gpqa, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: the Diamond subset (198 questions); each sample shows the answer options in simple-evals' shuffled order."
   },

@@ -190,7 +190,7 @@ def test_the_facts_file_carries_the_new_sets_notes_fields_and_facts() -> None:
     # CWE-bench: 5 facts from its reference-solution runs and 9 sandbox_restriction facts from
     # its console admission.
     assert len(by_set["cwe-bench-2"]) == 14
-    assert len(by_set["deepswe-1-1"]) == 5
+    assert len(by_set["deepswe-1-1"]) == 4
     assert len(by_set["terminal-bench-science"]) == 12
     assert "automationbench-public" not in by_set  # every task passed its self-check
     notes = generate.load_set_notes(path, sha)
