@@ -19,10 +19,12 @@ import os
 import signal
 import tarfile
 from collections.abc import AsyncIterator, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+import httpx
 
 from chutes_sandboxes import credentials, errors, hints
 from chutes_sandboxes.archives import ArchiveRefused, safe_extract, sandbox_path
@@ -274,7 +276,7 @@ def _directory(workdir: str | None) -> str | None:
 async def _prices(client: SandboxClient, tee: str) -> dict[str, float] | None:
     """USD an hour for each TEE a start may get. ``None`` on another address than the site's, where
     no price is known. A price of the site's that can't be read stops the start."""
-    if client.base_url != SITE_API_URL:
+    if httpx.URL(client.base_url) != httpx.URL(SITE_API_URL):  # in any spelling of the host
         return None
     try:
         hourly = await client.hourly_prices()
@@ -350,6 +352,8 @@ def _later(seconds: float, say: Say, text: str) -> Iterator[None]:
 
 
 async def _start(box: KeptSandbox, prices: Mapping[str, float] | None) -> None:
+    if prices and len(prices) == 1:  # none starts on a TEE without a price
+        box.config = replace(box.config, tee=next(iter(prices)))
     config = box.config
     each = sorted((usd, tee_name(tee)) for tee, usd in (prices or {}).items())
     price = " or ".join(f"${usd:.4f} ({name})" for usd, name in each)

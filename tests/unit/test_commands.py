@@ -553,6 +553,22 @@ async def test_nothing_starts_without_a_price(site, fault) -> None:
     assert site.calls(*CREATE) == []
 
 
+async def test_a_sandbox_starts_on_the_tee_that_has_a_price(site) -> None:
+    site.hourly = {"tdx": None, "sev-snp": 0.186}
+    said = []
+    made = (await _with_client(commands.create, IMAGE, say=said.append)).document
+    assert said[0] == f"Starting {IMAGE} at $0.1860 (AMD SEV-SNP) an hour"
+    assert (made["tee"], made["hourly_usd"]) == ("sev-snp", 0.186)
+
+
+@pytest.mark.parametrize("host", ["VMS.chutes.ai", "vms.chutes.ai:443"])
+async def test_another_spelling_of_the_site_has_its_prices(site, monkeypatch, host) -> None:
+    monkeypatch.setenv("CHUTES_SANDBOX_URL", f"https://{host}/api/sandbox")
+    monkeypatch.setenv("CHUTES_SANDBOX_TOKEN", KEY)
+    made = (await _with_client(commands.create, IMAGE)).document
+    assert made["hourly_usd"] == 0.2225
+
+
 async def test_a_refused_key_is_not_called_a_missing_price(site) -> None:
     site.site_keys = set()
     error = await _refused(_with_client(commands.run, IMAGE, ["true"]))
