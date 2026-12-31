@@ -630,16 +630,17 @@ async def wait(
 ) -> Answer:
     """The result of a command that ``start`` began, once it has ended."""
     box = await KeptSandbox.find(client, sandbox_id)
-    code = await box.kept(box.finished(process_id, timeout))
-    if code is None:
+    try:
+        code = await box.kept(box.finished(process_id, timeout))
+    except TimeoutError as over:
         again = f"{COMMAND} wait {sandbox_id} {process_id}"
         raise CommandError(
             "wait_timeout",
-            f"{process_id} still runs. Wait again with: {again}",
+            f"{process_id} {over}. Wait again with: {again}",
             retryable=True,
             sandbox_id=sandbox_id,
             process=process_id,
-        )
+        ) from None
     return await box.kept(_result(box, "wait", code, process=process_id))
 
 

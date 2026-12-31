@@ -897,6 +897,47 @@ async def test_a_detached_command_and_its_result(quick, chutes_env) -> None:
     assert item["ok"] and item["operations_checked"] == 2
 
 
+async def test_wait_for_a_command_without_a_result(quick, chutes_env) -> None:
+    name = await _new(quick)
+    begun = (await commands.start(quick, name, ["true"])).document["process"]
+    chutes_env.faults.process_outputs_unstored = 10**6
+    error = await _refused(commands.wait(quick, name, begun, timeout=0.1))
+    assert (error.code, error.exit_code, error.retryable) == ("wait_timeout", 8, True)
+    assert error.message == (
+        f"{begun} has ended, but its output can't be read yet. Wait again with: chutes-sandboxes "
+        f"wait {name} {begun}"
+    )
+    runs = (await commands.start(quick, name, ["sleep", "60"])).document["process"]
+    chutes_env.sandboxes[name].state = "closed"
+    for process in (begun, runs):
+        async with asyncio.timeout(20):
+            error = await _refused(commands.wait(quick, name, process))
+        assert (error.code, error.exit_code, error.retryable) == ("sandbox_not_running", 6, False)
+        assert error.message == f"the sandbox has ended, and there is no result of {process}"
+        assert error.details == {"sandbox_id": name}
+
+
+async def test_a_command_that_ends_with_its_sandbox_has_its_result(
+    quick, chutes_env, monkeypatch
+) -> None:
+    name = await _new(quick)
+    line = "while [ ! -e /go ]; do sleep 0.05; done; exit 3"
+    begun = (await commands.start(quick, name, ["sh", "-c", line])).document["process"]
+    read = SandboxClient.get_sandbox
+
+    async def ending(self, sandbox_id):
+        """Both end between the read of the process and the read of the sandbox."""
+        chutes_env.write_file(name, "/go", b"")
+        while chutes_env.sandboxes[name].processes[begun]["exit_seq"] is None:
+            await asyncio.sleep(0.01)
+        chutes_env.sandboxes[name].state = "closed"
+        return await read(self, sandbox_id)
+
+    monkeypatch.setattr(SandboxClient, "get_sandbox", ending)
+    async with asyncio.timeout(20):
+        assert (await commands.wait(quick, name, begun)).document["exit_code"] == 3
+
+
 async def test_a_long_stream_is_marked_as_cut(quick, chutes_env) -> None:
     chutes_env.faults.process_stream_cap = 4
     name = await _new(quick)

@@ -463,17 +463,34 @@ class KeptSandbox(_Lifecycle):
         self._note("process_start", answer)
         return str(answer["process_id"]), log
 
-    async def finished(self, process_id: str, seconds: float) -> int | None:
-        """The exit code of a command ``background`` started, once it has ended; ``None`` when it
-        still runs after ``seconds``. Its streams are then ``stream``'s."""
+    async def finished(self, process_id: str, seconds: float) -> int:
+        """The exit code of a command ``background`` started, once it has ended. Its streams are
+        then ``stream``'s. ``TimeoutError`` says what is missing after ``seconds``."""
         if not PROCESS_ID.fullmatch(process_id):
             raise ChutesRequestError("invalid_request", f"{process_id!r} is not a process's id")
         client, now = self._client_or_new(), asyncio.get_running_loop().time
-        ends = now() + seconds
+        sandbox_id, ends, over = self._require_sandbox(), now() + seconds, False
         # A failed read here is no failure of the sandbox: the process goes on without it.
-        while (view := await client.stored_process(self._require_sandbox(), process_id)) is None:
+        while True:
+            view = await client.poll_process(sandbox_id, process_id)
+            exited = view["state"] == "exited"
+            if exited and view["outputs_stored"]:
+                break
+            if over:
+                raise ChutesRequestError(
+                    "sandbox_not_running",
+                    f"the sandbox has ended, and there is no result of {process_id}",
+                    sandbox_id=sandbox_id,
+                )
+            # The API calls a process running until its end is recorded, also in a sandbox that has
+            # ended. Only then is its answer final, so it is asked once more.
+            over = (await client.get_sandbox(sandbox_id)).get("state") in ENDED_STATES
+            if over:
+                continue
             if now() >= ends:
-                return None
+                raise TimeoutError(
+                    "has ended, but its output can't be read yet" if exited else "still runs"
+                )
             await asyncio.sleep(min(PROCESS_POLL_SECONDS, max(0.0, ends - now())))
         ended = view["exit"]
         self._calls.append({"op": "process_exit", "seq": view["records"]["exit_seq"]})
