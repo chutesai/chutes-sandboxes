@@ -43,9 +43,11 @@ Say = Callable[[str], object]
 def listed_image(image: str, rows: Iterable[Mapping[str, Any]]) -> str | None:
     """The reference a create sends for ``image`` when ``rows`` (``GET /v1/images``) hold it, else
     ``None``: the newest import of that very name, as the API resolves it. A digest reference goes
-    as given. A name without a tag is ``:latest``, else the repository's one digest; more than one
-    is ``image_ambiguous``."""
+    as given. A tag the account holds only as ``name:tag@sha256:...`` is that digest, when there is
+    one. A name without a tag is ``:latest``, else the repository's one digest; more than one is
+    ``image_ambiguous``."""
     wanted = parse(image)
+    tag = wanted.tag if not wanted.digest and ":" in image.rsplit("/", 1)[-1] else None
     exact: list[Mapping[str, Any]] = []
     others: dict[str, Mapping[str, Any]] = {}
     for row in rows:
@@ -55,16 +57,14 @@ def listed_image(image: str, rows: Iterable[Mapping[str, Any]]) -> str | None:
             continue
         if source == wanted:
             exact.append(row)
-        elif source.repository == wanted.repository:
+        elif source.repository == wanted.repository and tag in (None, source.tag):
             others[str(row["manifest_digest"])] = row
     if exact:
         newest = max(exact, key=lambda row: int(row.get("import_id") or 0))
         return image if wanted.digest else _by_digest(newest)
     if wanted.digest:
         return _by_digest(others[wanted.digest]) if wanted.digest in others else None
-    if ":" in image.rsplit("/", 1)[-1]:
-        return None
-    if len(others) > 1:
+    if len(others) > 1 and tag is None:
         names = sorted(
             f"{str(row['source_reference']).split('@')[0]}@{digest}"
             for digest, row in others.items()
@@ -74,7 +74,7 @@ def listed_image(image: str, rows: Iterable[Mapping[str, Any]]) -> str | None:
             f"{image!r} names {len(names)} of your images. Write the tag, as in "
             f"{' or '.join(names[: hints.IMAGES_NAMED])}",
         )
-    return next((_by_digest(row) for row in others.values()), None)
+    return _by_digest(*others.values()) if len(others) == 1 else None
 
 
 def _by_digest(row: Mapping[str, Any]) -> str:

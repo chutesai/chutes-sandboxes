@@ -444,6 +444,11 @@ def test_the_rows_a_name_reaches() -> None:
     assert listed_image("python:latest", [slim]) is None
     assert listed_image("python:3.14", [old, slim, new]) is None
     assert listed_image("python@sha256:" + "a" * 64, [old]).endswith("a" * 64)
+    pinned = [_row(f"docker.io/library/python:3.13@sha256:{c * 64}", c, 4) for c in "ab"]
+    assert listed_image("python:3.13", [pinned[0], slim]).endswith("a" * 64)
+    assert listed_image("python:3.13", [*pinned, new]).endswith("b" * 64)
+    assert listed_image("python:3.13", pinned) is None  # neither says which: the tag is read
+    assert listed_image("python:3.14", pinned) is None
     assert listed_image(f"python@{D}", [old, slim]) is None
 
 
