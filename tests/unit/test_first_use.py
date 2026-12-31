@@ -145,6 +145,48 @@ async def test_only_a_wait_for_the_two_running_imports_is_told_as_one(client, fa
     assert len(said) == 3
 
 
+BUSY = {"reason": "quota_exceeded", "quota": "active_jobs", "limit": 2}
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("image", ["python:3.13", f"python@{D}"])
+async def test_an_image_another_process_imports_meanwhile_is_used(
+    client, fake_stack, image
+) -> None:
+    """The refused import is not sent again before a look at the images. A look that is refused for
+    its rate doesn't end the wait."""
+    fake_stack.faults.status_once[IMPORT] = [(429, "sandbox_quota_exceeded", True, {}, BUSY)]
+    limited = [(429, "rate_limited", True, {})] * client.max_attempts
+    sleeps: list[float] = []
+
+    async def sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+        if len(sleeps) == 1:
+            fake_stack.images.append(_row("docker.io/library/python:3.13", "d", 7))
+            fake_stack.faults.status_once[LIST] = limited
+
+    client._sleep = sleep
+    said: list[str] = []
+    used = await usable_image(client, image, say=said.append)
+    assert used == f"sandbox/docker.io/library/python@{D}"
+    assert len(fake_stack.calls(*IMPORT)) == 1 and fake_stack.image_jobs == {}
+    assert sleeps[0] == first_use.SLOT_POLL_SECONDS and sleeps.count(sleeps[0]) == 2
+    assert said[-1].endswith(f": {D}")
+
+
+@pytest.mark.anyio
+async def test_one_that_waits_behind_another_image_looks_again_too(client, fake_stack) -> None:
+    slot = first_use._SLOTS.setdefault(os.getpid(), threading.Lock())
+    with slot:  # held for another image of this process
+        waiting = asyncio.create_task(usable_image(client, "python:3.13"))
+        while not fake_stack.calls(*LIST):
+            await asyncio.sleep(0)
+        await asyncio.sleep(0.1)
+        fake_stack.images.append(_row("docker.io/library/python:3.13", "d", 7))
+    assert await waiting == f"sandbox/docker.io/library/python@{D}"
+    assert fake_stack.calls(*IMPORT) == []
+
+
 @pytest.mark.anyio
 async def test_the_wait_for_a_place_ends(client, fake_stack) -> None:
     client.max_attempts, now = 1, [0.0]
@@ -336,17 +378,18 @@ def test_a_shared_vm_is_joined_only_once_the_image_is_there(chutes_env) -> None:
     assert max(i for i, call in enumerate(order) if call == JOB) < joined < order.index(CREATE)
 
 
-def test_two_processes_with_one_image_both_start(
+def test_six_processes_with_one_image_all_start(
     fake_stack, tmp_path, catalog_publisher_pem
 ) -> None:
-    """Each imports it, since only the API could join the two."""
+    """Two import it, since only the API could join them. The others wait for a place and find the
+    image there."""
     from tests.fakes.fake_api import PASSWORD
     from tests.fakes.serve import LoopbackFake
 
-    fake_stack.image_job_polls = 2
+    fake_stack.image_job_polls = 10  # until all six have asked
     program = """
 from chutes_sandboxes import Sandbox, first_use
-first_use.IMAGE_POLL_SECONDS = 0.3
+first_use.IMAGE_POLL_SECONDS = first_use.SLOT_POLL_SECONDS = 0.3
 input()
 with Sandbox("alpine:3.22") as box:
     print(box.run("echo hi").stdout, end="")
@@ -358,7 +401,7 @@ with Sandbox("alpine:3.22") as box:
             "CHUTES_SANDBOX_URL": served.url,
             "CHUTES_SANDBOX_TOKEN": PASSWORD,
         }
-        both = [
+        processes = [
             subprocess.Popen(
                 [sys.executable, "-c", program],
                 env=environ,
@@ -368,15 +411,16 @@ with Sandbox("alpine:3.22") as box:
                 stderr=subprocess.PIPE,
                 text=True,
             )
-            for _ in range(2)
+            for _ in range(6)
         ]
-        for process in both:
+        for process in processes:
             process.stdin.write("\n")
             process.stdin.flush()
-        ended = [process.communicate(timeout=60) for process in both]
-    assert [out for out, _ in ended] == ["hi\n"] * 2, ended
+        ended = [process.communicate(timeout=60) for process in processes]
+    assert [out for out, _ in ended] == ["hi\n"] * 6, ended
     assert len(set(_created(fake_stack))) == 1
-    assert 1 <= len(fake_stack.calls(*IMPORT)) <= 2
+    # A third one starts when an import ends between its look and its request.
+    assert 1 <= len(fake_stack.image_jobs) <= 3
 
 
 def test_the_rows_a_name_reaches() -> None:

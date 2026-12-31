@@ -1879,15 +1879,17 @@ class SandboxClient:
         content_header: bool = False,
         timeout: float | None = None,
         busy_wait: float | None = None,
+        raise_quota: str | None = None,
     ) -> httpx.Response:
         """Send with the client's resend rule. Raises ``ApiError`` or ``TransportFailure``.
         ``timeout`` replaces the client's own for this request (the connect timeout stays).
         ``busy_wait``: a 429 ``too_many_operations`` (retryable) is sent again with the usual
         backoff past ``max_attempts``, until this many seconds have passed since the first send
-        (``_busy_wait``); then it is raised. A GET of ``EVIDENCE_ROUTES`` compares its body with
-        the size and sha256 the reply states and waits out the request rate limit (module
-        docstring, "Evidence downloads"); its whole body is then in memory (``download_evidence``
-        writes it to a file instead)."""
+        (``_busy_wait``); then it is raised. ``raise_quota``: a refusal for this quota
+        (``details.quota``) is raised at once and not sent again. A GET of ``EVIDENCE_ROUTES``
+        compares its body with the size and sha256 the reply states and waits out the request rate
+        limit (module docstring, "Evidence downloads"); its whole body is then in memory
+        (``download_evidence`` writes it to a file instead)."""
         response, _ = await self._request(
             method,
             path,
@@ -1900,6 +1902,7 @@ class SandboxClient:
             content_header=content_header,
             timeout=timeout,
             busy_wait=busy_wait,
+            raise_quota=raise_quota,
         )
         return response
 
@@ -1960,6 +1963,7 @@ class SandboxClient:
         content_header: bool = False,
         timeout: float | None = None,
         busy_wait: float | None = None,
+        raise_quota: str | None = None,
         into: BinaryIO | None = None,
     ) -> tuple[httpx.Response, SavedExport | None]:
         """``request``, and for an evidence download what was received (else None). ``into``: the
@@ -2079,6 +2083,8 @@ class SandboxClient:
                     rate_waited += wait
                     await self._sleep(wait)
                     continue
+                if raise_quota is not None and error.details.get("quota") == raise_quota:
+                    raise error
                 if error.retryable and known and not last:
                     await self._backoff(attempt, response.headers.get("Retry-After"))
                     continue
@@ -2140,10 +2146,15 @@ class SandboxClient:
 
     # ----------------------------------------------------------------- your own images (BYOI)
 
-    async def import_image(self, reference: str) -> dict[str, Any]:
+    async def import_image(
+        self, reference: str, *, raise_quota: str | None = None
+    ) -> dict[str, Any]:
         """Import a public image from Docker Hub or GHCR by reference (``POST /v1/images``,
-        anonymous pulls, linux/amd64). Returns the import job; ``wait_image`` follows it."""
-        response = await self.request("POST", "/v1/images", json={"source_reference": reference})
+        anonymous pulls, linux/amd64). Returns the import job; ``wait_image`` follows it.
+        ``raise_quota``: as ``request`` has it."""
+        response = await self.request(
+            "POST", "/v1/images", json={"source_reference": reference}, raise_quota=raise_quota
+        )
         return _shaped(_decoded(response), image_job_problem, "image job")
 
     async def upload_image(

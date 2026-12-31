@@ -36,6 +36,7 @@ LOG = logging.getLogger("chutes_sandboxes.first_use")
 # sandbox looks whether another one of this process is done with the import they share.
 SLOT_POLL_SECONDS = 10.0
 TURN_POLL_SECONDS = 0.5
+ACTIVE_JOBS = "active_jobs"  # the API's name for the quota of two running imports
 Say = Callable[[str], object]
 
 
@@ -109,7 +110,8 @@ async def usable_image(client: SandboxClient, image: str, *, say: Say = LOG.warn
             f"{wanted} is still being imported after "
             f"{IMAGE_WAIT_SECONDS / 60:.0f} minutes. Try again later",
         ) from None
-    return image if wanted.digest else str(job["reference"])
+    # A job without an id is an image found meanwhile, whose reference is the one to send.
+    return image if wanted.digest and "id" in job else str(job["reference"])
 
 
 def _failed(exc: ApiError | TransportFailure, client: SandboxClient) -> ChutesSandboxError:
@@ -156,9 +158,11 @@ class _Import:
             if self.job is None:
                 say(f"importing {name}: your account does not have it yet")
                 self.job = await _started(client, name, say)
-            done = await client.wait_image(
-                self.job["id"], poll_seconds=IMAGE_POLL_SECONDS, on_update=self._keep
-            )
+            done = self.job
+            if "id" in done:
+                done = await client.wait_image(
+                    done["id"], poll_seconds=IMAGE_POLL_SECONDS, on_update=self._keep
+                )
             say(f"imported {name}: {done['reference'].split('@')[1]}")
         except asyncio.CancelledError:
             if self.job is not None:
@@ -194,18 +198,25 @@ async def _held(lock: threading.Lock) -> AsyncIterator[None]:
 
 async def _started(client: SandboxClient, name: str, say: Say) -> dict[str, Any]:
     """``name``'s import job. An account runs two at a time: a start refused for that is sent
-    again, by one sandbox of this process at once."""
+    again, by one sandbox of this process at once. After a wait it looks for the image first, which
+    another process may have imported: each import takes one of the account's places. An image found
+    is an admitted job without an id."""
     told = False
     deadline = client._now() + IMAGE_WAIT_SECONDS
-    async with _held(_SLOTS.setdefault(os.getpid(), threading.Lock())):
+    slot = _SLOTS.setdefault(os.getpid(), threading.Lock())
+    waited = slot.locked()
+    async with _held(slot):
         while True:
             try:
-                return await client.import_image(name)
+                if waited and (listed := listed_image(name, await client.list_images())):
+                    return {"state": "admitted", "reference": listed}
+                return await client.import_image(name, raise_quota=ACTIVE_JOBS)
             except ApiError as exc:
-                full = exc.details.get("quota") == "active_jobs"
+                full = exc.details.get("quota") == ACTIVE_JOBS
                 if not (full or exc.error_code == RATE_LIMITED) or client._now() >= deadline:
                     raise
             if full and not told:
                 say(f"{name} waits until one of your two running imports has ended")
                 told = True
             await client._sleep(SLOT_POLL_SECONDS)
+            waited = True
