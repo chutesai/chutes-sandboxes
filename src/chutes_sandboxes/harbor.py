@@ -1223,12 +1223,14 @@ class ChutesEnvironment(BaseEnvironment):
         if self._run is not None or self._verifier_of is not None:
             return
         path = getattr(self.trial_paths, "config_path", None)
-        if path is None or not Path(path).is_file():
+        if path is None:
             return
         from harbor.models.trial.config import TrialConfig
 
         try:
             config = TrialConfig.model_validate_json(Path(path).read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return
         except Exception:  # noqa: BLE001 - unreadable fails closed
             if os.environ.get(harbor_e2ee.E2EE_ENV) == harbor_e2ee.E2EE_OFF:
                 # The opt-out let an unknown route through: recorded as such.

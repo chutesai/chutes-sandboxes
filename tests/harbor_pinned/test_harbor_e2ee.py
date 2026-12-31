@@ -534,6 +534,13 @@ async def test_an_unreadable_config_fails_closed_and_no_config_is_no_trial(
     env.trial_paths.config_path.write_text("{not json")
     with pytest.raises(ChutesRequestError, match="config.json cannot be read"):
         await env.start(force_build=False)
+    folder = env.trial_paths.config_path.parent
+    folder.chmod(0)  # a folder that can't be entered: Path.is_file() is False there on Python 3.14
+    try:
+        with pytest.raises(ChutesRequestError, match="config.json cannot be read"):
+            await env.start(force_build=False)
+    finally:
+        folder.chmod(0o755)
     assert not chutes_env.requests
     env.trial_paths.config_path.unlink()
     await env.start(force_build=False)  # no Harbor trial config: nothing to check
