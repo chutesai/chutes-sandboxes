@@ -955,10 +955,14 @@ class SandboxLifecycle:
 
         def _go() -> None:
             async def _delete() -> None:
+                # The first client's address and credential: the key saved on this computer may be
+                # another one now.
+                used, holder = self._client_or_new(), CredentialHolder()
+                holder.set_token(used.bearer())
                 client = SandboxClient(
-                    self.config.api_url,
+                    used.base_url,
                     ca_bundle=self.config.ca_bundle,
-                    holder=self._holder,
+                    holder=holder,
                     max_attempts=2,
                 )
                 try:

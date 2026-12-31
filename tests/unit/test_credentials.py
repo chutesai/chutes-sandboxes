@@ -3,6 +3,7 @@ given."""
 
 from __future__ import annotations
 
+import asyncio
 import datetime
 import json
 import logging
@@ -30,7 +31,7 @@ from chutes_sandboxes.credentials import (
 )
 from chutes_sandboxes.errors import ChutesRequestError
 from chutes_sandboxes.lifecycle import SandboxLifecycle
-from chutes_sandboxes.sandbox import _Config
+from chutes_sandboxes.sandbox import _Config, _Lifecycle
 
 BEARER = "dev123"
 KEY = "cvk_0123456789abcdef_" + "k" * 43
@@ -340,6 +341,32 @@ def test_a_command_without_a_key_says_so_in_one_line(unset, capsys, main, line, 
     assert main(line) == code
     err = capsys.readouterr().err
     assert err.count("\n") == 1 and "no key for sandboxes on this computer. Run chutes-" in err
+
+
+@pytest.mark.parametrize("since", ["same key", "another key", "no key", "another address"])
+def test_the_last_delete_uses_the_key_the_sandbox_was_made_with(unset, monkeypatch, since) -> None:
+    _save()
+    box = _Lifecycle(_Config(image=IMAGE, allow=(), api_url=None, tee="any"))
+    asyncio.run(box.start())
+    if since == "another key":
+        _save(api_key="cvk_fedcba9876543210_" + "o" * 43)
+    elif since == "no key":
+        credentials.forget_key()
+    elif since == "another address":
+        monkeypatch.setenv("CHUTES_SANDBOX_URL", "https://other.test/api/sandbox")
+    box.cleanup()
+    assert [made.state for made in unset.sandboxes.values()] == ["closed"]
+    assert all(r["url"].startswith("https://vms.chutes.ai/v1/") for r in unset.requests)
+
+
+def test_the_last_delete_does_not_send_another_sites_credential(unset, monkeypatch) -> None:
+    monkeypatch.setenv("CHUTES_SANDBOX_TOKEN", KEY)
+    box = _Lifecycle(_Config(image=IMAGE, allow=(), api_url=None, tee="any"))
+    asyncio.run(box.start())
+    sent = len(unset.requests)
+    monkeypatch.setenv("CHUTES_SANDBOX_TOKEN", "another-sites-password")
+    box.cleanup()
+    assert len(unset.requests) == sent
 
 
 def test_an_environment_of_ones_own_gives_neither_address_nor_key(unset) -> None:
