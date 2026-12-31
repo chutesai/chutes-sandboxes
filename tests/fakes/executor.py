@@ -73,6 +73,22 @@ def prepare_root(root: Path) -> None:
                 (etc / name).write_bytes(src.read_bytes())
 
 
+async def _logged(proc: asyncio.subprocess.Process, log: Path) -> tuple[bytes, bytes]:
+    """``communicate``, with each piece copied to ``log`` as it comes."""
+
+    async def copied(stream: asyncio.StreamReader) -> bytes:
+        kept = []
+        while chunk := await stream.read(1 << 16):
+            kept.append(chunk)
+            with log.open("ab") as handle:
+                handle.write(chunk)
+        return b"".join(kept)
+
+    stdout, stderr = await asyncio.gather(copied(proc.stdout), copied(proc.stderr))
+    await proc.wait()
+    return stdout, stderr
+
+
 class BwrapExecutor:
     def __init__(self, max_output: int = 16 * 1024 * 1024) -> None:
         if BWRAP is None:
@@ -155,19 +171,30 @@ class BwrapExecutor:
             )
 
     async def run(
-        self, root: Path, argv: list[str], *, cwd: str | None, env: dict[str, str], timeout: float
+        self,
+        root: Path,
+        argv: list[str],
+        *,
+        cwd: str | None,
+        env: dict[str, str],
+        timeout: float,
+        log: Path | None = None,
     ) -> ExecOutcome:
+        """``log``: a background process's log file, to which each piece of its output is copied as
+        it is read, as sandboxd does."""
         loop = asyncio.get_running_loop()
         start = loop.time()
         proc = await asyncio.create_subprocess_exec(
             *self._argv(root, argv, cwd, env),
+            stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
             start_new_session=True,
         )
         timed_out = False
+        reading = proc.communicate() if log is None else _logged(proc, log)
         try:
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+            stdout, stderr = await asyncio.wait_for(reading, timeout=timeout)
         except TimeoutError:
             timed_out = True
             try:

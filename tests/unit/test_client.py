@@ -1391,6 +1391,45 @@ async def test_start_process_sends_argv_env_cwd_user_and_log_path(fake_client, f
     assert await _log_text(fake_stack, sid, "/app/bg.log", "err\n") == "hello from /app\nerr\n"
 
 
+async def test_a_background_log_grows_while_its_process_runs(fake_client, fake_stack) -> None:
+    sid = await _running(fake_client)
+    log = fake_stack.sandboxes[sid].root / "tmp/bg.log"
+    started = await fake_client.start_process(
+        sid,
+        ["sh", "-c", "echo one; while [ ! -e /tmp/go ]; do sleep 0.05; done; echo two >&2"],
+        idempotency_key=new_key(),
+        log_path="/tmp/bg.log",
+    )
+    async with asyncio.timeout(20):
+        while not log.exists() or log.read_bytes() != b"one\n":
+            await asyncio.sleep(0.02)
+        assert (await fake_client.process(sid, started["process_id"]))["state"] == "running"
+        fake_stack.write_file(sid, "/tmp/go", b"")
+        while (await fake_client.process(sid, started["process_id"]))["state"] == "running":
+            await asyncio.sleep(0.02)
+    assert log.read_bytes() == b"one\ntwo\n"
+
+
+async def test_a_command_has_no_standard_input(fake_client) -> None:
+    sid = await _running(fake_client)
+    result = await fake_client.exec(sid, ["cat"], timeout_seconds=30)
+    assert (result["exit_code"], result["stdout"], result["timed_out"]) == (0, "", False)
+
+
+async def test_a_stat_names_its_records_and_a_view_its_times(fake_client, fake_stack) -> None:
+    sid = await _running(fake_client)
+    records = (await fake_client.stat(sid, "/tmp"))["records"]
+    assert records["outcome_seq"] == records["accept_seq"] + 1 == fake_stack.sandboxes[sid].head
+    view = await fake_client.get_sandbox(sid)
+    started, ends = (
+        datetime.datetime.fromisoformat(view[name])
+        for name in ("started_at", "lifetime_deadline_at")
+    )
+    assert abs((ends - started).total_seconds() - 7200) <= 1 and view["ended_at"] is None
+    await fake_client.delete_sandbox(sid)
+    assert (await fake_client.get_sandbox(sid))["ended_at"] >= view["started_at"]
+
+
 async def test_start_process_omits_unset_fields(fake_client, fake_stack) -> None:
     import json
 

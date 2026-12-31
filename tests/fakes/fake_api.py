@@ -116,8 +116,8 @@ SL10_CHECKS = (
 )
 
 
-def _now() -> str:
-    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+def _now(later: float = 0.0) -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + later))
 
 
 def _err(
@@ -187,11 +187,15 @@ class FakeSandbox:
     # ``boundary`` when a test makes it differ (``None``: the one the view names).
     boundary: dict[str, Any] = field(default_factory=lambda: {"mode": "isolated"})
     signed_boundary: dict[str, Any] | None = None
-    # The sandbox API's ``started_at`` (set when the sandbox is running) and its retirement: set
+    # The sandbox API's ``started_at`` and ``lifetime_deadline_at`` (set when the sandbox is
+    # running), its ``ended_at`` (set at the delete here; the sandbox API sets it once the VM is
+    # released, which can be after the transcript is complete) and its retirement: set
     # at the delete here, to ``Faults.retirement_after_delete`` (proven by default; the sandbox
     # API proves it once the VM, or for a shared sandbox the slot, is released, and marks it
     # failed when it cannot).
     started_at: str | None = None
+    lifetime_deadline_at: str | None = None
+    ended_at: str | None = None
     retirement_state: str = "pending"
     retired_at: str | None = None
 
@@ -229,8 +233,8 @@ class FakeSandbox:
             "error": self.error,
             "created_at": self.created_at,
             "started_at": self.started_at,
-            "ended_at": None,
-            "lifetime_deadline_at": None,
+            "ended_at": self.ended_at,
+            "lifetime_deadline_at": self.lifetime_deadline_at,
             "owner": self.owner,
             "image": self.image,
             "workdir": self.workdir,
@@ -1292,6 +1296,7 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
     def _begin(sbx: FakeSandbox) -> None:
         sbx.state = "running"
         sbx.started_at = _now()
+        sbx.lifetime_deadline_at = _now(sbx.lifetime_seconds)
         if not stack.faults.attestation_pending_polls:
             settle_attestation(sbx)
         first = plans.first_phase(sbx.plan)
@@ -1339,6 +1344,7 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
                     sbx.error["details"] = dict(stack.faults.start_failure_details)
                 sbx.candidate_started = False
                 sbx.transcript_state = "complete"
+                sbx.ended_at = _now()
             elif not grader_stuck and sbx.polls > stack.faults.running_after_polls:
                 _begin(sbx)
 
@@ -1414,6 +1420,7 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
             sbx.record("close", reason="deleted")
             sbx.phase = "closed"
             sbx.state = "closed"
+            sbx.ended_at = sbx.ended_at or _now()
             sbx.retirement_state = stack.faults.retirement_after_delete
             sbx.retired_at = _now() if sbx.retirement_state == "proven" else None
             if stack.faults.close_polls_open > 0:
@@ -1424,7 +1431,7 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
         return _ok({"id": sbx.id, "state": sbx.state}, 202)
 
     async def run_exec(
-        sbx: FakeSandbox, body: dict, raw: dict[str, bytes] | None = None
+        sbx: FakeSandbox, body: dict, raw: dict[str, bytes] | None = None, log: Path | None = None
     ) -> dict[str, Any]:
         argv = body["argv"]
         env = {**sbx.env, **(body.get("env") or {})}
@@ -1434,7 +1441,13 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
         if stack.exec_hook is not None:
             outcome = await stack.exec_hook(sbx, argv, cwd, env, timeout)
         if outcome is None:
-            outcome = await stack.executor.run(sbx.root, argv, cwd=cwd, env=env, timeout=timeout)
+            logged_to = {} if log is None else {"log": log}
+            outcome = await stack.executor.run(
+                sbx.root, argv, cwd=cwd, env=env, timeout=timeout, **logged_to
+            )
+        elif log is not None:
+            with log.open("ab") as handle:
+                handle.write(outcome.stdout + outcome.stderr)
         if outcome.unknown:
             sbx.record("exec", status="outcome_unknown")
             return {"outcome_unknown": True}
@@ -1716,18 +1729,17 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
 
         async def _go() -> None:
             raw: dict[str, bytes] = {}
-            result = await run_exec(sbx, entry["body"], raw)
-            # As sandboxd: the streams are captured outside the container and
-            # stored, a copy of each byte goes to log_path in the container (here at the end,
-            # standard output then standard error), and process_exit is recorded.
-            log_path = body.get("log_path")
-            if log_path is not None:
+            # As sandboxd: the streams are captured outside the container and stored, a copy of
+            # each byte goes to log_path in the container, and process_exit is recorded.
+            log = None
+            if (log_path := body.get("log_path")) is not None:
                 cwd = body.get("cwd") or sbx.workdir or "/"
                 target = path_of(sbx, posixpath.join(cwd, log_path))
                 with contextlib.suppress(OSError):
                     target.parent.mkdir(parents=True, exist_ok=True)
-                    with target.open("ab") as handle:
-                        handle.write(raw["stdout"] + raw["stderr"])
+                    target.touch()
+                    log = target
+            result = await run_exec(sbx, entry["body"], raw, log)
             cap = stack.faults.process_stream_cap
             if cap is not None:
                 streams = {}
@@ -1847,9 +1859,10 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
             return resp
         target = path_of(sbx, request.query_params["path"])
         exists = target.exists() or target.is_symlink()
-        sbx.record("stat", path=request.query_params["path"])
+        seq = sbx.record("stat", path=request.query_params["path"])
         return _ok(
             {
+                "records": {"accept_seq": seq - 1, "outcome_seq": seq},
                 "exists": exists,
                 "is_file": target.is_file(),
                 "is_dir": target.is_dir(),
