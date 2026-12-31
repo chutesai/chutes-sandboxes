@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import subprocess
 import types
 
 import pytest
@@ -36,7 +37,8 @@ async def test_1_mb_in_and_12_mb_out(chutes_env) -> None:
         assert await process.wait() == 0
         calls = view.backend.box.call_log()
     assert hashlib.sha256(out).digest() == hashlib.sha256(data * 12).digest()
-    # The workdir, the part's directory, the feed, and the 12 MB in two answers of 8 MiB at most.
+    # The workdir, the pipes, the part's directory, the feed, and the 12 MB in two answers of 8 MiB
+    # at most.
     assert len([call for call in calls if call["op"] == "exec"]) <= 8
     assert not [call for call in calls if call.get("stdout")]
 
@@ -49,6 +51,87 @@ async def test_both_streams_at_once(chutes_env) -> None:
         assert await process.wait() == 5 == await process.poll()
     assert out == b"".join(b"out %d\n" % i for i in range(1, 2001))
     assert err == out.replace(b"out", b"err")
+
+
+REOPENED = """echo a; echo one >&2; echo b > /dev/stdout; echo two > /dev/stderr; echo c
+for i in 1 2 3; do echo $i | tee /dev/stderr; done; exit 4"""
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["sh", "-c", REOPENED],
+        ["echo", r"C:\new\table"],  # a word of the shell as well
+        ["printf", "%q", "a b"],
+        ["printenv", "d", "c", "i"],
+        ["grep", "SigIgn", "/proc/self/status"],
+        ["sh", "-c", "sleep 600 & echo now"],  # the child holds the output open
+    ],
+)
+async def test_a_live_process_gives_what_a_run_gives(chutes_env, argv) -> None:
+    env = {"d": "one", "c": "two", "i": "three"}
+    async with box() as view, asyncio.timeout(20):
+        ran = await view.run(argv, env)
+        process = await view.exec(argv, env)
+        out, err = await asyncio.gather(everything(process.stdout), everything(process.stderr))
+        assert (await process.wait(), out.decode(), err.decode()) == (
+            ran.exit_code,
+            ran.stdout,
+            ran.stderr,
+        )
+
+
+def test_a_signal_to_the_process_group_loses_nothing(tmp_path) -> None:
+    """Without the fake sandbox, whose own process is in the group."""
+    for name in "abcde":
+        directory = tmp_path / name
+        subprocess.run(["sh", "-c", adapter._PREPARE, "sh", directory], check=True)
+        program = ["sh", "-c", "echo bye; kill 0"]
+        command = ["sh", "-c", adapter._START, directory, *program]
+        assert subprocess.run(command, start_new_session=True).returncode == 143
+        assert (directory / "out").read_text() == "bye\n" and (directory / "done").exists()
+
+
+async def test_a_program_that_clears_tmp_loses_nothing(chutes_env) -> None:
+    script = "echo before; sleep 1.5; rm -rf /tmp/*; echo after; exit 5"
+    async with box() as view, asyncio.timeout(20):
+        process = await view.exec(["sh", "-c", script], {})
+        assert await everything(process.stdout) == b"before\nafter\n"
+        assert await process.wait() == 5
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        "echo x; sleep 1.5; rm -rf /tmp/.chutes-process-*; echo lost; sleep 600",
+        "rm -rf /tmp/.chutes-process-*; echo lost",
+        "echo x; sleep 1.5; for f in /tmp/.chutes-process-*/out; do : >$f; done; sleep 600",
+    ],
+)
+async def test_lost_output_is_an_error(chutes_env, script) -> None:
+    async with box() as view, asyncio.timeout(20):
+        process = await view.exec(["sh", "-c", script], {})
+        with pytest.raises(ChutesScoredFailure, match="process_unreadable"):
+            await everything(process.stdout)
+
+
+async def test_output_that_does_not_fit_the_disk_is_an_error(chutes_env, monkeypatch) -> None:
+    monkeypatch.setattr(adapter, "_START", "ulimit -f 1\n" + adapter._START)
+    async with box() as view, asyncio.timeout(20):
+        process = await view.exec(["seq", "10000"], {})
+        with pytest.raises(ChutesScoredFailure, match="process_unreadable"):
+            await everything(process.stdout)
+        while await process.poll() is None:
+            await asyncio.sleep(0.1)
+
+
+async def test_a_sandbox_that_takes_no_pipes_says_so_at_once(chutes_env) -> None:
+    async with box() as view:
+        (sandbox,) = chutes_env.sandboxes.values()
+        (sandbox.root / "tmp").rmdir()
+        (sandbox.root / "tmp").write_text("a file")
+        with pytest.raises(ChutesScoredFailure, match="process_not_started: .*Not a directory"):
+            await view.exec(["echo", "x"], {})
 
 
 async def test_input_goes_in_order_and_in_parts(chutes_env, monkeypatch) -> None:

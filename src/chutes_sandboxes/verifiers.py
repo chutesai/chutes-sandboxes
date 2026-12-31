@@ -131,27 +131,38 @@ class _Box(RolloutSandbox):
 
 
 # The API gives a process no standard input and shows its output only once it has ended. So a live
-# process reads a named pipe and writes two files in the sandbox, which recorded commands feed and
-# read. It holds the pipe open for writing too, so that its input never ends.
-_START = """d=$1; shift
-mkdir -p "$d" && : >"$d/out" && mkfifo "$d/in" 2>"$d/err" &&
-"$@" 0<>"$d/in" >"$d/out" 2>"$d/err"
-c=$?; : >"$d/done"; exit "$c"
+# process has named pipes in the sandbox, which recorded commands feed and read. Its output needs
+# pipes as well: a program that opens /dev/stderr anew would empty a file.
+_PREPARE = 'mkdir "$1" && mkfifo "$1/in" "$1/o" "$1/e" && true >"$1/out" 2>"$1/err"'
+# $0 is the directory, because a variable set here could be one of the program's own. This shell
+# holds the input open while the program runs, so that it never ends. It and the copies outlive a
+# signal to the process group, for the last output. They get 2 s for it at the end, because a child
+# left behind can hold the output open.
+_START = """trap : HUP INT TERM
+copy() {
+  trap '' HUP INT TERM
+  cat <"$0/$1" >"$0/$2" || rm "$0/$2"
+  rm "$0/$1"
+}
+copy o out >/dev/null 2>&1 &
+copy e err >/dev/null 2>&1 &
+exec 0<>"$0/in"
+(exec "$@") >"$0/o" 2>"$0/e"
+c=$? i=0
+while [ "$i" -lt 20 ] && { [ -p "$0/o" ] || [ -p "$0/e" ]; }; do i=$((i + 1)); sleep 0.1; done
+true >"$0/done"
+exit "$c"
 """
-_FEED = """i=0
-until [ -p "$1/in" ]; do
-  i=$((i + 1)); [ "$i" -le 300 ] && [ ! -e "$1/done" ] || exit 1; sleep 0.1
-done
-[ ! -e "$1/done" ] && cat "$2" >"$1/in" && rm -f "$2"
-"""
-_MARK_ENDED = 'mkdir -p "$1" && : >"$1/done"'
+_FEED = '[ -p "$1/in" ] && [ ! -e "$1/done" ] && cat "$2" >"$1/in" && rm -f "$2"'
+_MARK_ENDED = 'true >"$1/done"'
 # Answers with what is past the two offsets, at most $5 bytes of each stream, as soon as there is
 # something, the process has ended or $4 seconds are over. Exit code 3: nothing more will come.
+# 1: output is lost, because a file is gone or shorter than what was read of it.
 _READ = """d=$1 o=$2 e=$3 left=$(($4 * 5)) most=$5
-size() { stat -c %s "$d/$1" 2>/dev/null || echo 0; }
 while :; do
   last=0; [ ! -e "$d/done" ] || last=3
-  so=$(size out) se=$(size err)
+  so=$(stat -c %s "$d/out") && se=$(stat -c %s "$d/err") || exit 1
+  [ "$so" -ge "$o" ] && [ "$se" -ge "$e" ] || exit 1
   if [ "$so" -gt "$o" ] || [ "$se" -gt "$e" ] || [ "$last" = 3 ] || [ "$left" -le 0 ]; then break; fi
   left=$((left - 1)); sleep 0.2
 done
@@ -206,9 +217,16 @@ class ChutesProcess(RuntimeProcess):
 
     @classmethod
     async def start(cls, box: RolloutSandbox, argv: list[str], env: dict[str, str]) -> Self:
-        directory = f"/tmp/chutes-process-{uuid.uuid4().hex}"  # noqa: S108 - in the sandbox
-        command = ["sh", "-c", _START, "sh", directory, *argv]
-        process_id = await box.start_background(command, env, None)
+        # The dot keeps it out of the way of a program that clears /tmp/*.
+        directory = f"/tmp/.chutes-process-{uuid.uuid4().hex}"  # noqa: S108 - in the sandbox
+        made = await box.execute(["sh", "-c", _PREPARE, "sh", directory], {})
+        if made.exit_code != 0:
+            raise ChutesScoredFailure(
+                "process_not_started",
+                f"the sandbox's /tmp takes no pipes for a live process: {made.stderr.strip()}",
+                sandbox_id=box.sandbox_id,
+            )
+        process_id = await box.start_background(["sh", "-c", _START, directory, *argv], env, None)
         if process_id is None:
             raise box._fail("transport_error", "the API started a process and did not name it")
         return cls(box, directory, process_id)
@@ -239,7 +257,8 @@ class ChutesProcess(RuntimeProcess):
             if result.exit_code not in (0, _ALL_READ):
                 raise ChutesScoredFailure(
                     "process_unreadable",
-                    f"the output of a process could not be read (exit {result.exit_code})",
+                    f"the output of a process could not be read (exit {result.exit_code}): it is "
+                    f"kept in {self._directory} of the sandbox",
                     sandbox_id=self._box.sandbox_id,
                 )
             chunks = [base64.b64decode(text) for text in (result.stdout, result.stderr)]
