@@ -144,6 +144,7 @@ from chutes_sandboxes.errors import (
     make_failure,
     reclassify,
 )
+from chutes_sandboxes.first_use import usable_image
 from chutes_sandboxes.harbor_e2ee import ChutesE2EEPlugin as ChutesE2EEPlugin
 from chutes_sandboxes.harbor_install import InstallStep
 from chutes_sandboxes.lifecycle import shielded
@@ -1558,13 +1559,15 @@ class ChutesEnvironment(BaseEnvironment):
                 return {"build_ref": dict(self._verifier_build_ref)}
             if self._verifier_build_ref is not None:
                 return {"build_ref": self._verifier_build_ref}
-            return {"image": self._verifier_image or self.task_env_config.docker_image}
+            return await self._named_image(
+                self._verifier_image or self.task_env_config.docker_image
+            )
         if isinstance(self._build_ref, dict):
             return {"build_ref": dict(self._build_ref)}
         if self._build_ref is not None:
             return {"build_ref": self._build_ref}
         if self._image is not None:
-            return {"image": self._image}
+            return await self._named_image(self._image)
         if self._catalog_set is not None:
             try:
                 doc = await served_sets(self._client_or_new())
@@ -1579,7 +1582,20 @@ class ChutesEnvironment(BaseEnvironment):
                 raise self._pre_start(exc.error_code, exc.message) from None
             kind, value = listed_task_source(doc, self._catalog_set, self.environment_name)
             return {kind: value}
-        return {"image": self.task_env_config.docker_image}
+        return await self._named_image(self.task_env_config.docker_image)
+
+    async def _named_image(self, image: str) -> dict[str, Any]:
+        """The create's image field for a named image. In direct use the account's image of that
+        name, imported first when it has none (``usable_image``). A hosted sandbox's is the
+        runner's, as given."""
+        if self._run is not None:
+            return {"image": image}
+        try:
+            return {"image": await usable_image(self._client_or_new(), image)}
+        except ChutesSandboxError as exc:
+            if self._verifier_of is None:
+                raise
+            raise self._pre_start(exc.error_code, exc.message, exc.request_id) from None
 
     def _refused(self, exc: ApiError) -> ChutesRequestError:
         """The API's refusal of a request before the sandbox exists, with what to do next

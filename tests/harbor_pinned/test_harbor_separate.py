@@ -40,6 +40,8 @@ OVERTIME_AGENT = "tests.harbor_pinned.test_harbor_separate:OvertimeAgent"
 RULE = lambda h: {"host": h, "ports": [80, 443]}  # noqa: E731
 SEPARATE = 'environment_mode = "separate"\n'
 ANSWER = 'artifacts = ["/app/answer.txt"]\n'
+# What a create names for python:3.12-slim, which the fake account holds.
+PYTHON = "sandbox/library/python@sha256:" + "1" * 64
 VERIFIER_IMAGE = "sandbox/library/verifier:1"
 
 
@@ -156,7 +158,7 @@ async def test_a_separate_verifier_grades_in_a_new_sandbox_the_tests_never_enter
     assert verifier_env.final_views[grader.id]["transcript"]["state"] == "complete"
     # Same image (the agent's definition), no run binding (direct use).
     first, second = _creates(chutes_env)
-    assert first["image"] == second["image"] == "python:3.12-slim"
+    assert first["image"] == second["image"] == PYTHON
     assert "run" not in second
 
 
@@ -250,7 +252,7 @@ async def test_a_verifier_with_its_own_image_starts_from_that_image(
     assert result.exception_info is None, result.exception_info
     assert result.verifier_result.rewards == {"reward": 1.0}
     agent_body, grader_body = _creates(chutes_env)
-    assert agent_body["image"] == "python:3.12-slim" and grader_body["image"] == image
+    assert agent_body["image"] == PYTHON and grader_body["image"] == image
     for sbx in chutes_env.sandboxes.values():
         assert "/tests" not in [r["path"] for r in _ops(sbx, "tar_put")]
 
@@ -267,7 +269,7 @@ async def test_a_verifier_build_ref_names_the_graders_record(chutes_env, tmp_pat
     await _run(task, tmp_path, kwargs={"verifier_build_ref": sha})
     agent_body, grader_body = _creates(chutes_env)
     assert grader_body["build_ref"] == sha and "image" not in grader_body
-    assert agent_body["image"] == "python:3.12-slim"
+    assert agent_body["image"] == PYTHON
 
 
 @pytest.mark.parametrize("tests", ["tests", "steps/two/tests"])
@@ -421,7 +423,7 @@ async def test_a_grader_that_cannot_be_created_at_a_step_fails_that_step(
     def hook(sbx) -> None:
         seen.append(sbx)
         if len(seen) == refuse_after:
-            chutes_env.faults.create_refusal["python:3.12-slim"] = (503, "edge_api_not_open")
+            chutes_env.faults.create_refusal[PYTHON] = (503, "edge_api_not_open")
 
     chutes_env.on_sandbox = hook
     task = make_multi_step_task(tmp_path / "tasks")
@@ -438,13 +440,30 @@ async def test_a_grader_that_cannot_be_created_at_a_step_fails_that_step(
     assert len(chutes_env.sandboxes) == refuse_after
 
 
+async def test_a_verifiers_missing_image_after_the_agent_ran_is_scored(
+    chutes_env, tmp_path
+) -> None:
+    """Harbor's retry settings never run such a trial again."""
+    task = make_task(
+        tmp_path / "tasks",
+        verifier=SEPARATE,
+        extra='[verifier.environment]\ndocker_image = "quay.io/org/verifier:1"\n',
+        top=ANSWER,
+    )
+    _, result, envs = await _run(task, tmp_path)
+    assert envs[0].candidate_started is True and result.verifier_result is None
+    assert result.exception_info.exception_type == "ChutesScoredFailure"
+    assert "image_not_allowed: 'quay.io/org/verifier:1'" in result.exception_info.exception_message
+    assert len(_creates(chutes_env)) == 1
+
+
 def _arm_pre_start_fault(stack, kind: str) -> dict:
     """One fault before the next sandbox exists; returns the environment kwargs it needs."""
     create = ("POST", "/v1/sandboxes")
     if kind == "refused":
-        stack.faults.create_refusal["python:3.12-slim"] = (503, "edge_api_not_open")
+        stack.faults.create_refusal[PYTHON] = (503, "edge_api_not_open")
     elif kind == "capacity":  # with a capacity wait of 0 s
-        stack.faults.create_refusal["python:3.12-slim"] = (503, "capacity_unavailable")
+        stack.faults.create_refusal[PYTHON] = (503, "capacity_unavailable")
     elif kind == "connect":  # never sent
         stack.faults.connect_error_once[create] = 1
     elif kind == "replay-absent":  # outcome unknown, then the same-key replay proves absence
@@ -748,7 +767,7 @@ async def test_bailing_out_of_a_later_step_never_keeps_an_earlier_steps_reward(
     chutes_env, tmp_path, strategy
 ) -> None:
     """Step one passes; at step two the agent answers wrongly and runs one command past its own exec
-    timeout, so step two's barrier refuses. Harbor's ``mean`` would keep step one's reward and score
+    timeout, so step two starts no grader. Harbor's ``mean`` would keep step one's reward and score
     the trial 1.0 (an honest wrong answer scores 0.5), so the trial scores nothing under every
     strategy: ``mean`` and an unset strategy are refused before any sandbox; ``final`` gives no
     trial reward."""

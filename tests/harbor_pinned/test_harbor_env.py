@@ -239,6 +239,9 @@ async def test_hosted_positional_calls(chutes_env, tmp_path, monkeypatch, run_al
     assert advances == ["agent", "grading"]
     phases = _phases(sbx)
     assert phases[0] == "setup" and phases[-1] == "grading"
+    # The runner names the image: nothing is looked up.
+    assert sbx.image["reference"] == "python:3.12-slim"
+    assert not chutes_env.calls("GET", "/v1/images")
     # candidate_started is true before the agent's first command
     first_agent_exec = next(
         r for r in sbx.records if r["op"] == "exec" and r["egress_phase"] == "agent"
@@ -1656,12 +1659,35 @@ async def test_a_refusal_that_is_not_the_apis_own_may_be_tried_again(
     assert not chutes_env.sandboxes
 
 
-async def test_a_refused_image_names_the_import_command(chutes_env, tmp_path) -> None:
-    chutes_env.faults.create_refusal["python:3.12-slim"] = (400, "image_not_allowed")
+@pytest.mark.parametrize("kwargs", [{}, {"image": "alpine:3.22"}], ids=["task", "option"])
+async def test_an_image_the_account_lacks_is_imported_once(
+    chutes_env, tmp_path, monkeypatch, kwargs
+) -> None:
+    """The task's ``docker_image`` and ``--ek image``. The import comes before the trial's shared
+    VM, which would wait for it."""
+    monkeypatch.setattr("chutes_sandboxes.first_use.IMAGE_POLL_SECONDS", 0.05)
+    task = make_task(tmp_path / "tasks", docker_image="python:3.13")
+    shared = {**kwargs, "boundary": "shared_vm"}
+    for _ in range(2):
+        _, result = await _run(task, tmp_path, kwargs=shared)
+        assert result.exception_info is None, result.exception_info
+        assert result.verifier_result.rewards == {"reward": 1.0}
+    (imported,) = chutes_env.calls("POST", "/v1/images")
+    name = "library/alpine:3.22" if kwargs else "library/python:3.13"
+    assert json.loads(imported["body"]) == {"source_reference": f"docker.io/{name}"}
+    creates = [json.loads(r["body"]) for r in chutes_env.calls("POST", "/v1/sandboxes")]
+    assert creates[0]["image"] == creates[1]["image"]
+    assert f"{name.split(':')[0]}@sha256:" in creates[0]["image"]
+    posts = [r["path"] for r in chutes_env.requests if r["method"] == "POST"]
+    assert posts.index("/v1/images") < posts.index("/v1/trust-domains")
+
+
+async def test_an_image_that_cannot_be_imported_is_a_refusal(chutes_env, tmp_path) -> None:
     with pytest.raises(ChutesRequestError) as info:
-        await _named_env(tmp_path, "a").start(force_build=False)
-    command = "python -m chutes_sandboxes.images import docker.io/library/python:3.12-slim"
-    assert info.value.error_code == "image_not_allowed" and command in info.value.message
+        await _named_env(tmp_path, "a", image="quay.io/org/tool:1").start(force_build=False)
+    assert info.value.error_code == "image_not_allowed"
+    assert "chutes-sandboxes images upload <archive>" in info.value.message
+    assert [r["path"] for r in chutes_env.requests] == ["/v1/images"]  # the account's list
 
 
 async def test_catalog_set_refuses_a_task_list_its_statement_does_not_sign(
