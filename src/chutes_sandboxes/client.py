@@ -288,8 +288,15 @@ KNOWN_CODES = frozenset(
         "key_revoked",
         "key_scope_missing",
         "key_account_not_admitted",
-        "key_chutes_models_not_allowed",
+        "chutes_billing_not_granted",
         "api_key_rate_limited",
+        # Answered by the site itself for any bearer, and nothing was sent to the API: a sandbox
+        # token that was revoked (401); a direct create while the account has as many live sandboxes
+        # or Shared VMs as the site allows (429); and a create, an import or an upload while the
+        # account's balance cannot be read (503).
+        "token_revoked",
+        "account_sandbox_cap",
+        "chutes_balance_unavailable",
     }
 )
 # The site-originated codes of a vms API key, by HTTP status.
@@ -299,7 +306,7 @@ VMS_KEY_CODES = {
     "key_revoked": 401,
     "key_scope_missing": 403,
     "key_account_not_admitted": 403,
-    "key_chutes_models_not_allowed": 403,
+    "chutes_billing_not_granted": 403,
     "api_key_rate_limited": 429,
 }
 # The client's own code for a request the site's web firewall refused (module docstring, "Edge
@@ -385,8 +392,16 @@ IMAGE_POLL_SECONDS = 5.0
 
 # A shared create into a domain at its ``max_members`` whose members have no slot
 # that fits is refused 429 ``trust_domain_full`` before any effect, and its domain's sandboxes free
-# slots as they end, so it waits like the member cap's refusal.
-CAPACITY_CODES = frozenset({"capacity_unavailable", "sandbox_quota_exceeded", "trust_domain_full"})
+# slots as they end, so it waits like the member cap's refusal. So does a create at the site's cap
+# for the account (``account_sandbox_cap``): a sandbox that ends makes room.
+CAPACITY_CODES = frozenset(
+    {
+        "capacity_unavailable",
+        "sandbox_quota_exceeded",
+        "trust_domain_full",
+        "account_sandbox_cap",
+    }
+)
 # The request rate limit: refused before the route runs, so nothing is
 # created and no key row is written; ``Retry-After`` names the whole seconds until it fits.
 RATE_LIMITED = "rate_limited"
@@ -408,7 +423,8 @@ EVIDENCE_RATE_WAIT_SECONDS = 900.0
 # refusal of the same body, or capacity_unavailable (the API leaves no resource and no key
 # row). The member cap's sandbox_quota_exceeded proves it for a run-owned body only
 # (recover_create). rate_limited is not one: the API refuses it before the route runs, so the
-# replay's key is never read and the refusal says nothing about the original create.
+# replay's key is never read and the refusal says nothing about the original create. Neither is
+# account_sandbox_cap, which the site answers before the API sees the request.
 _ABSENT_ON_REPLAY = frozenset(
     {
         "capacity_unavailable",
@@ -426,13 +442,14 @@ _ABSENT_ON_REPLAY = frozenset(
 
 # ``catalog_unsigned`` and ``model_attestation_unavailable`` refuse a run before anything is
 # created (and after a same-key replay is answered), so like the other two they say the request
-# committed nothing.
+# committed nothing. The site answers ``chutes_balance_unavailable`` before it sends anything on.
 _NO_RESOURCE_5XX = frozenset(
     {
         "capacity_unavailable",
         "edge_api_not_open",
         "catalog_unsigned",
         "model_attestation_unavailable",
+        "chutes_balance_unavailable",
     }
 )
 

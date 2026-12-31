@@ -78,8 +78,8 @@ def is_variant_not_available(error_code: Any, details: Any) -> bool:
 # ``{field, reason: CHUTES_BILLING_NOT_GRANTED}`` with ``CHUTES_BILLING_NOT_GRANTED_MESSAGE``;
 # nothing is created or stored. ``field`` is ``model_credential`` for a run, batch or batch estimate
 # carrying ``model_credential``, the resume of a billed batch and a billed batch's model key, and
-# ``credential`` for the Chutes credential PUT (``CHUTES_BILLING_FIELDS``). Beside it, the site's own
-# ``key_chutes_models_not_allowed`` refuses the same key on the creates the site sees.
+# ``credential`` for the Chutes credential PUT (``CHUTES_BILLING_FIELDS``). Beside it, the site
+# refuses the same key on the creates it sees, with that reason as its ``error_code``.
 CHUTES_BILLING_NOT_GRANTED = "chutes_billing_not_granted"
 CHUTES_BILLING_NOT_GRANTED_MESSAGE = "This caller may not bill Chutes models to the account"
 CHUTES_BILLING_FIELDS = ("model_credential", "credential")

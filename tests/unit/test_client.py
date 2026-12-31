@@ -1075,6 +1075,43 @@ async def test_the_wait_is_bounded_on_the_clock(fake_stack) -> None:
     assert fake_stack.sandboxes == {}
 
 
+async def test_a_create_at_the_sites_cap_waits_until_a_sandbox_has_ended(fake_stack) -> None:
+    """The site's own refusal of a 17th sandbox: sent again under the same key every 10 s, and
+    raised as it came once the wait is over."""
+    client, sleeps = _clocked_client(fake_stack, capacity_wait_seconds=25)
+    key = ("POST", "/v1/sandboxes")
+    fake_stack.faults.status_once[key] = [(429, "account_sandbox_cap", True, {})] * 2
+    view = await client.create_sandbox(dict(CREATE), idempotency_key="k-cap")
+    assert {c["idempotency_key"] for c in fake_stack.calls(*key)} == {"k-cap"}
+    assert list(fake_stack.sandboxes) == [view["id"]] and sleeps == [10.0, 10.0]
+
+    fake_stack.faults.status_once[key] = [(429, "account_sandbox_cap", True, {})] * 9
+    with pytest.raises(ApiError) as info:
+        await client.create_sandbox(dict(CREATE), idempotency_key=new_key())
+    assert (info.value.status, info.value.error_code) == (429, "account_sandbox_cap")
+    assert sleeps[2:] == [10.0, 10.0, 5.0] and len(fake_stack.sandboxes) == 1
+
+
+@pytest.mark.parametrize("body", [CREATE, RUN_CREATE])
+async def test_the_sites_cap_on_a_replay_proves_nothing(fake_client, fake_stack, body) -> None:
+    """The site counts before it passes the replay on, so the sandbox may exist."""
+    fake_stack.faults.sequence[("POST", "/v1/sandboxes")] = ["429:account_sandbox_cap"]
+    outcome = await fake_client.recover_create(dict(body), idempotency_key=new_key())
+    assert outcome.view is None and not outcome.resolved
+
+
+async def test_a_balance_that_cannot_be_read_made_nothing(fake_client, fake_stack) -> None:
+    from chutes_sandboxes.client import create_outcome_unknown
+
+    key = ("POST", "/v1/sandboxes")
+    fake_stack.faults.status_once[key] = [(503, "chutes_balance_unavailable", True, {})] * 9
+    with pytest.raises(ApiError) as info:
+        await fake_client.create_sandbox(dict(CREATE), idempotency_key=new_key())
+    assert info.value.error_code == "chutes_balance_unavailable" and info.value.retryable
+    assert not create_outcome_unknown(info.value)
+    assert len(fake_stack.calls(*key)) == fake_client.max_attempts
+
+
 async def test_a_bound_of_zero_raises_at_once(fake_stack) -> None:
     client, sleeps = _clocked_client(fake_stack, capacity_wait_seconds=0)
     fake_stack.faults.status_once[("POST", "/v1/sandboxes")] = [

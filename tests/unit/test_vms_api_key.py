@@ -111,7 +111,7 @@ def test_the_sites_key_refusals_are_known_codes_with_their_statuses() -> None:
         "key_revoked": 401,
         "key_scope_missing": 403,
         "key_account_not_admitted": 403,
-        "key_chutes_models_not_allowed": 403,
+        "chutes_billing_not_granted": 403,
         "api_key_rate_limited": 429,
     }
     assert set(VMS_KEY_CODES) <= KNOWN_CODES
