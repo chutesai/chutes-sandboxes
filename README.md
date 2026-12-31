@@ -271,7 +271,7 @@ from verifiers.v1.runtimes import provision_runtime
 
 
 async def main() -> None:
-    async with provision_runtime(ChutesBackendConfig(allow=[])) as box:
+    async with provision_runtime(ChutesBackendConfig(allow=[], setup_allow=None)) as box:
         print((await box.run(["python", "-c", "print(6 * 7)"], {})).stdout)
 
 

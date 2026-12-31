@@ -360,7 +360,8 @@ The [README](../README.md) has a whole run with it, and a sandbox without an age
   installs a relay from PyPI in every rollout. Harnesses on Node, Claude Code's and Codex's among
   them, also need `nodejs.org` and `registry.npmjs.org`, and on `python:3.12-slim`, which has no
   curl, `deb.debian.org`. Another image without curl, pip or Python 3.10 needs the hosts those come
-  from.
+  from. A sandbox you provision yourself reaches `setup_allow` until an agent starts in it. With
+  `setup_allow=None` in Python, `allow` holds from the start.
 - **The route to your computer.** The agent's model calls leave the sandbox through verifiers'
   tunnel to the interception server on your computer. `host_routes`, or
   `CHUTES_SANDBOX_HOST_ROUTES` (section 5), names the tunnel's host, exactly or as `*.suffix`. The
@@ -409,7 +410,9 @@ The [README](../README.md) has a whole run with it, and a sandbox without an age
 - **Harnesses with a live process.** Claude Code, Codex and the other harnesses that verifiers talks
   to over standard input and output run as a background process of the sandbox. Each write to it and
   each read of its output is a recorded command. While it is quiet, the reads are about 12 an hour.
-  `terminate` stops the process tree at once, as `kill` does.
+  `terminate` stops the process tree at once, as `kill` does. Where `sh` is dash, as in Debian's
+  images, such a process gets only the environment variables whose names are letters, digits and
+  underscores.
 - **Other settings.** `image`, `workdir` (the task's, else `/app`), `build_ref`, `lifetime_seconds`
   (60 to 86400, 7200 by default), `tee`, `boundary`, `trust_domain`, `slot_class`, `api_url` and
   `ca_bundle`. verifiers refuses a name it does not know.
@@ -520,8 +523,9 @@ This holds for `ChutesBackend` and `ChutesRuntime`.
     with `image_ambiguous`.
   - Otherwise it is one of the images that `GET /v1/images` lists, and the create sends it as
     `repository@digest`. A name without a tag is `:latest`, else the repository's one digest. With
-    several digests it is refused (`image_ambiguous`): write the tag. A digest reference is never
-    replaced.
+    several digests it is refused (`image_ambiguous`): write the tag. A tag your account has only
+    with a digest (`name:tag@sha256:...`) starts from that digest, and is imported when there are
+    several. A digest reference is never replaced.
   - A public Docker Hub or GHCR image your account does not have is imported first, and the log says
     so. The import reads the tag once: later sandboxes start from the same digest until
     `chutes-sandboxes images import <name>` reads the tag again. It waits while two imports of your
@@ -627,8 +631,8 @@ This holds for `ChutesBackend` and `ChutesRuntime`.
   `catalog_set` with `build_ref` or `image`, or `build_ref` with `image`, is refused. A separate
   verifier with an image of its own takes `--ek verifier_build_ref=<record sha>` or
   `--ek verifier_image=<name or repository@digest>`, else its environment's `docker_image`; the
-  agent's settings never apply to it. When that image cannot be found or imported after the agent
-  has run, the grader cannot be created ("Capacity and concurrency" below).
+  agent's settings never apply to it. That image too is looked up, and imported when your account
+  does not have it, before the agent's sandbox is made.
 - **Sources.** A Harbor set's source field in `GET /v1/sets` is a git repository at a commit
   (`kind: "git"`: `name` the repository, `pin` the commit, `path` the set's directory) or a
   generated tree (`kind: "generated"`): task directories Chutes writes with a pinned generator from
@@ -648,9 +652,9 @@ This holds for `ChutesBackend` and `ChutesRuntime`.
   (default 0); `--max-retries 1` with the retry settings below is a reasonable choice. A trial
   with a separate verifier uses a second sandbox for grading, and a multi-step task one per step.
   A grader starts after the agent has run, so a grader that cannot be created (a refused create,
-  the capacity wait run out, a connection failure before the request was sent, or a failed
-  `GET /v1/sets`) raises `ChutesScoredFailure`, which is never retried, and the trial has no
-  reward. In a task without steps it is the trial's exception. In a task with steps, at any
+  the capacity wait run out, or a connection failure before the request was sent) raises
+  `ChutesScoredFailure`, which is never retried, and the trial has no reward. In a task
+  without steps it is the trial's exception. In a task with steps, at any
   step, an earlier one included, Harbor records it on that step's result and ends the task
   there: the trial has no reward and no trial-level exception. It is a `ChutesPlatformFault`
   only when the agent sandbox's `candidate_started` is known `false`.
@@ -661,7 +665,8 @@ This holds for `ChutesBackend` and `ChutesRuntime`.
   and Harbor counts its reward unless `reward_valid` in the trial's `result.json` is false. Harbor
   0.25 ends such a trial without a reward. A trial whose sandbox failed has no reward on either.
 - **Options.** An `--ek` name the adapter does not know is refused before any sandbox
-  (`invalid_request`).
+  (`invalid_request`), and so is one that Harbor sets itself: `network_policy`,
+  `phase_network_policies`, `mounts` and `auto_mounts`.
 - **Supported:** single-step tasks with a shared verifier, and single- or multi-step tasks with a
   separate verifier, Harbor's default for new tasks. A task of more than one step must set
   `multi_step_reward_strategy = "final"`. **Refused:** a multi-step task with a shared verifier
@@ -743,7 +748,8 @@ This holds for `ChutesBackend` and `ChutesRuntime`.
   allowlist (`--ek egress_allow=...` or `CHUTES_SANDBOX_EGRESS`) narrows it and never widens it.
   It narrows every sandbox of the trial, graders included.
 - **Egress per phase.** Each sandbox's plan follows Harbor's phases. A pair of phases neither of
-  which lies within the other is refused before the sandbox (`harbor_policy_unsupported`).
+  which lies within the other, a separate verifier's among them, is refused before the agent's
+  sandbox (`harbor_policy_unsupported`).
   - **Agent sandbox:** `setup` is the environment baseline until the agent phase, and `agent` is
     the agent phase. `grading` is the shared verifier's phase or, with a separate verifier, the
     baseline when it lies within the agent phase: Harbor restores the baseline after the agent and
@@ -2147,15 +2153,17 @@ chutes-sandboxes run "$REFERENCE" -- my-tool --version
     cannot be read, count as not the oracle.
   - Hosted Harbor runs take their run's boundary and refuse these kwargs (`set_by_run`).
 - **Grading placement.** A trial is graded with the "Verifier in the agent's sandbox", by an
-  "Isolated grader" (a separate verifier or patch transfer's grader in a VM of its own), or with
-  the "Grader shared a VM with the agent", which always comes with "not counted for leaderboard
-  claims". With `agent_grader=opt_in`, and in a hosted run with `agent_grader_opt_in: true`, a
-  model agent's trial is labelled that way and carries `leaderboard_eligible: false`, and so does
-  every trial with any sandbox in a shared VM. Only trials with `leaderboard_eligible: true` count
-  for leaderboard-style claims. Harbor's evidence plugin writes each sandbox's boundary, the agent
-  it checked, the trial's grading placement and `leaderboard_eligible` into the trial's
-  `artifacts/chutes-evidence.json`; the plugin's flag covers the boundary only, not egress or the
-  online-grading exception (section 7), which the offline checks of a hosted run apply.
+  "Isolated grader" (a separate verifier or patch transfer's grader in a VM of its own), or with the
+  "Grader shared a VM with the agent", which always comes with "not counted for leaderboard claims".
+  In a Harbor run of your own, a trial whose separate verifier never got a sandbox, or that ran
+  without verification, is "Not graded" (`not_graded`). With `agent_grader=opt_in`, and in a hosted
+  run with `agent_grader_opt_in: true`, a model agent's trial is labelled that way and carries
+  `leaderboard_eligible: false`, and so does every trial with any sandbox in a shared VM. Only
+  trials with `leaderboard_eligible: true` count for leaderboard-style claims. Harbor's evidence
+  plugin writes each sandbox's boundary, the agent it checked, the trial's grading placement and
+  `leaderboard_eligible` into the trial's `artifacts/chutes-evidence.json`; the plugin's flag covers
+  the boundary only, not egress or the online-grading exception (section 7), which the offline
+  checks of a hosted run apply.
 - **verifiers.** `boundary = "shared_vm"` with `trust_domain = "<name>"` and `slot_class = "small"`,
   as settings of `ChutesBackend` or arguments of `ChutesConfig`, joins that domain before the
   create, or creates it when your account holds no open domain of that name. `configure(...)` from
