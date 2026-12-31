@@ -1,12 +1,22 @@
-"""The secret-env guard and the credential holder."""
+"""The secret-env guard, the credential holder, and the address and key a client takes when none is
+given."""
 
 from __future__ import annotations
 
+import datetime
+import json
 import logging
+import os
+import stat
+from pathlib import Path
 
 import pytest
 
+from chutes_sandboxes import Sandbox, credentials, hints
+from chutes_sandboxes.client import ApiError, SandboxClient
 from chutes_sandboxes.credentials import (
+    HOLDER,
+    SITE_API_URL,
     BearerUnavailable,
     CredentialHolder,
     RedactingFilter,
@@ -14,10 +24,17 @@ from chutes_sandboxes.credentials import (
     active_bearer,
     refuse_secret_env,
     refuse_secret_templates,
+    save_key,
+    saved_key,
     template_names,
 )
+from chutes_sandboxes.errors import ChutesRequestError
+from chutes_sandboxes.lifecycle import SandboxLifecycle
+from chutes_sandboxes.sandbox import _Config
 
 BEARER = "dev123"
+KEY = "cvk_0123456789abcdef_" + "k" * 43
+IMAGE = "python:3.12-slim"
 HOST = {
     "AUTHORIZATION": "Bearer dev123",
     "CHUTES_SANDBOX_TOKEN": BEARER,
@@ -135,3 +152,191 @@ def test_a_refused_value_names_the_host_variables_that_hold_it() -> None:
     with pytest.raises(SecretEnvRefused) as info:
         refuse_secret_env({"X": "bearer"}, bearer="bearer", environ=environ)
     assert info.value.holders == ()
+
+
+# ----------------------------------------------- the address and the key when none is given
+
+
+@pytest.fixture
+def unset(chutes_env, monkeypatch):
+    """No variable set, on the fake API, which takes ``KEY``."""
+    for name in ("CHUTES_SANDBOX_URL", "CHUTES_SANDBOX_TOKEN", "CHUTES_VMS_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    chutes_env.site_keys = {KEY}
+    return chutes_env
+
+
+def _save(**facts) -> str:
+    ends = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=30)
+    known = {"api_key": KEY, "scopes": ["sandbox"], "expires_at": ends.isoformat()}
+    return str(save_key({**known, "username": "someone", **facts}))
+
+
+def test_the_order_of_the_four_credentials(unset, monkeypatch) -> None:
+    path = _save()
+    assert (SandboxClient().bearer(), SandboxClient().bearer_name()) == (KEY, path)
+    for name, value in (("CHUTES_VMS_API_KEY", "vsbx1.key"), ("CHUTES_SANDBOX_TOKEN", "vsbx1.tok")):
+        monkeypatch.setenv(name, value)
+        assert (SandboxClient().bearer(), SandboxClient().bearer_name()) == (value, name)
+    HOLDER.set_token("vsbx1.held")
+    assert (SandboxClient().bearer(), SandboxClient().bearer_name()) == ("vsbx1.held", None)
+    assert SandboxClient().base_url == SITE_API_URL
+
+
+def test_the_saved_key_starts_a_sandbox_without_any_variable(unset) -> None:
+    path = _save()
+    with Sandbox(IMAGE) as sandbox:
+        assert sandbox.run("echo hi").stdout == "hi\n"
+        assert sandbox._lifecycle._holder.source == path
+    assert all(r["url"].startswith("https://vms.chutes.ai/v1/") for r in unset.requests)
+
+
+def test_the_saved_key_is_refused_in_a_variable(unset) -> None:
+    _save()
+    config = _Config(image=IMAGE, allow=(), api_url=SITE_API_URL, tee="any")
+    with pytest.raises(ChutesRequestError, match="secret_env_refused"):
+        SandboxLifecycle(config)._guard({"X": f"key={KEY}"})
+
+
+def test_the_saved_key_goes_to_the_site_alone(unset, monkeypatch) -> None:
+    _save()
+    for address in ("https://vms.chutes.ai", "https://other.test/api/sandbox"):
+        assert saved_key(address) is None
+        with pytest.raises(BearerUnavailable, match="^no sandbox token. Set CHUTES_SANDBOX_TOKEN"):
+            SandboxClient(address).bearer()
+        with pytest.raises(ChutesRequestError, match="site's token page, or pass token=$"):
+            Sandbox(IMAGE, url=address)
+    assert saved_key(SITE_API_URL + "/") is not None
+    assert unset.requests == []
+
+
+@pytest.mark.parametrize(
+    "facts",
+    [
+        {"expires_at": "2026-01-01T00:00:00Z"},
+        {"expires_at": "2099-01-01T00:00:00"},  # without a time zone
+        {"expires_at": None},
+        {"scopes": ["compute"]},
+        {"scopes": None},
+        {"api_key": "vsbx1.token"},
+    ],
+)
+def test_a_key_that_cannot_be_used_counts_as_none(unset, facts) -> None:
+    _save(**facts)
+    assert saved_key(SITE_API_URL) is None
+    with pytest.raises(ChutesRequestError, match="no key for sandboxes on this computer"):
+        Sandbox(IMAGE)
+    assert unset.requests == []
+
+
+@pytest.mark.parametrize("text", ["", "[]", '"x"', "{}", "[" * 9000, '{"schema": "other"}'])
+def test_a_file_that_is_no_key_file_counts_as_none(text) -> None:
+    Path(_save()).write_text(text)
+    assert saved_key(SITE_API_URL) is None
+
+
+def test_only_ones_own_regular_file_that_others_cannot_read_is_a_key(monkeypatch) -> None:
+    path = credentials.folder() / "key.json"
+    assert saved_key(SITE_API_URL) is None  # no file
+    _save()
+    for mode in (0o640, 0o604, 0o620):
+        path.chmod(mode)
+        assert saved_key(SITE_API_URL) is None
+    path.chmod(0o600)
+    assert saved_key(SITE_API_URL) == (KEY, str(path))
+    with monkeypatch.context() as other:
+        other.setattr(os, "getuid", lambda: path.stat().st_uid + 1)
+        assert saved_key(SITE_API_URL) is None
+    path.rename(path.with_name("elsewhere"))
+    path.symlink_to("elsewhere")
+    assert saved_key(SITE_API_URL) is None
+    path.unlink()
+    os.mkfifo(path, 0o600)
+    assert saved_key(SITE_API_URL) is None
+
+
+def test_a_computer_without_a_home_folder_has_no_key(unset, monkeypatch) -> None:
+    def folder():
+        raise RuntimeError("Could not determine home directory.")
+
+    monkeypatch.setattr(credentials, "folder", folder)
+    with pytest.raises(BearerUnavailable, match="no key for sandboxes on this computer"):
+        SandboxClient().bearer()
+
+
+def test_a_key_is_kept_where_only_its_user_reads_it(monkeypatch) -> None:
+    folder = credentials.folder()
+    folder.mkdir(mode=0o755, parents=True)
+    _save(scopes=["compute"])
+    path = _save()  # in place of the first
+    assert stat.S_IMODE(folder.stat().st_mode) == 0o700
+    assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
+    kept = json.loads((folder / "key.json").read_text())
+    assert kept == {
+        "schema": "chutes.sandboxes-key.v1",
+        "api_key": KEY,
+        "scopes": ["sandbox"],
+        "expires_at": kept["expires_at"],
+        "username": "someone",
+    }
+
+    def full(*_):
+        raise OSError(28, "No space left on device")
+
+    with monkeypatch.context() as disk, pytest.raises(OSError):
+        disk.setattr(json, "dump", full)
+        _save(username="other")
+    assert [entry.name for entry in folder.iterdir()] == ["key.json"]
+    assert saved_key(SITE_API_URL) == (KEY, path)
+    credentials.forget_key()
+    credentials.forget_key()
+    assert list(folder.iterdir()) == []
+
+
+def test_another_sites_credential_is_refused_without_an_address(unset, monkeypatch) -> None:
+    _save()
+    for name in ("CHUTES_VMS_API_KEY", "CHUTES_SANDBOX_TOKEN"):
+        monkeypatch.setenv(name, "another-sites-password")
+        with pytest.raises(ValueError, match="set CHUTES_SANDBOX_URL or pass base_url"):
+            SandboxClient()
+        with pytest.raises(ChutesRequestError, match="no sandbox API address") as info:
+            Sandbox(IMAGE)
+        assert "another-sites" not in str(info.value)
+        monkeypatch.delenv(name)
+    for token in ("another-sites-password", 5):
+        with pytest.raises(ChutesRequestError, match="no sandbox API address"):
+            Sandbox(IMAGE, token=token)
+    with pytest.raises(ChutesRequestError, match="or pass token=$"):
+        Sandbox(IMAGE, token="")
+    assert unset.requests == []
+
+
+def test_an_environment_of_ones_own_gives_neither_address_nor_key(unset) -> None:
+    _save()
+    with pytest.raises(ValueError, match="set CHUTES_SANDBOX_URL or pass base_url"):
+        SandboxClient(environ={})
+    with pytest.raises(BearerUnavailable, match="no key for sandboxes on this computer"):
+        SandboxClient(SITE_API_URL, environ={}).bearer()
+    assert SandboxClient(environ=os.environ).bearer() == KEY
+
+
+def test_a_refused_saved_key_names_its_file_and_the_sign_in(unset) -> None:
+    path = _save()
+    unset.site_keys = set()
+    with pytest.raises(ChutesRequestError) as info:
+        Sandbox(IMAGE)
+    assert info.value.message == (
+        f"the key in {path} is expired or revoked. Run chutes-sandboxes login"
+    )
+    exc = ApiError(401, "key_expired", "The key has expired.")
+    assert hints.refused(exc, SandboxClient()) == info.value.message
+
+
+def test_the_texts_without_a_key() -> None:
+    assert credentials.no_key(SITE_API_URL) == (
+        "no key for sandboxes on this computer. Run chutes-sandboxes login, or set "
+        "CHUTES_SANDBOX_TOKEN to a token from https://vms.chutes.ai/sandboxes/token/"
+    )
+    assert credentials.no_key("https://other.test") == (
+        "no sandbox token. Set CHUTES_SANDBOX_TOKEN to one from your site's token page"
+    )

@@ -14,14 +14,18 @@ from typing import Any
 
 from chutes_sandboxes import plans
 from chutes_sandboxes.client import EDGE_BLOCKED, ApiError, SandboxClient, TransportFailure
-from chutes_sandboxes.credentials import TOKEN_ENV, URL_ENV
+from chutes_sandboxes.credentials import (
+    COMMAND,
+    KEY_FILE,
+    SITE_API_URL,
+    TOKEN_ENV,
+    URL_ENV,
+    token_page,
+)
+from chutes_sandboxes.credentials import TOKEN_PAGE as TOKEN_PAGE
 from chutes_sandboxes.reference import InvalidReference, Reference
 from chutes_sandboxes.reference import parse as parse_reference
 
-# Where the vms site serves the sandbox API, and the page there that makes a personal token.
-SITE_API_PATH = "/api/sandbox"
-SITE_API_URL = "https://vms.chutes.ai" + SITE_API_PATH
-TOKEN_PAGE = "/sandboxes/token/"  # noqa: S105 - a page's path, not a value
 IMAGES = "python -m chutes_sandboxes.images"
 # How the reference of an imported or uploaded image begins.
 OWN_PREFIX = "sandbox/"
@@ -33,13 +37,6 @@ REQUEST_STATUSES = frozenset({400, 401, 403, 409, 413})
 ADDRESS = f"the sandbox API's address ({URL_ENV}, or the one given in its place)"
 # How many image names one message lists.
 IMAGES_NAMED = 8
-
-
-def token_page(base_url: str) -> str:
-    """The page that makes a token: vms.chutes.ai's when ``base_url`` is its sandbox API."""
-    if base_url.rstrip("/") == SITE_API_URL:
-        return SITE_API_URL.removesuffix(SITE_API_PATH) + TOKEN_PAGE
-    return "your site's token page"
 
 
 def _short(reference: Reference) -> str:
@@ -97,6 +94,8 @@ def refused(exc: ApiError, client: SandboxClient, *, image: str | None = None) -
     ``image``: the image a refused create named."""
     if exc.status == 401:
         name = client.bearer_name()
+        if name and name.endswith(KEY_FILE):
+            return f"the key in {name} is expired or revoked. Run {COMMAND} login"
         given = f"the token in {name}" if name else "the token it was given"
         return (
             f"the sandbox API does not accept {given}: it is mistyped, expired or revoked, or "

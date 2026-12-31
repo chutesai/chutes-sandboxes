@@ -50,7 +50,6 @@ from chutes_sandboxes.credentials import (
     HOLDER,
     CredentialHolder,
     SecretEnvRefused,
-    active_bearer,
     refuse_secret_env,
 )
 from chutes_sandboxes.errors import REQUEST_SCOPED_CODES, UNSET, reclassify
@@ -216,7 +215,7 @@ class SandboxLifecycle:
 
     def _bearer(self) -> str | None:
         try:
-            return active_bearer(self._holder)
+            return self._client_or_new().bearer()
         except Exception:  # noqa: BLE001 - the client raises the real error on use
             return None
 

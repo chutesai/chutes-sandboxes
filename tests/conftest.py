@@ -158,6 +158,19 @@ def _catalog_publisher(
 
 
 @pytest.fixture(autouse=True)
+def _own_folder(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Every test has a ``~/.chutes/sandboxes`` of its own, empty and not made yet, so that none
+    reads the key of whoever runs it."""
+    import uuid
+
+    from chutes_sandboxes import credentials
+
+    own = tmp_path_factory.getbasetemp() / "homes" / uuid.uuid4().hex / ".chutes" / "sandboxes"
+    monkeypatch.setattr(credentials, "folder", lambda: own)
+    return own
+
+
+@pytest.fixture(autouse=True)
 def _capacity_wait_unset(monkeypatch: pytest.MonkeyPatch):
     """Every test starts with no capacity-wait setting or variable: clients take
     the 600 s default unless a test sets one."""
@@ -305,8 +318,9 @@ def runtime_selection(monkeypatch):
 
 
 @pytest.fixture
-def chutes_env(fake_stack, monkeypatch):
-    """Route chutes_sandboxes clients to the fake API with the console password in the env."""
+def chutes_env(fake_stack, monkeypatch, _own_folder):
+    """Route chutes_sandboxes clients to the fake API with the console password in the env. A
+    process the test starts has the test's own ``~/.chutes/sandboxes`` too."""
     from chutes_sandboxes import client as client_mod
     from chutes_sandboxes.credentials import HOLDER
     from tests.fakes.fake_api import PASSWORD
@@ -314,6 +328,9 @@ def chutes_env(fake_stack, monkeypatch):
     monkeypatch.setattr(client_mod, "_TRANSPORT_FACTORY", lambda: fake_stack.transport())
     monkeypatch.setenv("CHUTES_SANDBOX_URL", "https://sandbox.test")
     monkeypatch.setenv("CHUTES_SANDBOX_TOKEN", PASSWORD)
+    home = _own_folder.parents[1]
+    home.mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
     monkeypatch.delenv("CHUTES_SANDBOX_EGRESS", raising=False)
     monkeypatch.delenv("CHUTES_SANDBOX_ENV_ALLOW", raising=False)
     HOLDER.clear()

@@ -963,7 +963,11 @@ def test_the_missing_token_names_the_sites_token_page(chutes_env, monkeypatch) -
     with pytest.raises(ChutesRequestError) as info:
         Sandbox(IMAGE, url="https://vms.chutes.ai/api/sandbox/")
     assert info.value.error_code == "unauthorized"
-    assert "create one at https://vms.chutes.ai/sandboxes/token/" in info.value.message
+    assert info.value.message == (
+        "no key for sandboxes on this computer. Run chutes-sandboxes login, or set "
+        "CHUTES_SANDBOX_TOKEN to a token from https://vms.chutes.ai/sandboxes/token/, or pass "
+        "token="
+    )
 
 
 def test_a_token_argument_is_used_for_this_sandbox_alone(chutes_env, monkeypatch) -> None:

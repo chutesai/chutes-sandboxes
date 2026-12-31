@@ -2,7 +2,8 @@
 
 - **Base URL**: explicit, else ``CHUTES_SANDBOX_URL``, without ``/v1``: the address the site
   serves the API at, with its path prefix (``https://vms.chutes.ai/api/sandbox``; every request
-  keeps the prefix, as httpx joins ``base_url`` and the route); the hosted runner uses its
+  keeps the prefix, as httpx joins ``base_url`` and the route), else that address itself for a
+  credential of its form or none (``credentials.default_address``); the hosted runner uses its
   configured private listener with ``ca_bundle``.
 - **Idempotency**: one ``Idempotency-Key`` per logical operation, reused on every resend; exec
   carries a client-chosen ``exec_id``.
@@ -128,10 +129,15 @@ from chutes_sandboxes.credentials import (
     HOLDER,
     KEY_ENV,
     URL_ENV,
+    BearerUnavailable,
     CredentialHolder,
     active_bearer,
     bearer_name,
     capacity_wait_from_environ,
+    default_address,
+    environ_bearer,
+    no_key,
+    saved_key,
 )
 from chutes_sandboxes.credentials import capacity_wait_seconds as parse_capacity_wait
 from chutes_sandboxes.errors import (
@@ -1610,8 +1616,13 @@ class SandboxClient:
         recorder: CallRecorder | None = None,
         limits: httpx.Limits | None = None,
     ) -> None:
+        """``environ`` replaces the process's environment, and then neither the default address
+        nor the key saved on this computer is used."""
         source = os.environ if environ is None else environ
         url = base_url or source.get(URL_ENV)
+        given = (HOLDER if holder is None else holder).token() or environ_bearer(source)
+        if not url and source is os.environ:
+            url = default_address(given)
         if not url:
             raise ValueError(f"set {URL_ENV} or pass base_url")
         if (problem := address_problem(url)) is not None:
@@ -1624,6 +1635,9 @@ class SandboxClient:
             self.capacity_wait_seconds = _checked_wait(capacity_wait_seconds)
         self._clock = clock
         self.base_url = url.rstrip("/")
+        if source is os.environ and not given and (saved := saved_key(self.base_url)) is not None:
+            holder = CredentialHolder()
+            holder.set_token(saved[0], source=saved[1])
         self._holder = holder
         self._environ = environ
         self.max_attempts = max_attempts
@@ -1681,8 +1695,15 @@ class SandboxClient:
         return f"SandboxClient(base_url={self.base_url!r})"
 
     def bearer_name(self) -> str | None:
-        """The variable this client's bearer comes from (``credentials.bearer_name``)."""
+        """The variable or file this client's bearer comes from (``credentials.bearer_name``)."""
         return bearer_name(self._holder, self._environ)
+
+    def bearer(self) -> str:
+        """What this client signs in with. ``BearerUnavailable`` says what to do without one."""
+        holder = HOLDER if self._holder is None else self._holder
+        if not (holder.token() or environ_bearer(self._environ)):
+            raise BearerUnavailable(no_key(self.base_url))
+        return active_bearer(holder, self._environ)
 
     @property
     def recorder(self) -> CallRecorder | None:
@@ -1749,7 +1770,7 @@ class SandboxClient:
 
     def _headers(self, idempotency_key: str | None) -> dict[str, str]:
         headers = {
-            "Authorization": f"Bearer {active_bearer(self._holder, self._environ)}",
+            "Authorization": f"Bearer {self.bearer()}",
             "Accept": "application/json",
         }
         if idempotency_key:
@@ -2794,7 +2815,7 @@ class SandboxClient:
         if self._holder is not None and self._holder is not HOLDER:
             secrets += self._holder.registered_secrets()
         with contextlib.suppress(Exception):
-            secrets.append(active_bearer(self._holder, self._environ))
+            secrets.append(self.bearer())
         key = (os.environ if self._environ is None else self._environ).get(KEY_ENV)
         if key:
             secrets.append(key)

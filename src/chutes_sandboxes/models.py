@@ -10,8 +10,9 @@ Two checks, one line each on standard output, in seconds rather than after an ag
 
 - ``listing``: the site's ``GET /v1/models`` lists MODEL (the models a hosted run can name);
   otherwise the line says it is not listed and names close matches. The URL and bearer come from
-  ``CHUTES_SANDBOX_URL`` and ``CHUTES_SANDBOX_TOKEN`` (else ``CHUTES_VMS_API_KEY``), as
-  ``SandboxClient`` reads them; without them the check is skipped.
+  ``CHUTES_SANDBOX_URL`` and ``CHUTES_SANDBOX_TOKEN`` (else ``CHUTES_VMS_API_KEY``), else from
+  vms.chutes.ai and the key saved on this computer, as ``SandboxClient`` reads them; without a
+  bearer the check is skipped.
 - ``endpoint``: one chat completion (the message "ok", ``max_tokens`` 1) sent to
   ``--api-base`` (default ``https://llm.chutes.ai/v1``) with the key litellm 1.103.4 reads for
   that API base: ``CHUTES_API_KEY``, else ``OPENAI_API_KEY``. The line gives the HTTP status, its
@@ -65,11 +66,14 @@ from chutes_sandboxes.client import (
     default_transport,
 )
 from chutes_sandboxes.credentials import (
-    KEY_ENV,
-    TOKEN_ENV,
+    HOLDER,
+    SITE_API_URL,
     URL_ENV,
     BearerUnavailable,
+    default_address,
     environ_bearer,
+    no_key,
+    saved_key,
 )
 from chutes_sandboxes.e2ee import E2EEError
 from chutes_sandboxes.e2ee.listing import TEE_SUFFIX, attestation_required, model_entry
@@ -161,8 +165,8 @@ def _parser() -> argparse.ArgumentParser:
         "check",
         allow_abbrev=False,
         help="check one model id",
-        description="Check that the site lists MODEL (CHUTES_SANDBOX_URL and "
-        "CHUTES_SANDBOX_TOKEN or CHUTES_VMS_API_KEY; skipped without them), then send one chat "
+        description="Check that the site lists MODEL (with CHUTES_SANDBOX_TOKEN, "
+        "CHUTES_VMS_API_KEY or your saved key; skipped without one), then send one chat "
         "completion of one output token with CHUTES_API_KEY, else OPENAI_API_KEY (a Chutes TEE "
         f"model is refused in plaintext unless {E2EE_ENV}={E2EE_OFF}; use --e2ee). One line per "
         "check; exit 0 "
@@ -283,13 +287,9 @@ def _listed_ids(listing: Any) -> list[str] | None:
 async def check_listing(model: str, timeout: float, environ: Mapping[str, str]) -> Line:
     """``GET /v1/models`` through ``SandboxClient``. A malformed token, or another setting the
     client refuses, raises (a configuration error)."""
-    missing = [URL_ENV] if not environ.get(URL_ENV) else []
-    if not environ_bearer(environ):  # CHUTES_SANDBOX_TOKEN, else CHUTES_VMS_API_KEY
-        missing.append(f"a bearer ({TOKEN_ENV} or {KEY_ENV})")
-    if missing:
-        unset = " and ".join(missing) + (" is" if len(missing) == 1 else " are")
-        return Line("listing", SKIPPED, f"{unset} not set, so the site's list was not read")
     async with SandboxClient(timeout=timeout, environ=environ) as client:
+        if not _has_bearer(client.base_url, environ):
+            return Line("listing", SKIPPED, no_key(client.base_url))
         try:
             async with asyncio.timeout(timeout):
                 listing = await client.models()
@@ -455,10 +455,14 @@ async def check_endpoint(
     return Line("endpoint", outcome, detail)
 
 
+def _has_bearer(site: str, environ: Mapping[str, str]) -> bool:
+    return bool(HOLDER.token() or environ_bearer(environ) or saved_key(site))
+
+
 def _site(environ: Mapping[str, str]) -> str | None:
-    if environ.get(URL_ENV) and environ_bearer(environ):
-        return environ[URL_ENV].rstrip("/")
-    return None
+    """The address ``check_listing`` asks; ``None`` without a bearer for it."""
+    site = environ.get(URL_ENV) or default_address(HOLDER.token() or environ_bearer(environ))
+    return site.rstrip("/") if site and _has_bearer(site, environ) else None
 
 
 def dry_run_plaintext(args: argparse.Namespace, environ: Mapping[str, str]) -> list[str]:
@@ -470,11 +474,10 @@ def dry_run_plaintext(args: argparse.Namespace, environ: Mapping[str, str]) -> l
         "dry-run: nothing is sent and no key is read",
         "step 0 listing: "
         + (
-            f"GET {site}/v1/models (CHUTES_SANDBOX_TOKEN or CHUTES_VMS_API_KEY): the site lists "
-            "the model"
+            f"GET {site}/v1/models (CHUTES_SANDBOX_TOKEN, CHUTES_VMS_API_KEY or your saved key): "
+            "the site lists the model"
             if site
-            else "skipped (CHUTES_SANDBOX_URL and a bearer, CHUTES_SANDBOX_TOKEN or "
-            "CHUTES_VMS_API_KEY, are not both set)"
+            else f"skipped ({no_key(SITE_API_URL)})"
         ),
     ]
     if args.no_call:

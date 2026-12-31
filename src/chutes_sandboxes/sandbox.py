@@ -50,7 +50,10 @@ from chutes_sandboxes.credentials import (
     URL_ENV,
     CredentialHolder,
     bearer_name,
+    default_address,
     environ_bearer,
+    no_key,
+    saved_key,
 )
 from chutes_sandboxes.errors import (
     ChutesPlatformFault,
@@ -384,10 +387,14 @@ def _refusal(message: str) -> ChutesRequestError:
     return ChutesRequestError("invalid_request", message)
 
 
-def _endpoint(url: str | None) -> str:
-    """The sandbox API's base URL, from ``url`` or ``CHUTES_SANDBOX_URL``. A refusal names the
-    one that gave it, never its value: a token or a password may stand in it."""
+def _endpoint(url: str | None, token: str | None = None) -> str:
+    """The sandbox API's base URL, from ``url`` or ``CHUTES_SANDBOX_URL``, else the default for the
+    credential. A refusal names the one that gave it, never its value: a token or a password may
+    stand in it."""
     value = os.environ.get(URL_ENV) if url is None else url
+    if url is None and not value:
+        given = (HOLDER.token() or environ_bearer()) if token is None else str(token)
+        value = default_address(given)
     how = f"set {URL_ENV}, or pass url=, to your site's sandbox API, such as {hints.SITE_API_URL}"
     if not value:
         raise _refusal(f"no sandbox API address: {how}")
@@ -398,13 +405,16 @@ def _endpoint(url: str | None) -> str:
 
 def _credentials(token: str | None, base_url: str) -> CredentialHolder:
     """A holder of this sandbox's own with the bearer: ``token``, else the process's, from
-    ``CHUTES_SANDBOX_TOKEN`` or ``CHUTES_VMS_API_KEY``. The sandbox is deleted with the token it was
-    created with, whatever becomes of the variable."""
+    ``CHUTES_SANDBOX_TOKEN`` or ``CHUTES_VMS_API_KEY``, else the key saved on this computer. The
+    sandbox is deleted with the token it was created with, whatever becomes of the variable or the
+    file."""
     source = bearer_name() if token is None else None
     value = (HOLDER.token() or environ_bearer()) if token is None else token
-    how = f"create one at {hints.token_page(base_url)} and set {TOKEN_ENV} to it, or pass token="
+    if token is None and not value and (saved := saved_key(base_url)) is not None:
+        value, source = saved
     if not value:
-        raise ChutesRequestError("unauthorized", f"no sandbox token: {how}")
+        raise ChutesRequestError("unauthorized", f"{no_key(base_url)}, or pass token=")
+    how = f"create one at {hints.token_page(base_url)} and set {TOKEN_ENV} to it, or pass token="
     if not isinstance(value, str) or not BEARER_GRAMMAR.match(value):
         given = "the token passed as token=" if token is not None else f"the token in {source}"
         raise ChutesRequestError(
@@ -468,7 +478,8 @@ class Sandbox:
     ``image`` is a name such as ``python:3.12-slim`` or the reference of an image of yours.
     ``allow`` lists the host names the sandbox may reach on ports 80 and 443 (``pypi.org``,
     ``*.example.org``); it reaches none by default. ``url`` and ``token`` default to
-    ``CHUTES_SANDBOX_URL`` and ``CHUTES_SANDBOX_TOKEN``.
+    ``CHUTES_SANDBOX_URL`` and ``CHUTES_SANDBOX_TOKEN``, else to vms.chutes.ai and the key that
+    ``chutes-sandboxes login`` saved.
 
     It starts only with a verified attestation. Every failure is a
     ``chutes_sandboxes.errors.ChutesSandboxError``. A command's non-zero exit code is a result, not
@@ -484,7 +495,7 @@ class Sandbox:
     ) -> None:
         if not isinstance(image, str):
             raise _refusal("image is a name such as 'python:3.12-slim'")
-        base_url = _endpoint(url)
+        base_url = _endpoint(url, token)
         hosts, holder = _hosts(allow), _credentials(token, base_url)
         try:
             self._lifecycle = _Lifecycle(

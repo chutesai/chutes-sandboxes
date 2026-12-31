@@ -53,6 +53,7 @@ from tests.fakes.executor import BwrapExecutor, ExecOutcome, prepare_root
 
 PASSWORD = "fake-site-password-0123456789"
 RUNNER_TOKEN = "f" * 64
+SITE_PREFIX = "/api/sandbox"  # the path under which vms.chutes.ai serves the sandbox API
 INLINE_LIMIT = 16 * 1024 * 1024  # what an exec's answer holds of each stream
 # The kinds the sandbox API's bodies route stores (api/sandbox/bodies.py KINDS).
 BODY_KINDS = ("model_request", "model_response", "model_delivered", "scoring_input")
@@ -395,6 +396,8 @@ class FakeStack:
         self.idempotency: dict[tuple, tuple[str, Any]] = {}
         self.outputs: dict[str, bytes] = {}
         self.requests: list[dict[str, Any]] = []
+        # Further bearers of the console account, such as a vms API key of the site's form.
+        self.site_keys: set[str] = set()
         self.faults = Faults()
         self.executor = BwrapExecutor()
         self.exec_hook = executor
@@ -731,6 +734,9 @@ class FaultTransport(httpx.AsyncBaseTransport):
         return False
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        if request.url.path.startswith(f"{SITE_PREFIX}/"):
+            path = request.url.path.removeprefix(SITE_PREFIX)
+            request.url = request.url.copy_with(path=path)
         key = (request.method, route_of(request.url.path))
         faults = self.stack.faults
         step = faults.sequence[key].pop(0) if faults.sequence.get(key) else None
@@ -907,7 +913,11 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
                 "idempotency_key": request.headers.get("idempotency-key"),
             }
         )
-        return body, _caller(request)
+        caller = _caller(request)
+        bearer = request.headers.get("authorization", "").removeprefix("Bearer ")
+        if caller is None and bearer in stack.site_keys:
+            caller = "password"
+        return body, caller
 
     def scripted_status(request: Request) -> JSONResponse | None:
         key = (request.method, route_of(request.url.path))

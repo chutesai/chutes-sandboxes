@@ -2,11 +2,11 @@
 
 The bearer comes from, in order: a process-local holder (the hosted runner and the seeding tool),
 then ``CHUTES_SANDBOX_TOKEN`` (const), then, when that is unset or empty, ``CHUTES_VMS_API_KEY``
-(``KEY_ENV``). Either variable may hold a sandbox token (``vsbx1.``) or a vms API key
-(``cvk_<16 hex>_<43 base64url>``, ``VMS_API_KEY``): the client checks only the SL-03 grammar and
-never a prefix, and the site tells the two apart. It is never a config field, and never appears in a
-URL, ``repr``, log or exception text; ``RedactingFilter`` also redacts any text shaped like a vms API
-key.
+(``KEY_ENV``), then, for vms.chutes.ai alone, the key ``chutes-sandboxes login`` saved on this
+computer (``saved_key``). Either variable may hold a sandbox token (``vsbx1.``) or a vms API key
+(``cvk_<16 hex>_<43 base64url>``, ``VMS_API_KEY``): the client checks only the SL-03 grammar, and
+the site tells the two apart. It is never a config field, and never appears in a URL, ``repr``, log
+or exception text; ``RedactingFilter`` also redacts any text shaped like a vms API key.
 
 The guard (``refuse_secret_env``) runs on every env mapping before it is sent:
   (a) the active bearer: a value equal to it or containing it is refused at any length, and
@@ -23,16 +23,29 @@ The refusal names the variable, never the value.
 
 from __future__ import annotations
 
+import datetime
+import json
 import logging
 import os
 import re
+import stat
+import tempfile
 import threading
 from collections.abc import Iterable, Mapping
+from pathlib import Path
 from typing import Any
 
 TOKEN_ENV = "CHUTES_SANDBOX_TOKEN"  # noqa: S105 - a variable name, not a value
 KEY_ENV = "CHUTES_VMS_API_KEY"  # read when TOKEN_ENV is unset or empty
 URL_ENV = "CHUTES_SANDBOX_URL"
+# The sandbox API of vms.chutes.ai: the address when none is given, and the only one a saved key is
+# sent to.
+SITE_API_URL = "https://vms.chutes.ai/api/sandbox"
+TOKEN_PAGE = "/sandboxes/token/"  # noqa: S105 - the path of the page there that makes a token
+COMMAND = "chutes-sandboxes"
+KEY_FILE = "key.json"
+KEY_FILE_SCHEMA = "chutes.sandboxes-key.v1"
+SCOPE = "sandbox"
 ALLOW_ENV = "CHUTES_SANDBOX_ENV_ALLOW"
 CAPACITY_WAIT_ENV = "CHUTES_SANDBOX_CAPACITY_WAIT"
 MAX_CAPACITY_WAIT_SECONDS = 3600.0
@@ -60,8 +73,8 @@ class SecretEnvRefused(Exception):
 
 
 class BearerUnavailable(Exception):
-    """No bearer: neither the holder, ``CHUTES_SANDBOX_TOKEN`` nor ``CHUTES_VMS_API_KEY`` is set,
-    or it is malformed."""
+    """No bearer: neither the holder, ``CHUTES_SANDBOX_TOKEN`` nor ``CHUTES_VMS_API_KEY`` is set and
+    no saved key can be used, or the bearer is malformed."""
 
 
 class _Secret:
@@ -89,7 +102,8 @@ class CredentialHolder:
         self.source: str | None = None
 
     def set_token(self, token: str, *, source: str | None = None) -> None:
-        """``source``: the variable the token was read from, if any, which messages name."""
+        """``source``: the variable or file the token was read from, if any, which messages
+        name."""
         if not BEARER_GRAMMAR.match(token):
             raise BearerUnavailable("bearer does not match the SL-03 grammar")
         with self._lock:
@@ -134,13 +148,95 @@ def environ_bearer(environ: Mapping[str, str] | None = None) -> str | None:
 def bearer_name(
     holder: CredentialHolder | None = None, environ: Mapping[str, str] | None = None
 ) -> str | None:
-    """The variable the active bearer comes from: the holder's ``source``, else the environment's.
-    ``None`` when a holder was given it without one, or there is no bearer."""
+    """The variable or file the active bearer comes from: the holder's ``source``, else the
+    environment's. ``None`` when a holder was given it without one, or there is no bearer."""
     holder = HOLDER if holder is None else holder
     if holder.token() is not None:
         return holder.source
     source = os.environ if environ is None else environ
     return next((name for name in (TOKEN_ENV, KEY_ENV) if source.get(name)), None)
+
+
+def default_address(bearer: str | None) -> str | None:
+    """The address when none is given: vms.chutes.ai's for a credential of the site's own form, and
+    for none. ``None`` for any other: it belongs to another site and is not sent to this one."""
+    return SITE_API_URL if not bearer or BEARER_START.match(bearer) else None
+
+
+def folder() -> Path:
+    """Where ``chutes-sandboxes`` keeps its files on this computer."""
+    return Path.home() / ".chutes" / "sandboxes"
+
+
+def saved_key(base_url: str) -> tuple[str, str] | None:
+    """The key ``chutes-sandboxes login`` saved and its file, for vms.chutes.ai's sandbox API alone.
+    ``None`` for a file that is not a regular one of this user's own or that others can read, for a
+    key that has expired and for one without the scope ``sandbox``."""
+    if base_url.rstrip("/") != SITE_API_URL:
+        return None
+    # O_NONBLOCK: opening a pipe of this name returns, and the check below refuses it.
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    try:
+        path = folder() / KEY_FILE
+        with open(os.open(path, flags), "rb") as file:
+            info = os.fstat(file.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
+                return None
+            if info.st_uid != os.getuid():
+                return None
+            saved = json.loads(file.read(16 * 1024))
+        expires = datetime.datetime.fromisoformat(saved["expires_at"])
+        if (
+            saved["schema"] == KEY_FILE_SCHEMA
+            and SCOPE in saved["scopes"]
+            and expires > datetime.datetime.now(datetime.UTC)
+            and VMS_API_KEY.fullmatch(saved["api_key"])
+        ):
+            return saved["api_key"], str(path)
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError):
+        pass  # no file, no home folder, or not a key file
+    return None
+
+
+def save_key(facts: Mapping[str, Any]) -> Path:
+    """Keep a key for ``saved_key``: its ``api_key``, ``scopes``, ``expires_at`` and ``username``."""
+    directory = folder()
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    directory.chmod(0o700)
+    names = ("api_key", "scopes", "expires_at", "username")
+    document = {"schema": KEY_FILE_SCHEMA, **{name: facts[name] for name in names}}
+    # Beside the old key, then in its place: a failed write leaves the old one whole.
+    descriptor, beside = tempfile.mkstemp(dir=directory, prefix=".key-")  # mode 0600
+    try:
+        with open(descriptor, "w", encoding="utf-8") as file:
+            json.dump(document, file)
+        os.replace(beside, directory / KEY_FILE)
+    except BaseException:
+        Path(beside).unlink(missing_ok=True)
+        raise
+    return directory / KEY_FILE
+
+
+def forget_key() -> None:
+    (folder() / KEY_FILE).unlink(missing_ok=True)
+
+
+def token_page(base_url: str) -> str:
+    """The page that makes a token: vms.chutes.ai's when ``base_url`` is its sandbox API."""
+    if base_url.rstrip("/") == SITE_API_URL:
+        return "https://vms.chutes.ai" + TOKEN_PAGE
+    return "your site's token page"
+
+
+def no_key(base_url: str) -> str:
+    """What to do without a credential for the sandbox API at ``base_url``."""
+    page = token_page(base_url)
+    if base_url.rstrip("/") == SITE_API_URL:
+        return (
+            f"no key for sandboxes on this computer. Run {COMMAND} login, or set {TOKEN_ENV} to a "
+            f"token from {page}"
+        )
+    return f"no sandbox token. Set {TOKEN_ENV} to one from {page}"
 
 
 def active_bearer(

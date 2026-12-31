@@ -24,7 +24,7 @@ import pytest
 from chutes_sandboxes import client as client_mod
 from chutes_sandboxes import models
 from chutes_sandboxes.client import SandboxClient
-from chutes_sandboxes.credentials import HOLDER
+from chutes_sandboxes.credentials import HOLDER, SITE_API_URL
 from tests.conftest import REPO_ROOT
 
 SITE = "https://sandbox.test"
@@ -222,17 +222,34 @@ def test_the_listing_is_skipped_without_the_sites_variables(wire, capsys, monkey
     monkeypatch.delenv("CHUTES_SANDBOX_TOKEN")
     code, lines, _ = _run(capsys, MODEL)
     assert lines[0] == (
-        "listing: skipped: CHUTES_SANDBOX_URL and a bearer (CHUTES_SANDBOX_TOKEN or "
-        "CHUTES_VMS_API_KEY) are not set, so the site's list was not read"
+        "listing: skipped: no key for sandboxes on this computer. Run chutes-sandboxes login, or "
+        "set CHUTES_SANDBOX_TOKEN to a token from https://vms.chutes.ai/sandboxes/token/"
     )
     assert code == 0 and lines[1].startswith("endpoint: ok: ")
     assert wire.gets() == [] and len(wire.posts()) == 1
     assert len(wire.chutes_gets()) == 1
     monkeypatch.setenv("CHUTES_SANDBOX_URL", SITE)
     code, lines, _ = _run(capsys, MODEL)
-    assert lines[0].startswith(
-        "listing: skipped: a bearer (CHUTES_SANDBOX_TOKEN or CHUTES_VMS_API_KEY) is not set"
+    assert lines[0] == (
+        "listing: skipped: no sandbox token. Set CHUTES_SANDBOX_TOKEN to one from your site's "
+        "token page"
     )
+    _, lines, _ = _run(capsys, MODEL, "--dry-run")
+    assert lines[1].startswith("step 0 listing: skipped (no key for sandboxes on this computer. ")
+
+
+def test_the_listing_needs_no_address_on_the_site(wire, capsys, monkeypatch) -> None:
+    monkeypatch.delenv("CHUTES_SANDBOX_URL")
+    monkeypatch.setenv("CHUTES_SANDBOX_TOKEN", "vsbx1.canary")
+    _, lines, _ = _run(capsys, MODEL, "--dry-run")
+    assert f"GET {SITE_API_URL}/v1/models" in lines[1] and wire.requests == []
+    _, lines, _ = _run(capsys, MODEL, "--no-call")
+    (asked,) = wire.requests
+    assert str(asked.url) == f"{SITE_API_URL}/v1/models" and lines[0].startswith("listing: ")
+    monkeypatch.setenv("CHUTES_SANDBOX_TOKEN", TOKEN)  # another site's
+    code, lines, err = _run(capsys, MODEL)
+    assert (code, lines) == (2, []) and "set CHUTES_SANDBOX_URL" in err
+    assert len(wire.requests) == 1
 
 
 def test_a_refused_or_unusable_listing_fails(wire, capsys, monkeypatch) -> None:
@@ -564,8 +581,8 @@ def test_the_plaintext_dry_run_prints_the_steps_and_sends_nothing(wire, capsys) 
     assert (code, err) == (0, "")
     assert lines == [
         "dry-run: nothing is sent and no key is read",
-        f"step 0 listing: GET {SITE}/v1/models (CHUTES_SANDBOX_TOKEN or CHUTES_VMS_API_KEY): the "
-        "site lists the model",
+        f"step 0 listing: GET {SITE}/v1/models (CHUTES_SANDBOX_TOKEN, CHUTES_VMS_API_KEY or your "
+        "saved key): the site lists the model",
         f"step 1 model list: GET {CHUTES_LIST_URL} (no key): a Chutes TEE model, an unlisted "
         "model or an unreadable list stops here (use --e2ee)",
         "step 2 endpoint: POST https://llm.chutes.ai/v1/chat/completions (the key from "
