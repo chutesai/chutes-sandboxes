@@ -16,7 +16,7 @@ from aiohttp import web
 from verifiers.v1.agent import Agent
 from verifiers.v1.interception import InterceptionServer, InterceptionServerConfig
 from verifiers.v1.interception.tunnel import CustomTunnel, CustomTunnelConfig
-from verifiers.v1.runtimes import provision_runtime
+from verifiers.v1.runtimes import make_backend, provision_runtime
 from verifiers.v1.utils.artifacts import Artifact
 
 from chutes_sandboxes import lifecycle, plans
@@ -226,6 +226,14 @@ async def test_an_owner_gets_the_failed_check_raised(chutes_env, monkeypatch) ->
     with pytest.raises(ChutesScoredFailure, match="Do not use its results"):
         async with provision_runtime(ChutesBackendConfig(allow=[], setup_allow=None)) as box:
             await box.run(["true"], {})
+
+
+async def test_the_end_of_the_program_deletes_what_is_still_open(chutes_env) -> None:
+    backend = make_backend(ChutesBackendConfig(allow=[]))
+    await backend.start()
+    await asyncio.to_thread(backend.cleanup)  # verifiers calls it when the interpreter ends
+    assert chutes_env.sandboxes[backend.info.id].state == "closed"
+    assert backend.info.chutes["final_check"] == "pending"
 
 
 async def test_nothing_runs_without_a_verified_attestation(rollout, chutes_env) -> None:
