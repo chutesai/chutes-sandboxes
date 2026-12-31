@@ -1,4 +1,5 @@
-"""What ``runtime.ChutesRuntime`` does that depends on no verifiers release.
+"""What the two verifiers adapters share: ``runtime.ChutesRuntime`` (verifiers 0.4.0) and
+``verifiers.ChutesBackend`` (verifiers 0.5).
 
 ``RolloutSandbox`` is one sandbox for one rollout: background processes and their captured output,
 the phases declared at the create, and the routes a harness may reach. Its failures are the types
@@ -120,6 +121,7 @@ class RolloutSandbox(SandboxLifecycle):
         # The background processes whose streams stayed unstored over one read's full poll: a
         # later read reads their view once, without waiting.
         self._unstored: set[str] = set()
+        self._claimed = False
 
     def _compile_plan(self) -> dict[str, Any]:
         return compile_plan(self.config)
@@ -153,6 +155,23 @@ class RolloutSandbox(SandboxLifecycle):
         if path is not None:
             self._background[path] = None if path in self._background else process_id
         return process_id
+
+    async def process_view(self, process_id: str) -> dict[str, Any]:
+        """Whether a background process runs, and how it ended (``SandboxClient.process``)."""
+        sandbox_id = self._require_sandbox()
+        self._refuse_after_failure()
+        try:
+            return await self._client_or_new().process(sandbox_id, process_id)
+        except (ApiError, TransportFailure) as exc:
+            raise await self._api_failure(exc) from None
+
+    async def stop_process(self, process_id: str) -> None:
+        """Stop a background process and every process it started."""
+        sandbox_id = self._require_sandbox()
+        try:
+            await self._client_or_new().kill(sandbox_id, process_id)
+        except (ApiError, TransportFailure) as exc:
+            raise await self._api_failure(exc) from None
 
     async def _background_output(
         self,
@@ -310,8 +329,10 @@ class RolloutSandbox(SandboxLifecycle):
         )
         return result
 
-    def _refused_routes(self, routes: list[str]) -> tuple[list[str], list[str]]:
-        """``(hosts, routes)``: the hosts the agent phase's allowlist does not cover, and the
+    def _refused_routes(
+        self, routes: list[str], phase: str = "agent"
+    ) -> tuple[list[str], list[str]]:
+        """``(hosts, routes)``: the hosts the phase's allowlist does not cover, and the
         routes that are not https URLs on port 443 (named by scheme, host and port only)."""
         plan = self._plan if self._plan is not None else plans.NONE_PLAN
         hosts: list[str] = []
@@ -326,6 +347,77 @@ class RolloutSandbox(SandboxLifecycle):
             host = (parts.hostname or "").rstrip(".")
             if parts.scheme != "https" or port not in (None, plans.ROUTE_PORT) or not host:
                 refused.append(f"{parts.scheme}://{host}" + (f":{port}" if port else ""))
-            elif not plans.match(plan, "agent", host, plans.ROUTE_PORT) and host not in hosts:
+            elif not plans.match(plan, phase, host, plans.ROUTE_PORT) and host not in hosts:
                 hosts.append(host)
         return hosts, refused
+
+    def claim(self) -> None:
+        """Hold the sandbox to one rollout or one grading."""
+        if self._claimed:
+            raise self.scored_failure(
+                "harness_unsupported",
+                "this sandbox has already run a rollout: use a new one for each",
+                sandbox_id=self.sandbox_id,
+            )
+        self._claimed = True
+
+    def _require_routes(self, routes: list[str], phase: str) -> None:
+        hosts, refused = self._refused_routes(routes, phase)
+        if hosts or refused:
+            setting = "host_routes" if phase == "agent" else "host_routes and grading_allow"
+            raise self.request_error(
+                "host_route_refused",
+                f"the {phase} phase does not allow the harness's own route "
+                f"({', '.join([*hosts, *refused])}): declare its host in {setting} before the "
+                "start, exactly or as *.suffix (https on port 443)",
+                sandbox_id=self.sandbox_id,
+                details={"hosts": hosts, "routes": refused, "setting": "host_routes"},
+            )
+
+    async def enter(self, routes: list[str] | None, asked: list[plans.Rule] | None) -> None:
+        """The phase for what verifiers asks: the hosts ``asked`` (``None``: the config's own) and
+        the harness's ``routes``, or open egress when ``routes`` is ``None``.
+
+        Egress never widens once the agent may have run, and a phase never reaches a host nobody
+        asked for. So any other hosts than the agent phase's are the grading phase that
+        ``grading_allow`` declared, or a refusal."""
+        self._require_sandbox()
+        own = plans.verifiers_rules(self.config.allow, self.config.block)
+        reopen = routes is None
+        if asked is None:
+            asked = own
+        if reopen:
+            same = own == [plans.PUBLIC_RULE]
+        else:
+            same = plans.rules_within(asked, own) and plans.rules_within(own, asked)
+        grading = (self._plan or {}).get("grading")
+        if self._phase == "setup":
+            if reopen and not same:
+                return  # setup is still open
+            if not plans.rules_within(own, asked):
+                raise self.request_error(
+                    "harness_unsupported",
+                    "a sandbox takes its hosts at its start: name in allow what this run may reach",
+                    sandbox_id=self.sandbox_id,
+                    details={"setting": "allow"},
+                )
+            self._require_routes(routes or [], "agent")
+            await self.advance("agent")
+            return
+        if self._phase == "agent" and same and not (reopen and grading is not None):
+            self._require_routes(routes or [], "agent")
+            return
+        # The harness's own routes come beside the hosts asked for.
+        wanted = [*asked, *plans.host_route_rules(self.config.host_routes)]
+        if grading is None or not (reopen or plans.rules_within(grading["allow"], wanted)):
+            raise self.scored_failure(
+                "grading_policy_required",
+                "grading in the agent's sandbox needs its hosts declared before the start: set "
+                "grading_allow to the hosts the grading reaches, each also in allow, or to [] "
+                "for none",
+                sandbox_id=self.sandbox_id,
+                details={"setting": "grading_allow"},
+            )
+        self._require_routes(routes or [], "grading")
+        if self._phase == "agent":
+            await self.advance("grading")
