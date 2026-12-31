@@ -334,7 +334,8 @@ install.
 
 `ChutesBackend` is the runtime for verifiers 0.5.0 to 0.5.2, and `ChutesRuntime` the one for
 verifiers 0.4.0. With both, each rollout has a sandbox of its own, and its egress is declared before
-the sandbox exists.
+the sandbox exists. verifiers installs renderers and does not load with renderers 0.5, so name
+`'renderers<0.5'` in the same install, as the README does for verifiers 0.5.2.
 
 ### verifiers 0.5
 
@@ -357,8 +358,9 @@ The [README](../README.md) has a whole run with it, and a sandbox without an age
   `allow = []` means no egress. `setup_allow` names the hosts of the setup phase, which ends before
   the agent starts. Its default is `["pypi.org", "files.pythonhosted.org"]`, because verifiers
   installs a relay from PyPI in every rollout. Harnesses on Node, Claude Code's and Codex's among
-  them, also need `nodejs.org` and `registry.npmjs.org`. An image without curl, pip or Python 3.10
-  needs the hosts those come from.
+  them, also need `nodejs.org` and `registry.npmjs.org`, and on `python:3.12-slim`, which has no
+  curl, `deb.debian.org`. Another image without curl, pip or Python 3.10 needs the hosts those come
+  from.
 - **The route to your computer.** The agent's model calls leave the sandbox through verifiers'
   tunnel to the interception server on your computer. `host_routes`, or
   `CHUTES_SANDBOX_HOST_ROUTES` (section 5), names the tunnel's host, exactly or as `*.suffix`. The
@@ -417,8 +419,11 @@ The [README](../README.md) has a whole run with it, and a sandbox without an age
 
 ### verifiers 0.4.0
 
-`ChutesRuntime` (in `chutes_sandboxes.runtime`) runs in code of yours. verifiers 0.3.1 works too,
-where this section does not say otherwise.
+```sh
+python -m pip install verifiers==0.4.0 'renderers<0.5'
+```
+
+`ChutesRuntime` (in `chutes_sandboxes.runtime`) runs in code of yours:
 
 ```python
 import asyncio

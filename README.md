@@ -211,8 +211,10 @@ The package installs neither framework. Install the one you use into the same en
 ### verifiers
 
 ```sh
-python -m pip install verifiers==0.5.2
+python -m pip install verifiers==0.5.2 'renderers<0.5'
 ```
+
+verifiers installs renderers and does not load with renderers 0.5.
 
 `ChutesBackend` is the runtime for verifiers 0.5. Name it in a file, here `chutes.toml`:
 

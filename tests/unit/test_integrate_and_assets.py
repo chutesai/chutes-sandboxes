@@ -1625,9 +1625,16 @@ def test_the_readme_installs_the_versions_the_adapters_are_built_for() -> None:
     text = README.read_text()
     envs = (REPO_ROOT / "envs/verifiers-05/pyproject.toml").read_text()
     assert text.count(f"pip install harbor=={TESTED_HARBOR[1]}\n") == 2
-    (pinned,) = re.findall(r"pip install (verifiers==[0-9.]+)\n", text)
+    (pinned,) = re.findall(r"pip install (verifiers==[0-9.]+) ", text)
     assert f'"{pinned.replace("==", "[harbor]==")}"' in envs
     assert text.index(pinned) < text.index("chutes_sandboxes.verifiers.ChutesBackend")
+
+
+def test_verifiers_is_installed_with_the_renderers_it_loads_with() -> None:
+    """verifiers 0.4.0 to 0.5.2 take any later renderers and fail to import with 0.5."""
+    for path, version in ((README, "0.5.2"), (INTEGRATE, "0.4.0")):
+        lines = re.findall(r"^python -m pip install (verifiers==.*)$", path.read_text(), re.M)
+        assert lines == [f"verifiers=={version} 'renderers<0.5'"], path.name
 
 
 def test_no_document_names_a_model_that_can_leave_the_offer() -> None:
@@ -1697,6 +1704,14 @@ def test_section_3_warns_that_verifiers_0_3_1_runs_a_chutes_config_on_the_host()
     )
 
 
+def test_section_3_names_every_host_a_node_harness_needs_on_the_default_image() -> None:
+    assert (
+        "Harnesses on Node, Claude Code's and Codex's among them, also need `nodejs.org` and "
+        "`registry.npmjs.org`, and on `python:3.12-slim`, which has no curl, `deb.debian.org`."
+        in _flat(_sections()[3])
+    )
+
+
 def test_the_guide_names_the_supported_versions() -> None:
     """The preamble, section 1's start bullet and sections 2, 3 and 4 name both generations of
     verifiers and both ends of the adapter's tested Harbor range."""
@@ -1717,6 +1732,7 @@ def test_the_guide_names_the_supported_versions() -> None:
         "`ChutesBackend` is the runtime for verifiers 0.5.0 to 0.5.2, and `ChutesRuntime` the one "
         "for verifiers 0.4.0." in _flat(sections[3])
     )
+    assert re.findall(r"verifiers 0\.3\.\S+", text) == ["verifiers 0.3.1,"]  # the warning alone
     assert f"**Versions.** Harbor {harbor}:" in _flat(sections[4])
 
 
