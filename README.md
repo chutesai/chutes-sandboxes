@@ -19,8 +19,9 @@ open a new one.
 `login` prints a link and a code. Approve the code in a browser that is signed in to vms.chutes.ai.
 The key it saves works for sandboxes only and lasts 30 days.
 
-A sandbox is charged to your Chutes balance by the second. Add credits before the first one: a start
-with too little is refused, and the message has the link.
+A sandbox is charged to your Chutes balance by the second. A start needs at least $5 available, plus
+one hour of what your account runs and of the new sandbox. With less it is refused, and the message
+has the link to add credits.
 
 For Python, Harbor or verifiers, install the package into their virtual environment too:
 
@@ -149,8 +150,8 @@ chutes-sandboxes run alpine:3.22 -- cat /etc/alpine-release
 ```
 
 The import reads the tag once and keeps its digest, so later sandboxes start from the same image.
-`chutes-sandboxes images import alpine:3.22` reads the tag again. An import needs at least $5 of
-balance. Your account holds up to 20 images: `chutes-sandboxes images list` shows them, and
+`chutes-sandboxes images import alpine:3.22` reads the tag again. An import needs at least $5
+available too. Your account holds up to 20 images: `chutes-sandboxes images list` shows them, and
 `chutes-sandboxes images delete <import id>` removes one.
 
 An image you built is uploaded as an archive:

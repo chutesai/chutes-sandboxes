@@ -1471,6 +1471,9 @@ def test_the_readme_covers_install_variables_and_each_quickstart() -> None:
         f"uv tool install git+{SOURCE} chutes-sandboxes login",
         f"python -m pip install git+{SOURCE}",
         "It runs on Python 3.12, 3.13 and 3.14. The `verify` and `e2ee` extras need Python 3.12",
+        "A start needs at least $5 available, plus one hour of what your account runs and of the new "
+        "sandbox.",
+        "An import needs at least $5 available too.",
         "CHUTES_SANDBOX_URL",
         "CHUTES_SANDBOX_TOKEN",
         "claude mcp add --scope user chutes-sandboxes -- chutes-sandboxes mcp",
