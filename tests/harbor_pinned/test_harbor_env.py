@@ -204,6 +204,24 @@ async def test_a_mistyped_ek_is_refused_before_any_request(chutes_env, tmp_path)
     assert not chutes_env.requests
 
 
+async def test_an_ek_that_harbor_overwrites_is_refused_before_any_request(
+    chutes_env, tmp_path
+) -> None:
+    """Harbor gives each sandbox the task's network policy, whatever ``--ek`` says."""
+    task = make_task(tmp_path / "tasks")
+    _, result = await _run(task, tmp_path, kwargs={"network_policy": "no-network"})
+    assert result.exception_info.exception_message == (
+        "invalid_request: --ek does not set network_policy: Harbor sets it itself"
+    )
+    assert not chutes_env.requests
+
+
+async def test_an_ek_that_harbor_takes_without_effect_runs(chutes_env, tmp_path) -> None:
+    task = make_task(tmp_path / "tasks")
+    _, result = await _run(task, tmp_path, kwargs={"suppress_override_warnings": True})
+    assert result.verifier_result.rewards == {"reward": 1.0}
+
+
 async def test_case_other_harbor_version_has_no_setup(chutes_env, tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(ch.harbor, "__version__", "0.23.9")
     task = make_task(

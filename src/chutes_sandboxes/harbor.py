@@ -189,8 +189,13 @@ EXEC_OUTPUT_KEYS = (
     "output_limit_exceeded",
     "exit_code",
 )
-# The arguments of the installed Harbor's own constructor.
-_HARBOR_KWARGS = frozenset(inspect.signature(BaseEnvironment.__init__).parameters)
+# The arguments of the installed Harbor's own constructor, and the one it takes without effect.
+_HARBOR_KWARGS = frozenset(inspect.signature(BaseEnvironment.__init__).parameters) - {
+    "args",
+    "kwargs",
+} | {"suppress_override_warnings"}
+# Harbor's trial gives these itself, so an ``--ek`` of the name would be lost.
+_TRIAL_KWARGS = frozenset({"auto_mounts", "mounts", "network_policy", "phase_network_policies"})
 _CREDENTIAL_KWARGS = ("token", "password", "secret", "api_key", "apikey", "bearer")
 # The agent environment's shapes: the agent sandbox also runs a shared verifier, or the trial's
 # verification runs elsewhere (a separate verifier, or none).
@@ -698,6 +703,13 @@ class ChutesEnvironment(BaseEnvironment):
                 f"separate verifiers and multi-step tasks need Harbor 0.25 or later ({version})",
             )
 
+    def _check_options(self) -> None:
+        trial = self._trial_config()
+        if trial and (lost := sorted(trial.environment.kwargs.keys() & _TRIAL_KWARGS)):
+            raise ChutesRequestError(
+                "invalid_request", f"--ek does not set {', '.join(lost)}: Harbor sets it itself"
+            )
+
     def _check_verifier_image(self) -> None:
         """Before the agent's sandbox exists: a separate verifier that brings an image definition
         of its own needs a prebuilt image, and any one needs network policies that compile, unless
@@ -1134,6 +1146,7 @@ class ChutesEnvironment(BaseEnvironment):
         if self._run is None:
             agent = self._verifier_of
             if agent is None:
+                self._check_options()
                 self._check_verifier_image()
             elif agent._failure is not None:
                 # The barrier would withhold the reward, so no grader is started for it.
