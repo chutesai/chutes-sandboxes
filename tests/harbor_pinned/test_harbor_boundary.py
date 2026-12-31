@@ -1,12 +1,11 @@
-"""Harbor's ``--ek`` trust boundary (client 0.4.0) with the pinned Harbor 0.25.0's own ``Trial`` and
-``Job`` against the fake API.
+"""Harbor's ``--ek`` trust boundary (client 0.4.0) with Harbor's own ``Trial`` and ``Job`` against
+the fake API.
 
-The agent rule read from the trial's own ``config.json`` with Harbor's model (an oracle trial's
-file has no ``agent``: ``exclude_defaults``), ``share=job`` for the oracle only, a model agent in a
-shared VM only with ``agent_grader=opt_in``, an unreadable config counted as another agent, the
-derived domain names, the separate verifier joining its trial's domain and the domain closed at
-the trial's end, ``boundary_mismatch`` before use, and the evidence plugin's placement and
-``leaderboard_eligible``.
+The agent rule read from the trial's own ``config.json`` with Harbor's model, ``share=job`` for the
+oracle only, a model agent in a shared VM only with ``agent_grader=opt_in``, an unreadable config
+counted as another agent, the derived domain names, the separate verifier joining its trial's
+domain and the domain closed at the trial's end, ``boundary_mismatch`` before use, and the evidence
+plugin's placement and ``leaderboard_eligible``.
 """
 
 from __future__ import annotations
@@ -98,19 +97,14 @@ def _exception(result) -> str:
 # ------------------------------------------------- Harbor's config.json, read with its model
 
 
-async def test_harbor_writes_an_oracle_trials_config_without_its_agent(
-    chutes_env, tmp_path
-) -> None:
-    """On Harbor 0.25.0, ``Trial.run`` writes ``config.json`` (``_init_result``,
-    ``exclude_defaults``) before it starts the environment, and an oracle trial's file has no
-    ``agent`` key, because the oracle is Harbor's default agent. Read with Harbor's own model it is
-    the oracle, so the oracle shares with neither flag; read as raw JSON it would not be."""
+async def test_an_oracle_trials_config_reads_as_the_oracle(chutes_env, tmp_path) -> None:
+    """``Trial.run`` writes ``config.json`` (``_init_result``) before it starts the environment.
+    Harbor 0.25 leaves the default agent, the oracle, out of it; later versions name it. Read with
+    Harbor's own model it is the oracle either way, so the oracle shares with neither flag."""
     task = make_task(tmp_path / "tasks", verifier=SEPARATE, top=ANSWER)
     trial, result, envs = await _run(task, tmp_path, kwargs=SHARED)
     assert result.exception_info is None, result.exception_info
     assert result.verifier_result.rewards == {"reward": 1.0}
-    raw = json.loads(trial.paths.config_path.read_text())
-    assert "agent" not in raw
     assert {env.checked_agent for env in envs} == {"oracle"}
     domain = _trial_name(trial)
     assert [b["trust_domain"] for b in _creates(chutes_env)] == [domain, domain]

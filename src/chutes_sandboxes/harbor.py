@@ -1,5 +1,5 @@
 """``ChutesEnvironment``, ``PatchTransferVerifier`` and ``ChutesEvidencePlugin`` for Harbor
-0.25.0.
+(``TESTED_HARBOR``).
 
 Load with ``-e chutes_sandboxes.harbor:ChutesEnvironment``. Single-step tasks with a shared
 verifier, and single- or multi-step tasks with a separate verifier (a multi-step task's reward is
@@ -148,7 +148,9 @@ from chutes_sandboxes.lifecycle import shielded
 from chutes_sandboxes.rewards import REWARD_NAMES
 
 LOG = logging.getLogger("chutes_sandboxes.harbor")
-TESTED_HARBOR = "0.25.0"
+# The first and the last tested release: envs/harbor, which the hosted runner installs, and
+# envs/harbor-current.
+TESTED_HARBOR = ("0.25.0", "0.32.0")
 # Separate verifiers and multi-step tasks need the Harbor that sanitizes the artifacts it hands
 # a verifier (0.25.0, ``hb:trial/artifact_handler.py`` ``upload_artifacts``).
 SEPARATE_MIN_HARBOR = (0, 25)
@@ -575,7 +577,6 @@ class ChutesEnvironment(BaseEnvironment):
             gpus=False,
             tpus=False,
             mounted=False,
-            stream=False,
             windows=False,
         )
 
@@ -934,11 +935,13 @@ class ChutesEnvironment(BaseEnvironment):
     @staticmethod
     def _known_calls_version() -> str:
         version = _harbor_version()
-        if version not in plans.HARBOR_CALL_VERSIONS:
+        if not plans.follows_harbor_calls(version):
+            first, last = (".".join(map(str, minor)) for minor in plans.HARBOR_CALLS)
             LOG.warning(
-                "Harbor %s is not %s: compiling without a setup phase (fail-safe)",
+                "Harbor %s is not %s to %s: compiling without a setup phase (fail-safe)",
                 version,
-                " or ".join(plans.HARBOR_CALL_VERSIONS),
+                first,
+                last,
             )
         return version
 
@@ -1243,10 +1246,9 @@ class ChutesEnvironment(BaseEnvironment):
 
     def _trial_config(self) -> Any:
         """The trial's own config, read with Harbor's model from the ``config.json`` Harbor writes
-        before it starts the environment (``Trial.run``: ``_init_result``, then ``_prepare``;
-        Harbor 0.25.0). The file is written with ``exclude_defaults``, so an oracle trial's has
-        no ``agent`` at all; the model's default is the oracle. ``None`` when it cannot be read
-        or validated."""
+        before it starts the environment (``Trial.run``: ``_init_result``, then ``_prepare``).
+        Harbor 0.25 leaves the oracle, its default agent, out of the file, and the model puts it
+        back. ``None`` when it cannot be read or validated."""
         from harbor.models.trial.config import TrialConfig
 
         try:

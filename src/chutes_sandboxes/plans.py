@@ -42,10 +42,20 @@ PUBLIC_RULE: Rule = {"host": "*", "ports": [80, 443]}
 EGRESS_ENV = "CHUTES_SANDBOX_EGRESS"
 HOST_ROUTES_ENV = "CHUTES_SANDBOX_HOST_ROUTES"
 ROUTE_PORT = 443  # a host route is an https URL on 443
-# The Harbor versions whose network-policy calls the direct-mode compile follows, so that a
-# setup phase is safe: 0.24.0 and 0.25.0 make the same calls (hb:trial/trial.py
-# ``_run_agent_phase``, ``_run_shared_verifier``). Any other version compiles without one.
-HARBOR_CALL_VERSIONS = ("0.24.0", "0.25.0")
+# The first and the last Harbor release whose network-policy calls the direct-mode compile follows,
+# so that a setup phase is safe: all between make the same calls (hb:trial/trial.py
+# ``_run_agent_phase``, ``_run_shared_verifier``). Any other version compiles without one. The last
+# moves with envs/harbor-current.
+HARBOR_CALLS = ((0, 24), (0, 32))
+
+
+def follows_harbor_calls(version: str) -> bool:
+    try:
+        minor = tuple(int(part) for part in version.split(".")[:2])
+    except ValueError:
+        return False
+    return HARBOR_CALLS[0] <= minor <= HARBOR_CALLS[1]
+
 
 _PLATFORM_LOCK = threading.Lock()
 _PLATFORM: dict[str, Any] | None = None  # set_platform_endpoints' validated document
@@ -730,7 +740,7 @@ def compile_harbor_direct(
     """The direct-mode compile. Inputs are already mapped (and narrowed) rule lists."""
     setup = (
         baseline
-        if not _same_rules(agent, baseline) and harbor_version in HARBOR_CALL_VERSIONS
+        if not _same_rules(agent, baseline) and follows_harbor_calls(harbor_version)
         else None
     )
     grading = verifier if not _same_rules(verifier, agent) else None

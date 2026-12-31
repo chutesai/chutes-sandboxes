@@ -1,4 +1,4 @@
-"""ChutesEnvironment with pinned Harbor 0.25.0 against the fake API.
+"""ChutesEnvironment with the installed Harbor against the fake API.
 
 Covers the environment's case table, Bash parity, safe archives on all three download paths, the
 reward binding, the finalization barrier, the restore-after-barrier rule, the grading budget, the
@@ -256,7 +256,11 @@ async def test_a_hosted_plan_without_setup_starts_in_the_agent_phase(
         "run": {"run_id": "run-1", "trial_id": "t-1", "role": "agent"},
         "openshell_variant": _variant(plan),
     }
-    trial, result = await _run(task, tmp_path, kwargs=kwargs)
+    # Not the oracle: it logs to /logs/agent, which this sandbox has only after the handoff.
+    agent = AgentConfig(import_path="tests.harbor_pinned.test_harbor_separate:StepAgent")
+    config = _config(task, tmp_path, kwargs=kwargs).model_copy(update={"agent": agent})
+    trial = await Trial.create(config)
+    result = await trial.run()
     assert result.exception_info is None, result.exception_info
     sbx = _sandbox(chutes_env)
     assert sbx.plan == plan and sbx.owner["role"] == "agent"

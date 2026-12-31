@@ -196,8 +196,8 @@ def catalog_env(config: StackConfig) -> dict[str, str]:
 
 
 def require_harbor() -> str:
-    """The Harbor suites run in ``envs/harbor`` (Harbor 0.25.0, the version the adapter is
-    built for); anywhere else they fail."""
+    """The Harbor suites run in ``envs/harbor`` and ``envs/harbor-current`` (both ends of the
+    adapter's tested range); anywhere else they fail."""
     try:
         import harbor
 
@@ -205,9 +205,10 @@ def require_harbor() -> str:
     except ImportError as exc:
         raise StackPrerequisiteMissing(f"run the Harbor suites in envs/harbor ({exc})") from None
     version = getattr(harbor, "__version__", "unknown")
-    if version != TESTED_HARBOR:
+    if version not in TESTED_HARBOR:
         raise StackPrerequisiteMissing(
-            f"Harbor {version} is not {TESTED_HARBOR}: run the Harbor suites in envs/harbor"
+            f"Harbor {version} is not {' or '.join(TESTED_HARBOR)}: run the Harbor suites in "
+            "envs/harbor or envs/harbor-current"
         )
     return version
 

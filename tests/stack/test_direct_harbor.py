@@ -1,5 +1,5 @@
-"""Direct ``ChutesEnvironment`` use on the stack with Harbor 0.25.0 in process. Run in
-envs/harbor with ``-m stack --stack-config``.
+"""Direct ``ChutesEnvironment`` use on the stack with Harbor in process. Run in envs/harbor and
+in envs/harbor-current with ``-m stack --stack-config``.
 """
 
 from __future__ import annotations

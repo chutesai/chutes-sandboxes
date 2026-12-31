@@ -413,7 +413,8 @@ def test_harbor_0_25_makes_the_same_calls_so_its_setup_phase_stays() -> None:
     plan, calls = _compile(B_NARROW, A_WIDE, B_NARROW, version="0.25.0")
     assert plan["setup"] == {"allow": B_NARROW}
     assert calls == ["advance:agent", "advance:grading"]
-    assert plans.HARBOR_CALL_VERSIONS == ("0.24.0", "0.25.0")
+    assert all(map(plans.follows_harbor_calls, ("0.24.0", "0.32.0", "0.32.1.dev1")))
+    assert not any(map(plans.follows_harbor_calls, ("0.23.9", "0.33.0", "unknown")))
 
 
 # ------------------------------------- Harbor 0.25: the agent sandbox of a separate verifier
@@ -436,7 +437,7 @@ def test_agent_sandbox_compile(b, a, steps, expected) -> None:
 
 
 def test_agent_sandbox_without_known_calls_starts_in_the_agent_phase() -> None:
-    plan = plans.compile_harbor_agent(NONE, [A_WIDE], harbor_version="0.26.0")
+    plan = plans.compile_harbor_agent(NONE, [A_WIDE], harbor_version="0.33.0")
     assert plan == plans.make_plan(None, A_WIDE, NONE)
 
 

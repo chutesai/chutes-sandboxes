@@ -653,7 +653,9 @@ class ChutesE2EEPlugin(BaseJobPlugin):
         configs = getattr(job, "_remaining_trial_configs", None)
         if configs is None:
             raise ChutesRequestError(
-                "task_unsupported", "ChutesE2EEPlugin needs Harbor 0.25.0's Job (its trial list)"
+                "task_unsupported",
+                "ChutesE2EEPlugin found no trial list in this Harbor's Job. Install a Harbor release "
+                "that the guide names",
             )
         groups: dict[str, list[Any]] = {}
         for config in configs:

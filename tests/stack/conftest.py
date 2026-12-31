@@ -41,7 +41,7 @@ def stack_password(stack) -> StackPassword:
 
 @pytest.fixture
 def harbor_env() -> str:
-    """The Harbor suites fail outside envs/harbor (Harbor 0.25.0)."""
+    """The Harbor suites fail outside envs/harbor and envs/harbor-current."""
     return require_harbor()
 
 

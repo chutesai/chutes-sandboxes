@@ -805,7 +805,7 @@ async def test_the_plugin_attaches_each_trials_evidence_reference(chutes_env, tm
     document = json.loads((trial_dir / "artifacts" / ch.EVIDENCE_FILE).read_text())
     agent, grader = (chutes_env.sandboxes[s["sandbox_id"]] for s in document["sandboxes"])
     assert document["schema"] == ch.EVIDENCE_SCHEMA
-    assert document["harbor_version"] == "0.25.0"
+    assert document["harbor_version"] == ch.harbor.__version__
     assert document["trial_name"] == trial_dir.name
     assert [s["role"] for s in document["sandboxes"]] == ["agent", "verifier"]
     for entry, sbx in zip(document["sandboxes"], (agent, grader), strict=True):

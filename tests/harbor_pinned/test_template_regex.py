@@ -1,4 +1,4 @@
-"""This package's template regex equals Harbor's (hb:utils/env.py:4, unchanged in 0.25.0)."""
+"""This package's template regex equals Harbor's (hb:utils/env.py)."""
 
 from harbor.utils import env as harbor_env
 

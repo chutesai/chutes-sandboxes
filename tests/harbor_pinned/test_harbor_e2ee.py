@@ -1,5 +1,5 @@
-"""Chutes TEE models in direct Harbor use (``chutes_sandboxes.harbor_e2ee``), with the pinned Harbor
-0.25.0's own models, ``Trial`` and ``Job`` against the fake sandbox API and a fake Chutes API
+"""Chutes TEE models in direct Harbor use (``chutes_sandboxes.harbor_e2ee``), with Harbor's own
+models, ``Trial`` and ``Job`` against the fake sandbox API and a fake Chutes API
 (``tests/fakes/chutes_e2ee_api.py``).
 
 What is shown: the route of each kind of agent configuration (a ``chutes/`` model, an
