@@ -786,8 +786,11 @@ class SandboxLifecycle:
             )
             detail = _terminal_problem(transcript, attestation)
         if flag is False:
+            # A setup phase has its own commands.
+            setup = (self._plan or {}).get("setup") is not None
+            unused = "Its agent never started" if setup else "No command ran in it"
             raise self.platform_fault(
-                code, f"{detail}. No command ran in it: try again", sandbox_id=self.sandbox_id
+                code, f"{detail}. {unused}: try again", sandbox_id=self.sandbox_id
             )
         raise self.scored_failure(
             code, f"{detail}. Do not use its results", sandbox_id=self.sandbox_id

@@ -105,6 +105,13 @@ async def test_each_ask_has_one_answer(chutes_env, config, asks, phase, code) ->
     assert await after(chutes_env, config, *asks) == (phase, code)
 
 
+async def test_a_failed_check_before_the_agent_can_be_tried_again(chutes_env) -> None:
+    with pytest.raises(core.ChutesPlatformFault, match="Its agent never started: try again"):
+        async with provision_runtime(ChutesBackendConfig(allow=[])) as box:
+            await box.run(["true"], {})
+            chutes_env.faults.close_transcript = "incomplete"
+
+
 async def test_a_network_that_no_sandbox_can_enforce_is_refused(chutes_env) -> None:
     async with provision_runtime(ChutesBackendConfig(allow=[A])) as box:
         with pytest.raises(ChutesRequestError, match="block"):
