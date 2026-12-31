@@ -4,6 +4,7 @@ end)."""
 from __future__ import annotations
 
 import asyncio
+import datetime
 import hashlib
 import io
 import json
@@ -16,7 +17,7 @@ from urllib.parse import parse_qs
 import httpx
 import pytest
 
-from chutes_sandboxes.client import ApiError, TransportFailure, new_key
+from chutes_sandboxes.client import ApiError, SandboxClient, TransportFailure, new_key
 from chutes_sandboxes.errors import ChutesRequestError
 
 pytestmark = pytest.mark.anyio
@@ -3065,3 +3066,95 @@ async def test_the_runner_sends_a_refused_tar_download_again_under_its_key_in_on
     calls = sink.calls()
     assert [stage for stage, _ in calls] == ["accept", "outcome"]
     assert calls[0][1]["op"] == "tar_get" and calls[1][1]["status"] == "completed"
+
+
+# ------------------------------------------------------------- the account's list and the prices
+
+
+def _hours_ago(hours: float) -> str:
+    then = datetime.datetime.now(datetime.UTC) - datetime.timedelta(hours=hours)
+    return then.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+async def _made(client, stack, number: int) -> list[str]:
+    """``number`` sandboxes, oldest first."""
+    for _ in range(number):
+        await client.create_sandbox(dict(CREATE), idempotency_key=new_key())
+    return list(stack.sandboxes)
+
+
+async def test_the_list_reads_every_page_and_names_each_sandbox_once(
+    fake_client, fake_stack, monkeypatch
+) -> None:
+    """One is made between the two pages, which moves the last of the first page to the second."""
+    from chutes_sandboxes import client as client_mod
+
+    monkeypatch.setattr(client_mod, "LIST_PAGE", 3)
+    made = await _made(fake_client, fake_stack, 5)
+    request = fake_client.request
+
+    async def between(method, path, **kwargs):
+        if kwargs.get("params", {}).get("offset") == 3:
+            await _made(fake_client, fake_stack, 1)
+        return await request(method, path, **kwargs)
+
+    fake_client.request = between
+    views = await fake_client.list_sandboxes()
+    assert [view["id"] for view in views] == made[::-1]
+    queries = [r["query"] for r in fake_stack.calls("GET", "/v1/sandboxes")]
+    assert queries == ["limit=3&offset=0", "limit=3&offset=3"]
+
+
+async def test_the_list_goes_back_25_hours(fake_client, fake_stack, monkeypatch) -> None:
+    from chutes_sandboxes import client as client_mod
+
+    monkeypatch.setattr(client_mod, "LIST_PAGE", 2)
+    made = await _made(fake_client, fake_stack, 6)
+    for sid, hours in zip(made, (60, 50, 40, 26, 24.5, 1), strict=True):
+        fake_stack.sandboxes[sid].created_at = _hours_ago(hours)
+    assert [view["id"] for view in await fake_client.list_sandboxes()] == [made[5], made[4]]
+    assert len(fake_stack.calls("GET", "/v1/sandboxes")) == 2
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        [],
+        {"sandboxes": []},
+        {"sandboxes": None, "has_more": False},
+        {"sandboxes": [{"id": "sbx-1"}], "has_more": False},
+        {"sandboxes": [{"id": "sbx-1", "created_at": "soon"}], "has_more": False},
+        {"sandboxes": [{"id": "sbx-1", "created_at": "2026-12-31T00:00:00"}], "has_more": False},
+        {"sandboxes": [{"created_at": "2026-12-31T00:00:00Z"}], "has_more": False},
+        {"sandboxes": ["sbx-1"], "has_more": False},
+    ],
+)
+async def test_a_list_that_cannot_be_read_is_a_failure(page) -> None:
+    client = SandboxClient(
+        "https://sandbox.test",
+        environ={"CHUTES_SANDBOX_TOKEN": "t"},
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, json=page)),
+    )
+    with pytest.raises(TransportFailure, match="sandbox list unusable"):
+        await client.list_sandboxes()
+
+
+async def test_the_prices_are_the_sites_by_tee(fake_client, fake_stack) -> None:
+    assert await fake_client.hourly_prices() == {"tdx": 0.2225, "sev-snp": 0.186}
+    fake_stack.hourly = {"tdx": 0.25, "sev-snp": None}
+    assert await fake_client.hourly_prices() == {"tdx": 0.25}
+    (first, _) = fake_stack.calls("GET", "/usage")
+    assert first["url"] == "https://sandbox.test/usage"
+
+
+@pytest.mark.parametrize(
+    "usage", [{"items": []}, {"items": [{"tee_type": "tdx", "hourly": None}]}, {"items": 5}, [], {}]
+)
+async def test_a_usage_without_a_price_is_a_failure(usage) -> None:
+    client = SandboxClient(
+        "https://sandbox.test",
+        environ={"CHUTES_SANDBOX_TOKEN": "t"},
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, json=usage)),
+    )
+    with pytest.raises(TransportFailure, match="names no price"):
+        await client.hourly_prices()

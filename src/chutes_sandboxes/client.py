@@ -346,6 +346,9 @@ EXEC_WAIT_SECONDS = 25
 # MAX_CREDENTIAL_ENVELOPE).
 OPENSHELL_ENVELOPE_MAX = 98304
 START_POLL_SECONDS = 30
+# How far back ``list_sandboxes`` reads, and the most views the API puts on one page.
+LIST_HOURS = 25
+LIST_PAGE = 100
 # The trial-result POST's timeout: SL-04's 120 s wait for each close and
 # record sync before the API validates, plus a 30 s margin.
 RESULT_POST_TIMEOUT_SECONDS = 150.0
@@ -1272,6 +1275,28 @@ def read_view_problem(view: Any) -> str | None:
     records = (view.get("transcript") or {}).get("records")
     if records is not None and not _is_count(records):
         return "a malformed transcript records"
+    return None
+
+
+def _created_at(view: Mapping[str, Any]) -> datetime.datetime:
+    return datetime.datetime.fromisoformat(view["created_at"])
+
+
+def sandbox_list_problem(page: Any) -> str | None:
+    """Why a page of ``GET /v1/sandboxes`` lacks what ``list_sandboxes`` reads, else ``None``."""
+    if not isinstance(page, dict) or not isinstance(page.get("has_more"), bool):
+        return "no page object"
+    if not isinstance(page.get("sandboxes"), list):
+        return "no sandboxes"
+    for view in page["sandboxes"]:
+        if (problem := read_view_problem(view)) is not None:
+            return problem
+        try:
+            aware = _created_at(view).tzinfo is not None
+        except (KeyError, TypeError, ValueError):
+            aware = False
+        if not aware or not isinstance(view.get("id"), str):
+            return "a view without its id or creation time"
     return None
 
 
@@ -2364,6 +2389,39 @@ class SandboxClient:
             params = {"wait_for": wait_for, "timeout_seconds": timeout_seconds or 30}
         response = await self.request("GET", f"/v1/sandboxes/{sandbox_id}", params=params)
         return _shaped(_decoded(response), read_view_problem, "sandbox view")
+
+    async def list_sandboxes(self) -> list[dict[str, Any]]:
+        """``GET /v1/sandboxes``: the account's sandboxes created in the last ``LIST_HOURS``, newest
+        first. None lives longer than 24 hours, so every one that still runs is among them."""
+        oldest = datetime.datetime.now(datetime.UTC) - datetime.timedelta(hours=LIST_HOURS)
+        rows: dict[str, dict[str, Any]] = {}
+        read = 0
+        while True:
+            response = await self.request(
+                "GET", "/v1/sandboxes", params={"limit": LIST_PAGE, "offset": read}
+            )
+            page = _shaped(_decoded(response), sandbox_list_problem, "sandbox list")
+            views = page["sandboxes"]
+            read += len(views)
+            recent = [view for view in views if _created_at(view) >= oldest]
+            # A sandbox made between two pages moves the others on, so one can be read twice.
+            rows.update((view["id"], view) for view in recent)
+            if not page["has_more"] or not views or len(recent) < len(views):
+                return list(rows.values())
+
+    async def hourly_prices(self) -> dict[str, float]:
+        """What a sandbox costs an hour in USD, by TEE: ``GET /usage`` of the site, beside the
+        sandbox API's own routes. ``TransportFailure`` when it names no price."""
+        usage = _decoded(await self.request("GET", "/usage"))
+        items = usage.get("items") if isinstance(usage, dict) else None
+        prices = {
+            str(item.get("tee_type")): float(item["hourly"])
+            for item in (items if isinstance(items, list) else [])
+            if isinstance(item, dict) and isinstance(item.get("hourly"), int | float)
+        }
+        if not prices:
+            raise TransportFailure("the site's usage names no price", sent=True)
+        return prices
 
     async def wait_running(self, sandbox_id: str, *, budget_seconds: float) -> dict[str, Any]:
         """Poll ``?wait_for=running`` under the caller's budget; return the last view. An

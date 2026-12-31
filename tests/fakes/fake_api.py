@@ -396,6 +396,9 @@ class FakeStack:
         self.idempotency: dict[tuple, tuple[str, Any]] = {}
         self.outputs: dict[str, bytes] = {}
         self.requests: list[dict[str, Any]] = []
+        # What ``GET /usage`` of the site says a sandbox of each TEE costs an hour (``None``: no
+        # price).
+        self.hourly: dict[str, float | None] = {"tdx": 0.2225, "sev-snp": 0.186}
         # Further bearers of the console account, such as a vms API key of the site's form.
         self.site_keys: set[str] = set()
         self.faults = Faults()
@@ -1363,6 +1366,29 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
         for sbx in page:
             _poll(sbx)
         return _ok({"sandboxes": [s.view() for s in page], "has_more": len(rows) > offset + limit})
+
+    async def usage(request: Request) -> Response:
+        """The site's own route beside the API's, in its shape. Its refusals are FastAPI's."""
+        _, caller = await logged(request)
+        if caller != "password":
+            return _ok({"detail": "Sign in to continue."}, 401)
+        if (resp := scripted_status(request)) is not None:
+            return resp
+        with stack.lock:
+            bound = [s.tee_type for s in stack.sandboxes.values()]
+        return _ok(
+            {
+                "currency": "USD",
+                "items": [
+                    {
+                        "tee_type": tee,
+                        "sandboxes": bound.count(tee),
+                        "hourly": stack.hourly.get(tee),
+                    }
+                    for tee in ("tdx", "sev-snp", "none")
+                ],
+            }
+        )
 
     async def delete(request: Request) -> Response:
         _, caller = await logged(request)
@@ -2919,6 +2945,7 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
         Route("/v1/trust-domains/{name}", domain_delete, methods=["DELETE"]),
         Route("/v1/sandboxes", create, methods=["POST"]),
         Route("/v1/sandboxes", list_sandboxes, methods=["GET"]),
+        Route("/usage", usage, methods=["GET"]),
         Route("/v1/sandboxes/{sid}", get_one, methods=["GET"]),
         Route("/v1/sandboxes/{sid}", delete, methods=["DELETE"]),
         Route("/v1/sandboxes/{sid}/exec", exec_post, methods=["POST"]),
