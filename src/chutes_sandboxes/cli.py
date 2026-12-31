@@ -554,6 +554,9 @@ def _module(word: str, rest: list[str]) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for name in ("stdout", "stderr"):
+        if getattr(sys, name) is None:  # closed by the caller, as `2>&-` does
+            setattr(sys, name, open(os.devnull, "w"))
     words = list(sys.argv[1:] if argv is None else argv)
     if words and words[0] in MODULES:
         return _module(words[0], words[1:])

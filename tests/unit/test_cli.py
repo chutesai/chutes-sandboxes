@@ -187,6 +187,17 @@ def test_a_reader_that_stops_early_changes_no_exit_code(served, monkeypatch) -> 
     assert done.stdout.split() == ["1", "7"] and "Broken" not in done.stderr
 
 
+@pytest.mark.parametrize("closed", ["2>&-", ">&-"])
+def test_a_closed_stream_takes_nothing_and_changes_no_exit_code(served, closed) -> None:
+    line = f"{sys.executable} -m chutes_sandboxes run {IMAGE} -- "
+    line += f"sh -c 'echo out; echo err >&2; exit 7' {closed}"
+    done = subprocess.run(
+        ["bash", "-c", line], cwd=REPO_ROOT, capture_output=True, text=True, timeout=60
+    )
+    assert done.returncode == 7 and done.stdout == ("out\n" if closed == "2>&-" else "")
+    assert ("Deleted and checked\n" in done.stderr) is (closed == ">&-")
+
+
 # ---------------------------------------------------------------------------- several commands
 
 
