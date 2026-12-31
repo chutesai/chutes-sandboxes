@@ -8,7 +8,8 @@
 #   uv run --frozen --project envs/harbor pytest -m stack --stack-config=<file> \
 #     tests/stack/test_direct_harbor.py tests/stack/test_direct_archives.py \
 #     tests/stack/test_harbor_job_live.py tests/stack/test_request_budget_live.py
-# A suite run in the other environment fails. Only this example is committed: scripts/check.sh
+# test_direct_harbor.py runs in envs/harbor-current too.
+# A suite run in the wrong environment fails. Only this example is committed: scripts/check.sh
 # refuses any other configuration file in tests/stack/, and any operator home path in a
 # tests/stack/*.toml. A value left as "<...>" fails the test that needs it (a missing
 # prerequisite fails, it never skips). Run with no other console activity on the password: each

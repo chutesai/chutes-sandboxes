@@ -20,6 +20,10 @@ from tests.stack.harness import (
 pytestmark = [pytest.mark.stack, pytest.mark.anyio, pytest.mark.usefixtures("harbor_env")]
 
 IMPORT = "chutes_sandboxes.harbor:ChutesEnvironment"
+READ_PYPI = (
+    "python3 -c 'from urllib.request import urlopen; "
+    'urlopen("https://pypi.org/simple/six/", timeout=30)\''
+)
 
 
 def _client(stack, password: StackPassword):
@@ -44,6 +48,19 @@ async def _trial(task: Path, trials: Path, *, kwargs: dict | None = None, agent=
     )
     trial = await Trial.create(config)
     return trial, await trial.run()
+
+
+async def _egress(client, sandbox_id: str) -> tuple[dict, list[str]]:
+    """The sandbox's plan and the phases it went into, from its transcript."""
+    plan = (await client.egress(sandbox_id)).get("plan") or {}
+    advances = [
+        (r.get("data") or {}).get("to")
+        for r in await transcript_records(client, sandbox_id)
+        if r.get("op") == "egress_advance"
+        and r.get("stage") == "outcome"
+        and (r.get("data") or {}).get("status", "completed") == "completed"
+    ]
+    return plan, advances
 
 
 async def test_an_oracle_trial_on_a_listed_tb2_task_through_catalog_set(
@@ -140,16 +157,66 @@ async def test_a_local_task_whose_verifier_policy_differs_from_the_baseline(
     assert result.verifier_result.rewards == {"reward": 1.0}
     sandbox_id = trial.agent_environment.sandbox_id
     async with _client(stack, stack_password) as client:
-        egress = await client.egress(sandbox_id)
-        records = await transcript_records(client, sandbox_id)
-    assert (egress.get("plan") or {}).get("grading") == {"allow": []}, egress.get("plan")
-    # The applied advances: SL-09 egress_advance outcomes that completed (`data.to`).
-    advances = [
-        (r.get("data") or {}).get("to")
-        for r in records
-        if r.get("op") == "egress_advance"
-        and r.get("stage") == "outcome"
-        and (r.get("data") or {}).get("status", "completed") == "completed"
-    ]
+        plan, advances = await _egress(client, sandbox_id)
+    assert plan.get("grading") == {"allow": []}, plan
     assert advances and advances[-1] == "grading", advances
     canary.evidence.update(items=["T1"], advances=advances)
+
+
+async def test_only_the_agent_phase_of_a_separately_verified_task_has_a_network(
+    stack, stack_password, canary, tmp_path
+) -> None:
+    """The environment has no network, the agent may reach pypi.org, and a separate verifier grades
+    on the task's image. The agent's sandbox starts in a setup phase without network, its solution
+    reads pypi.org, and the tests in the grader give no reward if they can read it too."""
+    from tests.fakes.harbor_tasks import make_task
+
+    task = make_task(
+        tmp_path / "tasks",
+        "stack-phases",
+        environment='network_mode = "no-network"\n',
+        agent='network_mode = "allowlist"\nallowed_hosts = ["pypi.org"]\n',
+        verifier='environment_mode = "separate"\n',
+        top='artifacts = ["/app/answer.txt"]\n',
+        solve_sh=f"#!/bin/bash\nset -e\n{READ_PYPI}\necho 42 > /app/answer.txt\n",
+        test_sh="#!/bin/bash\nmkdir -p /logs/verifier\necho 0 > /logs/verifier/reward.txt\n"
+        f"{READ_PYPI} && exit\n"
+        '[ "$(cat /app/answer.txt)" = 42 ] && echo 1 > /logs/verifier/reward.txt\n',
+    )
+    _, result = await _trial(task, tmp_path / "trials")
+    canary.add_path(tmp_path / "trials")
+    clean = result.exception_info is None
+    assert clean, canary.safe(result.exception_info)
+    assert result.verifier_result is not None
+    assert result.verifier_result.rewards == {"reward": 1.0}
+    agent, grader = canary.owned_ids()
+    async with _client(stack, stack_password) as client:
+        plan, advances = await _egress(client, agent)
+        grader_plan, _ = await _egress(client, grader)
+    assert plan.get("setup") == plan.get("grading") == {"allow": []}, plan
+    assert [rule["host"] for rule in plan["agent"]["allow"]] == ["pypi.org"], plan
+    assert advances == ["agent", "grading"]
+    assert grader_plan.get("agent") == {"allow": []}, grader_plan
+    canary.evidence.update(items=["T2"], advances=advances)
+
+
+async def test_each_step_of_a_task_is_graded_in_a_sandbox_of_its_own(
+    stack, canary, tmp_path
+) -> None:
+    """Two steps with separate verifiers: the agent's sandbox stays for both, and each step has its
+    own grader."""
+    from tests.fakes.harbor_tasks import make_multi_step_task
+
+    task = make_multi_step_task(tmp_path / "tasks", "stack-steps")
+    _, result = await _trial(task, tmp_path / "trials")
+    canary.add_path(tmp_path / "trials")
+    clean = result.exception_info is None
+    assert clean, canary.safe(result.exception_info)
+    steps = [step.verifier_result and step.verifier_result.rewards for step in result.step_results]
+    assert steps == [{"reward": 1.0}] * 2, canary.safe(
+        [s.exception_info for s in result.step_results]
+    )
+    assert result.verifier_result is not None
+    assert result.verifier_result.rewards == {"reward": 1.0}
+    assert len(canary.owned_ids()) == 3
+    canary.evidence["items"] = ["T3"]
