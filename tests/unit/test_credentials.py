@@ -311,6 +311,27 @@ def test_another_sites_credential_is_refused_without_an_address(unset, monkeypat
     assert unset.requests == []
 
 
+@pytest.mark.anyio
+@pytest.mark.parametrize("first", [None, "vsbx1.token"])
+@pytest.mark.parametrize("where", ["variable", "holder"])
+async def test_another_sites_credential_set_later_does_not_go_to_the_default_address(
+    unset, monkeypatch, first, where
+) -> None:
+    if first:
+        monkeypatch.setenv("CHUTES_SANDBOX_TOKEN", first)
+    client = SandboxClient()
+    if where == "variable":
+        monkeypatch.setenv("CHUTES_SANDBOX_TOKEN", "another-sites-password")
+        monkeypatch.setenv("CHUTES_SANDBOX_URL", "https://other.test/api/sandbox")
+    else:
+        HOLDER.set_token("another-sites-password")
+    with pytest.raises(BearerUnavailable, match="the credential set since is another site's"):
+        await client.whoami()
+    assert unset.requests == []
+    HOLDER.set_token(KEY)  # one of the site's own is sent
+    assert client.bearer() == KEY
+
+
 @pytest.mark.parametrize(
     ("main", "line", "code"),
     [(batch.main, ["status", "b1"], 1), (openshell.main, ["show", "--sandbox", "sbx-12345678"], 2)],

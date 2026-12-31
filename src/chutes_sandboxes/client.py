@@ -1663,7 +1663,8 @@ class SandboxClient:
         source = os.environ if environ is None else environ
         url = base_url or source.get(URL_ENV)
         given = (HOLDER if holder is None else holder).token() or environ_bearer(source)
-        if not url and source is os.environ:
+        self._default_address = not url and source is os.environ
+        if self._default_address:
             url = default_address(given)
         if not url:
             raise ValueError(f"set {URL_ENV} or pass base_url")
@@ -1741,11 +1742,19 @@ class SandboxClient:
         return bearer_name(self._holder, self._environ)
 
     def bearer(self) -> str:
-        """What this client signs in with. ``BearerUnavailable`` says what to do without one."""
+        """What this client signs in with. ``BearerUnavailable`` says what to do without one, and
+        when the variable or the holder has another site's credential since the default address was
+        taken."""
         holder = HOLDER if self._holder is None else self._holder
         if not (holder.token() or environ_bearer(self._environ)):
             raise BearerUnavailable(no_key(self.base_url))
-        return active_bearer(holder, self._environ)
+        bearer = active_bearer(holder, self._environ)
+        if self._default_address and default_address(bearer) is None:
+            raise BearerUnavailable(
+                f"this client was made for {self.base_url}, and the credential set since is "
+                f"another site's. Set {URL_ENV} or pass base_url, and make another client"
+            )
+        return bearer
 
     @property
     def recorder(self) -> CallRecorder | None:
