@@ -3187,13 +3187,24 @@ async def test_the_prices_are_the_sites_by_tee(fake_client, fake_stack) -> None:
 
 
 @pytest.mark.parametrize(
-    "usage", [{"items": []}, {"items": [{"tee_type": "tdx", "hourly": None}]}, {"items": 5}, [], {}]
+    "usage",
+    [
+        "[]",
+        "{}",
+        '{"items": []}',
+        '{"items": 5}',
+        '{"items": [{"hourly": 0.3}]}',
+        *(
+            pytest.param(f'{{"items": [{{"tee_type": "tdx", "hourly": {value}}}]}}', id=value[:9])
+            for value in ("null", "true", "0", "-1", "NaN", "Infinity", '"0.2"', "9" * 400)
+        ),
+    ],
 )
 async def test_a_usage_without_a_price_is_a_failure(usage) -> None:
     client = SandboxClient(
         "https://sandbox.test",
         environ={"CHUTES_SANDBOX_TOKEN": "t"},
-        transport=httpx.MockTransport(lambda request: httpx.Response(200, json=usage)),
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, content=usage)),
     )
     with pytest.raises(TransportFailure, match="names no price"):
         await client.hourly_prices()

@@ -112,6 +112,7 @@ import random
 import re
 import secrets
 import ssl
+import sys
 import urllib.parse
 import uuid
 import weakref
@@ -2434,11 +2435,20 @@ class SandboxClient:
         sandbox API's own routes. ``TransportFailure`` when it names no price."""
         usage = _decoded(await self.request("GET", "/usage"))
         items = usage.get("items") if isinstance(usage, dict) else None
-        prices = {
-            str(item.get("tee_type")): float(item["hourly"])
-            for item in (items if isinstance(items, list) else [])
-            if isinstance(item, dict) and isinstance(item.get("hourly"), int | float)
-        }
+        prices: dict[str, float] = {}
+        for item in items if isinstance(items, list) else []:
+            if not isinstance(item, dict):
+                continue
+            tee, hourly = item.get("tee_type"), item.get("hourly")
+            # JSON's true is an int here. The bounds leave out NaN, infinity and an integer that no
+            # float holds.
+            if (
+                isinstance(tee, str)
+                and isinstance(hourly, int | float)
+                and hourly is not True
+                and 0 < hourly <= sys.float_info.max
+            ):
+                prices[tee] = float(hourly)
         if not prices:
             raise TransportFailure("the site's usage names no price", sent=True)
         return prices
