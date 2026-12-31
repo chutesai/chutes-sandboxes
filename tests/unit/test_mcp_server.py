@@ -274,6 +274,15 @@ def test_long_output_keeps_its_beginning_and_its_end(agent) -> None:
     assert ran["stderr"] == "short\n"
 
 
+def test_a_failed_download_comes_with_the_output(agent, tmp_path) -> None:
+    pair = {"local_path": str(tmp_path / "x"), "sandbox_path": "/none"}
+    ran = agent.tool("sandbox_run", image=IMAGE, command="seq 1 20000", download=[pair])
+    result = ran["error"]["details"]["result"]
+    assert ran["error"]["code"] == "file_not_found" and result["verified"]
+    assert result["stdout"].startswith("1\n2\n") and result["stdout_truncated"]
+    assert len(result["stdout"]) < 17_000
+
+
 def test_what_this_session_did_not_make_needs_a_confirmation(agent, served) -> None:
     ours = agent.tool("sandbox_create", image=IMAGE)["id"]
     other = Agent()

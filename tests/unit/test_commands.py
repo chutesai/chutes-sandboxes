@@ -1124,12 +1124,35 @@ async def test_a_download_that_is_not_there(api, chutes_env, tmp_path) -> None:
     assert {sandbox.state for sandbox in chutes_env.sandboxes.values()} == {"closed"}
 
 
+async def test_a_download_that_fails_leaves_the_commands_result(api, chutes_env, tmp_path) -> None:
+    (tmp_path / "file").write_text("mine")
+    first = ("/r/f", tmp_path / "first")
+    line = "echo result; mkdir /r; echo x > /r/f"
+    for last, code in (
+        (("/none", tmp_path / "x"), "file_not_found"),
+        (("/r", tmp_path / "file"), "invalid_request"),  # a directory in a file's place
+    ):
+        work = commands.run(api, IMAGE, ["sh", "-c", line], download=[first, last])
+        error = await _refused(work)
+        assert error.code == code and error.unchecked is None
+        assert error.checked.stdout == b"result\n"
+        details = error.document("run")["error"]["details"]
+        assert details["sandbox_id"] == details["result"]["id"]
+        assert (details["result"]["stdout"], details["result"]["exit_code"]) == ("result\n", 0)
+        assert details["result"]["verified"]
+        assert details["result"]["downloaded"] == [str(tmp_path / "first")]
+
+
 async def test_run_asks_for_an_existing_file_before_the_start(api, chutes_env, tmp_path) -> None:
     (tmp_path / "hosts").write_text("mine")
     error = await _refused(
         commands.run(api, IMAGE, ["true"], download=[("/etc/hosts", tmp_path)], overwrite=False)
     )
     assert error.code == "destination_exists" and chutes_env.requests == []
+    below = [("/etc/hosts", tmp_path / "hosts/sub/file")]
+    error = await _refused(commands.run(api, IMAGE, ["true"], download=below))
+    assert (error.exit_code, chutes_env.requests) == (2, [])
+    assert error.message == f"{tmp_path / 'hosts'} on this computer is not a directory"
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root writes everywhere")

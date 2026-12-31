@@ -502,16 +502,27 @@ def _failed(word: str, error: CommandError, *, as_json: bool) -> None:
         say(json.dumps(error.document(word)))
         return
     line = f"{PROG} {word}: {error.message}"
+    if error.checked is not None:
+        say(f"Deleted and checked{cost_text(error.checked.document['cost_usd'])}")
+        _show_aside(error.checked)
+        say(line)
+        return
     if error.unchecked is None:
         say(line)
         return
     if error.code != "delete_failed":
         say(line)
     say("The output of the unchecked sandbox follows")
-    _write(sys.stderr, error.unchecked.stderr)
-    _write(sys.stderr, error.unchecked.stdout)
+    _show_aside(error.unchecked)
     if error.code == "delete_failed":  # what is left to do stands last
         say(line)
+
+
+def _show_aside(answer: Answer) -> None:
+    """A command's output on standard error, because its command line has failed. What is said next
+    begins a line of its own."""
+    data = answer.stderr + answer.stdout
+    _write(sys.stderr, data if data.endswith(b"\n") or not data else data + b"\n")
 
 
 async def _sandboxes(args: argparse.Namespace) -> Answer:

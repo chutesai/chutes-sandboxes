@@ -106,7 +106,7 @@ class Answer:
 
 class CommandError(Exception):
     """A command without a result. ``unchecked`` is what ``run`` got from a sandbox that then
-    failed its check."""
+    failed its check, ``checked`` what it got when a download failed after the check had passed."""
 
     def __init__(
         self,
@@ -123,6 +123,7 @@ class CommandError(Exception):
         self.request_id: str | None = None
         self.details = {name: value for name, value in details.items() if value is not None}
         self.unchecked: Answer | None = None
+        self.checked: Answer | None = None
 
     def fields(self) -> dict[str, Any]:
         return {
@@ -518,19 +519,25 @@ async def run(
         error = command_error(failed)
         error.unchecked = answer
         raise error from None
-    written = [await _write(got, remote, local) for remote, local, got in fetched]
-    if missing and answer.document["exit_code"] == 0:
-        raise CommandError(
-            "file_not_found", f"there is no {missing[0]} in the sandbox", sandbox_id=box.sandbox_id
-        )
     view = box.final_view
+    downloaded: list[str] = []
     answer.document.update(
         verified=True,
         tee=view.get("tee_type"),
         cost_usd=_cost(view, prices),
-        downloaded=[str(path) for path, *_ in written],
+        downloaded=downloaded,
         missing=missing,
     )
+    try:
+        for remote, local, got in fetched:
+            downloaded.append(str((await _write(got, remote, local))[0]))
+        if missing and answer.document["exit_code"] == 0:
+            raise CommandError("file_not_found", f"there is no {missing[0]} in the sandbox")
+    except Exception as exc:  # noqa: BLE001 - whatever it is, the command has its result
+        error = command_error(exc)
+        error.checked = answer
+        error.details.update(sandbox_id=box.sandbox_id, result=answer.document)
+        raise error from None
     return answer
 
 
@@ -662,6 +669,8 @@ def _writable(local: Path, remote: str, *, overwrite: bool) -> None:
             "destination_exists", f"{target} exists on this computer. Set overwrite to replace it"
         )
     there = next(path for path in (target, *target.parents) if path.exists())
+    if there != target and not there.is_dir():
+        raise CommandError("invalid_request", f"{there} on this computer is not a directory")
     if not os.access(there, os.W_OK):
         raise CommandError("invalid_request", f"{there} on this computer can't be written")
 

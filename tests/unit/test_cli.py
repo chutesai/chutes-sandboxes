@@ -151,6 +151,20 @@ def test_a_missing_download(chutes_env, capsys) -> None:
     assert _error(capsys)["code"] == "file_not_found"
 
 
+def test_the_output_is_shown_when_a_download_fails(chutes_env, capsys) -> None:
+    words = ["run", IMAGE, "--download", "/none"]
+    assert cli.main([*words, "--", "sh", "-c", "echo err >&2; printf out"]) == 125
+    out, err = capsys.readouterr()
+    assert out == "" and err.splitlines()[2:] == [
+        "Deleted and checked",
+        "err",
+        "out",
+        "chutes-sandboxes run: there is no /none in the sandbox",
+    ]
+    assert cli.main([*words, "--json", "--", "echo", "out"]) == 125
+    assert _error(capsys)["details"]["result"]["stdout"] == "out\n"
+
+
 def test_a_long_output_says_that_it_is_cut(chutes_env, capsys, monkeypatch) -> None:
     stream = kept.KeptSandbox.stream
 

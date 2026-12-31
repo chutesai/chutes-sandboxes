@@ -428,6 +428,8 @@ class Server:
                 work: Awaitable[Answer] = getattr(self, call.tool)(client, call, **given)
                 return _cut((await work).document)
         except CommandError as error:
+            if error.checked is not None:
+                _cut(error.checked.document)
             return error.document(WORDS[call.tool])
         except asyncio.CancelledError:
             return CommandError("stopped", "Stopped").document(WORDS[call.tool])
