@@ -3,6 +3,7 @@ fake API."""
 
 from __future__ import annotations
 
+import _thread
 import asyncio
 import json
 import os
@@ -10,6 +11,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -251,9 +253,26 @@ def test_an_image_of_another_registry_is_refused(chutes_env) -> None:
     assert info.value.error_code == "image_not_allowed" and chutes_env.calls(*IMPORT) == []
 
 
-def test_ctrl_c_leaves_the_job_and_the_next_use_goes_on_with_it(chutes_env, caplog) -> None:
+@pytest.fixture
+def interrupts():
+    """SIGINT raises KeyboardInterrupt also when the test run was started with SIGINT ignored, as a
+    shell starts a background job."""
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)
+    yield
+    signal.signal(signal.SIGINT, before)
+
+
+def test_ctrl_c_leaves_the_job_and_the_next_use_goes_on_with_it(
+    chutes_env, caplog, interrupts
+) -> None:
     chutes_env.image_job_polls = 40
-    threading.Timer(0.6, lambda: signal.raise_signal(signal.SIGINT)).start()
+
+    def interrupt() -> None:
+        while len(chutes_env.calls(*JOB)) < 2:
+            time.sleep(0.02)
+        _thread.interrupt_main()
+
+    threading.Thread(target=interrupt, daemon=True).start()
     with pytest.raises(KeyboardInterrupt):
         Sandbox("python:3.13")
     (job,) = chutes_env.image_jobs
