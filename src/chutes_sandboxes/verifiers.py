@@ -11,6 +11,7 @@ verifiers builds the backend itself, one for each rollout. Nothing runs in the s
 attestation is verified. ``stop`` deletes it, then checks its transcript. verifiers only logs what a
 ``stop`` of its own raises, so the result also stands in the trace, as
 ``agent.runtime.chutes.final_check``: ``passed``, ``pending``, ``no sandbox`` or ``failed: <code>``.
+The sandbox of an isolated grading is not in the trace: its failed check is only in the log.
 """
 
 from __future__ import annotations
@@ -475,7 +476,8 @@ def _in_the_sandbox(url: str) -> bool:
 
 def require_final_check(trace: Any) -> None:
     """Raise unless the sandbox of ``trace`` passed its final check. In an environment's
-    ``finalize`` it makes the episode fail."""
+    ``finalize`` it makes the episode fail. It says nothing of an isolated grading's own sandbox,
+    which is not in the trace: that one's failed check is in the log."""
     runtime = trace.agent.runtime
     result = (getattr(runtime, "chutes", None) or {}).get("final_check", "no sandbox")
     if result == "passed":
