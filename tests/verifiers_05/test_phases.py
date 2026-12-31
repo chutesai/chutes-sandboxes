@@ -67,6 +67,7 @@ START = [RELAY, TUNNEL]
         ({"allow": ["*"]}, [(OPEN, [])], "agent", None),
         # A sandbox can't take other hosts than it started with.
         (HOSTS, [(only(A), [])], "setup", "harness_unsupported"),
+        (HOSTS, [(only(A, B, "c.example.com"), [])], "setup", "harness_unsupported"),
         # Grading in the agent's sandbox: open, and narrower than the agent.
         (HOSTS, [START, (OPEN, [])], "agent", "grading_policy_required"),
         ({**HOSTS, "grading_allow": [A]}, [START, (OPEN, [])], "grading", None),

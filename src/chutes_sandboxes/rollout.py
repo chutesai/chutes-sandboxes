@@ -394,7 +394,7 @@ class RolloutSandbox(SandboxLifecycle):
         if self._phase == "setup":
             if reopen and not same:
                 return  # setup is still open
-            if not plans.rules_within(own, asked):
+            if not same:
                 raise self.request_error(
                     "harness_unsupported",
                     "a sandbox takes its hosts at its start: name in allow what this run may reach",
