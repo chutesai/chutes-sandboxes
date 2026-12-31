@@ -95,32 +95,43 @@ def _harbor_versions(lock: Path) -> set[str]:
 
 def test_no_environment_contains_both_harbor_versions() -> None:
     assert _harbor_versions(REPO_ROOT / "envs/harbor/uv.lock") == {"0.25.0"}
+    assert _harbor_versions(REPO_ROOT / "envs/harbor-current/uv.lock") == {"0.32.0"}
     assert _harbor_versions(REPO_ROOT / "envs/verifiers/uv.lock") == {"0.24.0"}
+    assert _harbor_versions(REPO_ROOT / "envs/verifiers-05/uv.lock") == {"0.24.0"}
     assert not _harbor_versions(REPO_ROOT / "envs/qa/uv.lock")
     data = tomllib.loads((REPO_ROOT / "envs/harbor/uv.lock").read_text())
     assert not [p for p in data["package"] if p["name"] == "verifiers"]
-    assert sorted(p.name for p in (REPO_ROOT / "envs").iterdir()) == ["harbor", "qa", "verifiers"]
+    envs = sorted(p.name for p in (REPO_ROOT / "envs").iterdir())
+    assert envs == ["harbor", "harbor-current", "qa", "verifiers", "verifiers-05"]
 
 
-def test_check_sh_runs_the_current_verifiers_suite_in_its_own_environment() -> None:
-    """``envs/verifiers`` locks verifiers 0.4.0, the current release (with Harbor
-    0.24.0), and scripts/check.sh checks that lock and runs tests/verifiers_current (the
-    runtime's tests) in it, so the 0.4.0 contract cannot regress unnoticed (client 0.4.0:
-    ``ChutesConfig``'s trust boundary too; client 0.7.2: the runtime's sandbox paths)."""
-    data = tomllib.loads((REPO_ROOT / "envs/verifiers/uv.lock").read_text())
+@pytest.mark.parametrize(
+    ("env", "packages", "suite"),
+    [
+        ("verifiers", {"verifiers": "0.4.0", "harbor": "0.24.0"}, "tests/verifiers_current"),
+        ("verifiers-05", {"verifiers": "0.5.2", "harbor": "0.24.0"}, "tests/verifiers_05"),
+        ("harbor-current", {"harbor": "0.32.0"}, "tests/harbor_pinned/test_env_version.py"),
+    ],
+)
+def test_check_sh_runs_each_adapters_suite_in_its_own_environment(
+    env: str, packages: dict[str, str], suite: str
+) -> None:
+    """scripts/check.sh checks the lock of each adapter's environment and runs that adapter's
+    tests in it."""
+    data = tomllib.loads((REPO_ROOT / f"envs/{env}/uv.lock").read_text())
     versions = {p["name"]: p["version"] for p in data["package"]}
-    assert versions["verifiers"] == "0.4.0" and versions["harbor"] == "0.24.0"
+    assert packages.items() <= versions.items()
     text = (REPO_ROOT / "scripts/check.sh").read_text()
-    assert "VERIFIERS=(uv run --frozen --project envs/verifiers)" in text
-    assert 'run "lock verifiers" uv lock --check --project envs/verifiers' in text
+    name = env.upper().replace("-", "_")
+    assert f"{name}=(uv run --frozen --project envs/{env})" in text
+    assert f'run "lock {env}" uv lock --check --project envs/{env}' in text
     (command,) = [
         " ".join(line.split())
         for line in text.replace("\\\n", " ").splitlines()
-        if line.startswith('run "pytest verifiers env"')
+        if line.startswith(f'run "pytest {env} env"')
     ]
-    assert command == (
-        'run "pytest verifiers env" "${VERIFIERS[@]}" pytest -p no:cacheprovider -q '
-        "tests/verifiers_current"
+    assert command.startswith(
+        f'run "pytest {env} env" "${{{name}[@]}}" pytest -p no:cacheprovider -q {suite}'
     )
 
 

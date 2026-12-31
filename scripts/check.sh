@@ -58,11 +58,15 @@ run() {
 }
 
 HARBOR=(uv run --frozen --project envs/harbor)
+HARBOR_CURRENT=(uv run --frozen --project envs/harbor-current)
 VERIFIERS=(uv run --frozen --project envs/verifiers)
+VERIFIERS_05=(uv run --frozen --project envs/verifiers-05)
 QA=(uv run --frozen --project envs/qa)
 
 run "lock harbor" uv lock --check --project envs/harbor
+run "lock harbor-current" uv lock --check --project envs/harbor-current
 run "lock verifiers" uv lock --check --project envs/verifiers
+run "lock verifiers-05" uv lock --check --project envs/verifiers-05
 run "lock qa" uv lock --check --project envs/qa
 run "ruff check" "${HARBOR[@]}" ruff check .
 run "ruff format" "${HARBOR[@]}" ruff format --check .
@@ -117,13 +121,32 @@ run "runner env qa: the QA image's cache probe (tools/runner_cache_probe.py --ha
   "$RUNNER_ENVS/qa/bin/python" -I -B tools/runner_cache_probe.py --harness qa
 rm -rf "${RUNNER_ENVS:?}"
 run "pytest harbor env" "${HARBOR[@]}" pytest -p no:cacheprovider -q tests/unit tests/harbor_pinned
+# The Harbor adapter's direct-use tests on the newest Harbor it is tested with. The other files of
+# tests/harbor_pinned import the runner, which has its own Harbor alone.
+run "pytest harbor-current env" "${HARBOR_CURRENT[@]}" pytest -p no:cacheprovider -q \
+  tests/harbor_pinned/test_env_version.py tests/harbor_pinned/test_template_regex.py \
+  tests/harbor_pinned/test_harbor_env.py tests/harbor_pinned/test_harbor_separate.py \
+  tests/harbor_pinned/test_harbor_boundary.py tests/harbor_pinned/test_harbor_e2ee.py
 # The QA run path in the QA image's env (envs/qa: no agent harness; its dev group adds
 # pytest and the fake API's starlette).
 run "pytest qa env" "${QA[@]}" pytest -p no:cacheprovider -q tests/unit/test_qa_runner.py \
   tests/unit/test_qa_runner_e2ee.py tests/unit/test_qa_gate.py tests/unit/test_qa_run.py \
   tests/unit/test_qa_graders.py tests/unit/test_qa_pack.py
-# verifiers 0.4.0, the current release: the verifiers runtime's tests.
+# The runtime for verifiers 0.4.0, then the one for verifiers 0.5.
 run "pytest verifiers env" "${VERIFIERS[@]}" pytest -p no:cacheprovider -q tests/verifiers_current
+run "pytest verifiers-05 env" "${VERIFIERS_05[@]}" pytest -p no:cacheprovider -q tests/verifiers_05
+# The client's own tests on the newer Pythons, with the newest releases of its libraries.
+CLIENT_TESTS=(
+  tests/unit/test_sandbox.py tests/unit/test_client.py tests/unit/test_first_use.py
+  tests/unit/test_images.py tests/unit/test_hints.py tests/unit/test_credentials.py
+  tests/unit/test_cli.py tests/unit/test_commands.py tests/unit/test_mcp_server.py
+  tests/unit/test_archives.py tests/unit/test_plans.py tests/unit/test_errors.py
+)
+for python in 3.13 3.14; do
+  run "pytest client on Python $python" uv run --isolated --no-project --python "$python" \
+    --with-editable . --with pytest --with starlette --with uvicorn --with pydantic --with pyyaml \
+    python -m pytest -p no:cacheprovider -q "${CLIENT_TESTS[@]}"
+done
 
 if [ "$FAILED" -ne 0 ]; then
   echo "check.sh: FAILED"
