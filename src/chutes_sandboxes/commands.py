@@ -1,0 +1,880 @@
+"""What ``chutes-sandboxes`` and its MCP server do with sandboxes.
+
+Each function answers a document, with a command's output beside it as bytes, or raises
+``CommandError``. The command line (``cli``) prints them and the MCP server (``mcp_server``) returns
+them, so that both make the same checks: nothing runs in a sandbox before its attestation is
+verified, and a sandbox's end is held to its transcript (``kept``).
+
+A cancelled ``run`` or ``create`` deletes its sandbox and a cancelled ``exec`` ends its command
+before the error ``stopped`` leaves.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import io
+import math
+import os
+import signal
+import tarfile
+from collections.abc import AsyncIterator, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from chutes_sandboxes import credentials, errors, hints
+from chutes_sandboxes.archives import ArchiveRefused, safe_extract, sandbox_path
+from chutes_sandboxes.client import (
+    SHARED_VM,
+    ApiError,
+    SandboxClient,
+    TransportFailure,
+    requested_tee,
+)
+from chutes_sandboxes.credentials import (
+    ALLOW_ENV,
+    COMMAND,
+    HOLDER,
+    SITE_API_URL,
+    URL_ENV,
+    BearerUnavailable,
+    SecretEnvRefused,
+    default_address,
+    environ_bearer,
+    refuse_secret_env,
+    saved_key,
+)
+from chutes_sandboxes.kept import (
+    ENDED_STATES,
+    LONGEST_SECONDS,
+    Download,
+    KeptSandbox,
+    Record,
+    Say,
+    known_id,
+    own_name,
+)
+from chutes_sandboxes.lifecycle import DEFAULT_LIFETIME, CommandResult, shielded
+
+SCHEMA = "chutes.cli.v1"
+# What the sandbox of ``run`` lives longer than its command may, for the copies and the check.
+RUN_MARGIN = 900
+LONGEST_RUN = LONGEST_SECONDS - RUN_MARGIN
+SLOW_SECONDS = 10.0
+EVIDENCE_SECONDS, EVIDENCE_POLL_SECONDS = 180.0, 3.0
+# What ends a command early, after its clean-up.
+STOPS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+TEE_NAMES = {"tdx": "Intel TDX", "sev-snp": "AMD SEV-SNP"}
+UNCHECKED = ". Do not use its results"
+NONE_LEFT = "No sandbox is left"
+NOTHING_CHECKED = "The sandbox is deleted and nothing was checked"
+LOOK = f"Look with: {COMMAND} ps"
+
+USAGE, UNVERIFIED, PLATFORM = 2, 10, 12
+_CODES = {
+    USAGE: "usage invalid_request egress_policy_invalid secret_env_refused payload_too_large "
+    "archive_refused path_refused confirmation_required image_not_allowed image_ambiguous",
+    3: "unauthorized token_revoked key_invalid key_expired key_revoked",
+    4: "forbidden key_scope_missing key_account_not_admitted run_owned_sandbox edge_blocked "
+    "access_denied",
+    5: "sandbox_not_found file_not_found process_not_found output_not_found not_found",
+    6: "sandbox_not_running transcript_full evidence_not_final destination_exists",
+    7: "chutes_balance_required",
+    8: "wait_timeout expired_token",
+    9: "capacity_unavailable sandbox_quota_exceeded account_sandbox_cap tee_not_offered",
+    11: "rate_limited api_key_rate_limited too_many_operations",
+    PLATFORM: "price_unavailable delete_failed",
+}
+EXIT_CODES = {code: number for number, codes in _CODES.items() for code in codes.split()}
+EXIT_STATUSES = {401: 3, 402: 7, 403: 4, 404: 5, 409: 6, 429: 11}
+# How the client names an answer without the API's own error code.
+EXIT_CODES |= {f"http_{status}": number for status, number in EXIT_STATUSES.items()}
+
+
+def quiet(text: str) -> None:
+    """Say nothing."""
+
+
+@dataclass(frozen=True)
+class Answer:
+    document: dict[str, Any]
+    stdout: bytes = b""
+    stderr: bytes = b""
+
+
+class CommandError(Exception):
+    """A command without a result. ``unchecked`` is what ``run`` got from a sandbox that then
+    failed its check."""
+
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        *,
+        exit_code: int | None = None,
+        retryable: bool = False,
+        **details: Any,
+    ) -> None:
+        super().__init__(message)
+        self.code, self.message, self.retryable = code, message, retryable
+        self.exit_code = EXIT_CODES.get(code, 1) if exit_code is None else exit_code
+        self.request_id: str | None = None
+        self.details = {name: value for name, value in details.items() if value is not None}
+        self.unchecked: Answer | None = None
+
+    def fields(self) -> dict[str, Any]:
+        return {
+            "code": self.code,
+            "message": self.message,
+            "retryable": self.retryable,
+            "exit_code": self.exit_code,
+            "request_id": self.request_id,
+            "details": self.details or None,
+        }
+
+    def document(self, command: str) -> dict[str, Any]:
+        return {"schema": SCHEMA, "ok": False, "command": command, "error": self.fields()}
+
+
+def command_error(exc: BaseException, client: SandboxClient | None = None) -> CommandError:
+    """``exc`` as a ``CommandError``. The number comes from the code, else from the error's class,
+    else from the HTTP status."""
+    if isinstance(exc, CommandError):
+        return exc
+    if isinstance(exc, errors.ChutesSandboxError):
+        kind = USAGE
+        if isinstance(exc, errors.ChutesScoredFailure):
+            kind = UNVERIFIED
+        elif isinstance(exc, errors.ChutesPlatformFault):
+            kind = PLATFORM
+        number = EXIT_CODES.get(exc.error_code, kind)
+        error = CommandError(
+            exc.error_code,
+            exc.message or exc.error_code,
+            exit_code=number,
+            retryable=exc.retryable or number == 11,
+        )
+        error.request_id = exc.request_id
+        error.details = {**exc.details}
+        if exc.sandbox_id is not None:
+            error.details["sandbox_id"] = exc.sandbox_id
+        return error
+    if isinstance(exc, ApiError):
+        fallback = PLATFORM if exc.status >= 500 else EXIT_STATUSES.get(exc.status, USAGE)
+        error = CommandError(
+            exc.error_code,
+            hints.refused(exc, client) if client is not None else exc.message or str(exc),
+            exit_code=EXIT_CODES.get(exc.error_code, fallback),
+            retryable=exc.retryable or exc.status >= 500,
+        )
+        error.request_id, error.details = exc.request_id, {**exc.details}
+        return error
+    if isinstance(exc, TransportFailure):
+        text = hints.unreachable(exc.reason)
+        return CommandError("transport_error", text, exit_code=PLATFORM, retryable=True)
+    if isinstance(exc, BearerUnavailable):
+        return CommandError("unauthorized", str(exc))
+    if isinstance(exc, SecretEnvRefused):
+        return CommandError("secret_env_refused", str(exc))
+    if isinstance(exc, ArchiveRefused):
+        return CommandError("archive_refused", str(exc))
+    if isinstance(exc, ValueError | OSError):
+        return CommandError("invalid_request", str(exc))
+    return CommandError("unexpected_error", f"{type(exc).__name__}: {exc}")
+
+
+@contextlib.asynccontextmanager
+async def connected() -> AsyncIterator[SandboxClient]:
+    """A client for one command. Its errors leave as ``CommandError``."""
+    client: SandboxClient | None = None
+    try:
+        given = HOLDER.token() or environ_bearer()
+        if not os.environ.get(URL_ENV) and default_address(given) is None:
+            raise CommandError(
+                "invalid_request",
+                f"set {URL_ENV} to your site's sandbox API: this token is not one of vms.chutes.ai",
+            )
+        client = SandboxClient()
+        client.bearer()
+        yield client
+    except Exception as exc:  # noqa: BLE001 - command_error names each kind
+        raise command_error(exc, client) from exc
+    finally:
+        if client is not None:
+            with contextlib.suppress(asyncio.CancelledError):  # nothing is left to stop
+                await shielded(client.aclose())
+
+
+def document(
+    command: str, kind: str, id: str | None, *, ok: bool = True, **fields: Any
+) -> dict[str, Any]:
+    return {"schema": SCHEMA, "ok": ok, "command": command, "kind": kind, "id": id, **fields}
+
+
+# --------------------------------------------------------------------------- before a request
+
+
+def holds(path: Path, folder: Path) -> bool:
+    """Whether ``path`` is ``folder``, is in it or holds it, also through a link or by another
+    spelling of a name."""
+    here, there = (Path(os.path.realpath(which)) for which in (path, folder))
+
+    def same(one: Path, other: Path) -> bool:
+        try:
+            return one.samefile(other)
+        except OSError:  # one of them doesn't exist
+            return one == other
+
+    return any(same(part, there) for part in (here, *here.parents)) or any(
+        same(part, here) for part in there.parents
+    )
+
+
+def _uploadable(local: Path) -> None:
+    with contextlib.suppress(RuntimeError):  # no home folder, so no key in it
+        if holds(local, credentials.folder().parent):
+            raise CommandError(
+                "path_refused",
+                f"{local} holds this computer's key for sandboxes. Name the files you need",
+            )
+    if not (local.is_file() or local.is_dir()):
+        raise CommandError("invalid_request", f"there is no file or directory {local}")
+
+
+def _guard(client: SandboxClient, argv: Sequence[str], env: Mapping[str, str]) -> None:
+    """Refuse this computer's secrets in a variable, and in the command too: a shell puts ``$KEY``
+    into the command, and the sandbox's signed transcript keeps it."""
+    bearer, saved = client.bearer(), saved_key(SITE_API_URL)
+    registered = [saved[0]] if saved else []
+    refuse_secret_env(env, bearer=bearer, registered=registered)
+    try:
+        refuse_secret_env({"command": " ".join(argv)}, bearer=bearer, registered=registered)
+    except SecretEnvRefused as exc:
+        keeps = "and the sandbox's signed transcript keeps every command"
+        if not exc.holders:
+            text = f"the command holds this computer's key for sandboxes, {keeps}"
+        else:
+            text = (
+                f"the command holds the value of {', '.join(exc.holders)}, {keeps}. Name the "
+                f"variable in {ALLOW_ENV} to send it"
+            )
+        raise CommandError("secret_env_refused", text) from None
+
+
+def _directory(workdir: str | None) -> str | None:
+    return None if workdir is None else sandbox_path(workdir, root=True)
+
+
+# ------------------------------------------------------------------------------ what it costs
+
+
+async def _prices(client: SandboxClient, tee: str) -> dict[str, float] | None:
+    """USD an hour for each TEE a start may get. ``None`` on another address than the site's, where
+    no price is known. A price of the site's that can't be read stops the start."""
+    if client.base_url != SITE_API_URL:
+        return None
+    try:
+        hourly = await client.hourly_prices()
+    except (TransportFailure, ApiError) as exc:
+        if isinstance(exc, ApiError) and exc.status in (401, 403):
+            raise
+        hourly = {}
+    hourly = {name: usd for name, usd in hourly.items() if tee in ("any", name)}
+    if not hourly:
+        raise CommandError(
+            "price_unavailable",
+            "the site did not say what a sandbox costs, so none was started. Try again",
+            retryable=True,
+        )
+    return hourly
+
+
+async def _known_prices(client: SandboxClient) -> dict[str, float]:
+    """The prices for what is already there: none when they can't be read."""
+    try:
+        return await _prices(client, "any") or {}
+    except (CommandError, ApiError):
+        return {}
+
+
+def tee_name(tee: Any) -> str:
+    return TEE_NAMES.get(str(tee), str(tee))
+
+
+def _hourly(view: Mapping[str, Any], prices: Mapping[str, float] | None) -> float | None:
+    """A Shared VM's sandbox has no price of its own."""
+    if (view.get("boundary") or {}).get("mode") == SHARED_VM:
+        return None
+    return (prices or {}).get(str(view.get("tee_type")))
+
+
+def _cost(view: Mapping[str, Any], prices: Mapping[str, float] | None) -> float | None:
+    """What a sandbox has cost, as the service meters it: from its creation to its end."""
+    hourly = _hourly(view, prices)
+    if hourly is None or not view.get("created_at"):
+        return None
+    began = datetime.fromisoformat(view["created_at"])
+    ended = datetime.fromisoformat(view["ended_at"]) if view.get("ended_at") else datetime.now(UTC)
+    return round(hourly * max(0.0, (ended - began).total_seconds()) / 3600, 4)
+
+
+def cost_text(usd: float | None) -> str:
+    return "" if usd is None else f". It cost about ${usd:.4f}"
+
+
+def span(seconds: float) -> str:
+    """``45 s``, ``52 min``, ``2 h`` or ``1 h 30 min``."""
+    whole = max(0, int(seconds))
+    if whole < 60:
+        return f"{whole} s"
+    hours, minutes = divmod(whole // 60, 60)
+    return " ".join(
+        part for part in (f"{hours} h" * bool(hours), f"{minutes} min" * bool(minutes)) if part
+    )
+
+
+# ----------------------------------------------------------------------------- start and end
+
+
+@contextlib.contextmanager
+def _later(seconds: float, say: Say, text: str) -> Iterator[None]:
+    """Say ``text`` when the block takes longer than ``seconds``."""
+    timer = asyncio.get_running_loop().call_later(seconds, say, text)
+    try:
+        yield
+    finally:
+        timer.cancel()
+
+
+async def _start(box: KeptSandbox, prices: Mapping[str, float] | None) -> None:
+    config = box.config
+    each = sorted((usd, tee_name(tee)) for tee, usd in (prices or {}).items())
+    price = " or ".join(f"${usd:.4f} ({name})" for usd, name in each)
+    box.say(f"Starting {config.image}" + (f" at {price} an hour" if price else ""))
+    try:
+        await box.start()
+    except errors.ChutesSandboxError as exc:
+        error = command_error(exc)
+        if box.create_unresolved:
+            error.message = f"the site did not say whether a sandbox was made. {LOOK}"
+            error.exit_code, error.retryable = UNVERIFIED, False
+        elif exc.error_code == "start_failed" and config.workdir is not None:
+            error = CommandError(
+                "invalid_request", f"{config.workdir} can't be made in the sandbox"
+            )
+        raise error from None
+    box.say(
+        f"Started {box.sandbox_id} on {tee_name(box.view.get('tee_type'))}, attestation verified"
+    )
+
+
+async def _discard(box: KeptSandbox, unchecked: Answer | None = None) -> None:
+    """Delete the box's sandbox, if it has one, even when this is cancelled meanwhile. A failed
+    delete is raised before anything else."""
+
+    async def gone() -> None:
+        await box.discard()
+        if box.record is not None:
+            box.record.forget()
+
+    left: BaseException | None = None
+    try:
+        await shielded(gone())
+    except (errors.ChutesSandboxError, asyncio.CancelledError) as exc:
+        left = exc
+    if not box.gone:
+        error = _delete_failed(str(box.sandbox_id))
+        error.unchecked = unchecked
+        raise error from None
+    if left is not None:
+        raise left
+
+
+def _delete_failed(sandbox_id: str) -> CommandError:
+    return CommandError(
+        "delete_failed",
+        f"{sandbox_id} could not be deleted and may still run. Try again with: "
+        f"{COMMAND} rm {sandbox_id}",
+        retryable=True,
+        sandbox_id=sandbox_id,
+    )
+
+
+async def _undo(box: KeptSandbox, exc: BaseException, stopped: str) -> BaseException:
+    """Delete the box's sandbox after ``exc``, and answer the error to raise: ``stopped`` for a
+    cancellation."""
+    try:
+        await _discard(box)
+    except asyncio.CancelledError as cut:
+        exc = cut
+    return _stopped(box, stopped) if isinstance(exc, asyncio.CancelledError) else exc
+
+
+def _stopped(box: KeptSandbox, text: str) -> CommandError:
+    if box.create_unresolved:
+        text = f"The site did not say whether a sandbox was made. {LOOK}"
+    elif box.sandbox_id is None:
+        text = NONE_LEFT
+    return CommandError("stopped", f"Stopped. {text}")
+
+
+async def _execute(
+    box: KeptSandbox, argv: list[str], env: Mapping[str, str], timeout: int | None, say: Say
+) -> CommandResult:
+    with _later(SLOW_SECONDS, say, "Still running. The output comes when the command ends"):
+        result: CommandResult = await box.kept(box.execute(argv, env, timeout=timeout))
+    if result.exit_code in (126, 127) and len(argv) == 1 and " " in argv[0]:
+        say("The command runs without a shell. For one, write: -- sh -c '...'")
+    return result
+
+
+async def _result(box: KeptSandbox, command: str, code: int, **more: Any) -> Answer:
+    """The document of a command that has ended, and its streams."""
+    (stdout, out_cut), (stderr, err_cut) = await box.stream("stdout"), await box.stream("stderr")
+    answer = document(
+        command,
+        "command",
+        box.sandbox_id,
+        ok=code == 0,
+        exit_code=code,
+        timed_out=bool(box.last.get("timed_out")),
+        stdout=stdout.decode("utf-8", "replace"),
+        stderr=stderr.decode("utf-8", "replace"),
+        stdout_truncated=out_cut,
+        stderr_truncated=err_cut,
+        **more,
+    )
+    return Answer(answer, stdout, stderr)
+
+
+# ------------------------------------------------------------------------------ the commands
+
+
+async def run(
+    client: SandboxClient,
+    image: str,
+    command: Sequence[str],
+    *,
+    allow: Sequence[str] = (),
+    env: Mapping[str, str] | None = None,
+    workdir: str | None = None,
+    timeout: int = DEFAULT_LIFETIME,
+    tee: str | None = None,
+    upload: Iterable[tuple[Path, str]] = (),
+    download: Iterable[tuple[str, Path]] = (),
+    overwrite: bool = True,
+    say: Say = quiet,
+    made: Say = quiet,
+) -> Answer:
+    """Make a sandbox, run one command and delete the sandbox, whatever happens. The answer is
+    given, and a download written, only once the final check has passed."""
+    argv, env, uploads, downloads = list(command), dict(env or {}), list(upload), list(download)
+    for local, _ in uploads:
+        _uploadable(local)
+    for remote, local in downloads:
+        _writable(local, remote, overwrite=overwrite)
+    _guard(client, argv, env)
+    box = KeptSandbox.new(
+        client,
+        image,
+        allow=allow,
+        workdir=_directory(workdir),
+        seconds=min(timeout + RUN_MARGIN, LONGEST_SECONDS),
+        tee=requested_tee(tee),
+        say=say,
+        made=made,
+    )
+    prices = await _prices(client, box.config.tee)
+    fetched: list[tuple[str, Path, Download]] = []
+    missing: list[str] = []
+    try:
+        await _start(box, prices)
+        with contextlib.suppress(errors.ChutesRequestError, OSError):
+            box.write_record()  # for ps, and for rm after a hard kill
+        for local, remote in uploads:
+            await box.kept(box.upload(local, remote))
+        result = await _execute(box, argv, env, timeout, say)
+        answer = await _result(box, "run", result.exit_code)
+        if hint := box.network_hint(result, "--allow pypi.org"):
+            say(hint)
+        for remote, local in downloads:
+            try:
+                fetched.append((remote, local, await box.kept(box.download(remote))))
+            except errors.ChutesRequestError as exc:
+                if exc.error_code != "file_not_found":
+                    raise
+                missing.append(remote)
+    except BaseException as exc:
+        raise await _undo(box, exc, NOTHING_CHECKED) from None
+    try:
+        await _discard(box, answer)
+        await box._verdict()
+    except asyncio.CancelledError:
+        raise _stopped(box, NOTHING_CHECKED) from None
+    except errors.ChutesSandboxError as failed:
+        error = command_error(failed)
+        error.unchecked = answer
+        raise error from None
+    written = [await _write(got, remote, local) for remote, local, got in fetched]
+    if missing and answer.document["exit_code"] == 0:
+        raise CommandError(
+            "file_not_found", f"there is no {missing[0]} in the sandbox", sandbox_id=box.sandbox_id
+        )
+    view = box.final_view
+    answer.document.update(
+        verified=True,
+        tee=view.get("tee_type"),
+        cost_usd=_cost(view, prices),
+        downloaded=[str(path) for path, *_ in written],
+        missing=missing,
+    )
+    return answer
+
+
+async def create(
+    client: SandboxClient,
+    image: str,
+    *,
+    allow: Sequence[str] = (),
+    ttl: int = DEFAULT_LIFETIME,
+    tee: str | None = None,
+    say: Say = quiet,
+    made: Say = quiet,
+) -> Answer:
+    """Make a sandbox that stays until it is deleted or its time is up."""
+    Record.check_folder()
+    box = KeptSandbox.new(
+        client,
+        image,
+        allow=allow,
+        workdir=None,
+        seconds=ttl,
+        tee=requested_tee(tee),
+        say=say,
+        made=made,
+    )
+    prices = await _prices(client, box.config.tee)
+    try:
+        await _start(box, prices)
+        box.write_record()
+    except BaseException as exc:
+        raise await _undo(box, exc, NONE_LEFT) from None
+    hourly = _hourly(box.view, prices)
+    most = None if hourly is None else hourly * ttl / 3600
+    costs = "" if most is None else f" and costs at most ${_cents(most):.2f} until then"
+    say(f"It ends by itself in {span(ttl)}{costs}. Delete it with: {COMMAND} rm {box.sandbox_id}")
+    return Answer(
+        document(
+            "create",
+            "sandbox",
+            box.sandbox_id,
+            image=image,
+            tee=box.view.get("tee_type"),
+            verified=True,
+            ends_at=box.view.get("lifetime_deadline_at"),
+            hourly_usd=hourly,
+            at_most_usd=None if most is None else round(most, 4),
+        )
+    )
+
+
+def _cents(usd: float) -> float:
+    """``usd`` in whole cents, never less than it is."""
+    return math.ceil(round(usd * 100, 6)) / 100
+
+
+async def exec_(
+    client: SandboxClient,
+    sandbox_id: str,
+    command: Sequence[str],
+    *,
+    env: Mapping[str, str] | None = None,
+    workdir: str | None = None,
+    timeout: int | None = None,
+    say: Say = quiet,
+) -> Answer:
+    argv, env = list(command), dict(env or {})
+    _guard(client, argv, env)
+    box = await KeptSandbox.find(client, sandbox_id, workdir=_directory(workdir))
+    try:
+        result = await _execute(box, argv, env, timeout, say)
+        return await box.kept(_result(box, "exec", result.exit_code))
+    except asyncio.CancelledError:
+        ended = "The command may still run in the sandbox"
+        if not box.kill_failed:
+            ended = "The command was ended and the sandbox still runs"
+        raise _stopped(box, ended) from None
+
+
+async def start(
+    client: SandboxClient,
+    sandbox_id: str,
+    command: Sequence[str],
+    *,
+    env: Mapping[str, str] | None = None,
+    workdir: str | None = None,
+) -> Answer:
+    """Start a command that goes on by itself (``exec --detach``)."""
+    argv, env = list(command), dict(env or {})
+    _guard(client, argv, env)
+    box = await KeptSandbox.find(client, sandbox_id, workdir=_directory(workdir))
+    process, log = await box.kept(box.background(argv, env))
+    return Answer(document("exec", "process", sandbox_id, process=process, log=log))
+
+
+async def wait(
+    client: SandboxClient, sandbox_id: str, process_id: str, *, timeout: float = 600
+) -> Answer:
+    """The result of a command that ``start`` began, once it has ended."""
+    box = await KeptSandbox.find(client, sandbox_id)
+    code = await box.kept(box.finished(process_id, timeout))
+    if code is None:
+        again = f"{COMMAND} wait {sandbox_id} {process_id}"
+        raise CommandError(
+            "wait_timeout",
+            f"{process_id} still runs. Wait again with: {again}",
+            retryable=True,
+            sandbox_id=sandbox_id,
+            process=process_id,
+        )
+    return await box.kept(_result(box, "wait", code, process=process_id))
+
+
+# ------------------------------------------------------------------------------------- files
+
+
+def landing(local: Path, remote: str) -> Path:
+    """Where ``cp -r`` writes the sandbox's ``remote``: into an existing directory, else under the
+    name given."""
+    name = own_name(remote)
+    return local / name if name and local.is_dir() else local
+
+
+def _writable(local: Path, remote: str, *, overwrite: bool) -> None:
+    """Refuse before anything is sent what could not be written after it."""
+    target = landing(local, remote)
+    if not overwrite and os.path.lexists(target):
+        raise CommandError(
+            "destination_exists", f"{target} exists on this computer. Set overwrite to replace it"
+        )
+    there = next(path for path in (target, *target.parents) if path.exists())
+    if not os.access(there, os.W_OK):
+        raise CommandError("invalid_request", f"{there} on this computer can't be written")
+
+
+async def _write(got: Download, remote: str, local: Path) -> tuple[Path, int, int]:
+    """Write a download as ``cp -r`` does: where, how many bytes, and how many links it left
+    out."""
+    target = landing(local, remote)
+
+    def write() -> tuple[int, int]:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not got.is_directory:
+            target.write_bytes(got.data)
+            if got.executable:
+                target.chmod(target.stat().st_mode | 0o111)
+            return len(got.data), 0
+        names = safe_extract(got.data, target)
+        with tarfile.open(fileobj=io.BytesIO(got.data)) as archive:
+            links = sum(member.issym() or member.islnk() for member in archive)
+        return sum((target / name).stat().st_size for name in names), links
+
+    return target, *(await asyncio.to_thread(write))
+
+
+async def upload(client: SandboxClient, sandbox_id: str, local: Path, remote: str) -> Answer:
+    _uploadable(local)
+    box = await KeptSandbox.find(client, sandbox_id)
+    done = await box.kept(box.upload(local, remote))
+    return Answer(document("cp", "copy", sandbox_id, local_path=str(local), **done))
+
+
+async def download(
+    client: SandboxClient, sandbox_id: str, remote: str, local: Path, *, overwrite: bool = True
+) -> Answer:
+    _writable(local, remote, overwrite=overwrite)
+    box = await KeptSandbox.find(client, sandbox_id)
+    target, size, links = await _write(await box.kept(box.download(remote)), remote, local)
+    return Answer(
+        document(
+            "cp",
+            "copy",
+            sandbox_id,
+            local_path=str(target),
+            sandbox_path=remote,
+            bytes=size,
+            links_left_out=links,
+        )
+    )
+
+
+# ----------------------------------------------------------------------------- list and delete
+
+
+def _head(sandbox_id: str) -> dict[str, Any]:
+    """The first line of a sandbox's record, ``{}`` without a readable one."""
+    try:
+        lines = Record(sandbox_id).lines()
+    except errors.ChutesRequestError:
+        return {}
+    return lines[0] if lines and "failure" not in lines[0] else {}
+
+
+async def list_(client: SandboxClient, *, ended: bool = False) -> Answer:
+    """The account's sandboxes that run, with ``ended`` those of the last 25 hours. The ones of
+    hosted runs are only counted: their runs end them."""
+    views = await client.list_sandboxes()
+    prices = await _known_prices(client)
+    items, running, hourly, hosted = [], 0, [], 0
+    for view in views:
+        runs = view.get("state") not in ENDED_STATES
+        if (view.get("owner") or {}).get("kind") == "run":
+            hosted += runs
+            continue
+        if not (runs or ended):
+            continue
+        head = _head(view["id"])
+        price = _hourly(view, prices)
+        running += runs
+        if runs and price is not None:
+            hourly.append(price)
+        items.append(
+            {
+                "kind": "sandbox",
+                "id": view["id"],
+                "image": head.get("image") or (view.get("image") or {}).get("reference"),
+                "state": view.get("state"),
+                "tee": view.get("tee_type"),
+                "attestation": (view.get("attestation") or {}).get("state"),
+                "transcript": (view.get("transcript") or {}).get("state"),
+                "created_at": view.get("created_at"),
+                "ends_at": view.get("lifetime_deadline_at"),
+                "ended_at": view.get("ended_at"),
+                "hourly_usd": price,
+                "cost_usd": _cost(view, prices),
+                "made_here": bool(head.get("made_here")),
+            }
+        )
+    return Answer(
+        document(
+            "ps",
+            "sandbox_list",
+            None,
+            running=running,
+            hourly_usd=round(sum(hourly), 4) if prices else None,
+            hosted_run_sandboxes=hosted,
+            items=items,
+        )
+    )
+
+
+async def delete(client: SandboxClient, sandbox_ids: Sequence[str], *, say: Say = quiet) -> Answer:
+    """Delete the sandboxes, all at once and before anything is read, then check each one's end."""
+    boxes = [KeptSandbox.to_end(client, known_id(name)) for name in dict.fromkeys(sandbox_ids)]
+
+    async def remove(box: KeptSandbox) -> CommandError | None:
+        name = str(box.sandbox_id)
+        try:
+            if await client.delete_sandbox(name) is not None:
+                return None
+            return CommandError(
+                "sandbox_not_found", f"your account has no sandbox {name}", sandbox_id=name
+            )
+        except Exception as exc:  # noqa: BLE001 - each sandbox has its own outcome
+            if isinstance(exc, ApiError) and exc.status < 500:
+                error = command_error(exc, client)
+                error.details["sandbox_id"] = name
+                return error
+            return _delete_failed(name)
+
+    removed = await shielded(asyncio.gather(*(remove(box) for box in boxes)))
+    prices = await _known_prices(client)
+
+    async def end(box: KeptSandbox, failed: CommandError | None) -> dict[str, Any]:
+        item: dict[str, Any] = {"kind": "sandbox", "id": box.sandbox_id, "ok": failed is None}
+        if failed is not None:
+            return item | {"deleted": False, "error": failed.fields()}
+        try:
+            return item | {"deleted": True, **await _checked_end(box, prices, say)}
+        except Exception as exc:  # noqa: BLE001 - each sandbox has its own outcome
+            error = command_error(exc, client)
+            reason = error.message.removesuffix(UNCHECKED)
+            error.message = (
+                f"{box.sandbox_id} is deleted, but its check failed: {reason}{UNCHECKED}"
+            )
+            return item | {"ok": False, "deleted": True, "error": error.fields()}
+
+    items = await asyncio.gather(*map(end, boxes, removed))
+    ok = all(item["ok"] for item in items)
+    return Answer(document("rm", "sandbox_list", None, ok=ok, items=items))
+
+
+async def _checked_end(box: KeptSandbox, prices: Mapping[str, float], say: Say) -> dict[str, Any]:
+    name, known, verified = box.sandbox_id, box.read_record(), True
+    try:
+        await box._verdict()
+    except errors.ChutesSandboxError:
+        # The service runs a command only in a sandbox that has started.
+        view = box.final_view
+        if box._calls or not view or view.get("started_at") is not None:
+            raise
+        verified = False
+    if box.record is not None:
+        box.record.forget()
+    cost = _cost(box.final_view, prices)
+    if not verified:
+        say(f"Deleted {name}. No command ran in it{cost_text(cost)}")
+    elif known:
+        say(f"Deleted {name} and checked it{cost_text(cost)}")
+    else:
+        say(
+            f"Deleted {name} and checked its transcript and attestation. This computer has no "
+            "record of commands in it"
+        )
+    return {"verified": verified, "operations_checked": len(box._calls), "cost_usd": cost}
+
+
+async def evidence(
+    client: SandboxClient, sandbox_id: str, path: Path, *, say: Say = quiet
+) -> Answer:
+    """Save a deleted sandbox's evidence export, which the service builds after the delete."""
+    route = f"/v1/sandboxes/{known_id(sandbox_id)}/evidence"
+    now = asyncio.get_running_loop().time
+    ends, told = now() + EVIDENCE_SECONDS, False
+    while True:
+        try:
+            saved = await client.download_evidence(route, path)
+            break
+        except ApiError as exc:
+            if exc.error_code not in ("evidence_not_final", "evidence_building"):
+                raise
+            if not told:
+                view = await client.get_sandbox(sandbox_id)
+                if view.get("state") not in (*ENDED_STATES, "closing"):
+                    raise CommandError(
+                        "evidence_not_final",
+                        f"the sandbox still runs. Delete it first with: {COMMAND} rm {sandbox_id}",
+                        sandbox_id=sandbox_id,
+                    ) from None
+                say("Waiting for the evidence. It is ready about half a minute after the delete")
+                told = True
+            if now() >= ends:
+                raise CommandError(
+                    exc.error_code,
+                    "the evidence is not ready yet. Try again later",
+                    retryable=True,
+                    sandbox_id=sandbox_id,
+                ) from None
+            await asyncio.sleep(EVIDENCE_POLL_SECONDS)
+    return Answer(
+        document(
+            "evidence",
+            "evidence",
+            sandbox_id,
+            path=str(path),
+            bytes=saved.size,
+            sha256=saved.sha256,
+        )
+    )
