@@ -14,7 +14,9 @@ import os
 import posixpath
 import re
 import signal
+import stat
 import tempfile
+import time
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -106,9 +108,13 @@ class Record:
             ) from None
 
     def lines(self) -> list[dict[str, Any]]:
-        """The lines, ``[]`` without a file. One that can't be read is a failure."""
+        """The lines, ``[]`` without a file. One that can't be read is a failure, and so is a file
+        without any."""
         try:
-            data = self.path.read_bytes()
+            data = self._read()
+            if not data:  # another command may be about to write its first line
+                time.sleep(0.05)
+                data = self._read()
         except (FileNotFoundError, RuntimeError):  # no file, or no home folder
             return []
         except OSError:
@@ -121,7 +127,15 @@ class Record:
                 if again["session_sha256"] == lines[0].get("session_sha256"):
                     continue
             lines.append(line or self._unreadable())
-        return lines
+        return lines or [self._unreadable()]
+
+    def _read(self) -> bytes:
+        # O_NONBLOCK: opening a pipe of this name returns, and the check below refuses it.
+        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+        with open(os.open(self.path, flags), "rb") as file:
+            if not stat.S_ISREG(os.fstat(file.fileno()).st_mode):
+                raise OSError(f"{self.path} is not a file")
+            return file.read()
 
     def _unreadable(self) -> dict[str, Any]:
         return {"failure": [RECORD_UNREADABLE, unreadable(self.sandbox_id)]}

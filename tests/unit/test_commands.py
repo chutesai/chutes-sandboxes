@@ -225,10 +225,28 @@ async def test_a_line_that_cannot_be_read_is_a_failure(damage) -> None:
     assert record.lines()[0]["failure"][0] == "record_unreadable"
 
 
-async def test_a_record_that_cannot_be_opened_is_a_failure() -> None:
+@pytest.mark.parametrize("what", ["a directory", "a pipe", "a link", "an empty file"])
+async def test_what_is_no_record_is_a_failure(what) -> None:
+    path = Record("sandbox-1").path
+    path.parent.mkdir(parents=True)
+    if what == "a directory":
+        path.mkdir()
+    elif what == "a pipe":
+        os.mkfifo(path)
+    elif what == "a link":
+        path.symlink_to("nowhere")
+    else:
+        path.touch()
+    (line,) = Record("sandbox-1").lines()
+    assert line["failure"][0] == "record_unreadable"
+
+
+async def test_a_record_that_another_command_begins_is_waited_for(monkeypatch) -> None:
     record = Record("sandbox-1")
-    record.path.mkdir(parents=True)
-    assert record.lines()[0]["failure"][0] == "record_unreadable"
+    record.path.parent.mkdir(parents=True)
+    record.path.touch()
+    monkeypatch.setattr("time.sleep", lambda _: record.begin(FIRST))
+    assert record.lines() == [{"schema": "chutes.sandbox-record.v1", **FIRST}]
 
 
 async def test_two_first_lines_of_one_session_are_one() -> None:
