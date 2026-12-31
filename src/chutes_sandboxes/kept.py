@@ -206,6 +206,7 @@ class KeptSandbox(_Lifecycle):
     _waiting: asyncio.TimerHandle | None = None
     _lost = ""
     kill_failed = False
+    preparing = False  # the sandbox of a run whose command has not been sent yet
 
     @classmethod
     def _of(cls, client: SandboxClient, **config: Any) -> Self:
@@ -237,7 +238,7 @@ class KeptSandbox(_Lifecycle):
             lifetime_seconds=seconds,
             tee=tee,
         )
-        box.workdir, box.say, box._made = workdir, say, made
+        box.workdir, box.say, box._made, box.preparing = workdir, say, made, True
         return box
 
     @classmethod
@@ -403,6 +404,14 @@ class KeptSandbox(_Lifecycle):
             )
         code = "transport_error"
         reason = f"status {exc.status}" if isinstance(exc, ApiError) else str(exc)
+        if self.preparing:
+            return ChutesPlatformFault(
+                code,
+                f"the sandbox could not be prepared ({reason}), and the command did not run. Try "
+                "again",
+                sandbox_id=self.sandbox_id,
+                request_id=request_id,
+            )
         text = f"the command lost its connection ({reason}), so its result is not known"
         if self._made is None:
             text += " and this sandbox's results can't be checked. Delete it and create another"

@@ -415,6 +415,30 @@ async def test_a_lost_connection_is_12_before_the_command_and_10_after(api, chut
     assert _one(chutes_env).state == "closed"
 
 
+@pytest.mark.parametrize(
+    ("option", "route", "step"),
+    [
+        ("workdir", EXEC, "lost"),
+        ("workdir", EXEC, "unreadable:429:json"),
+        ("upload", EXEC, "lost"),
+        ("upload", ("GET", "/v1/sandboxes/{id}/stat"), "502:edge_upstream_timeout"),
+        ("upload", ("PUT", "/v1/sandboxes/{id}/tar"), "lost"),
+    ],
+)
+async def test_a_connection_lost_before_the_command_can_be_tried_again(
+    api, chutes_env, tmp_path, option, route, step
+) -> None:
+    (tmp_path / "in").write_text("x")
+    given = {"workdir": "/work", "upload": [(tmp_path / "in", "/in/in")]}[option]
+    chutes_env.faults.sequence[route] = [step] * 20
+    error = await _refused(commands.run(api, IMAGE, ["echo", "mine"], **{option: given}))
+    assert (error.code, error.exit_code, error.retryable) == ("transport_error", 12, True)
+    assert error.message.startswith("the sandbox could not be prepared (")
+    assert error.message.endswith("), and the command did not run. Try again")
+    assert _one(chutes_env).state == "closed"
+    assert b"mine" not in b"".join(request["body"] for request in chutes_env.calls(*EXEC))
+
+
 @pytest.mark.parametrize("command", ["run", "create"])
 @pytest.mark.parametrize("then", ["connect", "429:rate_limited"])
 async def test_a_create_with_an_unknown_outcome_is_not_tried_again(

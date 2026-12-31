@@ -423,6 +423,7 @@ def _stopped(box: KeptSandbox, text: str) -> CommandError:
 async def _execute(
     box: KeptSandbox, argv: list[str], env: Mapping[str, str], timeout: int | None, say: Say
 ) -> CommandResult:
+    box.preparing = False
     with _later(SLOW_SECONDS, say, "Still running. The output comes when the command ends"):
         result: CommandResult = await box.kept(box.execute(argv, env, timeout=timeout))
     if result.exit_code in (126, 127) and len(argv) == 1 and " " in argv[0]:
