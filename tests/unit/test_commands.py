@@ -895,6 +895,7 @@ async def test_a_cancelled_exec_ends_its_command_and_says_so(api, chutes_env) ->
             error.message
             == f"Stopped. {ended if kills else 'The command may still run in the sandbox'}"
         )
+        assert error.details == {"sandbox_id": name}
     assert _one(chutes_env).state == "running"
     assert len(_record(name)) == 1  # neither gave a result
 
@@ -991,6 +992,14 @@ async def test_a_lost_connection_while_waiting_leaves_the_sandbox_usable(quick, 
     assert (await commands.wait(quick, name, begun)).document["exit_code"] == 0
     for process, number in (("proc-none", 5), ("../exec/x", 2)):
         assert (await _refused(commands.wait(quick, name, process))).exit_code == number
+
+
+async def test_a_refusal_names_the_sandbox_it_is_about(api) -> None:
+    name = await _new(api)
+    error = await _refused(commands.wait(api, name, "proc-none"))
+    assert (error.exit_code, error.details) == (5, {"sandbox_id": name})
+    error = await _refused(commands.exec_(api, "sbx-9999-000000", ["true"]))
+    assert (error.exit_code, error.details) == (5, {"sandbox_id": "sbx-9999-000000"})
 
 
 # --------------------------------------------------------------------------------------- files
@@ -1414,6 +1423,9 @@ async def test_the_evidence_is_asked_for_until_it_is_ready(
     assert error.message == (
         f"the sandbox still runs. Delete it first with: chutes-sandboxes rm {name}"
     )
+    answers.append(_not_final(404, "sandbox_not_found"))
+    error = await _refused(commands.evidence(api, name, target))
+    assert (error.exit_code, error.details) == (5, {"sandbox_id": name})
     await commands.delete(api, [name])
     answers += [_not_final(), _not_final(), httpx.Response(200, content=b"export")]
     document = (await commands.evidence(api, name, target, say=said.append)).document

@@ -32,6 +32,7 @@ from chutes_sandboxes.client import (
     SHARED_VM,
     ApiError,
     SandboxClient,
+    SavedExport,
     TransportFailure,
     requested_tee,
 )
@@ -186,6 +187,22 @@ def command_error(exc: BaseException, client: SandboxClient | None = None) -> Co
     if isinstance(exc, ValueError | OSError):
         return CommandError("invalid_request", str(exc))
     return CommandError("unexpected_error", f"{type(exc).__name__}: {exc}")
+
+
+@contextlib.contextmanager
+def _about(client: SandboxClient, sandbox_id: str) -> Iterator[None]:
+    """The API's refusals in the block name the sandbox."""
+    try:
+        yield
+    except (ApiError, TransportFailure) as exc:
+        error = command_error(exc, client)
+        error.details["sandbox_id"] = sandbox_id
+        raise error from exc
+
+
+async def _found(client: SandboxClient, sandbox_id: str, workdir: str | None = None) -> KeptSandbox:
+    with _about(client, sandbox_id):
+        return await KeptSandbox.find(client, sandbox_id, workdir=workdir)
 
 
 @contextlib.asynccontextmanager
@@ -422,7 +439,7 @@ def _stopped(box: KeptSandbox, text: str) -> CommandError:
         text = f"The site did not say whether a sandbox was made. {LOOK}"
     elif box.sandbox_id is None:
         text = NONE_LEFT
-    return CommandError("stopped", f"Stopped. {text}")
+    return CommandError("stopped", f"Stopped. {text}", sandbox_id=box.sandbox_id)
 
 
 async def _execute(
@@ -609,7 +626,7 @@ async def exec_(
 ) -> Answer:
     argv, env = list(command), dict(env or {})
     _guard(client, argv, env)
-    box = await KeptSandbox.find(client, sandbox_id, workdir=_directory(workdir))
+    box = await _found(client, sandbox_id, _directory(workdir))
     try:
         result = await _execute(box, argv, env, timeout, say)
         return await box.kept(_result(box, "exec", result.exit_code))
@@ -631,7 +648,7 @@ async def start(
     """Start a command that goes on by itself (``exec --detach``)."""
     argv, env = list(command), dict(env or {})
     _guard(client, argv, env)
-    box = await KeptSandbox.find(client, sandbox_id, workdir=_directory(workdir))
+    box = await _found(client, sandbox_id, _directory(workdir))
     process, log = await box.kept(box.background(argv, env))
     return Answer(document("exec", "process", sandbox_id, process=process, log=log))
 
@@ -640,9 +657,10 @@ async def wait(
     client: SandboxClient, sandbox_id: str, process_id: str, *, timeout: float = 600
 ) -> Answer:
     """The result of a command that ``start`` began, once it has ended."""
-    box = await KeptSandbox.find(client, sandbox_id)
+    box = await _found(client, sandbox_id)
     try:
-        code = await box.kept(box.finished(process_id, timeout))
+        with _about(client, sandbox_id):
+            code = await box.kept(box.finished(process_id, timeout))
     except TimeoutError as over:
         again = f"{COMMAND} wait {sandbox_id} {process_id}"
         raise CommandError(
@@ -701,7 +719,7 @@ async def _write(got: Download, remote: str, local: Path) -> tuple[Path, int, in
 
 async def upload(client: SandboxClient, sandbox_id: str, local: Path, remote: str) -> Answer:
     _uploadable(local)
-    box = await KeptSandbox.find(client, sandbox_id)
+    box = await _found(client, sandbox_id)
     done = await box.kept(box.upload(local, remote))
     return Answer(document("cp", "copy", sandbox_id, local_path=str(local), **done))
 
@@ -710,7 +728,7 @@ async def download(
     client: SandboxClient, sandbox_id: str, remote: str, local: Path, *, overwrite: bool = True
 ) -> Answer:
     _writable(local, remote, overwrite=overwrite)
-    box = await KeptSandbox.find(client, sandbox_id)
+    box = await _found(client, sandbox_id)
     target, size, links = await _write(await box.kept(box.download(remote)), remote, local)
     return Answer(
         document(
@@ -855,13 +873,27 @@ async def evidence(
     client: SandboxClient, sandbox_id: str, path: Path, *, say: Say = quiet
 ) -> Answer:
     """Save a deleted sandbox's evidence export, which the service builds after the delete."""
-    route = f"/v1/sandboxes/{known_id(sandbox_id)}/evidence"
+    with _about(client, known_id(sandbox_id)):
+        saved = await _export(client, sandbox_id, path, say)
+    return Answer(
+        document(
+            "evidence",
+            "evidence",
+            sandbox_id,
+            path=str(path),
+            bytes=saved.size,
+            sha256=saved.sha256,
+        )
+    )
+
+
+async def _export(client: SandboxClient, sandbox_id: str, path: Path, say: Say) -> SavedExport:
+    route = f"/v1/sandboxes/{sandbox_id}/evidence"
     now = asyncio.get_running_loop().time
     ends, told = now() + EVIDENCE_SECONDS, False
     while True:
         try:
-            saved = await client.download_evidence(route, path)
-            break
+            return await client.download_evidence(route, path)
         except ApiError as exc:
             if exc.error_code not in ("evidence_not_final", "evidence_building"):
                 raise
@@ -883,13 +915,3 @@ async def evidence(
                     sandbox_id=sandbox_id,
                 ) from None
             await asyncio.sleep(EVIDENCE_POLL_SECONDS)
-    return Answer(
-        document(
-            "evidence",
-            "evidence",
-            sandbox_id,
-            path=str(path),
-            bytes=saved.size,
-            sha256=saved.sha256,
-        )
-    )
