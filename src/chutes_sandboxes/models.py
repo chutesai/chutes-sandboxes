@@ -69,7 +69,6 @@ from chutes_sandboxes.credentials import (
     HOLDER,
     SITE_API_URL,
     URL_ENV,
-    BearerUnavailable,
     default_address,
     environ_bearer,
     no_key,
@@ -607,7 +606,7 @@ def main(argv: list[str] | None = None) -> int:
                 models_e2ee.prepare_save_dir(args.save)
             return asyncio.run(run_e2ee_check(args, environ, key, dependencies))
         lines = asyncio.run(run_check(args, environ))
-    except (BearerUnavailable, ValueError, models_e2ee.E2EECheckError) as exc:
+    except (ValueError, models_e2ee.E2EECheckError) as exc:
         print(f"{PROG}: {exc}", file=sys.stderr, flush=True)
         return 2
     return 1 if any(line.outcome == FAIL for line in lines) else 0

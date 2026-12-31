@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from chutes_sandboxes import Sandbox, credentials, hints
+from chutes_sandboxes import Sandbox, batch, credentials, hints, openshell
 from chutes_sandboxes.client import ApiError, SandboxClient
 from chutes_sandboxes.credentials import (
     HOLDER,
@@ -309,6 +309,16 @@ def test_another_sites_credential_is_refused_without_an_address(unset, monkeypat
     with pytest.raises(ChutesRequestError, match="or pass token=$"):
         Sandbox(IMAGE, token="")
     assert unset.requests == []
+
+
+@pytest.mark.parametrize(
+    ("main", "line", "code"),
+    [(batch.main, ["status", "b1"], 1), (openshell.main, ["show", "--sandbox", "sbx-12345678"], 2)],
+)
+def test_a_command_without_a_key_says_so_in_one_line(unset, capsys, main, line, code) -> None:
+    assert main(line) == code
+    err = capsys.readouterr().err
+    assert err.count("\n") == 1 and "no key for sandboxes on this computer. Run chutes-" in err
 
 
 def test_an_environment_of_ones_own_gives_neither_address_nor_key(unset) -> None:

@@ -35,7 +35,6 @@ from chutes_sandboxes.client import (
     TransportFailure,
     UploadInterrupted,
 )
-from chutes_sandboxes.credentials import BearerUnavailable
 
 PROG = "python -m chutes_sandboxes.images"
 # Where the archive's format and the ways to write one are described.
@@ -145,7 +144,7 @@ def main(argv: list[str] | None = None) -> int:
         _say(f"refused: {exc.error_code}" + (f": {exc.message}" if exc.message else ""))
     except (TransportFailure, TimeoutError, OSError) as exc:
         _say(f"failed: {exc}")
-    except (BearerUnavailable, ValueError) as exc:
+    except ValueError as exc:
         _say(f"{PROG}: {exc}")
         return 2
     return 1

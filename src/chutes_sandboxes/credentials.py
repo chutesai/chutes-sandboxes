@@ -72,9 +72,10 @@ class SecretEnvRefused(Exception):
         self.holders = tuple(holders)
 
 
-class BearerUnavailable(Exception):
+class BearerUnavailable(ValueError):
     """No bearer: neither the holder, ``CHUTES_SANDBOX_TOKEN`` nor ``CHUTES_VMS_API_KEY`` is set and
-    no saved key can be used, or the bearer is malformed."""
+    no saved key can be used, or the bearer is malformed or another site's. A ``ValueError``, as the
+    missing address is, so that every command prints it as one line."""
 
 
 class _Secret:
