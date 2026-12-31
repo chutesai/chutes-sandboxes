@@ -183,8 +183,8 @@ def test_an_attested_model_passes_every_step_in_order(env, capsys, route) -> Non
         "attested",
     ]
     assert lines[0] == (
-        "listing: skipped: CHUTES_SANDBOX_URL and a bearer (CHUTES_SANDBOX_TOKEN or "
-        "CHUTES_VMS_API_KEY) are not set, so the site's list was not read"
+        "listing: skipped: no key for sandboxes on this computer. Run chutes-sandboxes login, or "
+        "set CHUTES_SANDBOX_TOKEN to a token from https://vms.chutes.ai/sandboxes/token/"
     )
     assert lines[1] == (
         f"model: ok: {MODEL} is chute {CHUTE} (confidential_compute true, root {ROOT!r}, context "

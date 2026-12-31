@@ -79,6 +79,7 @@ from typing import Any
 import httpx
 
 from chutes_sandboxes.client import default_transport
+from chutes_sandboxes.credentials import SITE_API_URL, URL_ENV, no_key
 from chutes_sandboxes.e2ee import E2EE_EXTRA, E2EEError, nras
 from chutes_sandboxes.e2ee.checks import (
     INSTANCE_CHECKS,
@@ -665,11 +666,10 @@ def dry_run_lines(options: Options, site: str | None) -> list[str]:
         "dry-run: nothing is sent, no file is written and the key file is not read",
         "step 0 listing: "
         + (
-            f"GET {site}/v1/models (CHUTES_SANDBOX_TOKEN or CHUTES_VMS_API_KEY): the site lists "
-            "the model"
+            f"GET {site}/v1/models (CHUTES_SANDBOX_TOKEN, CHUTES_VMS_API_KEY or your saved key): "
+            "the site lists the model"
             if site
-            else "skipped (CHUTES_SANDBOX_URL and a bearer, CHUTES_SANDBOX_TOKEN or "
-            "CHUTES_VMS_API_KEY, are not both set)"
+            else f"skipped ({no_key(os.environ.get(URL_ENV) or SITE_API_URL)})"
         ),
         f"step 1 model: GET {options.api_base}/models (no key): the model's chute_id and "
         "confidential_compute (a model that is not a Chutes TEE model stops here)",
