@@ -405,14 +405,14 @@ The [README](../README.md) has a whole run with it, and a sandbox without an age
   fails. The start counts in verifiers' setup limit (`timeout.setup`), and so do the boot of a new
   machine, that wait and the first import of an image.
 - **Harnesses with a live process.** Claude Code, Codex and the other harnesses that verifiers talks
-  to over standard input and output run as a background process of the sandbox. Each
-  write to it and each read of its output is a recorded command. While it is quiet, the reads are
-  about 12 an hour. `terminate` stops the process tree at once, as `kill` does.
+  to over standard input and output run as a background process of the sandbox. Each write to it and
+  each read of its output is a recorded command. While it is quiet, the reads are about 12 an hour.
+  `terminate` stops the process tree at once, as `kill` does.
 - **Other settings.** `image`, `workdir` (the task's, else `/app`), `build_ref`, `lifetime_seconds`
   (60 to 86400, 7200 by default), `tee`, `boundary`, `trust_domain`, `slot_class`, `api_url` and
   `ca_bundle`. verifiers refuses a name it does not know.
-- **Refused:** a GPU, `agent_user`, Compose, tool servers in a sandbox of their own and memory
-  snapshots.
+- **Refused:** a GPU, a `block` list, `agent_user`, Compose, tool servers in a sandbox of their own
+  and memory snapshots.
 - `ChutesBackend` is unit-tested and not tested live.
 
 ### verifiers 0.4.0

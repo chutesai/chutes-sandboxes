@@ -234,9 +234,9 @@ vf-run reverse-text -n 2 -c 16 -m <model> @ chutes.toml
 ```
 
 An account runs up to 16 sandboxes at a time, and verifiers starts 128 episodes at once without
-`-c 16`. verifiers' tunnel and its default model endpoint need a Prime Intellect key. To use a
-Chutes model and a public https host of your own in front of port 8000 instead, set
-`host_routes = ["evals.example.com"]` and add:
+`-c 16`. verifiers' tunnel and its default model endpoint need a Prime Intellect key in
+`PRIME_API_KEY`. To use a Chutes model and a public https host of your own in front of port 8000
+instead, set `host_routes = ["evals.example.com"]` and add:
 
 ```toml
 [env.interception]
