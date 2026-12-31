@@ -13,6 +13,7 @@ policy/gpu_claims_v4.json, spdm.py, chain.py, topology.py, and environment.py's 
     chutes-api's GPU appraisal, nv-attest/chutes_nvattest/, copied with the package name changed.
 src/chutes_sandboxes/contracts/edge-retry-routes.json, tests/fixtures/api/
     chutes-api's sandbox API contract (api/sandbox/contract/) and its runner build record vectors.
+    docs/openapi.json is generated from that contract.
 tests/fixtures/billing/, tests/fixtures/reference_normalisation.json
     chutes-api's billing vectors and image reference normalisation cases.
 

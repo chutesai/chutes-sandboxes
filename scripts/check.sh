@@ -2,11 +2,14 @@
 # chutes-sandboxes local checks. Prints each command with its exit code and exits
 # non-zero when any check fails. Usage:
 #   scripts/check.sh [--sek8s <sek8s checkout>] [--chutes-api <chutes-api checkout>]
+#     [--site <checkout of the site's backend>]
 # With --sek8s, the byte copies of the sandbox runtime's shared module and fixtures are compared
 # and a missing or differing copy FAILS, and the seed-run fixtures (tests/fixtures/seed_runs/,
 # signed oracle runs from the runtime's scenario builder) are regenerated and compared, and the
 # runner TD's no-core-dump controls are required in the runtime's measured guest image recipe
 # (tools/check_runner_td_no_core.py). Without it, all three are reported as not run.
+# docs/openapi.json is compared with its sources, with --chutes-api and --site also with the limits
+# and error codes that the API and the site have.
 # The runner corpus (the runtime's goldens, mutations, intake lines and release vectors) always
 # runs against this package's copy of the shared module.
 # The offline verifier's TEE tests (client 0.3.9: tests/unit/test_verify_trust.py,
@@ -32,11 +35,13 @@ export PYTHONDONTWRITEBYTECODE=1
 
 SEK8S=""
 CHUTES_API=""
+SITE=""
 VERIFY_OVERLAY=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --sek8s) SEK8S="$2"; shift 2 ;;
     --chutes-api) CHUTES_API="$2"; shift 2 ;;
+    --site) SITE="$2"; shift 2 ;;
     --verify-overlay) VERIFY_OVERLAY="$2"; shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
@@ -64,6 +69,10 @@ run "ruff format" "${HARBOR[@]}" ruff format --check .
 run "mypy src" "${HARBOR[@]}" mypy
 run "result fixtures" "${HARBOR[@]}" python tools/make_result_fixtures.py --check
 run "hosted-plan fixture" "${HARBOR[@]}" python tools/make_hosted_plans_fixture.py --check
+run "public API description" "${HARBOR[@]}" python tools/public_openapi.py --check \
+  ${SITE:+--site "$SITE"} ${CHUTES_API:+--chutes-api "$CHUTES_API"}
+run "public API description is OpenAPI 3.1" \
+  uvx --from openapi-spec-validator==0.9.0 openapi-spec-validator docs/openapi.json
 if [ -f tools/check_repo.py ]; then
   run "repository checks" "${HARBOR[@]}" python tools/check_repo.py
 fi

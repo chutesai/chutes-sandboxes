@@ -1,0 +1,1151 @@
+# The words of docs/openapi.json, and what the site does in front of the sandbox API.
+# tools/public_openapi.py reads this file; its docstring says how.
+
+[info]
+title = "Chutes sandbox API"
+description = '''
+Run a container image in an attested confidential VM, and run benchmarks on such VMs. The Python client [chutes-sandboxes](https://github.com/chutesai/chutes-sandboxes) makes these calls and checks the attestation and the signed records on your machine.
+
+## Credentials
+
+Send `Authorization: Bearer <credential>` with one of two credentials:
+
+- a personal sandbox token (`vsbx1.…`) from https://vms.chutes.ai/sandboxes/token/, valid for 30 days
+- a vms API key (`cvk_…`) with the `sandbox` scope from https://vms.chutes.ai/account/, valid for up to 90 days. A key starts hosted runs on Chutes models only if you allowed them when you made it.
+
+Paths under `/public/` take no credential. Call the API from a program: a POST, PUT or DELETE with a browser's `Origin`, `Cookie` or `Sec-Fetch-Site` header gets 403.
+
+## Errors
+
+A refusal is an `Error` object. `x-error-codes` on its schema lists the codes. Codes can be added, so decide by the HTTP status when you meet one you do not know.
+
+Some answers can come without that object: a 403 to a POST, PUT or DELETE without one of the two credentials, a 413 to a body over 30 MiB, and a 403, 502 or 504 from the site's edge.
+
+## Sending a request again
+
+`retryable: true` means the same request can be sent again, after `Retry-After` seconds when the answer has that header. Keep its `Idempotency-Key` or `exec_id`: if the first request got through, you get its sandbox, run or command and no second one.
+
+## Limits
+
+- A request body holds at most 30 MiB (31,457,280 bytes).
+- An account sends 600 requests a minute with sandbox tokens and 600 with API keys. Of these, 60 can start hosted runs, 30 can import images, 30 can read a sandbox's evidence and 10 can create or estimate batches.
+- An address sends 600 requests a minute to share links.
+- An account has at most 16 live sandboxes and 4 Shared VMs. Those of hosted runs do not count.
+- A sandbox lives at most 24 hours.
+'''
+
+[servers]
+"https://vms.chutes.ai/api/sandbox" = "vms.chutes.ai"
+
+[docs]
+description = "Sandbox docs"
+url = "https://vms.chutes.ai/sandboxes/docs/"
+
+[security.sandboxToken]
+bearerFormat = "vsbx1"
+description = "A personal sandbox token."
+
+[security.apiKey]
+bearerFormat = "cvk_"
+description = "A vms API key with the `sandbox` scope."
+
+[tags]
+Sandboxes = "Create, read and delete sandboxes."
+"Commands and files" = "Run commands in a sandbox and move files."
+Evidence = "What the sandbox's VM signed and what was checked."
+Images = "Bring your own image."
+"Trust domains" = "Sandboxes that may share VMs with each other."
+OpenShell = "Sandboxes that run under NVIDIA's OpenShell."
+Catalog = "Benchmark sets, models and pinned releases."
+"Hosted runs" = "Benchmark runs whose agent loop runs in an attested VM."
+Batches = "A whole benchmark set, or part of one, as several hosted runs."
+Account = "Your access and use."
+"Share links" = "Runs and batches by their link, without a credential."
+
+# --- what a caller of the site never gets ------------------------------------------------------
+
+[hidden]
+# The hosted runner's own routes, and the site's renewal of a billing credential.
+operations = [
+  "POST /internal/v1/runner/claim",
+  "POST /internal/v1/runner/heartbeat",
+  "PUT /internal/v1/runs/{run_id}/bodies/{kind}/{sha256}",
+  "GET /internal/v1/runs/{run_id}/credential",
+  "POST /internal/v1/runs/{run_id}/finish",
+  "GET /internal/v1/runs/{run_id}/qa/files/{sha256}",
+  "PUT /internal/v1/runs/{run_id}/renewal-key",
+  "PUT /internal/v1/runs/{run_id}/trials/{trial_id}",
+  "POST /internal/v1/runs/{run_id}/trials/{trial_id}/result",
+  "PUT /v1/accounts/{account}/chutes-credential",
+]
+# Fields that only the runner sends, and the credential that the site adds.
+fields = [
+  "CreateSandboxRequest.run",
+  "CreateSandboxRequest.agent_mode",
+  "CreateRunRequest.model_credential",
+  "BatchRunSettings.model_credential",
+]
+# "<operation> <parameter>": set by the site, for the operator, or for the runner.
+parameters = [
+  "POST /v1/batches X-Chutes-Sandbox-Account-Class",
+  "GET /v1/usage account",
+  "DELETE /v1/sandboxes/{id}/processes/{process_id} Idempotency-Key",
+  "GET /v1/sandboxes/{id}/files Idempotency-Key",
+  "PUT /v1/sandboxes/{id}/files Idempotency-Key",
+  "GET /v1/sandboxes/{id}/stat Idempotency-Key",
+  "GET /v1/sandboxes/{id}/tar Idempotency-Key",
+  "PUT /v1/sandboxes/{id}/tar Idempotency-Key",
+]
+codes = ["chutes_account_invalid", "renewal_key_unknown", "retry_not_allowed"]
+
+# --- the site ------------------------------------------------------------------------------------
+
+# Codes the site answers itself, before the request reaches the sandbox API.
+[site.codes]
+token_revoked = [401, "This sandbox token was revoked. Make a new one."]
+key_invalid = [401, "This API key is not valid."]
+key_expired = [401, "This API key has expired. Make a new one."]
+key_revoked = [401, "This API key was revoked. Make a new one."]
+key_scope_missing = [403, "This API key does not have the `sandbox` scope."]
+key_account_not_admitted = [403, "The key's account has no access to this site."]
+chutes_billing_not_granted = [403, "This API key may not start hosted runs on Chutes models. Make a key that allows them."]
+api_key_rate_limited = [429, "The account sent more than 600 requests in a minute with API keys."]
+account_sandbox_cap = [429, "The account has its 16 live sandboxes or its 4 Shared VMs. End one first."]
+edge_upstream_unavailable = [502, "The sandbox API could not be reached. `retryable` is true for a GET."]
+chutes_balance_unavailable = [503, "Your Chutes balance could not be read, so nothing was started."]
+edge_api_not_open = [503, "The site cannot take this request now, and nothing was started."]
+edge_upstream_timeout = [504, "The sandbox API did not answer in time. `retryable` is true for a GET."]
+
+# What the text above says of the site, as its backend has it.
+[site.constants]
+"compute_sandbox.TOKEN_SECONDS" = 2592000
+"compute_sandbox.CAP_DEFAULTS" = { LIVE_CAP_SETTING = 16, MEMBERS_CAP_SETTING = 4 }
+"compute_sandbox.CAP_CODE" = "account_sandbox_cap"
+"compute_sandbox.TOKEN_REVOKED_CODE" = "token_revoked"
+"compute_sandbox.PROXY_PREFIX" = "/api/sandbox/v1/"
+"compute_sandbox_billing.KEY_NOT_ALLOWED_CODE" = "chutes_billing_not_granted"
+"compute_sandbox_public.PREFIX" = "/api/sandbox/public"
+"compute_sandbox_public.RATE_PER_MINUTE" = 600
+"compute_sandbox_public.EXPORTS_PER_WINDOW" = 6
+"compute_sandbox_public.EXPORTS_WINDOW_SECONDS" = 600
+"compute_billing_accounts.SANDBOX_TOKEN_PER_MINUTE" = 600
+"compute_funds.REQUIRED" = "chutes_balance_required"
+"compute_funds.UNAVAILABLE" = "chutes_balance_unavailable"
+"api_keys.PER_MINUTE" = 600
+"api_keys.MAX_DAYS" = 90
+"download_limits.ACCOUNT_AT_ONCE" = 4
+
+# What it says of the API.
+[api.constants]
+"image_jobs.MAX_ACTIVE_JOBS" = 2
+"image_jobs.MAX_PRIVATE_IMAGES" = 20
+"operations.INLINE_LIMIT" = 16777216
+"operations.MAX_IN_FLIGHT" = 16
+"operations.STORED_LIMIT" = 67108864
+"schemas_api.MAX_ENV" = 256
+"schemas_api.MAX_ENV_VALUE_BYTES" = 32768
+"schemas_api.MAX_ENV_TOTAL_BYTES" = 262144
+"schemas_api.MAX_ARGV_BYTES" = 1048576
+
+[api.constants."settings.RATE_LIMITS"]
+"'runs'" = [60, 16]
+"'imports'" = [30, 10]
+"'exports'" = [30, 10]
+"'batches'" = [10, 5]
+
+# --- codes ---------------------------------------------------------------------------------------
+
+[codes]
+invalid_request = "The request does not match this description. `details` names the field and the reason."
+chutes_credential_required = "The batch bills a Chutes account and waits for a sign-in. Open it on the site and resume it there."
+billing_needs_spec_v5 = "The run cannot name the Chutes account it bills. Choose an OpenRouter model."
+image_not_allowed = "The image is not one of the shared images, your own images or the listed builds."
+image_build_required = "The task's image has not been built here."
+egress_policy_invalid = "The egress plan is not valid, or a hosted run asks for hosts outside its set's allowlist. `details` has the reason and the path."
+task_not_listed = "The set or the task is not in the task list."
+tee_not_offered = "This TEE is not offered."
+boundary_not_offered = "Shared VMs are not offered on this TEE."
+boundary_refused = "The boundary fields do not fit together. `details` has the reason and the field."
+runtime_not_offered = "gVisor is not offered on this trust domain's TEE."
+openshell_policy_invalid = "The OpenShell policy or a provider profile is not valid. `details` has the reason and the path."
+openshell_outside_fence = "The OpenShell policy reaches a host outside the sandbox's egress. `details` names it."
+variant_isolated_only = "An OpenShell sandbox needs an Isolated VM."
+variant_not_offered = "OpenShell sandboxes are not offered on this TEE."
+credential_release_refused = "The VM refused the sealed credential. `details` has the reason."
+unauthorized = "The credential is missing or wrong."
+credential_expired = "Your Chutes sign-in has expired. Sign in on the site again."
+chutes_balance_required = "Your Chutes balance is too low. Add credits."
+forbidden = "This account or credential may not do this."
+chutes_scope_required = "Hosted runs on Chutes models need your permission once. Start one on the site and allow it."
+run_owned_sandbox = "This sandbox belongs to a hosted run. You can read it and not operate it."
+sandbox_not_found = "There is no such sandbox in your account."
+run_not_found = "There is no such run in your account."
+trial_not_found = "There is no such trial in your account."
+trust_domain_not_found = "There is no such trust domain in your account."
+batch_not_found = "There is no such batch in your account."
+file_not_found = "There is no such file in the sandbox."
+process_not_found = "There is no such command or process in the sandbox."
+output_not_found = "No output with this sha256 is stored."
+not_found = "There is no such path, image, upload or import job."
+method_not_allowed = "This path does not take this method."
+sandbox_not_running = "The sandbox has not started yet or has ended."
+idempotency_key_reused = "This `Idempotency-Key` was used for a different request."
+exec_id_reused = "This `exec_id` was used for a different command."
+egress_transition_refused = "The egress plan does not go from its current phase to this one."
+egress_revision_conflict = "`if_revision` is not the current revision."
+transcript_full = "The sandbox's signed record is full, so the command did not run. Use a new sandbox."
+openshell_revision_conflict = "`if_revision` is not the current revision, or another revision is being loaded."
+runner_busy = "Every runner is busy. Send the request again later, or create a batch, which waits."
+trust_domain_closed = "The trust domain is closed or has expired. Create it again."
+trust_domain_exists = "A trust domain with this name is open with other settings."
+evidence_not_final = "The sandbox has not ended yet. Its evidence exists once it is `closed` or `failed`."
+catalog_changed = "The task list has changed. `details` has the sequence and sha256 to send."
+confirmation_required = "A batch of this size needs `confirm`. `details` has a fresh estimate."
+account_limit = "The account has its 2 unfinished batches, or its batch time for 30 days is used up."
+batch_conflict = "The batch's state does not allow this. `details` has the state."
+payload_too_large = "The body is over 30 MiB, or a file or directory to download is over 64 MiB."
+agent_mode_scope = "`agent_mode` does not fit the rest of the request. `details` has the field and the reason."
+sandbox_quota_exceeded = "All sandboxes are in use, or the account has its 2 running imports or its 20 images."
+trust_domain_full = "The trust domain has its most VMs, and none has a free slot of this class."
+too_many_operations = "The sandbox has 16 requests in progress or 32 background processes."
+rate_limited = "Too many requests. Wait `Retry-After` seconds."
+transcript_unavailable = "What the sandbox did could not be confirmed. The command may have run."
+image_pull_failed = "The image could not be loaded or checked."
+attestation_failed = "A check of the VM failed. Nothing ran in the sandbox."
+start_timeout = "The sandbox did not start in time."
+sandbox_start_failed = "The sandbox could not start."
+capacity_unavailable = "No VM is free now. Send the request again with the same `Idempotency-Key` after `Retry-After` seconds."
+openshell_unavailable = "OpenShell is not running in the sandbox, or did not load the policy in time."
+runner_unavailable = "Hosted runs cannot start now."
+model_provider_unavailable = "The model provider could not be reached."
+qa_pack_unavailable = "This question set cannot run now."
+model_attestation_unavailable = "Attested runs on this model cannot start now."
+model_budget_unavailable = "Today's model budget is used up."
+catalog_unsigned = "The signed task list has expired. New hosted runs wait for the next one."
+evidence_building = "The evidence is being built. Ask again after `Retry-After` seconds."
+bundle_secret_hit = "This evidence cannot be exported."
+internal_error = "The service failed."
+
+# --- operations ----------------------------------------------------------------------------------
+
+[groups]
+operate = ["invalid_request", "run_owned_sandbox", "sandbox_not_found", "sandbox_not_running", "transcript_full", "too_many_operations", "transcript_unavailable"]
+hosted = [
+  "invalid_request", "task_not_listed", "egress_policy_invalid", "tee_not_offered", "boundary_not_offered", "boundary_refused",
+  "variant_isolated_only", "variant_not_offered", "credential_expired", "chutes_scope_required", "chutes_billing_not_granted",
+  "agent_mode_scope", "model_provider_unavailable", "catalog_unsigned", "runner_unavailable", "edge_upstream_unavailable",
+]
+charged = ["chutes_balance_required", "chutes_balance_unavailable", "edge_api_not_open"]
+
+[operations."POST /v1/sandboxes"]
+id = "create_sandbox"
+tag = "Sandboxes"
+summary = "Create a sandbox"
+description = "The answer comes while the sandbox is `starting`. Read it with `wait_for=running` until its state is `running`. Nothing runs in it before its VM's attestation is verified. Its VM is charged to your Chutes balance by the second until it ends."
+codes = ["@charged", "invalid_request", "image_not_allowed", "image_build_required", "egress_policy_invalid", "tee_not_offered", "boundary_not_offered", "boundary_refused", "runtime_not_offered", "openshell_policy_invalid", "openshell_outside_fence", "variant_isolated_only", "variant_not_offered", "trust_domain_not_found", "idempotency_key_reused", "trust_domain_closed", "account_sandbox_cap", "sandbox_quota_exceeded", "trust_domain_full", "capacity_unavailable"]
+replay = "The sandbox this `Idempotency-Key` already made"
+
+[operations."GET /v1/sandboxes"]
+id = "list_sandboxes"
+tag = "Sandboxes"
+summary = "List your sandboxes, newest first"
+
+[operations."GET /v1/sandboxes/{id}"]
+id = "get_sandbox"
+tag = "Sandboxes"
+summary = "Read a sandbox"
+description = "With `wait_for=running` the answer comes once the sandbox has started or failed, or after `timeout_seconds`."
+codes = ["invalid_request", "sandbox_not_found"]
+
+[operations."DELETE /v1/sandboxes/{id}"]
+id = "delete_sandbox"
+tag = "Sandboxes"
+summary = "End a sandbox"
+description = "The answer comes before the VM is gone. A repeated DELETE changes nothing. The sandbox's signed record is complete once `transcript.state` is `complete`."
+codes = ["run_owned_sandbox", "sandbox_not_found"]
+
+[operations."POST /v1/sandboxes/{id}/exec"]
+id = "exec"
+tag = "Commands and files"
+summary = "Run a command"
+description = "`argv` runs without a shell. For a shell, send `[\"sh\", \"-c\", \"…\"]`. A command still running after `wait_seconds` is answered with 202: read it at `GET /v1/sandboxes/{id}/exec/{exec_id}`. A non-zero exit code is a result, not an error."
+codes = ["@operate", "exec_id_reused"]
+answers = { 202 = "The command is still running" }
+
+[operations."GET /v1/sandboxes/{id}/exec/{exec_id}"]
+id = "get_exec"
+tag = "Commands and files"
+summary = "Read a command's result, or wait for it"
+codes = ["@operate", "process_not_found"]
+answers = { 202 = "The command is still running" }
+
+[operations."POST /v1/sandboxes/{id}/processes"]
+id = "start_process"
+tag = "Commands and files"
+summary = "Start a background process"
+description = "It runs until it ends, you stop it or the sandbox ends."
+codes = ["@operate", "idempotency_key_reused"]
+
+[operations."GET /v1/sandboxes/{id}/processes/{process_id}"]
+id = "get_process"
+tag = "Commands and files"
+summary = "Read a background process"
+description = "Once `outputs_stored` is true, read each stream at `GET /v1/sandboxes/{id}/outputs/{sha256}`."
+codes = ["invalid_request", "sandbox_not_found", "process_not_found"]
+
+[operations."DELETE /v1/sandboxes/{id}/processes/{process_id}"]
+id = "stop_process"
+tag = "Commands and files"
+summary = "Stop a background process or a running command"
+codes = ["@operate", "process_not_found"]
+
+[operations."PUT /v1/sandboxes/{id}/files"]
+id = "write_file"
+tag = "Commands and files"
+summary = "Write a file"
+description = "The file's directory must exist."
+codes = ["@operate", "payload_too_large"]
+
+[operations."GET /v1/sandboxes/{id}/files"]
+id = "read_file"
+tag = "Commands and files"
+summary = "Read a file"
+description = "At most 64 MiB."
+codes = ["@operate", "file_not_found", "payload_too_large"]
+
+[operations."GET /v1/sandboxes/{id}/stat"]
+id = "stat"
+tag = "Commands and files"
+summary = "Look up a path"
+description = "A path that does not exist is answered with `exists: false`."
+codes = ["@operate"]
+
+[operations."PUT /v1/sandboxes/{id}/tar"]
+id = "write_directory"
+tag = "Commands and files"
+summary = "Unpack an archive into a directory"
+codes = ["@operate", "payload_too_large"]
+
+[operations."GET /v1/sandboxes/{id}/tar"]
+id = "read_directory"
+tag = "Commands and files"
+summary = "Download a directory as a gzip archive"
+description = "At most 64 MiB and 65,536 entries. A sandbox sends two of these at a time."
+codes = ["@operate", "file_not_found", "payload_too_large"]
+
+[operations."POST /v1/sandboxes/{id}/egress/advance"]
+id = "advance_egress"
+tag = "Sandboxes"
+summary = "Move to the next phase of the egress plan"
+description = "Phases go from `setup` to `agent` to `grading` to `closed`, never back. Connections that the new phase does not allow are cut."
+codes = ["@operate", "idempotency_key_reused", "egress_transition_refused", "egress_revision_conflict"]
+
+[operations."GET /v1/sandboxes/{id}/egress"]
+id = "get_egress"
+tag = "Evidence"
+summary = "Read the connections a sandbox made and was refused"
+codes = ["sandbox_not_found"]
+
+[operations."GET /v1/sandboxes/{id}/attestation"]
+id = "get_attestation"
+tag = "Evidence"
+summary = "Read a sandbox's attestation"
+description = "The VM's quote and signed session, and the service's own verdict on them. To check them yourself, use the Python client."
+codes = ["sandbox_not_found"]
+
+[operations."GET /v1/sandboxes/{id}/transcript"]
+id = "get_transcript"
+tag = "Evidence"
+summary = "Read a sandbox's signed records"
+description = "Up to 1,000 records from `from_seq`. The VM signs a record for every command and file transfer."
+codes = ["sandbox_not_found"]
+
+[operations."GET /v1/sandboxes/{id}/outputs/{sha256}"]
+id = "get_output"
+tag = "Evidence"
+summary = "Read a stored output's exact bytes"
+description = "The sha256 of a command's stdout or stderr is in its result."
+codes = ["sandbox_not_found", "output_not_found"]
+
+[operations."GET /v1/sandboxes/{id}/evidence"]
+id = "get_sandbox_evidence"
+tag = "Evidence"
+summary = "Download an ended sandbox's evidence"
+description = "An uncompressed tar that `chutes-sandboxes verify` checks. An account has at most 4 evidence downloads open."
+codes = ["sandbox_not_found", "evidence_not_final", "bundle_secret_hit", "evidence_building"]
+
+[operations."POST /v1/sandboxes/{id}/openshell/policy"]
+id = "revise_openshell_policy"
+tag = "OpenShell"
+summary = "Change an OpenShell sandbox's network policy"
+description = "The new policy stays inside the egress that was fixed when the sandbox was created. The answer waits up to 30 seconds for OpenShell to load it."
+codes = ["@operate", "openshell_policy_invalid", "openshell_outside_fence", "idempotency_key_reused", "openshell_revision_conflict", "openshell_unavailable"]
+
+[operations."PUT /v1/sandboxes/{id}/openshell/credentials"]
+id = "install_openshell_credentials"
+tag = "OpenShell"
+summary = "Install a sealed provider credential"
+description = "The Python client checks the VM's attestation and seals the credential to that VM. The service passes the sealed bytes on and cannot read them."
+codes = ["@operate", "credential_release_refused", "payload_too_large", "openshell_unavailable"]
+
+[operations."GET /v1/sandboxes/{id}/openshell"]
+id = "get_openshell"
+tag = "OpenShell"
+summary = "Read an OpenShell sandbox's policy, revisions and decisions"
+codes = ["sandbox_not_found", "invalid_request"]
+
+[operations."POST /v1/trust-domains"]
+id = "create_trust_domain"
+tag = "Trust domains"
+summary = "Create a trust domain"
+description = "Sandboxes with `boundary: \"shared_vm\"` and this domain's name share its VMs, and no others. A container that escapes can reach every other container in its VM, so put only code you trust as one into a domain."
+codes = ["invalid_request", "tee_not_offered", "boundary_not_offered", "runtime_not_offered", "image_not_allowed", "trust_domain_exists"]
+answers = { 200 = "The open trust domain of this name" }
+
+[operations."GET /v1/trust-domains"]
+id = "list_trust_domains"
+tag = "Trust domains"
+summary = "List your trust domains, newest first"
+
+[operations."GET /v1/trust-domains/{name}"]
+id = "get_trust_domain"
+tag = "Trust domains"
+summary = "Read a trust domain"
+codes = ["trust_domain_not_found"]
+
+[operations."DELETE /v1/trust-domains/{name}"]
+id = "close_trust_domain"
+tag = "Trust domains"
+summary = "Close a trust domain"
+description = "It takes no new sandbox. Its live sandboxes go on until they end."
+codes = ["trust_domain_not_found"]
+
+[operations."GET /v1/members/{member_id}/ledger"]
+id = "get_shared_vm_ledger"
+tag = "Trust domains"
+summary = "Read a Shared VM's signed record of its sandboxes"
+codes = ["not_found"]
+
+[operations."GET /v1/images"]
+id = "list_images"
+tag = "Images"
+summary = "List the shared images and your own"
+
+[operations."POST /v1/images"]
+id = "import_image"
+tag = "Images"
+summary = "Import a public image from Docker Hub or GHCR"
+description = "Read the job at `GET /v1/images/jobs/{id}` until its state is `admitted`. The image is then private to your account. It must be linux/amd64, at most 4 GiB compressed and 8 GiB unpacked."
+codes = ["invalid_request", "chutes_balance_required", "sandbox_quota_exceeded", "chutes_balance_unavailable"]
+
+[operations."GET /v1/images/jobs/{id}"]
+id = "get_image_job"
+tag = "Images"
+summary = "Read an import job"
+codes = ["not_found"]
+
+[operations."DELETE /v1/images/{import_id}"]
+id = "delete_image"
+tag = "Images"
+summary = "Delete one of your images"
+codes = ["invalid_request", "not_found"]
+
+[operations."POST /v1/images/uploads"]
+id = "open_image_upload"
+tag = "Images"
+summary = "Start the upload of an image archive"
+description = "The archive is an OCI image layout, as `docker save` of Docker 25 or later writes it. Send its parts, then complete the upload."
+codes = ["invalid_request", "chutes_balance_required", "payload_too_large", "sandbox_quota_exceeded", "chutes_balance_unavailable"]
+
+[operations."GET /v1/images/uploads/{id}"]
+id = "get_image_upload"
+tag = "Images"
+summary = "Read an upload and the parts received"
+codes = ["not_found"]
+
+[operations."PUT /v1/images/uploads/{id}/parts/{n}"]
+id = "upload_image_part"
+tag = "Images"
+summary = "Send one part of an image archive"
+description = "Parts can be sent in any order and sent again."
+codes = ["invalid_request", "not_found", "payload_too_large"]
+
+[operations."POST /v1/images/uploads/{id}/complete"]
+id = "complete_image_upload"
+tag = "Images"
+summary = "Finish an upload and start its import job"
+codes = ["invalid_request", "not_found", "sandbox_quota_exceeded"]
+replay = "The upload was already completed: its job"
+
+[operations."GET /v1/auth/whoami"]
+id = "whoami"
+tag = "Account"
+summary = "Check the credential and read what is offered now"
+description = "`capacity.sandbox_role_free` is the number of sandboxes that can start at once. More are started on demand, up to `capacity.sandbox_role_max`."
+
+[operations."GET /v1/usage"]
+id = "get_usage"
+tag = "Account"
+summary = "Read what your account used in a time window"
+description = "Quantities without prices. The Usage page on the site has the prices."
+codes = ["invalid_request"]
+
+[operations."GET /v1/sets"]
+id = "get_sets"
+tag = "Catalog"
+summary = "Read the signed task list"
+description = "Every benchmark set with its tasks, images and allowlist. The sha256 of these exact bytes is the `task_list_sha256` that a batch names."
+
+[operations."GET /v1/sets/statement"]
+id = "get_sets_statement"
+tag = "Catalog"
+summary = "Read the signature over the task list"
+description = "Its payload has the `sequence` that a batch names, and the task list's sha256."
+
+[operations."GET /v1/models"]
+id = "list_models"
+tag = "Catalog"
+summary = "List the Chutes models a hosted run can use"
+codes = ["model_provider_unavailable"]
+
+[operations."GET /v1/pins"]
+id = "get_pins"
+tag = "Catalog"
+summary = "Read the pinned releases every VM is checked against"
+
+[operations."GET /v1/platform-endpoints"]
+id = "get_platform_endpoints"
+tag = "Catalog"
+summary = "Read the platform's own hosts, which no sandbox can reach"
+
+[operations."POST /v1/runs"]
+id = "create_run"
+tag = "Hosted runs"
+summary = "Start a hosted run"
+description = "Runs 1 to 20 tasks of a set with an agent and a model. A Chutes model bills your Chutes account at the model's price. An OpenRouter model needs your key in `model_key`. The run's VMs are charged by the second."
+codes = ["@hosted", "@charged", "billing_needs_spec_v5", "image_build_required", "idempotency_key_reused", "runner_busy", "capacity_unavailable", "qa_pack_unavailable", "model_attestation_unavailable", "model_budget_unavailable"]
+replay = "The run this `Idempotency-Key` already made"
+
+[operations."GET /v1/runs"]
+id = "list_runs"
+tag = "Hosted runs"
+summary = "List your hosted runs, newest first"
+codes = ["batch_not_found"]
+
+[operations."GET /v1/runs/{id}"]
+id = "get_run"
+tag = "Hosted runs"
+summary = "Read a hosted run and its score"
+codes = ["run_not_found"]
+
+[operations."DELETE /v1/runs/{id}"]
+id = "cancel_run"
+tag = "Hosted runs"
+summary = "Cancel a hosted run"
+codes = ["run_not_found"]
+
+[operations."GET /v1/runs/{id}/trials"]
+id = "list_trials"
+tag = "Hosted runs"
+summary = "List a run's trials"
+codes = ["run_not_found"]
+
+[operations."GET /v1/trials/{id}"]
+id = "get_trial"
+tag = "Hosted runs"
+summary = "Read a trial"
+codes = ["trial_not_found"]
+
+[operations."GET /v1/runs/{id}/model-calls"]
+id = "list_model_calls"
+tag = "Hosted runs"
+summary = "List a run's model calls"
+description = "One row for each time a call was sent, from the signed records of the VM that sent it."
+codes = ["run_not_found"]
+
+[operations."GET /v1/runs/{id}/model-attestation"]
+id = "get_model_attestation"
+tag = "Hosted runs"
+summary = "Read how a run's model instances were attested"
+codes = ["run_not_found"]
+
+[operations."GET /v1/runs/{id}/bodies/{kind}/{sha256}"]
+id = "get_run_body"
+tag = "Hosted runs"
+summary = "Read the exact bytes of a model request, reply or attestation document"
+codes = ["invalid_request", "run_not_found", "output_not_found"]
+
+[operations."GET /v1/runs/{id}/evidence"]
+id = "get_run_evidence"
+tag = "Hosted runs"
+summary = "Download a run's evidence"
+description = "An uncompressed tar that `chutes-sandboxes verify` checks. An account has at most 4 evidence downloads open."
+codes = ["run_not_found", "evidence_building", "bundle_secret_hit"]
+
+[operations."GET /v1/runs/{id}/billing-disclosure"]
+id = "get_billing_disclosure"
+tag = "Hosted runs"
+summary = "Read which Chutes account a run billed"
+description = "The run's signed specification holds only a salted hash of the account. This is the salt and the account id, for you alone."
+codes = ["run_not_found"]
+
+[operations."POST /v1/batches/estimate"]
+id = "estimate_batch"
+tag = "Batches"
+summary = "Estimate a batch"
+description = "Runs, time, VM seconds and model tokens, without prices. Nothing is created. The estimate is valid for 30 minutes."
+codes = ["@hosted", "catalog_changed"]
+
+[operations."POST /v1/batches"]
+id = "create_batch"
+tag = "Batches"
+summary = "Start a batch"
+description = "The selected tasks are split into hosted runs, which start as runners become free. When the estimate has `confirmation_required`, send its `estimate_sha256` in `confirm`."
+codes = ["@hosted", "@charged", "billing_needs_spec_v5", "image_build_required", "idempotency_key_reused", "catalog_changed", "confirmation_required", "account_limit"]
+answers = { 200 = "The batch this `Idempotency-Key` already made" }
+
+[operations."GET /v1/batches"]
+id = "list_batches"
+tag = "Batches"
+summary = "List your batches, newest first"
+codes = ["invalid_request"]
+
+[operations."GET /v1/batches/{id}"]
+id = "get_batch"
+tag = "Batches"
+summary = "Read a batch's progress and score"
+codes = ["batch_not_found"]
+
+[operations."GET /v1/batches/{id}/tasks"]
+id = "list_batch_tasks"
+tag = "Batches"
+summary = "List a batch's tasks and results"
+codes = ["invalid_request", "batch_not_found"]
+
+[operations."GET /v1/batches/{id}/manifest"]
+id = "get_batch_manifest"
+tag = "Batches"
+summary = "Read a batch's manifest"
+description = "`chutes-sandboxes verify-batch` checks it together with the evidence of the batch's runs."
+codes = ["batch_not_found"]
+
+[operations."POST /v1/batches/{id}/pause"]
+id = "pause_batch"
+tag = "Batches"
+summary = "Pause a batch"
+description = "No new run starts. Running ones go on."
+codes = ["batch_not_found", "batch_conflict"]
+
+[operations."POST /v1/batches/{id}/resume"]
+id = "resume_batch"
+tag = "Batches"
+summary = "Resume a paused batch"
+codes = ["@charged", "invalid_request", "chutes_credential_required", "credential_expired", "chutes_scope_required", "chutes_billing_not_granted", "batch_not_found", "batch_conflict", "catalog_changed", "confirmation_required"]
+
+[operations."POST /v1/batches/{id}/stop"]
+id = "stop_batch"
+tag = "Batches"
+summary = "Stop a batch"
+codes = ["batch_not_found", "batch_conflict"]
+
+[operations."PUT /v1/batches/{id}/model-key"]
+id = "set_batch_model_key"
+tag = "Batches"
+summary = "Send a batch's OpenRouter key again"
+description = "Needed when the batch is paused with `model_key_needed`."
+codes = ["invalid_request", "chutes_billing_not_granted", "batch_not_found", "batch_conflict"]
+
+[operations."GET /v1/public/runs/{id}"]
+id = "get_shared_run"
+tag = "Share links"
+summary = "Read a shared run"
+
+[operations."GET /v1/public/runs/{id}/trials"]
+id = "list_shared_trials"
+tag = "Share links"
+summary = "List a shared run's trials"
+
+[operations."GET /v1/public/runs/{id}/model-calls"]
+id = "list_shared_model_calls"
+tag = "Share links"
+summary = "List a shared run's model calls"
+
+[operations."GET /v1/public/runs/{id}/model-attestation"]
+id = "get_shared_model_attestation"
+tag = "Share links"
+summary = "Read how a shared run's model instances were attested"
+
+[operations."GET /v1/public/runs/{id}/bodies/{kind}/{sha256}"]
+id = "get_shared_run_body"
+tag = "Share links"
+summary = "Read the exact bytes of a model request, reply or attestation document"
+
+[operations."GET /v1/public/runs/{id}/evidence"]
+id = "get_shared_run_evidence"
+tag = "Share links"
+summary = "Download a shared run's evidence"
+description = "For a run that has ended. An address can download 6 in 10 minutes."
+codes = ["evidence_building"]
+
+[operations."GET /v1/public/trials/{id}"]
+id = "get_shared_trial"
+tag = "Share links"
+summary = "Read a shared trial"
+
+[operations."GET /v1/public/sandboxes/{id}"]
+id = "get_shared_sandbox"
+tag = "Share links"
+summary = "Read a sandbox of a shared run"
+
+[operations."GET /v1/public/sandboxes/{id}/attestation"]
+id = "get_shared_attestation"
+tag = "Share links"
+summary = "Read the attestation of a shared run's sandbox"
+
+[operations."GET /v1/public/sandboxes/{id}/transcript"]
+id = "get_shared_transcript"
+tag = "Share links"
+summary = "Read the signed records of a shared run's sandbox"
+
+[operations."GET /v1/public/sandboxes/{id}/egress"]
+id = "get_shared_egress"
+tag = "Share links"
+summary = "Read the connections of a shared run's sandbox"
+
+[operations."GET /v1/public/sandboxes/{id}/outputs/{sha256}"]
+id = "get_shared_output"
+tag = "Share links"
+summary = "Read a stored output's exact bytes"
+
+[operations."GET /v1/public/pins"]
+id = "get_public_pins"
+tag = "Share links"
+summary = "Read the pinned releases every VM is checked against"
+
+[operations."GET /v1/public/batches/{id}"]
+id = "get_shared_batch"
+tag = "Share links"
+summary = "Read a shared batch's progress and score"
+
+[operations."GET /v1/public/batches/{id}/tasks"]
+id = "list_shared_batch_tasks"
+tag = "Share links"
+summary = "List a shared batch's tasks and results"
+
+[operations."GET /v1/public/batches/{id}/manifest"]
+id = "get_shared_batch_manifest"
+tag = "Share links"
+summary = "Read a shared batch's manifest"
+
+# --- schemas -------------------------------------------------------------------------------------
+
+# The words of a schema or field. Every field that a caller can send needs some.
+[text]
+"CreateSandboxRequest.image" = "A shared image, one of your own images, or `sandbox/<repository>@sha256:<digest>`. `GET /v1/images` lists them. Send exactly one of `image` and `build_ref`."
+"CreateSandboxRequest.build_ref" = "A build from the task list: its set, task and variant, or its build record's sha256."
+"CreateSandboxRequest.workdir" = "The commands' working directory. Default: the image's."
+"CreateSandboxRequest.user" = "The user the commands run as. Default: the image's."
+"CreateSandboxRequest.env" = "At most 256 variables, 32 KiB per value and 256 KiB in all."
+"CreateSandboxRequest.egress" = "The hosts the sandbox may reach. Omitted, null or `none`: no host."
+"CreateSandboxRequest.lifetime_seconds" = "The sandbox ends this long after its start."
+"CreateSandboxRequest.tee" = "`tdx` (Intel TDX), `sev-snp` (AMD SEV-SNP), or `any`. A Shared VM sandbox takes its trust domain's TEE."
+"CreateSandboxRequest.boundary" = "`isolated`: the sandbox has a VM of its own. `shared_vm`: it shares VMs with the other sandboxes of its trust domain. A container that escapes can reach the others in its VM, so share only code you trust as one."
+"CreateSandboxRequest.trust_domain" = "The name of an open trust domain. Needed with `shared_vm`, refused with `isolated`."
+"CreateSandboxRequest.slot_class" = "For `shared_vm`: `small` (0.25 vCPU, 1 GiB memory, 2 GiB disk), `medium` (1 vCPU, 4 GiB, 8 GiB) or `large` (3 vCPUs, 10 GiB, 24 GiB). Default: `medium`."
+"CreateSandboxRequest.sandbox_variant" = "`openshell` runs the sandbox under NVIDIA's OpenShell, in an Isolated VM on Intel TDX."
+"CreateSandboxRequest.openshell" = "The policy and providers. Needed with `openshell`, refused otherwise."
+"ExecRequest.argv" = "The command and its arguments, at most 1 MiB in all."
+"ExecRequest.cwd" = "Default: the sandbox's working directory."
+"ExecRequest.env" = "At most 256 variables, 32 KiB per value and 256 KiB in all."
+"ExecRequest.user" = "Default: the sandbox's user."
+"ExecRequest.timeout_seconds" = "The command is stopped after this long."
+"ExecRequest.exec_id" = "A name you choose. The same request with the same `exec_id` finds the first command and starts no second one. Omitted: the service makes one."
+"ExecRequest.wait_seconds" = "How long to wait for the command before answering 202."
+"ProcessRequest.argv" = "The command and its arguments, at most 1 MiB in all."
+"ProcessRequest.cwd" = "Default: the sandbox's working directory."
+"ProcessRequest.env" = "At most 256 variables, 32 KiB per value and 256 KiB in all."
+"ProcessRequest.user" = "Default: the sandbox's user."
+"ProcessRequest.log_path" = "A file in the sandbox that also gets the output."
+"ExecResult.exit_code" = "Null when the command was stopped."
+"ExecResult.signal" = "The signal that ended the command, else null."
+"ExecResult.timed_out" = "The command was stopped after `timeout_seconds`."
+"ExecResult.output_limit_exceeded" = "The command was stopped because a stream passed 64 MiB."
+"ExecResult.stdout" = "At most the first 16 MiB as text. Bytes that are not UTF-8 are replaced. `GET /v1/sandboxes/{id}/outputs/{sha256}` has the exact bytes."
+"ExecResult.stderr" = "As `stdout`."
+"ExecResult.stdout_truncated" = "The command wrote more than what is stored."
+"ExecResult.stderr_truncated" = "The command wrote more than what is stored."
+"ExecRecords" = "Where the command stands in the sandbox's signed records."
+"OperationRecords" = "Where the operation stands in the sandbox's signed records."
+"ProcessView" = "A background process, from the sandbox's signed records."
+"ProcessView.outputs_stored" = "Both streams can be read at `GET /v1/sandboxes/{id}/outputs/{sha256}`. After an exit it can take another read of this view."
+"ProcessExit" = "How the process ended. `killed`: it was stopped, or the sandbox ended."
+"StreamDigest" = "A stream's stored bytes, at most 64 MiB, and their sha256."
+"AdvanceRequest.to" = "The next phase."
+"AdvanceRequest.if_revision" = "The sandbox's current `egress.revision`."
+"SandboxView" = "A sandbox."
+"SandboxView.state" = "`starting`, `bootstrap` and `running`, then `closing` and `closed`. `failed`: it did not start or was lost."
+"SandboxView.error" = "Why the sandbox failed, else null."
+"SandboxView.tee_type" = "The TEE of the sandbox's VM, null before it has one."
+"SandboxView.boundary" = "`isolated`, or `shared_vm` with the trust domain, the slot and the number of other sandboxes in the VM."
+"SandboxView.sandbox_variant" = "`openshell`: the sandbox runs under NVIDIA's OpenShell."
+"SandboxView.storage_mode" = "Where the sandbox's files are: in the VM's memory (`tmpfs`) or on its encrypted scratch disk (`scratch`)."
+"SandboxEgressView.candidate_started" = "The sandbox has reached the `agent` phase. Null: not known yet, count it as reached."
+"SandboxEgressView.public_egress" = "The plan allows any public host."
+"TranscriptSummary.state" = "`complete`: every signed record is stored. `incomplete`: the sandbox ended without that."
+"RetirementView.kind" = "`vm_deleted`: the VM is deleted. `slot_released`: the slot in a Shared VM is released."
+"OwnerView.kind" = "`console`: a sandbox you created. `run`: one of a hosted run."
+"AttestationView" = "The VM's quote, its signed session and the service's verdict. A Shared VM's quote was checked once, for all its sandboxes, and `quote` is null."
+"AttestationView.collateral" = "The certificates and revocation lists the quote was checked with, null until they are stored."
+"AttestationCheck.id" = "The check's name. `label` says what it checks."
+"AttestationCheck.label" = "What the check says."
+"AttestationCheck.scope" = "`member`: checked once for the Shared VM. `sandbox`: checked for this sandbox."
+"AttestationVerdict.checks" = "Every check in its fixed order."
+"AttestationVerdict.result" = "`pass` only when every check passed."
+"CollateralView" = "The certificates and revocation lists the quote was checked with."
+"CollateralView.documents" = "The documents as they were fetched."
+"VtpmQuoteView" = "The virtual TPM's quote on AMD SEV-SNP: certificate, message, signature, registers and event log."
+"SessionEnvelope" = "The session document the VM signed."
+"TranscriptView" = "Signed records in order. `state` is `complete` once the sandbox has ended and every record is stored."
+"EgressView" = "Connections allowed and refused, from the sandbox's signed records. `complete` is true once the sandbox has ended and every record is stored."
+"Capacity" = "How many sandboxes run and can start. It can change before your next request."
+"Capacity.sandbox_role_live" = "Sandboxes that run now."
+"Capacity.sandbox_role_free" = "Sandboxes that can start at once."
+"Capacity.sandbox_role_max" = "The most sandboxes at a time."
+"Capacity.runner_role_live" = "Hosted runs' own VMs that run now."
+"Capacity.run_active" = "A hosted run is queued or running."
+"Whoami" = "What the credential can use."
+"Whoami.caller_kind" = "Always `password` for a caller of this site."
+"Whoami.runner_available" = "Hosted runs can start."
+"Whoami.model_providers" = "The model providers a hosted run can use."
+"Whoami.sandbox_variants" = "Where OpenShell sandboxes are offered."
+"TeeCapacity" = "The same counts for one TEE."
+"ImageRecordView.source_reference" = "Use it as `image` in a create, or `<repository>@<manifest_digest>`."
+"ImageRecordView.visibility" = "`shared`: for every account. `private`: yours."
+"ImportImageRequest" = "A public linux/amd64 image."
+"ImportImageRequest.source_reference" = "For example `python:3.12-slim` or `ghcr.io/owner/name:tag`."
+"ImageJobView" = "An import job."
+"ImageJobView.reference" = "Use it as `image` in a create. Null until the state is `admitted`."
+"UploadRequest" = "The archive's size and sha256."
+"UploadView" = "An upload. Every part holds `part_bytes` bytes, the last one the rest. Parts are kept until `expires_at`, 24 hours after the start."
+"UsageView" = "What the account used in the window."
+"UsageView.runs" = "Hosted runs created in the window."
+"SandboxUsage" = "Sandboxes and their seconds by role. `runner` is hosted runs' own VMs."
+"ModelUsage" = "Calls and tokens of one model in hosted runs. A run that has not settled yet adds none."
+"BoundaryUsage" = "Sandboxes and seconds by TEE."
+"BoundaryUsageSplit" = "Sandboxes in Isolated VMs and in Shared VMs."
+"MemberUsage" = "The Shared VMs the account's trust domains held in the window."
+"ModelList" = "The Chutes models a hosted run can use, by id."
+"CatalogModelView.confidential_compute" = "True for a TEE model."
+"CreateTrustDomainRequest" = "A trust domain. The same name with the same settings finds the open one."
+"CreateTrustDomainRequest.tee" = "The TEE of the domain's VMs. `any`: the first one that offers Shared VMs."
+"CreateTrustDomainRequest.container_runtime" = "`gvisor` runs every container under gVisor, a user-space kernel. The containers of a VM are still not protected from each other. Fixed for the domain's life."
+"CreateTrustDomainRequest.lifetime_seconds" = "The domain takes sandboxes for this long. A sandbox whose lifetime ends later is refused."
+"CreateTrustDomainRequest.idle_release_seconds" = "How long a VM without a sandbox is kept."
+"CreateTrustDomainRequest.max_members" = "The most VMs at a time."
+"CreateTrustDomainRequest.max_per_vm" = "The most sandboxes in one VM. Null: as many as fit."
+"WarmSlots" = "Slots to prepare ahead, with the images they need."
+"TrustDomainView" = "A trust domain, its Shared VMs and its sandboxes."
+"MemberLedgerView" = "Up to 1,000 signed records from `from_seq`: every sandbox slot the VM opened and closed."
+"OpenShellSpec" = "The policy as YAML and up to 8 providers."
+"OpenShellProvider" = "A provider's name and profile. The credential itself is sent sealed, at `PUT /v1/sandboxes/{id}/openshell/credentials`."
+"OpenShellPolicyRequest" = "A new network policy. `if_revision` is the current revision, 0 for the first one. `note` is stored with the evidence."
+"OpenShellView" = "OpenShell's policy, revisions, providers and decisions, from the sandbox's signed records."
+"OpenShellEndpoint" = "A host with its ports. `audit` endpoints are recorded and not enforced."
+"OpenShellRevisionResult" = "The revision OpenShell loaded."
+"RunEgress" = "The hosts the run's sandboxes may reach."
+"RunEgress.allow" = "Hosts from the set's `recommended_allow` in the task list, or fewer."
+"CreateRunRequest" = "A model run needs `model`. A run of the reference solutions (`agent: oracle`) takes no model and needs `candidate` and `egress`. A question set needs `qa`."
+"CreateRunRequest.set_id" = "A set from `GET /v1/sets`, such as `terminal-bench-2`."
+"CreateRunRequest.tasks" = "1 to 20 task ids. For a question set 1 to 2,500 item ids, or none for all."
+"CreateRunRequest.agent" = "`terminus-2` suits most sets. `claude-code` and `codex` need `sandbox_variant: openshell`. `direct` is for question sets. The task list names the agents of a set that takes only its own."
+"CreateRunRequest.agent_mode" = "`installed_cli_root` runs Claude Code as root in the task's own sandbox. It needs `agent: claude-code`, `card_mode` and Intel TDX."
+"CreateRunRequest.agent_timeout_seconds" = "Replaces every task's own agent timeout, up to 4 hours."
+"CreateRunRequest.card_mode" = "Each model call may take 30 minutes instead of 9."
+"CreateRunRequest.client_nonce" = "Random hex that the run's signed specification names. Keep it, and pass it to the check of the evidence."
+"CreateRunRequest.egress" = "Omitted: the set's own allowlist."
+"CreateRunRequest.model_key" = "Your OpenRouter key, for an OpenRouter model. It is kept in memory and sealed to the run's attested VM."
+"CreateRunRequest.parallel_trials" = "Trials at once. Default: 6 for a model run."
+"CreateRunRequest.boundary" = "`isolated`: every agent and grader has its own VM. `shared_vm`: the sandboxes of a trial, or of a run of the reference solutions, share VMs."
+"CreateRunRequest.sandbox_variant" = "`openshell` runs `claude-code` or `codex` under NVIDIA's OpenShell. Such runs take OpenRouter models."
+"CreateRunRequest.tee" = "The TEE of all the run's VMs."
+"BatchRunSettings" = "The settings of every run, as in `POST /v1/runs`."
+"BatchRunSettings.agent" = "As in `POST /v1/runs`."
+"BatchRunSettings.agent_mode" = "As in `POST /v1/runs`."
+"BatchRunSettings.agent_timeout_seconds" = "As in `POST /v1/runs`."
+"BatchRunSettings.boundary" = "As in `POST /v1/runs`."
+"BatchRunSettings.card_mode" = "As in `POST /v1/runs`."
+"BatchRunSettings.model_key" = "Your OpenRouter key, for an OpenRouter model. It is kept in memory for the batch's life. After a restart of the service the batch waits until you send it again."
+"BatchRunSettings.parallel_trials" = "Trials at once in each run. Default: 6 for a model."
+"BatchRunSettings.qa" = "For a question set. As in `POST /v1/runs`."
+"BatchRunSettings.tee" = "The TEE of the batch's VMs."
+"CreateBatchRequest" = "The tasks and the settings of their runs."
+"CreateBatchRequest.client_nonce" = "Random hex that every run's signed specification is tied to."
+"CreateBatchRequest.confirm" = "The estimate you accept, for a batch that needs a confirmation."
+"CreateBatchRequest.rerun_rule" = "`provider_rerun_v3` runs a task again when the platform or the model provider failed. `none` runs every task once."
+"EstimateBatchRequest" = "The batch to estimate."
+"EstimateBatchRequest.rerun_rule" = "As in `POST /v1/batches`."
+"BatchSelection" = "Tasks of one set, from the task list that `catalog` names."
+"BatchCatalogPin.sequence" = "The task list's sequence, from `GET /v1/sets/statement`."
+"BatchCatalogPin.task_list_sha256" = "The sha256 of the exact bytes of `GET /v1/sets`."
+"BatchFilter" = "Tasks that match every list given. One value of a list is enough."
+"SelectSample" = "`n` tasks drawn by `seed`. Omitted, the service makes a seed and names it. The same seed draws the same tasks."
+"BatchCandidate" = "For a batch of the reference solutions: the images of every task."
+"Candidate" = "For a run of the reference solutions: the images of every task."
+"CandidateImageRef" = "An image: `build_ref` or `image`."
+"BatchEstimate" = "Quantities without prices."
+"BatchView.pause_reason" = "Why no new run starts, null when the batch is not paused."
+"PublicBatchView.pause_reason" = "Why no new run starts, null when the batch is not paused."
+"BatchView.settings" = "The settings every run is signed with."
+"PublicBatchView.settings" = "The settings every run is signed with."
+"PublicBatchView" = "A batch without its cost."
+"BatchManifest" = "The batch's tasks, runs and results, for `chutes-sandboxes verify-batch`."
+"BatchGuard.line_td_seconds" = "No new run starts once the batch has used this many VM seconds."
+"EstimateTd" = "VM seconds by role."
+"StopBatchRequest.mode" = "`drain`: running runs finish. `now`: they are cancelled."
+"ResumeBatchRequest.catalog" = "Needed after `catalog_changed`: the task list the remaining runs use."
+"ResumeBatchRequest.confirm" = "Needed after `over_estimate`: `guard.resume_estimate_sha256` of the batch."
+"QARunRequest" = "A question set's configuration, the samples per question, the sampling settings and the calls at once."
+"QAJudgeChoice" = "Another judge than the set's own."
+"RunView.tee_type" = "The TEE of the run's VMs, null before it has one."
+"RunView.run_spec_sha256" = "The sha256 of the run's signed specification."
+"RunView.agent_mode" = "`installed_cli_root`: Claude Code ran as root in the task's sandbox."
+"RunView.grading_network" = "The hosts the tests reach while they grade, null for offline grading."
+"TrialView.grading_network" = "The hosts the tests reach while they grade, null for offline grading."
+"BatchTaskRow.grading_network" = "The hosts the tests reach while they grade, null for offline grading."
+"RunView.grading_placement" = "Where the tests ran: in the agent's sandbox, in a VM of their own, or in a Shared VM."
+"TrialView.grading_placement" = "Where the tests ran: in the agent's sandbox, in a VM of their own, or in a Shared VM."
+"RunView.leaderboard_eligible" = "False when the grader shared a VM with the agent, for an OpenShell run, or when a test could reach the project's later source."
+"RunnerView" = "The VM that ran the agent's loop."
+"RunDeadline" = "The deadline the run reached."
+"TrialView" = "One attempt at a task."
+"SharedRunBoundary" = "Sandboxes share VMs per trial, or per run for the reference solutions. A model's agent shares a VM with its grader only if `agent_grader_opt_in` is true."
+"SharedRunBoundaryView" = "The run's sandboxes shared VMs per trial or per run."
+"ModelCallRow" = "One time a model call was sent."
+"ModelAttestationView" = "Every model instance the run's VM checked, with its verdict and the documents behind it."
+"ModelMeasurementList.via" = "`direct`: the run's VM fetched the list from Chutes itself."
+"BatchCandidate.catalog_sha256" = "The sha256 of your catalog of these images."
+"BatchCandidate.entries" = "The images by task id."
+"BatchCandidate.recommended_allow" = "The hosts the batch may reach."
+"BatchConfirm.estimate_sha256" = "From an estimate of the same request, at most 30 minutes old."
+"BatchFilter.categories" = "Task categories."
+"BatchFilter.difficulties" = "Task difficulties."
+"BatchFilter.languages" = "Programming languages."
+"BatchFilter.repos" = "Repositories as `owner/name`."
+"BatchModelKeyRequest.model_key" = "Your OpenRouter key."
+"BatchRunSettings.candidate" = "The images for `agent: oracle`."
+"BatchRunSettings.egress" = "Omitted: the set's own allowlist."
+"BatchRunSettings.model" = "As in `POST /v1/runs`."
+"BatchRunSettings.sandbox_variant" = "As in `POST /v1/runs`."
+"BatchSelection.catalog" = "The task list you selected from."
+"BatchSelection.select" = "All tasks, a filter, a random sample or a list."
+"BatchSelection.set_id" = "A set from `GET /v1/sets`."
+"BuildRef.set_id" = "The set."
+"BuildRef.task_id" = "The task."
+"BuildRef.variant" = "The build, as the task list names it."
+"Candidate.catalog_sha256" = "The sha256 of your catalog of these images."
+"Candidate.entries" = "The images by task id."
+"Candidate.recommended_allow" = "The hosts the run may reach."
+"CandidateEntry.agent" = "The image the solution runs in."
+"CandidateEntry.grader" = "The image the tests run in. Null: the same sandbox."
+"CandidateImageRef.build_ref" = "A build record's sha256."
+"CandidateImageRef.image" = "`sandbox/<repository>@sha256:<digest>`."
+"CreateBatchRequest.run" = "The settings of every run."
+"CreateBatchRequest.selection" = "The tasks."
+"CreateRunRequest.candidate" = "The images for `agent: oracle`."
+"CreateRunRequest.model" = "The model, for every agent but `oracle`."
+"CreateRunRequest.qa" = "The settings of a question set."
+"CreateTrustDomainRequest.name" = "The name that sandboxes give as `trust_domain`."
+"CreateTrustDomainRequest.warm" = "Slots to prepare ahead."
+"EstimateBatchRequest.run" = "The settings of every run."
+"EstimateBatchRequest.selection" = "The tasks."
+"ModelChoice.name" = "An id from `GET /v1/models`, or an OpenRouter model id."
+"ModelChoice.provider" = "`chutes` bills your Chutes account. `openrouter` uses your key."
+"OpenShellPolicyRequest.if_revision" = "The current revision, 0 for the policy the sandbox was created with."
+"OpenShellPolicyRequest.note" = "A note that is stored with the evidence. Put no secret in it."
+"OpenShellPolicyRequest.policy" = "The whole policy as YAML. Only its network part may differ."
+"OpenShellProvider.name" = "The provider's name. `run-relay` is reserved."
+"OpenShellProvider.profile" = "The provider's profile, as OpenShell defines it."
+"OpenShellSpec.policy" = "The policy as YAML."
+"OpenShellSpec.providers" = "Providers whose credentials you seal to the VM."
+"QAJudgeChoice.model" = "The judge's model id."
+"QAJudgeChoice.provider" = "`openrouter` uses the key in `model_key`."
+"QARunRequest.config_id" = "One of the set's configurations."
+"QARunRequest.judge" = "The model that grades. Null: the set's own judge."
+"QARunRequest.parallel_calls" = "Calls at once. Default: 16."
+"QARunRequest.samples" = "Answers per question. Default: the set's own number."
+"QARunRequest.sampling" = "Sampling settings such as `temperature` and `max_tokens`. Omitted: the model's own."
+"SelectFilter.categories" = "Task categories."
+"SelectFilter.difficulties" = "Task difficulties."
+"SelectFilter.languages" = "Programming languages."
+"SelectFilter.repos" = "Repositories as `owner/name`."
+"SelectList.tasks" = "Up to 1,000 task ids, or 5,000 item ids of a question set."
+"SelectSample.n" = "Up to 1,000 tasks, or 5,000 items of a question set."
+"SelectSample.seed" = "Random hex. Omitted: the service makes one."
+"SelectSample.within" = "Draw from the tasks that match this filter."
+"SharedRunBoundary.agent_grader_opt_in" = "True lets a model's agent share a VM with its grader. The run then does not count for leaderboards."
+"SharedRunBoundary.scope" = "`trial`: one trial's sandboxes share VMs. `run`: the whole run's, for `agent: oracle` only."
+"SharedRunBoundary.slot_class" = "The size of every slot."
+"UploadRequest.bytes" = "The archive's size."
+"UploadRequest.sha256" = "The archive's sha256."
+"WarmSlots.class" = "The size of the slots."
+"WarmSlots.count" = "How many slots."
+"WarmSlots.images" = "Images to load, as `sandbox/<repository>@sha256:<digest>`."
+"BatchEstimate.n_runs" = "Runs the batch starts with."
+"BatchEstimate.runs_at_once" = "Runs that can go on at a time now."
+"BatchEstimate.expected_wall_seconds" = "The expected time to finish."
+"BatchEstimate.selection" = "The selection with the seed that was drawn."
+"BatchSummary" = "The score over the selected tasks. It can change until the batch ends."
+"BatchSummary.incomplete" = "True while a task has no graded result."
+"BatchSummary.n_not_scored" = "Tasks without a grade, for a reason other than the model's work. They are not in the score."
+"BatchView.metered" = "What the batch used. Null in a list."
+"BatchView.queue_position" = "The place among the batches that wait, 1 for the next one."
+"RunSummary" = "The score over the tasks' last attempts."
+"RunSummary.incomplete" = "True while a task has no graded result."
+"RunSummary.n_not_scored" = "Tasks without a grade, for a reason other than the model's work. They are not in the score."
+"RunSummary.n_scored" = "Tasks that were graded."
+"RunSummary.pass_rate_ppm" = "Passed tasks per million graded ones."
+"RunSummary.score_micros" = "The mean reward of the graded tasks, in millionths."
+"RunView.batch_id" = "The batch the run is part of, else null."
+"RunView.model" = "Null for a run of the reference solutions."
+"RunView.model_attestation" = "`e2ee_attested`: every model call went end to end encrypted to an attested instance. `not_attested`: an OpenRouter model."
+"TranscriptView.records" = "Each record with its signature."
+"RoleUsage.count" = "Sandboxes that ran in the window."
+"RoleUsage.seconds" = "Their seconds in the window."
+"TeeUsageSplit.none" = "Sandboxes that never got a VM."
+"CotenantCounts.before_or_during_life" = "Other sandboxes that ran in the VM before or beside this one."
+"CotenantCounts.live" = "Other sandboxes that run in the VM now."
+"DeniedEntry.port" = "Null when the name was already refused at its lookup."
+"TdxQuoteView" = "The Intel TDX quote."
+"SnpQuoteView" = "The AMD SEV-SNP report, its certificates and the virtual TPM's quote."
+"SessionEnvelope.signature" = "Base64, by the VM's boot key."
+
+# Written here because the contract leaves them open: JSON Schema.
+[schemas]
+EgressPlan = '''
+{"type": "object", "additionalProperties": false, "required": ["schema", "agent"],
+ "description": "Hosts by phase. A sandbox with `setup` starts in that phase and moves on with `POST /v1/sandboxes/{id}/egress/advance`. Without it, it starts in `agent`.",
+ "properties": {
+  "schema": {"type": "string", "const": "chutes.sandbox-egress-plan.v1"},
+  "setup": {"description": "Hosts for the setup, before `agent`.", "anyOf": [{"$ref": "#/components/schemas/EgressPhase"}, {"type": "null"}]},
+  "agent": {"description": "Hosts for the work itself.", "$ref": "#/components/schemas/EgressPhase"},
+  "grading": {"description": "Within the `agent` phase's hosts.", "anyOf": [{"$ref": "#/components/schemas/EgressPhase"}, {"type": "null"}]}}}
+'''
+EgressPhase = '''
+{"type": "object", "additionalProperties": false, "required": ["allow"],
+ "properties": {"allow": {"description": "Empty: no host.", "type": "array", "maxItems": 64, "items": {"$ref": "#/components/schemas/EgressRule"}}}}
+'''
+EgressRule = '''
+{"type": "object", "additionalProperties": false, "required": ["host"],
+ "properties": {
+  "host": {"type": "string", "maxLength": 253, "description": "A host name, `*.example.org` for every host below it, or `*` for any public host. IP addresses are refused."},
+  "ports": {"description": "Default: 443.", "type": "array", "minItems": 1, "maxItems": 16, "uniqueItems": true, "default": [443], "items": {"type": "integer", "minimum": 1, "maximum": 65535}}}}
+'''
+ExecRunning = '''
+{"type": "object", "required": ["exec_id", "state", "records"],
+ "properties": {
+  "exec_id": {"type": "string"},
+  "state": {"type": "string", "const": "running"},
+  "records": {"type": "object", "required": ["accept_seq"], "properties": {"accept_seq": {"type": "integer"}}}}}
+'''
+ProcessStopped = '''
+{"type": "object", "required": ["process_id", "killed", "records"],
+ "properties": {
+  "process_id": {"type": "string"},
+  "killed": {"type": "boolean", "description": "False when it had already ended."},
+  "records": {"$ref": "#/components/schemas/OperationRecords"}}}
+'''
+SharedBatchAnswer = '''
+{"type": "object", "required": ["batch", "usage"],
+ "properties": {
+  "batch": {"$ref": "#/components/schemas/PublicBatchView"},
+  "usage": {"type": "null"}}}
+'''
+
+# A field's or an answer's schema, in place of the contract's.
+[replace]
+"CreateSandboxRequest.egress" = '{"anyOf": [{"$ref": "#/components/schemas/EgressPlan"}, {"type": "string", "const": "none"}, {"type": "null"}]}'
+"RunEgress.allow" = '{"type": "array", "maxItems": 64, "items": {"$ref": "#/components/schemas/EgressRule"}}'
+"Candidate.recommended_allow" = '{"type": "array", "maxItems": 64, "items": {"$ref": "#/components/schemas/EgressRule"}}'
+"BatchCandidate.recommended_allow" = '{"type": "array", "maxItems": 64, "items": {"$ref": "#/components/schemas/EgressRule"}}'
+"CollateralView.label" = '{"type": "string"}'
+"SandboxView.error" = '{"anyOf": [{"$ref": "#/components/schemas/Error"}, {"type": "null"}]}'
+
+[answers]
+"POST /v1/sandboxes/{id}/exec 202" = "ExecRunning"
+"GET /v1/sandboxes/{id}/exec/{exec_id} 202" = "ExecRunning"
+"DELETE /v1/sandboxes/{id}/processes/{process_id} 200" = "ProcessStopped"
+"GET /v1/public/batches/{id} 200" = "SharedBatchAnswer"
+
+[headers]
+"X-Sandbox-Content-Sha256" = "The bytes' sha256."
+"X-Sandbox-Export-Bytes" = "The archive's size."
+"X-Sandbox-Export-Sha256" = "The archive's sha256."
+
+# Parameters, by name, or by operation and name.
+[parameters]
+"Idempotency-Key" = "A name you choose for this request, 1 to 256 printable ASCII characters. The same request with the same key is carried out once."
+"GET /v1/sandboxes/{id} wait_for" = "`running`: wait for the start."
+"GET /v1/sandboxes/{id} timeout_seconds" = "How long to wait."
+"GET /v1/sandboxes/{id}/exec/{exec_id} wait_seconds" = "How long to wait for the command."
+"PUT /v1/sandboxes/{id}/files mode" = "The mode bits as a decimal integer: 493 is 0755."
+"GET /v1/sandboxes/{id}/tar exclude" = "Patterns to leave out, at most 64."
+"GET /v1/usage start" = "Default: 30 days before `end`."
+"GET /v1/usage end" = "Exclusive. Default: now."
+"GET /v1/runs batch_id" = "Only this batch's runs. Omitted: runs that are not part of a batch."
+path = "An absolute path in the sandbox."
+from_seq = "The first record to read."
+
+[parameter_schema]
+"Idempotency-Key" = '{"type": "string", "pattern": "^[\\x21-\\x7E]{1,256}$"}'
+"GET /v1/sandboxes/{id} wait_for" = '{"type": "string", "enum": ["running"]}'
+
+# Examples: "<operation>" for a request, "<operation> <status>" for an answer.
+[examples]
+"POST /v1/sandboxes" = '''
+{"No network": {"image": "python:3.12-slim", "lifetime_seconds": 1800},
+ "PyPI only": {"image": "python:3.12-slim", "egress": {"schema": "chutes.sandbox-egress-plan.v1", "agent": {"allow": [{"host": "pypi.org"}, {"host": "files.pythonhosted.org"}]}}}}
+'''
+"POST /v1/sandboxes/{id}/exec" = '''
+{"Python": {"argv": ["python", "-c", "print(6 * 7)"], "timeout_seconds": 60, "exec_id": "first-command"},
+ "Shell": {"argv": ["sh", "-c", "ls -l /tmp | wc -l"], "timeout_seconds": 60}}
+'''
+"POST /v1/sandboxes/{id}/exec 200" = '''
+{"Python": {"exec_id": "first-command", "state": "completed", "exit_code": 0, "signal": null, "timed_out": false, "output_limit_exceeded": false,
+  "stdout": "42\n", "stderr": "",
+  "stdout_sha256": "084c799cd551dd1d8d5c5f9a5d593b2e931f5e36122ee5c793c1d08a19839cc0",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_bytes_total": 3, "stderr_bytes_total": 0, "stdout_truncated": false, "stderr_truncated": false,
+  "duration_ms": 112, "records": {"accept_seq": 3, "outcome_seq": 4}}}
+'''
+"DELETE /v1/sandboxes/{id} 202" = "@view:closing"
+"POST /v1/sandboxes 201" = "@view:starting"
+"POST /v1/images" = '{"Docker Hub": {"source_reference": "node:22-slim"}}'
+"POST /v1/runs" = '''
+{"One task": {"set_id": "terminal-bench-2", "tasks": ["regex-log"], "model": {"provider": "chutes", "name": "moonshotai/Kimi-K3-TEE"}}}
+'''
+
+[views]
+starting = '''
+{"id": "0b5a8f0e-3c0f-4a55-9a53-6f6f3a1c2d10", "tee_type": "tdx", "state": "starting", "error": null,
+ "created_at": "2027-01-04T09:00:00Z", "started_at": null, "ended_at": null, "lifetime_deadline_at": null,
+ "owner": {"kind": "console", "run_id": null, "trial_id": null, "role": "console"},
+ "image": {"reference": "python:3.12-slim", "manifest_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111", "build_record_sha256": null},
+ "workdir": null, "user": null, "storage_mode": "tmpfs",
+ "egress": {"plan_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "phase": "bootstrap", "revision": 0, "public_egress": false, "candidate_started": false},
+ "attestation": {"state": "pending", "session_sha256": null, "measurement_name": null, "verified_at": null},
+ "transcript": {"state": "open", "records": 0, "head_sha256": null},
+ "retirement": {"kind": "vm_deleted", "state": "pending", "instance_404_at": null, "disk_404_at": null},
+ "boundary": {"mode": "isolated"}, "sandbox_variant": "standard"}
+'''
+closing = '''
+{"id": "0b5a8f0e-3c0f-4a55-9a53-6f6f3a1c2d10", "tee_type": "tdx", "state": "closing", "error": null,
+ "created_at": "2027-01-04T09:00:00Z", "started_at": "2027-01-04T09:00:09Z", "ended_at": null, "lifetime_deadline_at": "2027-01-04T09:30:09Z",
+ "owner": {"kind": "console", "run_id": null, "trial_id": null, "role": "console"},
+ "image": {"reference": "python:3.12-slim", "manifest_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111", "build_record_sha256": null},
+ "workdir": null, "user": null, "storage_mode": "tmpfs",
+ "egress": {"plan_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "phase": "agent", "revision": 1, "public_egress": false, "candidate_started": true},
+ "attestation": {"state": "verified", "session_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "measurement_name": "sandbox", "verified_at": "2027-01-04T09:00:08Z"},
+ "transcript": {"state": "open", "records": 6, "head_sha256": "4444444444444444444444444444444444444444444444444444444444444444"},
+ "retirement": {"kind": "vm_deleted", "state": "pending", "instance_404_at": null, "disk_404_at": null},
+ "boundary": {"mode": "isolated"}, "sandbox_variant": "standard"}
+'''
