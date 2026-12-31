@@ -269,18 +269,43 @@ async def test_a_verifier_build_ref_names_the_graders_record(chutes_env, tmp_pat
     assert agent_body["image"] == "python:3.12-slim"
 
 
-async def test_a_verifier_that_needs_a_build_is_refused_before_its_sandbox(
-    chutes_env, tmp_path
+@pytest.mark.parametrize("tests", ["tests", "steps/two/tests"])
+async def test_a_verifier_image_that_needs_a_build_is_refused_before_the_agent_runs(
+    chutes_env, tmp_path, tests
 ) -> None:
-    """tests/Dockerfile without a docker_image (``harbor init``'s default): the grader would need
-    a build, so its environment is refused before any grader sandbox and no reward is given."""
-    task = make_task(tmp_path / "tasks", verifier=SEPARATE, top=ANSWER)
-    (task / "tests/Dockerfile").write_text("FROM python:3.12-slim\nCOPY . /tests/\n")
+    """The verifier's own Dockerfile, as ``harbor init`` makes it, or a step's: without a prebuilt
+    image the trial ends before any sandbox and says what to do."""
+    make = make_multi_step_task if "steps" in tests else make_task
+    task = make(tmp_path / "tasks", verifier=SEPARATE)
+    (task / tests / "Dockerfile").write_text("FROM python:3.12-slim\nCOPY . /tests/\n")
     _, result, _ = await _run(task, tmp_path)
     assert result.verifier_result is None
     assert result.exception_info.exception_type == "ChutesRequestError"
-    assert "image_build_required" in result.exception_info.exception_message
-    assert len(chutes_env.sandboxes) == 1
+    assert result.exception_info.exception_message == (
+        "image_build_required: this task's verifier has an image of its own (tests/Dockerfile), "
+        "which a sandbox does not build. Build it, upload it with chutes-sandboxes images upload, "
+        "and name it with --ek verifier_image=<reference>"
+    )
+    assert not chutes_env.requests
+
+
+async def test_a_named_verifier_image_takes_the_place_of_the_build(chutes_env, tmp_path) -> None:
+    _bundle_tests(chutes_env, VERIFIER_IMAGE)
+    task = make_task(tmp_path / "tasks", verifier=SEPARATE, top=ANSWER)
+    (task / "tests/Dockerfile").write_text("FROM python:3.12-slim\n")
+    _, result, _ = await _run(task, tmp_path, kwargs={"verifier_image": VERIFIER_IMAGE})
+    assert result.exception_info is None, result.exception_info
+    assert result.verifier_result.rewards == {"reward": 1.0}
+    assert _creates(chutes_env)[1]["image"] == VERIFIER_IMAGE
+
+
+async def test_a_verifier_image_is_not_needed_without_verification(chutes_env, tmp_path) -> None:
+    task = make_task(tmp_path / "tasks", verifier=SEPARATE, top=ANSWER)
+    (task / "tests/Dockerfile").write_text("FROM python:3.12-slim\n")
+    config = _config(task, tmp_path).model_copy(update={"verifier": VerifierConfig(disable=True)})
+    result = await (await Trial.create(config)).run()
+    assert result.exception_info is None, result.exception_info
+    assert len(_creates(chutes_env)) == 1
 
 
 def test_verifier_build_ref_with_verifier_image_is_refused(chutes_env, tmp_path) -> None:

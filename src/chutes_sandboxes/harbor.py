@@ -175,6 +175,11 @@ DEFAULT_LIFETIME = 7200
 VERIFIER_DIR = "/logs/verifier"
 TESTS_DIR = "/tests"
 MAX_DOWNLOAD_FILE = 1024**3
+VERIFIER_IMAGE_REQUIRED = (
+    "this task's verifier has an image of its own (tests/Dockerfile), which a sandbox does not "
+    f"build. Build it, upload it with {hints.IMAGES} upload, and name it with "
+    "--ek verifier_image=<reference>"
+)
 # What ``ChutesEnvironment.last_exec`` keeps of an exec's answer (the API's operations.py): the
 # stdout's digest and size over all its bytes, and whether it was cut (stored cap, output limit).
 EXEC_OUTPUT_KEYS = (
@@ -628,11 +633,7 @@ class ChutesEnvironment(BaseEnvironment):
                 or self._verifier_image is not None
             ):
                 return
-            raise ChutesRequestError(
-                "image_build_required",
-                "a prebuilt verifier image is required: the verifier environment's docker_image "
-                "(a stack import), verifier_build_ref or verifier_image",
-            )
+            raise ChutesRequestError("image_build_required", VERIFIER_IMAGE_REQUIRED)
         if (
             self.task_env_config.docker_image
             or self._build_ref is not None
@@ -689,6 +690,26 @@ class ChutesEnvironment(BaseEnvironment):
                 "task_unsupported",
                 f"separate verifiers and multi-step tasks need Harbor 0.25 or later ({version})",
             )
+
+    def _check_verifier_image(self) -> None:
+        """Before the agent's sandbox exists: a separate verifier that brings an image definition
+        of its own needs a prebuilt image, unless the trial's verification is off. Harbor builds
+        the verifier's environment only after the agent has run."""
+        if not self._separate or self._verifier_build_ref or self._verifier_image:
+            return
+        trial = self._trial_config()
+        if trial is None or trial.verifier.disable:
+            return
+        from harbor.models.task.config import TaskConfig
+        from harbor.models.task.paths import TaskPaths
+        from harbor.models.task.verifier_mode import resolve_verifier_environment_definition
+
+        paths = TaskPaths(Path(self.environment_dir).parent)
+        task = TaskConfig.model_validate_toml(paths.config_path.read_text())
+        for step in task.steps or [None]:
+            definition = resolve_verifier_environment_definition(task, paths, step)
+            if definition and definition.bundled_tests and not definition.config.docker_image:
+                raise ChutesRequestError("image_build_required", VERIFIER_IMAGE_REQUIRED)
 
     @staticmethod
     def _check_step_rewards(config: Any) -> None:
@@ -1076,6 +1097,8 @@ class ChutesEnvironment(BaseEnvironment):
             # adapter's own attached grader is never started.
             await self._check_model_route()
             return
+        if self._run is None and self._verifier_of is None:
+            self._check_verifier_image()
         startup_env = self._startup_env()
         self._guard(startup_env)
         if self._boundary.shared:
