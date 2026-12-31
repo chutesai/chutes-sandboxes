@@ -315,11 +315,12 @@ It checks that the site lists the model, then sends one call of one output token
 `--no-call` skips the call.
 
 A Chutes TEE model (its id ends in `-TEE`) is not called in plaintext. Check it with the `e2ee`
-extra and your key in a file:
+extra and your key in a file. The first line installs the command with both extras, because an
+install drops the extras it does not name:
 
 ```sh
 uv tool install --python 3.12 \
-  'chutes-sandboxes[e2ee] @ git+https://github.com/chutesai/chutes-sandboxes'
+  'chutes-sandboxes[e2ee,verify] @ git+https://github.com/chutesai/chutes-sandboxes'
 chutes-sandboxes models check <model id> --e2ee --key-file <file>
 ```
 
@@ -347,7 +348,7 @@ from its page. The check needs the `verify` extra:
 
 ```sh
 uv tool install --python 3.12 \
-  'chutes-sandboxes[verify] @ git+https://github.com/chutesai/chutes-sandboxes'
+  'chutes-sandboxes[e2ee,verify] @ git+https://github.com/chutesai/chutes-sandboxes'
 chutes-sandboxes verify run-evidence.tar --client-nonce <the nonce you sent> --details
 ```
 

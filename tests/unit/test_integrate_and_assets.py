@@ -9,6 +9,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -1638,6 +1639,16 @@ def test_verifiers_is_installed_with_the_renderers_it_loads_with() -> None:
     for path, version in ((README, "0.5.2"), (INTEGRATE, "0.4.0")):
         lines = re.findall(r"^python -m pip install (verifiers==.*)$", path.read_text(), re.M)
         assert lines == [f"verifiers=={version} 'renderers<0.5'"], path.name
+
+
+def test_every_install_of_the_command_with_an_extra_names_both() -> None:
+    """``uv tool install`` replaces the extras of the install before it."""
+    extras = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())["project"]
+    named = re.findall(
+        r"uv tool install [^'\n]*'chutes-sandboxes\[([^\]]*)\]",
+        README.read_text().replace("\\\n", ""),
+    )
+    assert named == [",".join(sorted(extras["optional-dependencies"]))] * 2
 
 
 @pytest.mark.parametrize(
