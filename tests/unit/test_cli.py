@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from chutes_sandboxes import __version__, cli, client, commands, credentials, kept
+from chutes_sandboxes import __version__, archives, cli, client, commands, credentials, kept
 from chutes_sandboxes.kept import Record
 from tests.conftest import REPO_ROOT
 from tests.fakes.serve import LoopbackFake
@@ -431,6 +431,25 @@ def test_a_signal_in_run_deletes_the_sandbox_at_once(served, number) -> None:
     routes = [(request["method"], request["route"]) for request in served.requests]
     assert routes[routes.index(EXEC) + 1 :] == [DELETE]
     assert _one(served).state == "closed" and not Record(_one(served).id).path.exists()
+
+
+def test_a_signal_while_a_large_upload_is_packed(served, monkeypatch, tmp_path) -> None:
+    (tmp_path / "in").write_text("x")
+    split, deleted = archives.tar_parts, []
+
+    def slow(data):
+        os.kill(os.getpid(), signal.SIGTERM)
+        ends = time.monotonic() + 5
+        while not served.calls(*DELETE) and time.monotonic() < ends:
+            time.sleep(0.01)
+        deleted.append(bool(served.calls(*DELETE)))
+        return split(data)
+
+    for module in (kept, client):
+        monkeypatch.setattr(module, "tar_parts", slow, raising=False)
+    words = ["run", IMAGE, "--upload", f"{tmp_path / 'in'}:/in", "--", "true"]
+    assert cli.main(words) == 143
+    assert deleted == [True] and _one(served).state == "closed"
 
 
 def test_a_signal_while_a_sandbox_starts(served) -> None:

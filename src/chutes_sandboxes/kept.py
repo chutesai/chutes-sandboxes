@@ -26,6 +26,7 @@ from chutes_sandboxes.archives import (
     check_expanded,
     has_members,
     make_tar_gz,
+    tar_parts,
     write_archive,
 )
 from chutes_sandboxes.client import (
@@ -520,17 +521,18 @@ class KeptSandbox(_Lifecycle):
             check_expanded(target, size)
             mode = 0o755 if local.stat().st_mode & 0o111 else 0o644
             folder, archive = await asyncio.to_thread(
-                write_archive, target, local.read_bytes(), mode=mode
+                lambda: write_archive(target, local.read_bytes(), mode=mode)
             )
         await self._make_directory(folder)
         if has_members(archive):
-            try:
-                answers = await self._client_or_new().put_tar_parts(
-                    self._require_sandbox(), folder, archive
-                )
-            except (ApiError, TransportFailure) as exc:
-                raise await self._api_failure(exc) from None
-            for answer in answers:
+            # Packing a large archive again takes seconds, in which a signal must still be heard.
+            for part in await asyncio.to_thread(tar_parts, archive):
+                try:
+                    answer = await self._client_or_new().put_tar(
+                        self._require_sandbox(), folder, part
+                    )
+                except (ApiError, TransportFailure) as exc:
+                    raise await self._api_failure(exc) from None
                 self._note("tar_put", answer)
         return {"sandbox_path": target, "bytes": size, "links_left_out": links}
 
