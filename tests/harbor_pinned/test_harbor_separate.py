@@ -648,7 +648,7 @@ async def test_an_explicit_allowlist_narrows_the_grader_too(chutes_env, tmp_path
         assert chutes_env.sandboxes[env.sandbox_id].plan["agent"] == {"allow": [RULE("pypi.org")]}
 
 
-async def test_different_narrowings_in_the_verifier_are_refused_before_the_grader(
+async def test_different_narrowings_in_the_verifier_are_refused_before_the_agent_runs(
     chutes_env, tmp_path
 ) -> None:
     task = make_task(
@@ -661,7 +661,7 @@ async def test_different_narrowings_in_the_verifier_are_refused_before_the_grade
     _, result, _ = await _run(task, tmp_path)
     assert result.verifier_result is None
     assert "harbor_policy_unsupported" in result.exception_info.exception_message
-    assert len(chutes_env.sandboxes) == 1
+    assert not chutes_env.requests
 
 
 @pytest.fixture

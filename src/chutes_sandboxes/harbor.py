@@ -699,9 +699,9 @@ class ChutesEnvironment(BaseEnvironment):
 
     def _check_verifier_image(self) -> None:
         """Before the agent's sandbox exists: a separate verifier that brings an image definition
-        of its own needs a prebuilt image, unless the trial's verification is off. Harbor builds
-        the verifier's environment only after the agent has run. ``start`` looks up the images
-        named here."""
+        of its own needs a prebuilt image, and any one needs network policies that compile, unless
+        the trial's verification is off. Harbor builds the verifier's environment only after the
+        agent has run. ``start`` looks up the images named here."""
         if not self._separate:
             return
         trial = self._trial_config()
@@ -709,13 +709,32 @@ class ChutesEnvironment(BaseEnvironment):
             return
         from harbor.models.task.config import TaskConfig
         from harbor.models.task.paths import TaskPaths
-        from harbor.models.task.verifier_mode import resolve_verifier_environment_definition
+        from harbor.models.task.verifier_mode import (
+            VerifierEnvironmentMode,
+            resolve_verifier_environment_definition,
+        )
+        from harbor.trial.network_policy import resolve_trial_network_plan
 
         paths = TaskPaths(Path(self.environment_dir).parent)
         task = TaskConfig.model_validate_toml(paths.config_path.read_text())
         for step in task.steps or [None]:
             definition = resolve_verifier_environment_definition(task, paths, step)
-            if definition is None or not definition.bundled_tests:
+            if definition is None:
+                continue
+            network = resolve_trial_network_plan(
+                task,
+                trial.agent,
+                trial.environment,
+                trial.verifier,
+                step,
+                verifier_mode=VerifierEnvironmentMode.SEPARATE,
+                env_config=definition.config,
+            )
+            assert network.verifier_env_baseline is not None
+            plans.compile_harbor_verifier(
+                self._rules(network.verifier_env_baseline), self._rules(network.verifier_phase)
+            )
+            if not definition.bundled_tests:
                 continue
             _refuse_compose(definition.directory)
             if self._verifier_build_ref is not None:
