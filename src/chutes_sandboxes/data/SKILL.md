@@ -89,4 +89,4 @@ work again. What the server made is deleted when your session ends.
 - Docs: https://vms.chutes.ai/sandboxes/docs.md
 - To check the hardware evidence on this computer, after `rm`: `chutes-sandboxes evidence "$ID" FILE`,
   then `chutes-sandboxes verify FILE`. The second needs the `verify` extra:
-  `uv tool install --python 3.12 'chutes-sandboxes[verify] @ git+https://github.com/chutesai/chutes-sandboxes'`
+  `uv tool install --python 3.12 'chutes-sandboxes[e2ee,verify] @ git+https://github.com/chutesai/chutes-sandboxes'`

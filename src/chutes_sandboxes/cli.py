@@ -54,7 +54,7 @@ _MODULE_HELP = {
 # The commands that exit with the code of the command inside, and what they exit with without one.
 INSIDE, NO_RESULT = ("run", "exec", "wait"), 125
 VERIFY_INSTALL = (
-    f"uv tool install --python 3.12 '{PROG}[verify] @ "
+    f"uv tool install --python 3.12 '{PROG}[e2ee,verify] @ "
     "git+https://github.com/chutesai/chutes-sandboxes'"
 )
 SKILL_FOLDERS = (".claude/skills", ".agents/skills")
