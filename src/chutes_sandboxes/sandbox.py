@@ -56,7 +56,6 @@ from chutes_sandboxes.credentials import (
     saved_key,
 )
 from chutes_sandboxes.errors import (
-    ChutesPlatformFault,
     ChutesRequestError,
     ChutesSandboxError,
     ChutesScoredFailure,
@@ -76,10 +75,6 @@ _WAKE_SECONDS = 0.5
 _CALL_SECONDS = DEFAULT_LIFETIME + 600.0
 # The longest a delete and a final check, which polls for two minutes, may take together.
 _CLOSE_SECONDS = 600.0
-# How long a started sandbox may take until its attestation reads ``verified``. The API reports a
-# sandbox as running once it has appraised it, so the first view reads so.
-ATTESTATION_WAIT_SECONDS = 60.0
-ATTESTATION_POLL_SECONDS = 1.0
 
 
 @dataclass(frozen=True)
@@ -93,7 +88,7 @@ class _Config:
     ca_bundle: str | None = None
     build_ref: None = None
     run: None = None
-    workdir: None = None
+    workdir: str | None = None
     lifetime_seconds: int = DEFAULT_LIFETIME
 
 
@@ -115,39 +110,7 @@ class _Lifecycle(SandboxLifecycle):
         )
 
     async def _check_before_use(self, client: SandboxClient, view: dict[str, Any]) -> None:
-        """Hold the sandbox to a ``verified`` attestation, then to its signed session, before
-        anything runs in it; the start deletes one that is refused here. A state that is not final
-        is read again for ``ATTESTATION_WAIT_SECONDS``."""
-        assert self.sandbox_id is not None
-        now = asyncio.get_running_loop().time
-        deadline = now() + ATTESTATION_WAIT_SECONDS
-        while (state := (view.get("attestation") or {}).get("state")) != "verified":
-            if state == "failed":
-                raise self._unused("attestation_failed", "the sandbox's attestation failed")
-            if now() >= deadline:
-                raise self._unused(
-                    "verdict_unbound",
-                    f"the sandbox's attestation was not verified within {ATTESTATION_WAIT_SECONDS:g}"
-                    f" seconds of its start (it reads {state!r})",
-                )
-            await asyncio.sleep(ATTESTATION_POLL_SECONDS)
-            view = await client.get_sandbox(self.sandbox_id)
-        failure = await self._session_failure(client, view)
-        if failure is None:
-            return
-        if failure[0] == "verdict_unbound":
-            raise self._unused(*failure)
-        raise self._closed_before_use(*failure)
-
-    def _unused(self, code: str, problem: str) -> ChutesSandboxError:
-        """The refusal of a sandbox in which nothing has run: another one may be created."""
-        err = ChutesPlatformFault(
-            code,
-            f"{problem}. Nothing has run in it: try again",
-            sandbox_id=self.sandbox_id,
-        )
-        self._failure = self._failure or err
-        return err
+        await self._require_verified(client, view)
 
     async def _api_failure(self, exc: Exception, *, read: str | None = None) -> ChutesSandboxError:
         code = exc.error_code if isinstance(exc, ApiError) else "transport_error"

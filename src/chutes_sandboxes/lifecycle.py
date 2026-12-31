@@ -7,7 +7,8 @@ short still ends with the sandbox deleted. It needs neither verifiers nor pydant
 one of the package's three outcome types (``errors``), by the candidate's own flag.
 
 The signed session is checked before the first use when the attestation reads ``verified`` by then,
-else at the terminal check. ``Sandbox`` waits for ``verified`` and lets nothing in without it.
+else at the terminal check. ``Sandbox`` waits for ``verified`` and lets nothing in without it
+(``_require_verified``).
 """
 
 from __future__ import annotations
@@ -60,6 +61,10 @@ FINALIZE_POLL_SEC = 120  # the same constant as the Harbor barrier
 START_BUDGET_SEC = 960  # the API waits up to 960 s for the TD start (SL-07)
 DEFAULT_LIFETIME = 7200  # SL-01 default
 INLINE_OUTPUT_BYTES = 16 * 1024 * 1024  # what an exec's answer holds of each stream
+# How long a started sandbox may take until its attestation reads ``verified``. The API reports a
+# sandbox as running once it has appraised it, so the first view reads so.
+ATTESTATION_WAIT_SECONDS = 60.0
+ATTESTATION_POLL_SECONDS = 1.0
 
 
 @dataclass(frozen=True)
@@ -175,6 +180,8 @@ class SandboxLifecycle:
         self._network_hinted = False
         # What the user is told while an image is imported.
         self.say: Callable[[str], object] = LOG.warning
+        # The sandbox's view as the terminal check read it.
+        self.final_view: dict[str, Any] = {}
         # True when a create's outcome stayed unknown after the same-key replay.
         self.create_unresolved = False
 
@@ -752,6 +759,7 @@ class SandboxLifecycle:
             view = await client.wait_terminal(self.sandbox_id, budget_seconds=FINALIZE_POLL_SEC)
         except (ApiError, TransportFailure):
             view = {}
+        self.final_view = view
         transcript = view.get("transcript") or {}
         attestation = view.get("attestation") or {}
         egress = view.get("egress") or {}
@@ -825,6 +833,41 @@ class SandboxLifecycle:
         if failure is None or (failure[0] == "verdict_unbound" and not shared):
             return
         raise self._closed_before_use(*failure)
+
+    async def _require_verified(self, client: SandboxClient, view: dict[str, Any]) -> None:
+        """Hold the sandbox to a ``verified`` attestation, then to its signed session, before
+        anything runs in it; the start deletes one that is refused here. A state that is not final
+        is read again for ``ATTESTATION_WAIT_SECONDS``."""
+        assert self.sandbox_id is not None
+        now = asyncio.get_running_loop().time
+        deadline = now() + ATTESTATION_WAIT_SECONDS
+        while (state := (view.get("attestation") or {}).get("state")) != "verified":
+            if state == "failed":
+                raise self._unused("attestation_failed", "the sandbox's attestation failed")
+            if now() >= deadline:
+                raise self._unused(
+                    "verdict_unbound",
+                    f"the sandbox's attestation was not verified within {ATTESTATION_WAIT_SECONDS:g}"
+                    f" seconds of its start (it reads {state!r})",
+                )
+            await asyncio.sleep(ATTESTATION_POLL_SECONDS)
+            view = await client.get_sandbox(self.sandbox_id)
+        failure = await self._session_failure(client, view)
+        if failure is None:
+            return
+        if failure[0] == "verdict_unbound":
+            raise self._unused(*failure)
+        raise self._closed_before_use(*failure)
+
+    def _unused(self, code: str, problem: str) -> core.ChutesSandboxError:
+        """The refusal of a sandbox in which nothing has run: another one may be created."""
+        err = self.platform_fault(
+            code,
+            f"{problem}. Nothing has run in it: try again",
+            sandbox_id=self.sandbox_id,
+        )
+        self._failure = self._failure or err
+        return err
 
     def _closed_before_use(self, code: str, message: str) -> core.ChutesSandboxError:
         """A mismatch found before the sandbox's first use (it is then deleted):

@@ -260,7 +260,7 @@ def test_the_end_of_the_block_checks_the_final_transcript(
 
 
 def test_nothing_runs_before_the_attestation_is_verified(chutes_env, monkeypatch) -> None:
-    monkeypatch.setattr(sandbox_module, "ATTESTATION_POLL_SECONDS", 0.01, raising=False)
+    monkeypatch.setattr(lifecycle, "ATTESTATION_POLL_SECONDS", 0.01)
     chutes_env.faults.attestation_pending_polls = 3
     with Sandbox(IMAGE) as sandbox:
         views = len(chutes_env.calls("GET", "/v1/sandboxes/{id}"))
@@ -282,8 +282,8 @@ def test_nothing_runs_before_the_attestation_is_verified(chutes_env, monkeypatch
 def test_a_sandbox_without_a_verified_attestation_is_deleted_unused(
     chutes_env, monkeypatch, faults, code, says
 ) -> None:
-    monkeypatch.setattr(sandbox_module, "ATTESTATION_POLL_SECONDS", 0.01, raising=False)
-    monkeypatch.setattr(sandbox_module, "ATTESTATION_WAIT_SECONDS", 0.2, raising=False)
+    monkeypatch.setattr(lifecycle, "ATTESTATION_POLL_SECONDS", 0.01)
+    monkeypatch.setattr(lifecycle, "ATTESTATION_WAIT_SECONDS", 0.2)
     for name, value in faults.items():
         setattr(chutes_env.faults, name, value)
     with pytest.raises(ChutesPlatformFault, match=says) as info:
@@ -316,7 +316,7 @@ def test_a_failed_read_while_the_start_waits_may_be_tried_again(
     chutes_env, monkeypatch, no_backoff, status, views
 ) -> None:
     """``views`` views answer first: 0 is the wait for the start, 2 the wait for the attestation."""
-    monkeypatch.setattr(sandbox_module, "ATTESTATION_POLL_SECONDS", 0.01)
+    monkeypatch.setattr(lifecycle, "ATTESTATION_POLL_SECONDS", 0.01)
     chutes_env.faults.attestation_pending_polls = 10**6
     get_sandbox = lifecycle.SandboxClient.func.get_sandbox
     seen = []
@@ -354,6 +354,13 @@ def test_a_session_of_another_tee_is_refused_before_the_first_command(
     assert info.value.error_code == "tee_mismatch"
     assert _exec_bodies(chutes_env) == [] and _one(chutes_env).state == "closed"
     assert _nothing_left()
+
+
+def test_the_lifecycle_keeps_the_view_the_final_check_read(chutes_env) -> None:
+    with Sandbox(IMAGE) as sandbox:
+        assert sandbox._lifecycle.final_view == {}
+    view = sandbox._lifecycle.final_view
+    assert view["id"] == sandbox.id and view["transcript"]["state"] == "complete"
 
 
 def test_a_recorded_operation_past_the_transcript_fails_the_check(chutes_env) -> None:
