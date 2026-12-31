@@ -23,6 +23,7 @@ import os
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from typing import Any, ClassVar, Literal, Self
+from urllib.parse import urlsplit
 
 try:
     from pydantic import Field, model_validator
@@ -443,13 +444,20 @@ class ChutesBackend(RuntimeBackend):
     ) -> None:
         """``RolloutSandbox.enter`` for the phase verifiers asks for."""
         if routes is not None:
-            # The relay and tool servers in the sandbox itself need no egress.
-            routes = [url for url in routes if not url.startswith("http://127.0.0.1:")]
+            routes = [url for url in routes if not _in_the_sandbox(url)]
         with _recorded_types():
             asked = None
             if network is not None:
                 asked = plans.verifiers_rules(network.allow, network.block)
             await self.box.enter(routes, asked)
+
+
+def _in_the_sandbox(url: str) -> bool:
+    """The relay and tool servers in the sandbox itself need no egress."""
+    try:
+        return urlsplit(url).hostname in ("127.0.0.1", "localhost")
+    except ValueError:
+        return False  # refused with the other routes
 
 
 def require_final_check(trace: Any) -> None:

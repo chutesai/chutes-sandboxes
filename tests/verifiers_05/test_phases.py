@@ -58,6 +58,9 @@ START = [RELAY, TUNNEL]
         (HOSTS, [START, [RELAY, "https://other.example.com"]], "agent", "host_route_refused"),
         (HOSTS, [["http://evals.example.com"]], "setup", "host_route_refused"),
         (HOSTS, [["https://evals.example.com:8443"]], "setup", "host_route_refused"),
+        # A tool server in the sandbox, as verifiers names it, and an address that is none.
+        (HOSTS, [[*START, "http://localhost:4567/mcp"]], "agent", None),
+        (HOSTS, [["http://[localhost"]], "setup", "host_route_refused"),
         # A validation without an agent, and an isolated grading with the policy it started with.
         (HOSTS, [(OPEN, [])], "setup", None),
         (HOSTS, [(only(A, B), [])], "agent", None),
