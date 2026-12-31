@@ -12,7 +12,7 @@ import pytest
 from verifiers.v1.errors import SandboxError
 
 from chutes_sandboxes import errors as core
-from chutes_sandboxes import lifecycle, plans
+from chutes_sandboxes import first_use, lifecycle, plans
 from chutes_sandboxes import runtime as rt
 from chutes_sandboxes.plans import PUBLIC_RULE
 from chutes_sandboxes.runtime import (
@@ -189,7 +189,7 @@ async def test_explicit_setup_then_advance(chutes_env) -> None:
 
 
 async def test_image_not_allowed_is_request_error_and_leaves_nothing(chutes_env) -> None:
-    runtime = ChutesRuntime(ChutesConfig(allow=["*"], image="evil/image:latest"))
+    runtime = ChutesRuntime(ChutesConfig(allow=["*"], image="registry.example.com/image:latest"))
     with pytest.raises(ChutesRequestError) as info:
         await runtime.start()
     assert info.value.error_code == "image_not_allowed"
@@ -1867,15 +1867,19 @@ async def test_a_refusal_that_is_not_the_apis_own_may_be_tried_again(chutes_env,
     assert chutes_env.calls("POST", "/v1/sandboxes") == []
 
 
-async def test_an_unknown_image_names_the_import_command_and_the_ready_images(chutes_env) -> None:
+async def test_an_image_that_cannot_be_imported_is_a_refusal_that_says_why(
+    chutes_env, monkeypatch
+) -> None:
+    monkeypatch.setattr(first_use, "IMAGE_POLL_SECONDS", 0.0)
+    chutes_env.image_failures["docker.io/library/python:3.13-slim"] = (
+        "platform_not_amd64",
+        "no linux/amd64 manifest",
+    )
     with pytest.raises(ChutesRequestError) as info:
         await ChutesRuntime(ChutesConfig(allow=[], image="python:3.13-slim")).start()
-    assert info.value.error_code == "image_not_allowed"
-    assert (
-        "python -m chutes_sandboxes.images import docker.io/library/python:3.13-slim"
-        in info.value.message
-    )
-    assert "Ready to use now: python:3.12-slim" in info.value.message
+    assert info.value.error_code == "image_import_failed"
+    assert "it has no linux/amd64 version" in info.value.message
+    assert isinstance(info.value, SandboxError) and chutes_env.sandboxes == {}
 
 
 async def test_the_apis_refusal_of_a_plan_is_explained(chutes_env) -> None:

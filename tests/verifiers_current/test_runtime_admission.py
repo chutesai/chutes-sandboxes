@@ -1,6 +1,6 @@
 """A tagless or tagged image reference resolves only to a unique digest already
 admitted (``GET /v1/images``; listed builds through ``GET /v1/sets`` as before); an ambiguous
-match or no match is refused before any sandbox exists, and nothing is pulled or imported."""
+match is refused before any sandbox exists, and an image without a match is imported first."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import json
 import pytest
 
 from chutes_sandboxes import errors as core
+from chutes_sandboxes import first_use
 from chutes_sandboxes.runtime import ChutesConfig, ChutesPlatformFault, ChutesRuntime
 
 pytestmark = pytest.mark.anyio
@@ -86,19 +87,19 @@ async def test_a_tagged_reference_matches_only_its_tag(chutes_env) -> None:
     await runtime.teardown()
 
 
-async def test_no_admitted_match_is_refused_before_any_create(chutes_env) -> None:
-    """``python:3.10`` names a repository that is admitted only at other tags: refused, and
-    nothing is pulled or imported."""
+async def test_no_admitted_match_is_imported_before_the_create(
+    chutes_env, caplog, monkeypatch
+) -> None:
+    """``python:3.10`` names a repository that is admitted only at other tags."""
+    monkeypatch.setattr(first_use, "IMAGE_POLL_SECONDS", 0.0)
     runtime = ChutesRuntime(ChutesConfig(allow=[], image="python:3.10"))
-    with pytest.raises(core.ChutesRequestError) as info:
-        await runtime.start()
-    assert info.value.error_code == "image_not_allowed" and "python:3.10" in info.value.message
-    assert _create_bodies(chutes_env) == [] and runtime.sandbox_id is None
-    assert _routes(chutes_env) == {
-        ("GET", "/v1/sets"),
-        ("GET", "/v1/sets/statement"),
-        ("GET", "/v1/images"),
-    }
+    await runtime.start()
+    (job,) = chutes_env.image_jobs.values()
+    assert job["source_reference"] == "docker.io/library/python:3.10"
+    (body,) = _create_bodies(chutes_env)
+    assert body["image"] == job["reference"]
+    assert "importing docker.io/library/python:3.10" in caplog.text
+    await runtime.teardown()
 
 
 async def test_a_digest_reference_goes_as_given(chutes_env) -> None:
