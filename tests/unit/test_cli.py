@@ -31,11 +31,15 @@ EXEC = ("POST", "/v1/sandboxes/{id}/exec")
 
 @pytest.fixture(autouse=True)
 def _interruptible():
-    """SIGINT is not ignored here and in the programs these tests start, also when the test run was
-    started with it ignored, as a shell starts a background job."""
-    before = signal.signal(signal.SIGINT, signal.default_int_handler)
+    """SIGINT and SIGHUP are not ignored here and in the programs these tests start, also when the
+    test run was started with one ignored, as a shell's background job or by nohup."""
+    before = [
+        (signal.SIGINT, signal.signal(signal.SIGINT, signal.default_int_handler)),
+        (signal.SIGHUP, signal.signal(signal.SIGHUP, signal.SIG_DFL)),
+    ]
     yield
-    signal.signal(signal.SIGINT, before)
+    for number, handler in before:
+        signal.signal(number, handler)
 
 
 @pytest.fixture
