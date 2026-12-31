@@ -1,9 +1,9 @@
 [project]
 name = "chutes-sandboxes"
-version = "0.8.14"
+version = "0.9.0"
 description = "Attested CPU sandboxes for Harbor and verifiers: /v1 client, adapters, hosted runner and task-image builder"
 readme = "README.md"
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.12,<3.15"
 license = "MIT AND LicenseRef-PolyForm-Shield-1.0.0"
 license-files = ["LICENSE", "LICENSE-PolyForm-Shield-1.0.0"]
 dependencies = [
@@ -38,6 +38,8 @@ dependencies = [
 # module, byte-copied as chutes_sandboxes.shared_openshell_policy) builds its YAML 1.2
 # core-schema loader on PyYAML's SafeLoader, for sealing (python -m chutes_sandboxes.openshell seal) and for OS2-OS4 offline. 6.0.3 is the version every env's lock already holds (Harbor's and
 # verifiers' dependencies); the range stops before the next major release.
+#
+# This extra and e2ee install on Python 3.12 alone, which is as far as chutes-attest goes.
 verify = [
     "chutes-attest==0.8.5",
     "cryptography>=50.0.2,<51",
@@ -67,6 +69,9 @@ e2ee = [
     "pyjwt>=2.7.0,<3",
     "pyyaml>=6.0.1,<7",
 ]
+
+[project.scripts]
+chutes-sandboxes = "chutes_sandboxes.cli:main"
 
 [tool.uv.sources]
 # chutes-attest is not on PyPI. uv takes it from the reviewed wheel committed in wheels/: the
@@ -100,8 +105,8 @@ packages = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-# Byte copies of the sandbox runtime's modules and of chutes-api nv-attest's GPU appraisal
-# (tools/sync_shared.py), never edited here.
+# Byte copies of the sandbox runtime's modules, of chutes-api nv-attest's GPU appraisal
+# (tools/sync_shared.py) and of verifiers' own runtime tests, never edited here.
 extend-exclude = [
     "src/chutes_sandboxes/egress_plan.py",
     "src/chutes_sandboxes/sandbox_session.py",
@@ -113,6 +118,7 @@ extend-exclude = [
     "src/chutes_sandboxes/e2ee/nvattest/policy.py",
     "src/chutes_sandboxes/e2ee/nvattest/spdm.py",
     "src/chutes_sandboxes/e2ee/nvattest/topology.py",
+    "tests/verifiers_05/test_runtimes.py",
 ]
 
 [tool.ruff.lint]

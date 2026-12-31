@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from chutes_sandboxes.sandbox import Sandbox
 
-__version__ = "0.8.14"
+__version__ = "0.9.0"
 __all__ = ["Sandbox"]
 
 
