@@ -180,6 +180,16 @@ def test_what_is_no_request_is_refused(agent) -> None:
     assert agent.ask("ping")["result"] == {}
 
 
+def test_a_batch_has_an_answer_for_each_request(agent) -> None:
+    """Revision 2025-03-26 asks a server to take one."""
+    pings = [{"jsonrpc": "2.0", "id": number, "method": "ping"} for number in (1, 2)]
+    note = {"jsonrpc": "2.0", "method": "notifications/initialized"}
+    agent.write(json.dumps([pings[0], note, 7, pings[1]]).encode())
+    for number, part in ((1, "result"), (None, "error"), (2, "result")):
+        answer = agent.read()
+        assert answer["id"] == number and part in answer
+
+
 def test_every_answer_is_written_when_the_input_ends_after_the_questions(agent) -> None:
     for number in range(200):
         agent.process.stdin.write(b'{"id": %d, "method": "tools/list"}\n' % number)

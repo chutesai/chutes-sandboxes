@@ -310,6 +310,11 @@ class Server:
         except (ValueError, RecursionError):
             self._refuse(None, -32700, "not JSON")
             return
+        # Revision 2025-03-26 has a batch of messages in one line. Each gets its own answer.
+        for one in message if isinstance(message, list) and message else [message]:
+            self._take(one)
+
+    def _take(self, message: Any) -> None:
         if not isinstance(message, dict) or not isinstance(message.get("method"), str):
             self._refuse(None, -32600, "not a request")
             return
