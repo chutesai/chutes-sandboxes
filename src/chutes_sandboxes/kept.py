@@ -386,7 +386,7 @@ class KeptSandbox(_Lifecycle):
 
     async def _api_failure(self, exc: Exception, *, read: str | None = None) -> ChutesSandboxError:
         """A refusal did not run and leaves the sandbox usable. After any other failure the command
-        may have run, so the sandbox's results can't be checked."""
+        may have run, so the sandbox's results can't be checked, whatever code the answer has."""
         if not self._session_checked:
             return await super()._api_failure(exc, read=read)
         request_id = getattr(exc, "request_id", None)
@@ -401,9 +401,8 @@ class KeptSandbox(_Lifecycle):
                 request_id=request_id,
                 details=exc.details,
             )
-        code, reason = "transport_error", str(exc)
-        if isinstance(exc, ApiError):
-            code, reason = exc.error_code, f"status {exc.status}"
+        code = "transport_error"
+        reason = f"status {exc.status}" if isinstance(exc, ApiError) else str(exc)
         text = f"the command lost its connection ({reason}), so its result is not known"
         if self._made is None:
             text += " and this sandbox's results can't be checked. Delete it and create another"

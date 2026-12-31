@@ -118,6 +118,11 @@ async def test_a_code_has_its_number_whatever_error_carries_it(number) -> None:
                 "record_unreadable",
             )
         ),
+        # The name of an answer without the API's own code says nothing against the class.
+        (ChutesScoredFailure("http_429"), 10),
+        (ChutesPlatformFault("http_404"), 12),
+        (ChutesRequestError("http_401"), 3),
+        (ChutesRequestError("http_422"), 2),
         (TransportFailure("reply lost", sent=True), 12),
         *(
             (ApiError(status, f"http_{status}"), number)
@@ -723,14 +728,25 @@ async def test_a_sandbox_that_ended_by_itself_still_passes(api, chutes_env) -> N
     assert (error.code, error.exit_code) == ("sandbox_not_running", 6)
 
 
-@pytest.mark.parametrize("step", ["lost", "502:transcript_unavailable", "after"])
-async def test_an_unknown_outcome_is_kept_for_every_later_command(api, chutes_env, step) -> None:
+@pytest.mark.parametrize(
+    "steps",
+    [
+        ["lost", "lost"],
+        ["502:transcript_unavailable"] * 2,
+        ["unreadable:404:json"] * 2,  # as a proxy's page has it
+        ["unreadable:429:json"] * 2,
+        ["lost", "409:exec_id_reused"],
+        ["lost", "429:rate_limited"],
+    ],
+    ids=" ".join,
+)
+async def test_an_unknown_outcome_is_kept_for_every_later_command(api, chutes_env, steps) -> None:
     api.max_attempts = 2
     name = await _new(api)
-    steps = ["lost", "409:exec_id_reused"] if step == "after" else [step] * 9
     chutes_env.faults.sequence[EXEC] = steps
     error = await _refused(commands.exec_(api, name, ["true"]))
-    assert error.exit_code == 10 and error.message.endswith(
+    assert (error.code, error.exit_code, error.retryable) == ("transport_error", 10, False)
+    assert error.message.endswith(
         "so its result is not known and this sandbox's results can't be checked. Delete it and "
         "create another"
     )
@@ -761,7 +777,7 @@ async def test_a_record_holds_no_command_output_or_path(api, chutes_env, tmp_pat
     chutes_env.faults.status_once[EXEC] = [(502, "transcript_unavailable", False, {})] * 9
     await _refused(commands.exec_(api, name, ["echo", "word"], env={"NAME": "value"}))
     text = Record(name).path.read_text()
-    assert _record(name)[-1] == {"failure": ["transcript_unavailable", "status 502"]}
+    assert _record(name)[-1] == {"failure": ["transport_error", "status 502"]}
     for word in ("private", "content", "secret", "word", "NAME", "value", "scripted"):
         assert word not in text
 
@@ -1165,6 +1181,10 @@ async def test_a_delete_that_fails_and_one_that_is_refused(api, chutes_env) -> N
     assert item["error"]["message"] == (
         f"{name} could not be deleted and may still run. Try again with: chutes-sandboxes rm {name}"
     )
+    chutes_env.faults.bare_status_once[DELETE] = [404] * 9  # a proxy's page says nothing of it
+    (item,) = (await commands.delete(api, [name])).document["items"]
+    assert (item["deleted"], item["error"]["code"]) == (False, "delete_failed")
+    chutes_env.faults.bare_status_once.clear()
     chutes_env.faults.sequence[DELETE] = ["403:run_owned_sandbox"]
     (item,) = (await commands.delete(api, [name])).document["items"]
     assert (item["deleted"], item["error"]["exit_code"]) == (False, 4)

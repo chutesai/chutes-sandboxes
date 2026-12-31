@@ -89,8 +89,8 @@ _CODES = {
 }
 EXIT_CODES = {code: number for number, codes in _CODES.items() for code in codes.split()}
 EXIT_STATUSES = {401: 3, 402: 7, 403: 4, 404: 5, 409: 6, 429: 11}
-# How the client names an answer without the API's own error code.
-EXIT_CODES |= {f"http_{status}": number for status, number in EXIT_STATUSES.items()}
+# How the client names a refusal without the API's own error code.
+_BARE_CODES = {f"http_{status}": number for status, number in EXIT_STATUSES.items()}
 
 
 def quiet(text: str) -> None:
@@ -144,7 +144,7 @@ def command_error(exc: BaseException, client: SandboxClient | None = None) -> Co
     if isinstance(exc, CommandError):
         return exc
     if isinstance(exc, errors.ChutesSandboxError):
-        kind = USAGE
+        kind = _BARE_CODES.get(exc.error_code, USAGE)
         if isinstance(exc, errors.ChutesScoredFailure):
             kind = UNVERIFIED
         elif isinstance(exc, errors.ChutesPlatformFault):
@@ -783,7 +783,7 @@ async def delete(client: SandboxClient, sandbox_ids: Sequence[str], *, say: Say 
                 "sandbox_not_found", f"your account has no sandbox {name}", sandbox_id=name
             )
         except Exception as exc:  # noqa: BLE001 - each sandbox has its own outcome
-            if isinstance(exc, ApiError) and exc.status < 500:
+            if isinstance(exc, ApiError) and exc.status < 500 and not exc.after_unknown:
                 error = command_error(exc, client)
                 error.details["sandbox_id"] = name
                 return error
