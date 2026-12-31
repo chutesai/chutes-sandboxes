@@ -235,6 +235,9 @@ def test_the_listing_is_skipped_without_the_sites_variables(wire, capsys, monkey
         "token page"
     )
     _, lines, _ = _run(capsys, MODEL, "--dry-run")
+    assert lines[1].startswith("step 0 listing: skipped (no sandbox token. Set CHUTES_SANDBOX_TOK")
+    monkeypatch.delenv("CHUTES_SANDBOX_URL")
+    _, lines, _ = _run(capsys, MODEL, "--dry-run")
     assert lines[1].startswith("step 0 listing: skipped (no key for sandboxes on this computer. ")
 
 
@@ -247,8 +250,9 @@ def test_the_listing_needs_no_address_on_the_site(wire, capsys, monkeypatch) -> 
     (asked,) = wire.requests
     assert str(asked.url) == f"{SITE_API_URL}/v1/models" and lines[0].startswith("listing: ")
     monkeypatch.setenv("CHUTES_SANDBOX_TOKEN", TOKEN)  # another site's
-    code, lines, err = _run(capsys, MODEL)
-    assert (code, lines) == (2, []) and "set CHUTES_SANDBOX_URL" in err
+    for more in ([], ["--dry-run"], ["--dry-run", "--e2ee", "--key-file", "/none"]):
+        code, lines, err = _run(capsys, MODEL, *more)
+        assert (code, lines) == (2, []) and "set CHUTES_SANDBOX_URL" in err
     assert len(wire.requests) == 1
 
 
@@ -580,7 +584,7 @@ def test_the_plaintext_dry_run_prints_the_steps_and_sends_nothing(wire, capsys) 
     code, lines, err = _run(capsys, MODEL, "--dry-run")
     assert (code, err) == (0, "")
     assert lines == [
-        "dry-run: nothing is sent and no key is read",
+        "dry-run: nothing is sent",
         f"step 0 listing: GET {SITE}/v1/models (CHUTES_SANDBOX_TOKEN, CHUTES_VMS_API_KEY or your "
         "saved key): the site lists the model",
         f"step 1 model list: GET {CHUTES_LIST_URL} (no key): a Chutes TEE model, an unlisted "

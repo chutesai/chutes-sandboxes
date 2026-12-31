@@ -35,7 +35,7 @@ and its decrypted reply (I8). Its key comes from
 the file ``--key-file`` names; a key on the command line is refused and the environment's key
 variables are not read for it. ``--save DIR`` writes every response body for fixtures.
 
-``--dry-run`` prints the exact URLs and steps and sends nothing, writes nothing and reads no key.
+``--dry-run`` prints the exact URLs and steps and sends nothing and writes nothing.
 
 ``--timeout`` (default 30 s) bounds each check. No key or token is ever printed or logged.
 
@@ -193,7 +193,7 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument(
         "--dry-run",
         action="store_true",
-        help="print the exact URLs and steps; send nothing, write nothing, read no key",
+        help="print the exact URLs and steps; send nothing, write nothing",
     )
     e2ee = check.add_argument_group(
         "attested end-to-end encryption (Chutes TEE models)",
@@ -459,24 +459,27 @@ def _has_bearer(site: str, environ: Mapping[str, str]) -> bool:
 
 
 def _site(environ: Mapping[str, str]) -> str | None:
-    """The address ``check_listing`` asks; ``None`` without a bearer for it."""
+    """The address ``check_listing`` asks; ``None`` without a bearer for it. Another site's
+    credential without an address raises, as the check does."""
     site = environ.get(URL_ENV) or default_address(HOLDER.token() or environ_bearer(environ))
-    return site.rstrip("/") if site and _has_bearer(site, environ) else None
+    if not site:
+        raise ValueError(f"set {URL_ENV} or pass base_url")
+    return site.rstrip("/") if _has_bearer(site, environ) else None
 
 
 def dry_run_plaintext(args: argparse.Namespace, environ: Mapping[str, str]) -> list[str]:
-    """The exact URLs and steps of the plaintext check, with nothing sent and no key read."""
+    """The exact URLs and steps of the plaintext check, with nothing sent."""
     site = _site(environ)
     found = model_key(environ)
     key = f"the key from {found[0]}" if found else f"no key ({' and '.join(KEY_ENVS)} unset)"
     lines = [
-        "dry-run: nothing is sent and no key is read",
+        "dry-run: nothing is sent",
         "step 0 listing: "
         + (
             f"GET {site}/v1/models (CHUTES_SANDBOX_TOKEN, CHUTES_VMS_API_KEY or your saved key): "
             "the site lists the model"
             if site
-            else f"skipped ({no_key(SITE_API_URL)})"
+            else f"skipped ({no_key(environ.get(URL_ENV) or SITE_API_URL)})"
         ),
     ]
     if args.no_call:
@@ -582,15 +585,15 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(raw)
     _validate(ap, args)
     environ = os.environ
-    if args.dry_run:
-        if args.e2ee:
-            steps = models_e2ee.dry_run_lines(e2ee_options(args), _site(environ))
-        else:
-            steps = dry_run_plaintext(args, environ)
-        for text in steps:
-            print(text, flush=True)
-        return 0
     try:
+        if args.dry_run:
+            if args.e2ee:
+                steps = models_e2ee.dry_run_lines(e2ee_options(args), _site(environ))
+            else:
+                steps = dry_run_plaintext(args, environ)
+            for text in steps:
+                print(text, flush=True)
+            return 0
         if args.e2ee:
             from chutes_sandboxes.trust import MissingExtra
 
