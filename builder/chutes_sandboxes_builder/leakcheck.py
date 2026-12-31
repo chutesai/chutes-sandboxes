@@ -27,6 +27,7 @@ from __future__ import annotations
 import hashlib
 import os
 import posixpath
+import stat
 import tarfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -98,7 +99,8 @@ class TaskTestsIndex:
         for root, _dirs, files in os.walk(tests_dir, onerror=unreadable):
             for name in files:
                 path = Path(root) / name
-                if path.is_file() and not path.is_symlink():
+                # Path.is_file says no to a file this process cannot reach, from Python 3.14 on.
+                if stat.S_ISREG(path.lstat().st_mode):
                     data = path.read_bytes()
                     if len(data) >= MIN_CONTENT_MATCH_BYTES:
                         digests.add(hashlib.sha256(data).hexdigest())

@@ -135,7 +135,12 @@ def _tests_index(set_id: str, harness: str, tests_dir: Path | None) -> TaskTests
 
 
 def _harbor_tests_index(set_id: str, tests_dir: Path | None) -> TaskTestsIndex:
-    if tests_dir is None or not tests_dir.is_dir():
+    # Path.is_dir says no to a root this process cannot reach, from Python 3.14 on.
+    try:
+        found = tests_dir is not None and stat.S_ISDIR(os.stat(tests_dir).st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        found = False
+    if tests_dir is None or not found:
         raise ArtifactRefused("the materialized task's tests/ is required for the leak check")
     patch: str | bytes | None = None
     if set_id == "swebench-pro-v2":
