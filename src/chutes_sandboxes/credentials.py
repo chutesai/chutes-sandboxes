@@ -189,6 +189,7 @@ def saved_key(base_url: str) -> tuple[str, str] | None:
         expires = datetime.datetime.fromisoformat(saved["expires_at"])
         if (
             saved["schema"] == KEY_FILE_SCHEMA
+            and isinstance(saved["scopes"], list)
             and SCOPE in saved["scopes"]
             and expires > datetime.datetime.now(datetime.UTC)
             and VMS_API_KEY.fullmatch(saved["api_key"])

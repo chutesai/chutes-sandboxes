@@ -219,6 +219,7 @@ def test_the_saved_key_goes_to_the_site_alone(unset, monkeypatch) -> None:
         {"expires_at": None},
         {"scopes": ["compute"]},
         {"scopes": None},
+        {"scopes": "sandboxes"},
         {"api_key": "vsbx1.token"},
     ],
 )
