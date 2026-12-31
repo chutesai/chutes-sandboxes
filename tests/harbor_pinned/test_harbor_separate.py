@@ -395,9 +395,12 @@ async def test_a_verifier_image_is_not_needed_without_verification(chutes_env, t
     task = make_task(tmp_path / "tasks", verifier=SEPARATE, top=ANSWER)
     (task / "tests/Dockerfile").write_text("FROM python:3.12-slim\n")
     config = _config(task, tmp_path).model_copy(update={"verifier": VerifierConfig(disable=True)})
-    result = await (await Trial.create(config)).run()
+    trial = await Trial.create(config)
+    envs = _watched(trial)
+    result = await trial.run()
     assert result.exception_info is None, result.exception_info
     assert len(_creates(chutes_env)) == 1
+    assert ch.trial_evidence("t", envs)["grading_placement"] == "not_graded"
 
 
 def test_verifier_build_ref_with_verifier_image_is_refused(chutes_env, tmp_path) -> None:
@@ -432,11 +435,14 @@ async def test_a_failed_agent_sandbox_starts_no_grader(chutes_env, tmp_path) -> 
     withhold that reward."""
     agent = AgentConfig(import_path=OVERTIME_AGENT)
     task = make_task(tmp_path / "tasks", verifier=SEPARATE, top=ANSWER)
-    _, result, _ = await _run(task, tmp_path, agent=agent)
+    _, result, envs = await _run(task, tmp_path, agent=agent)
     assert result.verifier_result is None
     assert result.exception_info.exception_type == "ChutesScoredFailure"
     assert "timed_out" in result.exception_info.exception_message
     assert len(_creates(chutes_env)) == 1
+    document = ch.trial_evidence("t", envs)
+    assert document["grading_placement"] == "not_graded"
+    assert document["grading_label"] == "Not graded"
 
 
 async def test_an_agent_sandbox_whose_delete_failed_starts_no_grader(chutes_env, tmp_path) -> None:

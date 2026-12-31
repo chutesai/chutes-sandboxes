@@ -209,6 +209,7 @@ EVIDENCE_FILE = "chutes-evidence.json"
 # (``MODEL_ATTESTATION_FILE``).
 EVIDENCE_SCHEMA = "chutes.sandbox-harbor-trial-evidence.v3"
 MODEL_ATTESTATION_FILE = "chutes-model-attestation.jsonl"
+NOT_GRADED = "not_graded"  # the grading placement of a trial without a grader
 # The ``--ek`` settings of the boundary, the ``share`` scopes and the oracle
 # agent's Harbor name. Every domain the environment creates asks for the API's longest lifetime
 # (``DOMAIN_LIFETIME_SECONDS``): a domain refuses a sandbox whose lifetime runs past its own.
@@ -2813,12 +2814,15 @@ def _boundary_entry(env: ChutesEnvironment, view: dict[str, Any]) -> dict[str, A
 def grading_placement(envs: list[ChutesEnvironment]) -> str:
     """How the trial was graded: ``shared_vm_grader`` when a separate
     verifier's sandbox joined the trial's shared domain, ``isolated_grader`` for a separate
-    verifier or patch transfer's grader in a VM of its own, else ``agent_sandbox`` (the verifier
-    in the agent's sandbox)."""
+    verifier or patch transfer's grader in a VM of its own, ``not_graded`` when neither started and
+    the agent's sandbox grades nothing, else ``agent_sandbox`` (the verifier in the agent's
+    sandbox)."""
     graders = [env for env in envs if env.evidence_role in ("verifier", "grader")]
     if any(env._boundary.shared for env in graders):
         return "shared_vm_grader"
-    return "isolated_grader" if graders else "agent_sandbox"
+    if graders:
+        return "isolated_grader"
+    return NOT_GRADED if any(env._shape == AGENT_ONLY for env in envs) else "agent_sandbox"
 
 
 def trial_evidence(trial_id: str, envs: list[ChutesEnvironment]) -> dict[str, Any]:
@@ -2864,7 +2868,7 @@ def trial_evidence(trial_id: str, envs: list[ChutesEnvironment]) -> dict[str, An
             bindings.append(dict(binding))
         patch = patch or env.patch_record
     placement = grading_placement(envs)
-    label = GRADING_PLACEMENTS[placement]
+    label = "Not graded" if placement == NOT_GRADED else GRADING_PLACEMENTS[placement]
     if placement == "shared_vm_grader":
         label = f"{label}, {NOT_FOR_LEADERBOARD}"
     checked = next((env.checked_agent for env in envs if env._boundary.shared), None)
