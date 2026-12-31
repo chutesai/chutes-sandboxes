@@ -391,10 +391,12 @@ def test_the_rows_a_name_reaches() -> None:
     with pytest.raises(ChutesRequestError) as info:
         listed_image("python", [old, slim])
     assert info.value.error_code == "image_ambiguous"
+    tagged = f"docker.io/library/python:3.12-slim@sha256:{'c' * 64}"
     assert info.value.message == (
-        "'python' names 2 of your images. Write the tag, as in docker.io/library/python:3.12-slim "
-        "or docker.io/library/python:3.13"
+        f"'python' names 2 of your images. Write the tag, as in {tagged} or "
+        f"docker.io/library/python:3.13@sha256:{'a' * 64}"
     )
+    assert listed_image(tagged, [old, slim]) == listed_image("python:3.12-slim", [slim])
     assert listed_image("python:latest", [slim]) is None
     assert listed_image("python:3.14", [old, slim, new]) is None
     assert listed_image("python@sha256:" + "a" * 64, [old]).endswith("a" * 64)

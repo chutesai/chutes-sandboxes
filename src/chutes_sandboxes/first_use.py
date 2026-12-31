@@ -64,7 +64,10 @@ def listed_image(image: str, rows: Iterable[Mapping[str, Any]]) -> str | None:
     if ":" in image.rsplit("/", 1)[-1]:
         return None
     if len(others) > 1:
-        names = sorted(str(row["source_reference"]) for row in others.values())
+        names = sorted(
+            f"{str(row['source_reference']).split('@')[0]}@{digest}"
+            for digest, row in others.items()
+        )
         raise ChutesRequestError(
             "image_ambiguous",
             f"{image!r} names {len(names)} of your images. Write the tag, as in "
