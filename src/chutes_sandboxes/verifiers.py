@@ -379,6 +379,11 @@ class ChutesBackend(RuntimeBackend):
         except ValueError as exc:  # no key, or an address of no use
             code = "unauthorized" if isinstance(exc, BearerUnavailable) else "invalid_request"
             raise ChutesRequestError(code, str(exc)) from None
+        except OSError as exc:
+            raise ChutesRequestError(
+                "invalid_request",
+                f"the certificates of ca_bundle ({self.config.ca_bundle}) can't be read: {exc}",
+            ) from None
         self.box.env = dict(self.env)
         try:
             with _recorded_types():

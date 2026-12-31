@@ -135,3 +135,14 @@ async def test_an_address_of_no_use_is_refused(chutes_env) -> None:
     config = ChutesBackendConfig(allow=[], api_url="https://sandbox.test/v1")
     refused = await refusal(config, chutes_env)
     assert refused.error_code == "invalid_request" and "/v1" in refused.message
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("content", [None, b"no certificate"])
+async def test_a_ca_bundle_of_no_use_is_named(chutes_env, tmp_path, content) -> None:
+    bundle = tmp_path / "ca.pem"
+    if content is not None:
+        bundle.write_bytes(content)
+    refused = await refusal(ChutesBackendConfig(allow=[], ca_bundle=str(bundle)), chutes_env)
+    assert refused.error_code == "invalid_request"
+    assert f"ca_bundle ({bundle})" in refused.message
