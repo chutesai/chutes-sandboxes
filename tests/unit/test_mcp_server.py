@@ -3,13 +3,16 @@ that need a moment of their own run on ``Server`` itself."""
 
 from __future__ import annotations
 
+import array
 import asyncio
 import datetime
+import fcntl
 import json
 import os
 import signal
 import subprocess
 import sys
+import termios
 import time
 from pathlib import Path
 
@@ -175,6 +178,15 @@ def test_what_is_no_request_is_refused(agent) -> None:
     agent.write(b'{"method": "notifications/cancelled", "params": {"requestId": 99}}')
     agent.write(b"")
     assert agent.ask("ping")["result"] == {}
+
+
+def test_every_answer_is_written_when_the_input_ends_after_the_questions(agent) -> None:
+    for number in range(200):
+        agent.process.stdin.write(b'{"id": %d, "method": "tools/list"}\n' % number)
+    agent.process.stdin.close()
+    answers = [json.loads(line) for line in agent.process.stdout]
+    assert [answer["id"] for answer in answers] == list(range(200))
+    assert agent.process.wait(20) == 0
 
 
 def test_the_tools_are_the_fixed_ones() -> None:
@@ -566,3 +578,32 @@ def test_nothing_runs_after_the_session(agent, served, monkeypatch, end) -> None
     _until(lambda: _states(served) == ["closed"] * 3)
     _until(lambda: _gone(worker))
     assert len(served.sandboxes) == 3 and list(credentials.folder().glob("*.jsonl")) != []
+
+
+@pytest.mark.parametrize("end", ["input", "its process group killed", "the worker's signal"])
+def test_an_unread_answer_holds_up_neither_the_work_nor_the_end(agent, served, end) -> None:
+    name = agent.tool("sandbox_create", image=IMAGE)["id"]
+    first = agent.process.pid
+    (worker,) = Path(f"/proc/{first}/task/{first}/children").read_text().split()
+
+    def execute(command: str) -> None:
+        agent.send("tools/call", {"name": "sandbox_exec", "arguments": {"id": name, "command": command}})  # fmt: skip
+
+    execute("printf '\\342\\224\\200%.0s' $(seq 20000)")  # each character is 6 bytes in JSON
+    waiting = array.array("i", [0])
+
+    def full() -> bool:
+        fcntl.ioctl(agent.process.stdout, termios.FIONREAD, waiting)
+        return waiting[0] == fcntl.fcntl(agent.process.stdout, fcntl.F_GETPIPE_SZ)
+
+    _until(full)
+    execute("true")
+    _until(lambda: len(served.calls(*EXEC)) == 2)
+    if end == "input":
+        agent.process.stdin.close()
+    elif end == "its process group killed":
+        os.killpg(first, signal.SIGKILL)
+    else:
+        os.kill(int(worker), signal.SIGTERM)
+    _until(lambda: _states(served) == ["closed"])
+    _until(lambda: _gone(worker))

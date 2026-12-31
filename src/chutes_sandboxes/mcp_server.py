@@ -19,6 +19,7 @@ import asyncio
 import contextlib
 import json
 import os
+import queue
 import select
 import signal
 import threading
@@ -40,6 +41,7 @@ META = "io.modelcontextprotocol/"
 LIST_CACHE = {"ttlMs": 3_600_000, "cacheScope": "public"}
 ANSWER_SECONDS = 45.0
 END_SECONDS, DELETE_AGAIN_SECONDS = 120.0, 5.0
+LAST_ANSWERS_SECONDS = 1.0  # for what is still to be written once nothing runs any more
 OUTPUT_CHARACTERS = 16_000  # of each stream
 # What no tool copies out of or into: the keys and sign-ins of this computer.
 PRIVATE = (
@@ -599,11 +601,14 @@ class Server:
 # -------------------------------------------------------------------------------- processes
 
 
-def _send(message: dict[str, Any]) -> None:
-    left = memoryview(json.dumps({"jsonrpc": "2.0", **message}).encode() + b"\n")
-    with contextlib.suppress(OSError):  # the client has closed its end
-        while left:
-            left = left[os.write(1, left) :]
+def _write(lines: queue.SimpleQueue[bytes | None]) -> None:
+    """Each line to standard output, until ``None``. It has a thread of its own, because a client
+    that has stopped reading holds up the write, and the server must still end."""
+    while (line := lines.get()) is not None:
+        left = memoryview(line)
+        with contextlib.suppress(OSError):  # the client has closed its end
+            while left:
+                left = left[os.write(1, left) :]
 
 
 def _read(front: int, put: Callable[[bytes | None], object]) -> None:
@@ -630,12 +635,21 @@ async def serve(front: int) -> None:
         daemon=True,
     )
     reader.start()
+    answers: queue.SimpleQueue[bytes | None] = queue.SimpleQueue()
+    writer = threading.Thread(target=_write, args=(answers,), daemon=True)
+    writer.start()
+
+    def send(message: dict[str, Any]) -> None:
+        answers.put(json.dumps({"jsonrpc": "2.0", **message}).encode() + b"\n")
+
     for number in commands.STOPS:
         loop.add_signal_handler(number, lines.put_nowait, None)
-    server = Server(_send)
+    server = Server(send)
     while (line := await lines.get()) is not None:
         server.receive(line)
     await server.end()
+    answers.put(None)
+    writer.join(LAST_ANSWERS_SECONDS)
 
 
 def main() -> int:
