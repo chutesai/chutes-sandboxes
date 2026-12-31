@@ -36,6 +36,7 @@ from tests.fakes.harbor_tasks import make_multi_step_task, make_task
 pytestmark = pytest.mark.anyio
 IMPORT = "chutes_sandboxes.harbor:ChutesEnvironment"
 STEP_AGENT = "tests.harbor_pinned.test_harbor_separate:StepAgent"
+OVERTIME_AGENT = "tests.harbor_pinned.test_harbor_separate:OvertimeAgent"
 RULE = lambda h: {"host": h, "ports": [80, 443]}  # noqa: E731
 SEPARATE = 'environment_mode = "separate"\n'
 ANSWER = 'artifacts = ["/app/answer.txt"]\n'
@@ -334,9 +335,22 @@ def _config_env(tmp_path, **kwargs):
 # ---------------------------------------------------------- the barrier covers the agent
 
 
-async def test_an_agent_sandbox_failure_withholds_the_graders_reward(chutes_env, tmp_path) -> None:
-    """Harbor records the agent environment's stop failure and still runs the separate
-    verifier; the grader's barrier then refuses the reward (the agent's failure is recorded)."""
+async def test_a_failed_agent_sandbox_starts_no_grader(chutes_env, tmp_path) -> None:
+    """The agent's command ran past its timeout, which the adapter recorded as the sandbox's
+    failure. Harbor grades from 0.26 on after any error of the agent, and the barrier would
+    withhold that reward."""
+    agent = AgentConfig(import_path=OVERTIME_AGENT)
+    task = make_task(tmp_path / "tasks", verifier=SEPARATE, top=ANSWER)
+    _, result, _ = await _run(task, tmp_path, agent=agent)
+    assert result.verifier_result is None
+    assert result.exception_info.exception_type == "ChutesScoredFailure"
+    assert "timed_out" in result.exception_info.exception_message
+    assert len(_creates(chutes_env)) == 1
+
+
+async def test_an_agent_sandbox_whose_delete_failed_starts_no_grader(chutes_env, tmp_path) -> None:
+    """Harbor records the agent environment's stop failure and still starts the separate
+    verifier."""
     chutes_env.faults.status_once[("DELETE", "/v1/sandboxes/{id}")] = [
         (403, "forbidden", False, {})
     ]
@@ -344,7 +358,7 @@ async def test_an_agent_sandbox_failure_withholds_the_graders_reward(chutes_env,
     _, result, envs = await _run(task, tmp_path)
     assert result.verifier_result is None
     assert result.exception_info.exception_type == "ChutesScoredFailure"
-    assert len(envs) == 2 and envs[1].reward_binding is not None
+    assert len(envs) == 1 and len(_creates(chutes_env)) == 1
 
 
 async def test_an_agent_transcript_that_ends_incomplete_withholds_the_reward(
@@ -706,6 +720,11 @@ class StepAgent(BaseAgent):
                 await environment.exec("sleep 5", timeout_sec=1)
 
 
+class OvertimeAgent(StepAgent):
+    async def run(self, instruction, environment, context) -> None:
+        await environment.exec("sleep 5", timeout_sec=1)
+
+
 def _step_agent(*, bail: bool) -> AgentConfig:
     return AgentConfig(import_path=STEP_AGENT, kwargs={"bail": bail})
 
@@ -744,7 +763,7 @@ async def test_bailing_out_of_a_later_step_never_keeps_an_earlier_steps_reward(
     assert envs[0]._failure is not None and envs[0]._failure.error_code == "timed_out"
     steps = [s.verifier_result and s.verifier_result.rewards for s in result.step_results]
     assert steps == [{"reward": 1.0}, None]
-    assert result.step_results[1].exception_info.exception_type == "DownloadVerifierDirError"
+    assert result.step_results[1].exception_info.exception_type == "ChutesScoredFailure"
     assert result.verifier_result is None
 
 

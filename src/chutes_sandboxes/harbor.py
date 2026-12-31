@@ -1097,8 +1097,13 @@ class ChutesEnvironment(BaseEnvironment):
             # adapter's own attached grader is never started.
             await self._check_model_route()
             return
-        if self._run is None and self._verifier_of is None:
-            self._check_verifier_image()
+        if self._run is None:
+            agent = self._verifier_of
+            if agent is None:
+                self._check_verifier_image()
+            elif agent._failure is not None:
+                # The barrier would withhold the reward, so no grader is started for it.
+                raise agent._recorded()
         startup_env = self._startup_env()
         self._guard(startup_env)
         if self._boundary.shared:
