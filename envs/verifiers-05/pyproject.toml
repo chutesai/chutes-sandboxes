@@ -1,0 +1,22 @@
+# verifiers 0.5.2 (which pins Harbor 0.24.0), for ChutesBackend's runtime contract
+# (tests/verifiers_05).
+[project]
+name = "chutes-sandboxes-env-verifiers-05"
+version = "0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "verifiers[harbor]==0.5.2",
+    "chutes-sandboxes",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==8.4.2",
+]
+
+[tool.uv]
+package = false
+default-groups = ["dev"]
+
+[tool.uv.sources]
+chutes-sandboxes = { path = "../..", editable = true }
