@@ -192,6 +192,16 @@ async def test_case_public_with_explicit_allowlist(chutes_env, tmp_path) -> None
     assert result.verifier_result is not None
 
 
+async def test_a_mistyped_ek_is_refused_before_any_request(chutes_env, tmp_path) -> None:
+    task = make_task(tmp_path / "tasks")
+    with pytest.raises(ChutesRequestError) as info:
+        await _run(task, tmp_path, kwargs={"egres_allow": "pypi.org", "tea": "tdx"})
+    assert (
+        str(info.value) == "invalid_request: unknown --ek for ChutesEnvironment: egres_allow, tea"
+    )
+    assert not chutes_env.requests
+
+
 async def test_case_other_harbor_version_has_no_setup(chutes_env, tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(ch.harbor, "__version__", "0.23.9")
     task = make_task(

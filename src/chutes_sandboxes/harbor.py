@@ -57,6 +57,7 @@ import contextlib
 import contextvars
 import copy
 import hashlib
+import inspect
 import json
 import logging
 import os
@@ -183,6 +184,8 @@ EXEC_OUTPUT_KEYS = (
     "output_limit_exceeded",
     "exit_code",
 )
+# The arguments of the installed Harbor's own constructor.
+_HARBOR_KWARGS = frozenset(inspect.signature(BaseEnvironment.__init__).parameters)
 _CREDENTIAL_KWARGS = ("token", "password", "secret", "api_key", "apikey", "bearer")
 # The agent environment's shapes: the agent sandbox also runs a shared verifier, or the trial's
 # verification runs elsewhere (a separate verifier, or none).
@@ -293,6 +296,10 @@ class ChutesEnvironment(BaseEnvironment):
                 raise ChutesRequestError(
                     "secret_env_refused", f"credentials are never --ek kwargs ({name})"
                 )
+        if unknown := sorted(kwargs.keys() - _HARBOR_KWARGS):
+            raise ChutesRequestError(
+                "invalid_request", f"unknown --ek for ChutesEnvironment: {', '.join(unknown)}"
+            )
         try:
             refuse_secret_templates(getattr(task_env_config, "env", None) or {})
         except SecretEnvRefused as exc:
