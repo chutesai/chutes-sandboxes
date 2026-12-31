@@ -41,7 +41,7 @@ except ImportError as exc:
 from chutes_sandboxes import errors as core
 from chutes_sandboxes import plans
 from chutes_sandboxes.client import SandboxClient, requested_boundary, tee_from_environ
-from chutes_sandboxes.credentials import BearerUnavailable
+from chutes_sandboxes.credentials import COMMAND, BearerUnavailable
 from chutes_sandboxes.lifecycle import DEFAULT_LIFETIME, CommandResult
 from chutes_sandboxes.rollout import (
     ChutesPlatformFault,
@@ -400,6 +400,14 @@ class ChutesBackend(RuntimeBackend):
             self.evidence["final_check"] = f"failed: {exc.error_code}"
             LOG.error("sandbox %s: %s", self.box.sandbox_id, exc.message)
             raise
+        finally:
+            if (sandbox_id := self.box.sandbox_id) is not None and not self.box._deleted:
+                LOG.error(
+                    "%s could not be deleted and may still run. Try again with: %s rm %s",
+                    sandbox_id,
+                    COMMAND,
+                    sandbox_id,
+                )
         if self.evidence["final_check"] == "pending":
             self.evidence["final_check"] = "passed"
 

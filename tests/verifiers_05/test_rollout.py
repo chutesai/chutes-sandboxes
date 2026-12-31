@@ -22,6 +22,7 @@ from verifiers.v1.utils.artifacts import Artifact
 from chutes_sandboxes import lifecycle, plans
 from chutes_sandboxes.verifiers import (
     ChutesBackendConfig,
+    ChutesPlatformFault,
     ChutesScoredFailure,
     require_final_check,
 )
@@ -245,6 +246,20 @@ async def test_nothing_runs_without_a_verified_attestation(rollout, chutes_env) 
     assert sandbox.execs == {} and sandbox.state == "closed"
     with pytest.raises(ChutesScoredFailure):
         require_final_check(trace)
+
+
+async def test_a_sandbox_that_could_not_be_deleted_is_named(chutes_env, caplog) -> None:
+    chutes_env.faults.attestation = "failed"
+    chutes_env.faults.sequence["DELETE", "/v1/sandboxes/{id}"] = ["500:internal_error"] * 20
+    with pytest.raises(ChutesPlatformFault, match="attestation_failed"):
+        async with provision_runtime(ChutesBackendConfig(allow=[])):
+            pass
+    (sandbox,) = chutes_env.sandboxes.values()
+    assert sandbox.state != "closed"
+    assert (
+        f"{sandbox.id} could not be deleted and may still run. Try again with: "
+        f"chutes-sandboxes rm {sandbox.id}"
+    ) in caplog.messages
 
 
 async def test_grading_in_the_agents_sandbox_needs_its_hosts(rollout, chutes_env) -> None:
