@@ -44,3 +44,23 @@ def test_harbor_environment_versions() -> None:
 def test_harbor_still_has_every_method_the_adapter_overrides() -> None:
     shared = vars(ch.ChutesEnvironment).keys() & vars(BaseEnvironment).keys()
     assert {name for name in shared if not name.startswith(("__", "_abc"))} == OVERRIDES
+
+
+@pytest.mark.parametrize(
+    ("ours", "base"),
+    [
+        (ch.ChutesEnvironment, BaseEnvironment),
+        (ch.PatchTransferVerifier, BaseVerifier),
+        (ch.ChutesEvidencePlugin, BaseJobPlugin),
+        (ch.ChutesE2EEPlugin, BaseJobPlugin),
+    ],
+)
+def test_every_override_takes_what_harbor_passes(ours, base) -> None:
+    for name in vars(ours).keys() & vars(base).keys() - {"__init__"}:
+        if not callable(getattr(base, name)):
+            continue
+        accepted = inspect.signature(getattr(ours, name)).parameters
+        if any(p.kind is p.VAR_KEYWORD for p in accepted.values()):
+            continue
+        lacking = set(inspect.signature(getattr(base, name)).parameters) - set(accepted)
+        assert not lacking, f"{name} lacks {sorted(lacking)}"

@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from chutes_sandboxes import archives, evidence
-from chutes_sandboxes.archives import ArchiveRefused, make_tar_gz, member_names, safe_extract
+from chutes_sandboxes.archives import ArchiveRefused, make_tar_gz, member_sizes, safe_extract
 
 
 def _tar(files: dict[str, bytes], gz: bool = True) -> bytes:
@@ -94,10 +94,10 @@ def test_preexisting_symlink_in_target_is_not_followed(tmp_path: Path) -> None:
     assert not (tmp_path / "elsewhere/f").exists()
 
 
-def test_member_names_refuses_escape() -> None:
-    assert member_names(_tar({"./a/b": b"1"})) == ["a/b"]
+def test_member_sizes_refuses_escape() -> None:
+    assert member_sizes(_tar({"./a/b": b"1"})) == {"a/b": 1}
     with pytest.raises(ArchiveRefused):
-        member_names(_tar({"../a": b"1"}))
+        member_sizes(_tar({"../a": b"1"}))
 
 
 # ----------------------------------------------------------------- extension-header bombs
@@ -139,7 +139,7 @@ def test_extension_header_bombs_are_refused(tmp_path: Path, make) -> None:
     with pytest.raises(ArchiveRefused):
         safe_extract(data, tmp_path / "o")
     with pytest.raises(ArchiveRefused):
-        member_names(data)
+        member_sizes(data)
     assert not any((tmp_path / "o").rglob("*"))
 
 
@@ -157,13 +157,13 @@ def test_filtered_out_member_still_counts_toward_the_caps(tmp_path: Path) -> Non
     with pytest.raises(ArchiveRefused):
         safe_extract(_excluded_bomb(), tmp_path / "o", select=lambda name: name == "keep.txt")
     with pytest.raises(ArchiveRefused):
-        member_names(_excluded_bomb())
+        member_sizes(_excluded_bomb())
 
 
 def test_ordinary_archives_still_extract(tmp_path: Path) -> None:
     data = _tar({"logs/a.txt": b"x" * 5000, "reward.json": b'{"reward": 1}'})
     assert sorted(safe_extract(data, tmp_path / "o")) == ["logs/a.txt", "reward.json"]
-    assert sorted(member_names(data)) == ["logs/a.txt", "reward.json"]
+    assert sorted(member_sizes(data)) == ["logs/a.txt", "reward.json"]
     assert sorted(safe_extract(_tar({"x": b"1"}, gz=False), tmp_path / "p")) == ["x"]
 
 
@@ -603,7 +603,7 @@ def test_a_sparse_member_counts_at_its_real_size_against_the_expanded_cap(
 ) -> None:
     """The expanded-size cap alone (the ratio cap set out of reach): a sparse member of 8 MiB
     against a 4 MiB cap is refused by ``safe_extract`` before any of its bytes is written, and by
-    ``member_names``, though the archive is a few KiB."""
+    ``member_sizes``, though the archive is a few KiB."""
     data = _sparse_archive(form, 8 * MiB)
     assert len(data) < 8 * 1024
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as tf:
@@ -616,20 +616,20 @@ def test_a_sparse_member_counts_at_its_real_size_against_the_expanded_cap(
         safe_extract(data, out)
     assert not (out / "sparse.bin").exists()
     with pytest.raises(ArchiveRefused, match="expanded-size cap"):
-        member_names(data)
+        member_sizes(data)
 
 
 @pytest.mark.parametrize("form", SPARSE_FORMS)
 def test_a_sparse_bomb_is_refused_by_the_ratio_cap(tmp_path: Path, form) -> None:
     """The default caps: a few KiB that expand to 8 MiB of holes are over 200:1 once more than
-    1 MiB has expanded, so ``safe_extract`` and ``member_names`` refuse them, nothing written."""
+    1 MiB has expanded, so ``safe_extract`` and ``member_sizes`` refuse them, nothing written."""
     data = _sparse_archive(form, 8 * MiB)
     out = tmp_path / "o"
     with pytest.raises(ArchiveRefused, match="expansion-ratio cap"):
         safe_extract(data, out)
     assert not (out / "sparse.bin").exists()
     with pytest.raises(ArchiveRefused, match="expansion-ratio cap"):
-        member_names(data)
+        member_sizes(data)
 
 
 @pytest.mark.parametrize("form", SPARSE_FORMS)
@@ -642,7 +642,9 @@ def test_a_sparse_member_within_the_caps_still_extracts_at_its_real_size(
     out = tmp_path / "o"
     assert sorted(safe_extract(data, out)) == ["head.bin", "sparse.bin", "tail.bin"]
     assert (out / "sparse.bin").read_bytes() == _expected_sparse(SPARSE_REAL)
-    assert sorted(member_names(data)) == ["head.bin", "sparse.bin", "tail.bin"]
+    sizes = member_sizes(data)
+    assert sorted(sizes) == ["head.bin", "sparse.bin", "tail.bin"]
+    assert sizes["sparse.bin"] == SPARSE_REAL
     monkeypatch.setattr(archives, "MAX_FILE", SPARSE_REAL - 1)
     with pytest.raises(ArchiveRefused, match="per-file cap: sparse.bin"):
         safe_extract(data, tmp_path / "p")

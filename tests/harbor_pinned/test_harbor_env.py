@@ -726,6 +726,32 @@ async def test_bombs_are_refused_on_every_download_path(chutes_env, tmp_path, ki
         await env.stop(delete=True)  # the refusal was recorded; raised after the DELETE
 
 
+async def test_a_filtered_download_leaves_out_large_nested_files(chutes_env, tmp_path) -> None:
+    """Harbor's limit for agent logs. Files at the top level, protected ones and the agent's own
+    session logs are kept whatever their size, and ``exclude`` still applies to the last."""
+    env = _direct_env(tmp_path)
+    await env.start(force_build=False)
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        for name in ("top.txt", "a/big.txt", "a/small", "a/kept.txt", "a/s.jsonl", "b/s.jsonl"):
+            info = tarfile.TarInfo(name)
+            info.size = 10 if name == "a/small" else 11
+            tf.addfile(info, io.BytesIO(b"x" * info.size))
+    chutes_env.tar_override[env.sandbox_id] = buf.getvalue()
+    out = tmp_path / "out"
+    await env.download_dir_filtered(
+        source_dir="/logs/agent",
+        target_dir=out,
+        exclude=["b/*", "a/kept.txt"],
+        protect=["a/kept.txt", "absent"],
+        max_nested_file_bytes=10,
+        size_exempt=["*.jsonl"],
+    )
+    got = {path.relative_to(out).as_posix() for path in out.rglob("*") if path.is_file()}
+    assert got == {"top.txt", "a/small", "a/kept.txt", "a/s.jsonl"}
+    await env.stop(delete=True)
+
+
 @pytest.mark.parametrize("kind", sorted(HOSTILE))
 @pytest.mark.parametrize("path", ["download_dir", "exclusions", "filtered"])
 async def test_malicious_archives_write_nothing_outside(chutes_env, tmp_path, kind, path) -> None:

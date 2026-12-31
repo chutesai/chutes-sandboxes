@@ -65,6 +65,7 @@ import shlex
 import tempfile
 import weakref
 from collections.abc import Callable
+from fnmatch import fnmatch
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -84,7 +85,7 @@ from chutes_sandboxes.archives import (
     forward_problem,
     has_members,
     make_tar_gz,
-    member_names,
+    member_sizes,
     safe_extract,
     sandbox_path,
     tar_parts,
@@ -2068,16 +2069,28 @@ class ChutesEnvironment(BaseEnvironment):
         include: Any = None,
         exclude: Any = None,
         protect: Any = None,
+        max_nested_file_bytes: int | None = None,
+        size_exempt: Any = None,
     ) -> None:
+        """Harbor's filters on one ``GET /tar``. ``max_nested_file_bytes`` leaves out larger files
+        below the top level, except the ``protect`` paths and the ``size_exempt`` patterns."""
         data = await self._fetch_tar(source_dir)
         try:
-            names = member_names(data)
+            sizes = member_sizes(data)
         except ArchiveRefused as exc:
             raise self._fail("archive_refused", str(exc)) from None
-        selected = set(filter_paths_by_patterns(names, include=include, exclude=exclude))
-        for path in protect or []:
-            if path in names:
-                selected.add(path)
+        protected = sizes.keys() & set(protect or ())
+        names = [
+            name
+            for name, size in sizes.items()
+            if not max_nested_file_bytes
+            or "/" not in name
+            or size <= max_nested_file_bytes
+            or any(fnmatch(name, pattern) for pattern in size_exempt or ())
+        ]
+        selected = protected.union(
+            filter_paths_by_patterns(names, include=include, exclude=exclude)
+        )
         self._extract(data, target_dir, select=lambda name: name in selected)
         await self._after_download(source_dir, target_dir)
 

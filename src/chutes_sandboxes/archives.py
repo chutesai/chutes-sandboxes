@@ -228,10 +228,10 @@ def _mkdirs(root: Path, path: Path) -> None:
         current.mkdir(exist_ok=True)
 
 
-def member_names(data: bytes) -> list[str]:
-    """Regular-file names of an archive (for filtered downloads); raises on escapes. The same
-    bounded stream and caps as ``safe_extract`` apply, sparse members at their real size."""
-    names = []
+def member_sizes(data: bytes) -> dict[str, int]:
+    """An archive's regular files with their sizes (for filtered downloads); raises on escapes. The
+    same bounded stream and caps as ``safe_extract`` apply, sparse members at their real size."""
+    sizes = {}
     with _open_counted(data) as (tf, stream):
         for index, member in enumerate(tf):
             if index >= MAX_MEMBERS:
@@ -239,8 +239,8 @@ def member_names(data: bytes) -> list[str]:
             stream.add_holes(_holes(member))
             name = _clean_name(member.name)
             if name is not None and member.isreg():
-                names.append(name)
-    return names
+                sizes[name] = real_size(member)
+    return sizes
 
 
 def forward_problem(data: bytes) -> str | None:
