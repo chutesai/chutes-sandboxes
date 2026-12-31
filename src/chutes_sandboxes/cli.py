@@ -20,6 +20,7 @@ import signal
 import sys
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from datetime import UTC, datetime
+from importlib import resources
 from pathlib import Path
 from typing import Any, NoReturn, TextIO
 
@@ -56,6 +57,7 @@ VERIFY_INSTALL = (
     f"uv tool install --python 3.12 '{PROG}[verify] @ "
     "git+https://github.com/chutesai/chutes-sandboxes'"
 )
+SKILL_FOLDERS = (".claude/skills", ".agents/skills")
 _TIME = re.compile(r"([0-9]{1,6})([smh]?)")
 _UNITS = {"": 1, "s": 1, "m": 60, "h": 3600}
 
@@ -273,6 +275,10 @@ def _parser() -> argparse.ArgumentParser:
     add("login", "sign in to vms.chutes.ai through a browser", "", json=False)
     add("logout", "revoke and remove the key of login", "", json=False)
     add("mcp", "serve these commands to a coding agent (MCP)", "", json=False)
+    guide = add(
+        "skill", "print the guide for coding agents, or install it", "[install]", json=False
+    )
+    guide.add_argument("action", nargs="?", choices=["install"])
     for word, does in _MODULE_HELP.items():
         command = words.add_parser(word, add_help=False, help=does)
         command.set_defaults(parser=command)
@@ -547,6 +553,9 @@ def main(argv: list[str] | None = None) -> int:
         return mcp_server.main()
     as_json = getattr(args, "json", False)
     try:
+        if args.word == "skill":
+            _skill(install=args.action == "install")
+            return 0
         if args.word in ("login", "logout"):
             _finish(_login() if args.word == "login" else _logout())
             return 0
@@ -565,7 +574,7 @@ def main(argv: list[str] | None = None) -> int:
         return NO_RESULT if args.word in INSIDE else error.exit_code
 
 
-# ------------------------------------------------------------------- the sign-in
+# ------------------------------------------------------------------- the sign-in and the guide
 
 
 async def _login() -> None:
@@ -601,6 +610,25 @@ def _refuse(exc: Any) -> NoReturn:
         fallback = commands.EXIT_STATUSES.get(exc.status, 1)
     number = commands.EXIT_CODES.get(exc.code, fallback)
     raise CommandError(exc.code, str(exc), exit_code=number) from None
+
+
+def guide() -> str:
+    return resources.files("chutes_sandboxes").joinpath("data/SKILL.md").read_text("utf-8")
+
+
+def _skill(*, install: bool) -> None:
+    """Print the guide for coding agents, or write it where Claude Code and Codex read theirs."""
+    if not install:
+        _write(sys.stdout, guide().encode())
+        return
+    paths = [Path.home() / folder / PROG / "SKILL.md" for folder in SKILL_FOLDERS]
+    for path in paths:
+        if path.exists() and not re.search(rf"^name: *{PROG}$", path.read_text("utf-8"), re.M):
+            raise CommandError("destination_exists", f"{path} is another skill's. Move it first")
+    for path in paths:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(guide(), "utf-8")
+        _print(str(path))
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ import importlib
 import json
 import os
 import re
+import shlex
 import signal
 import subprocess
 import sys
@@ -588,6 +589,7 @@ def test_a_module_command_without_its_extra_says_how_to_install_it(capsys, monke
         "chutes-sandboxes verify: this needs the Python package yaml, which comes with the verify "
         f"extra. Install it with: {cli.VERIFY_INSTALL}\n"
     )
+    assert cli.VERIFY_INSTALL in cli.guide()
 
 
 def test_python_m_is_the_same_command() -> None:
@@ -600,4 +602,66 @@ def test_python_m_is_the_same_command() -> None:
     )
     assert done.stdout.startswith("usage: chutes-sandboxes")
     listed = re.findall(r"^    ([a-z0-9-]+)(?: |$)", done.stdout, re.M)
-    assert set(listed) == {*cli._WORK, *cli.MODULES, "login", "logout", "mcp"}
+    assert set(listed) == {*cli._WORK, *cli.MODULES, "login", "logout", "mcp", "skill"}
+
+
+# --------------------------------------------------------------------------------- the guide
+
+
+def _guide_commands() -> list[list[str]]:
+    """The words after ``chutes-sandboxes`` of each command in the guide."""
+    text = cli.guide().replace("\\\n", " ")
+    blocks = re.findall(r"```sh\n(.*?)```", text, re.S)
+    inline = re.findall(r"`([^`]+)`", re.sub(r"```.*?```", "", text, flags=re.S))
+    lines = [line for block in blocks for line in block.splitlines()] + inline
+    commands = []
+    for line in lines:
+        line = line.replace('"$ID"', "sbx-0001-000000").replace("\n", " ")
+        if found := re.match(r"(?:ID=\$\(|.* -- )?chutes-sandboxes (.+?)\)?$", line):
+            commands.append(shlex.split(found[1]))
+    return commands
+
+
+def test_every_command_of_the_guide_parses(capsys, tmp_path, monkeypatch) -> None:
+    found = _guide_commands()
+    assert {words[0] for words in found} == {
+        "--version", "ps", "login", "run", "create", "cp", "exec", "rm", "wait", "mcp",
+        "evidence", "verify",
+    }  # fmt: skip
+    for words in found:
+        if words == ["--version"]:
+            continue
+        assert words[0] in cli.MODULES or cli._parsed(words).word == words[0], words
+
+
+def test_the_guides_table_has_the_codes_own_numbers() -> None:
+    rows = re.findall(r"^  \| (\d+) \| (.+?) \|", cli.guide(), re.M)
+    numbers = {*commands.EXIT_CODES.values(), commands.UNVERIFIED, commands.PLATFORM}
+    assert [int(number) for number, _ in rows] == sorted(numbers)
+    assert f"{cli.NO_RESULT}:" in cli.guide() and "124:" in cli.guide()
+
+
+def test_the_guide_names_the_tools_and_fits_an_agents_window() -> None:
+    from chutes_sandboxes.mcp_server import TOOLS
+
+    named = set(re.findall(r"`(sandbox_[a-z]+)`", cli.guide()))
+    assert named == {tool["name"] for tool in TOOLS}
+    assert len(cli.guide().splitlines()) <= 95
+
+
+def test_skill_prints_the_guide_and_installs_it(chutes_env, capsys) -> None:
+    assert cli.main(["skill"]) == 0
+    assert capsys.readouterr().out == cli.guide()
+    home = Path(os.environ["HOME"])
+    paths = [
+        home / folder / "skills/chutes-sandboxes/SKILL.md" for folder in (".claude", ".agents")
+    ]
+    for _ in range(2):  # it replaces its own file
+        assert cli.main(["skill", "install"]) == 0
+        assert capsys.readouterr().out.splitlines() == [str(path) for path in paths]
+        assert [path.read_text() for path in paths] == [cli.guide()] * 2
+        paths[0].write_text("---\nname: chutes-sandboxes\n---\nan older one")
+    paths[1].write_text("---\nname: my-own\n---\n")
+    assert cli.main(["skill", "install"]) == 6
+    assert "is another skill's" in capsys.readouterr().err
+    assert "my-own" in paths[1].read_text() and "an older one" in paths[0].read_text()
