@@ -30,6 +30,7 @@ from chutes_sandboxes.client import (
     TransportFailure,
     UploadInterrupted,
 )
+from chutes_sandboxes.credentials import SITE_API_URL, no_key
 from tests.conftest import REPO_ROOT
 from tests.fakes.fake_api import PASSWORD
 from tests.fakes.oci_archive import make_oci_archive
@@ -460,7 +461,8 @@ def test_the_cli_import_prints_the_reference_and_list_shows_it(cli_env, capsys) 
     assert cli.main(["list"]) == 0
     rows = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
     (mine,) = [row for row in rows if row[1] == "private"]
-    assert mine[2] == reference
+    assert mine[2:] == [reference, "ghcr.io/example/tools:1.0"]
+    assert [len(row) for row in rows] == [4, 4]
     (row,) = [r for r in cli_env.images if r.get("owner_account")]
     assert mine[0] == str(row["import_id"])
     assert cli.main(["delete", mine[0]]) == 0
@@ -510,6 +512,15 @@ def test_the_cli_refuses_from_part_and_a_missing_url(
     monkeypatch.delenv("CHUTES_SANDBOX_URL")
     assert cli.main(["list"]) == 2
     assert "CHUTES_SANDBOX_URL" in capsys.readouterr().err
+
+
+def test_the_cli_says_what_to_do_without_a_key(cli_env, capsys, monkeypatch) -> None:
+    monkeypatch.delenv("CHUTES_SANDBOX_URL")
+    monkeypatch.delenv("CHUTES_SANDBOX_TOKEN")
+    monkeypatch.delenv("CHUTES_VMS_API_KEY", raising=False)
+    assert cli.main(["list"]) == 2
+    out, err = capsys.readouterr()
+    assert (out, err) == ("", f"{cli.PROG}: {no_key(SITE_API_URL)}\n") and cli_env.requests == []
 
 
 def test_the_cli_names_the_token_page_for_a_refused_token(cli_env, capsys, monkeypatch) -> None:

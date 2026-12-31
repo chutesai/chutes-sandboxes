@@ -10,11 +10,11 @@
 your own image" in the Integrate guide); ``import`` names a public Docker Hub or GHCR image. Both
 follow the import job until it ends and print the usable reference,
 ``sandbox/<repository>@sha256:<digest>``, alone on standard output. ``status`` prints a job's
-reference once it is admitted. ``list`` prints one image per line: import id, visibility
-and reference. Progress and errors go to standard error; an interrupted upload names the command
-that resumes it in its session (only the parts the session has not received are sent). The URL
-and bearer come from ``CHUTES_SANDBOX_URL`` and ``CHUTES_SANDBOX_TOKEN`` (else
-``CHUTES_VMS_API_KEY``).
+reference once it is admitted. ``list`` prints one image per line: import id, visibility,
+reference and the name it was imported by. Progress and errors go to standard error; an interrupted
+upload names the command that resumes it in its session (only the parts the session has not received
+are sent). The URL and bearer come from ``CHUTES_SANDBOX_URL`` and ``CHUTES_SANDBOX_TOKEN`` (else
+``CHUTES_VMS_API_KEY``), else from vms.chutes.ai and the key saved on this computer.
 
 Exit status: 0 done, 1 refused or failed, 2 a usage or configuration error.
 """
@@ -124,7 +124,8 @@ async def _command(args: argparse.Namespace, client: SandboxClient) -> None:
     elif args.command == "list":
         for row in await client.list_images():
             reference = f"{row.get('repository')}@{row.get('manifest_digest')}"
-            print(f"{row.get('import_id', '-')}\t{row.get('visibility') or '-'}\t{reference}")
+            cells = (row.get("visibility"), reference, row.get("source_reference"))
+            print(row.get("import_id", "-"), *(cell or "-" for cell in cells), sep="\t")
     else:
         await client.delete_image(args.import_id)
         _say(f"deleted {args.import_id}")
