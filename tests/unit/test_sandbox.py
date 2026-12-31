@@ -1007,11 +1007,11 @@ def test_a_wrong_token_is_refused_and_not_retryable(chutes_env, monkeypatch) -> 
     assert chutes_env.calls(*CREATE) == [] and _nothing_left()
 
 
-def test_an_unknown_image_names_the_import_command_and_the_images_there_are(chutes_env) -> None:
+def test_an_unknown_image_names_the_upload_command_and_the_images_there_are(chutes_env) -> None:
     with pytest.raises(ChutesRequestError) as info:
-        Sandbox("python:3.13-slim")
+        Sandbox("quay.io/example/tools:1.0")
     assert info.value.error_code == "image_not_allowed"
-    command = "python -m chutes_sandboxes.images import docker.io/library/python:3.13-slim"
+    command = "chutes-sandboxes images upload <archive>"
     assert command in info.value.message and IMAGE in info.value.message
     assert chutes_env.calls(*CREATE) == [] and _nothing_left()
 

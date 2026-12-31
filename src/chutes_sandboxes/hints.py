@@ -1,9 +1,9 @@
 """What a refusal means and what to do next, in one or two sentences.
 
-The adapters, ``Sandbox`` and ``python -m chutes_sandboxes.images`` raise or print these texts
-beside the API's own code. They name variables, hosts, images and commands, never the value of a
-credential, nor the sandbox API's address, in which a token or a password may stand. This module
-makes no request; ``plans.refusal_text`` has the texts for a refused egress plan.
+The adapters, ``Sandbox`` and the commands raise or print these texts beside the API's own code.
+They name variables, hosts, images and commands, never the value of a credential, nor the sandbox
+API's address, in which a token or a password may stand. This module makes no request;
+``plans.refusal_text`` has the texts for a refused egress plan.
 """
 
 from __future__ import annotations
@@ -13,7 +13,13 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from chutes_sandboxes import plans
-from chutes_sandboxes.client import EDGE_BLOCKED, ApiError, SandboxClient, TransportFailure
+from chutes_sandboxes.client import (
+    EDGE_BLOCKED,
+    ApiError,
+    ImageJobFailed,
+    SandboxClient,
+    TransportFailure,
+)
 from chutes_sandboxes.credentials import (
     COMMAND,
     KEY_FILE,
@@ -23,20 +29,42 @@ from chutes_sandboxes.credentials import (
     token_page,
 )
 from chutes_sandboxes.credentials import TOKEN_PAGE as TOKEN_PAGE
+from chutes_sandboxes.errors import ChutesPlatformFault, ChutesRequestError, ChutesSandboxError
 from chutes_sandboxes.reference import InvalidReference, Reference
 from chutes_sandboxes.reference import parse as parse_reference
 
-IMAGES = "python -m chutes_sandboxes.images"
+IMAGES = f"{COMMAND} images"
 # How the reference of an imported or uploaded image begins.
 OWN_PREFIX = "sandbox/"
 # The registries ``images import`` reads (the API's rule).
 IMPORT_REGISTRIES = ("docker.io", "ghcr.io")
 # The statuses with which the API refuses a request before a sandbox exists.
-REQUEST_STATUSES = frozenset({400, 401, 403, 409, 413})
+REQUEST_STATUSES = frozenset({400, 401, 402, 403, 409, 413})
 # How a message names the sandbox API's address.
 ADDRESS = f"the sandbox API's address ({URL_ENV}, or the one given in its place)"
 # How many image names one message lists.
 IMAGES_NAMED = 8
+_UPLOAD = (
+    f"Upload it once as an OCI image-layout archive: {IMAGES} upload <archive> "
+    '(see "Bring your own image" in the Integrate guide)'
+)
+IMAGES_FULL = (
+    f"your account has no place for another image. List yours: {IMAGES} list. "
+    f"Delete one: {IMAGES} delete <import id>"
+)
+# Why an image can't be imported, by the import job's code: another try ends the same way.
+IMPORT_REFUSALS = {
+    "platform_not_amd64": "it has no linux/amd64 version, and sandboxes run no other. Build it for "
+    f"linux/amd64. {_UPLOAD}",
+    "too_large": "it is over 4 GiB compressed or 8 GiB unpacked. Use a smaller image",
+    "reference_not_found": "there is no public image of this name. Check the name and the tag. An "
+    f"image that needs a login can't be imported. {_UPLOAD}",
+    "unsupported_archive": f"it has a layer that is neither gzip nor plain tar. {_UPLOAD}",
+    "quota_exceeded": IMAGES_FULL,
+}
+# The API gives every answer of a registry but 200 the code ``reference_not_found``, with the
+# status at the end of the message. These pass.
+_REGISTRY_BUSY = re.compile(r"\((?:429|5\d\d)\)$")
 
 
 def _short(reference: Reference) -> str:
@@ -77,8 +105,7 @@ def unknown_image(image: str, rows: Iterable[Mapping[str, Any]] = ()) -> str:
     else:
         text = (
             f"{image!r} is not one of your images, and only Docker Hub and GHCR images can be "
-            f"imported. Upload it once as an OCI image-layout archive: {IMAGES} upload <archive> "
-            '(see "Bring your own image" in the Integrate guide)'
+            f"imported. {_UPLOAD}"
         )
     names = image_names(rows, wanted)
     if names:
@@ -87,6 +114,18 @@ def unknown_image(image: str, rows: Iterable[Mapping[str, Any]] = ()) -> str:
         if more > 0:
             text += f" and {more} more"
     return text
+
+
+def failed_import(exc: ImageJobFailed, name: str) -> ChutesSandboxError:
+    """The error of an import that ended without the image: a refusal, or a fault to try again."""
+    details = {"import_error": exc.error_code, "job_id": exc.job_id}
+    reason = IMPORT_REFUSALS.get(exc.error_code)
+    if reason is None or _REGISTRY_BUSY.search(exc.message):
+        text = f"{name} was not imported ({exc.message or exc.error_code}). Try again later"
+        return ChutesPlatformFault("image_import_failed", text, details=details)
+    return ChutesRequestError(
+        "image_import_failed", f"{name} can't be imported: {reason}", details=details
+    )
 
 
 def refused(exc: ApiError, client: SandboxClient, *, image: str | None = None) -> str:

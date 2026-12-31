@@ -92,6 +92,7 @@ def test_the_client_and_the_images_command_refuse_it_too(address, monkeypatch, c
     [
         (ApiError(401, "unauthorized"), True, "does not accept the token"),
         (ApiError(401, "http_401"), True, "does not accept the token"),
+        (ApiError(402, "chutes_balance_required", "Add credits."), True, "Add credits."),
         (ApiError(403, "forbidden", "This key may not."), True, "This key may not."),
         (ApiError(403, "forbidden"), True, "refused the request with status 403"),
         (ApiError(404, "not_found", "Not found."), True, "Not found."),
@@ -143,7 +144,7 @@ def test_an_unknown_image_names_the_command_for_its_registry() -> None:
     text = hints.unknown_image("quay.io/example/tools:1.0")
     assert "images upload <archive>" in text and "images import" not in text
     text = hints.unknown_image("sandbox/u/x/tools@sha256:" + "1" * 64)
-    assert text.endswith("python -m chutes_sandboxes.images list")
+    assert text.endswith("List them: chutes-sandboxes images list")
     assert "write a name such as python:3.12-slim" in hints.unknown_image("Not An Image")
 
 

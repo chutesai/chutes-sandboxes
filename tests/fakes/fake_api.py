@@ -895,6 +895,14 @@ def _repository_of(image_ref: str | None) -> str | None:
     return image_ref
 
 
+def normalised(reference: str) -> str:
+    """An image's name as the sandbox API compares it; an upload's source is no name."""
+    try:
+        return str(parse_reference(reference))
+    except InvalidReference:
+        return f"not a reference: {reference}"
+
+
 def _fingerprint(body: Any) -> str:
     return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
 
@@ -1156,8 +1164,10 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
             refusal = stack.faults.create_refusal.get(image_ref)
             if refusal:
                 return _err(refusal[0], refusal[1])
-            known = {i["source_reference"] for i in stack.images}
-            if image_ref not in known and not image_ref.startswith("sandbox/"):
+            # As the sandbox API: the newest import whose normalised name is the create's.
+            if not image_ref.startswith("sandbox/") and normalised(image_ref) not in {
+                normalised(row["source_reference"]) for row in stack.images
+            }:
                 return _err(400, "image_not_allowed")
         resolved_build: str | None = None
         resolved_image: dict[str, str] = {}

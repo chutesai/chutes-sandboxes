@@ -19,7 +19,7 @@ import logging
 import posixpath
 import socket
 import threading
-from collections.abc import Awaitable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
@@ -53,8 +53,7 @@ from chutes_sandboxes.credentials import (
     refuse_secret_env,
 )
 from chutes_sandboxes.errors import REQUEST_SCOPED_CODES, UNSET, reclassify
-from chutes_sandboxes.reference import InvalidReference
-from chutes_sandboxes.reference import parse as parse_reference
+from chutes_sandboxes.first_use import usable_image
 
 LOG = logging.getLogger("chutes_sandboxes.lifecycle")
 FINALIZE_POLL_SEC = 120  # the same constant as the Harbor barrier
@@ -174,6 +173,8 @@ class SandboxLifecycle:
         self._boundary = boundary
         self._session_checked = False
         self._network_hinted = False
+        # What the user is told while an image is imported.
+        self.say: Callable[[str], object] = LOG.warning
         # True when a create's outcome stayed unknown after the same-key replay.
         self.create_unresolved = False
 
@@ -411,14 +412,10 @@ class SandboxLifecycle:
         """Direct use, before any create. With no ``build_ref``: an ``image`` that equals
         (normalised as the API normalises it) the ``upstream_reference`` of a
         listed build in ``GET /v1/sets`` is sent as that build's record sha (two such builds
-        with different shas: ``image_ambiguous``). Otherwise a tagless or tagged reference
-        resolves only to a unique digest already admitted: the SL-18 imports in
-        ``GET /v1/images`` whose source reference names its repository (and its tag, when it has
-        one), sent as ``repository@digest``. No match is ``image_not_allowed`` and more than one
-        digest ``image_ambiguous``; nothing is pulled or imported. A digest reference goes as
-        given. A read the site refuses is a refusal (``_read_failure``); one that fails, or a
-        ``GET /v1/sets`` its catalog statement does not sign (``catalog_unsigned``), is a
-        pre-start, retryable fault. A hosted runtime (``run`` set)
+        with different shas: ``image_ambiguous``). Any other is found among the account's images,
+        or imported (``first_use.usable_image``). A read the site refuses is a refusal
+        (``_read_failure``); one that fails, or a ``GET /v1/sets`` its catalog statement does not
+        sign (``catalog_unsigned``), is a pre-start, retryable fault. A hosted runtime (``run`` set)
         is given its identity by the runner and looks nothing up."""
         self._listed_build_ref = None
         self._admitted_image = None
@@ -438,34 +435,10 @@ class SandboxLifecycle:
         if source is not None:
             self._listed_build_ref = source[1]
             return
-        if "@" in image:
-            return  # a digest reference: the API admits it or refuses it
         try:
-            wanted = parse_reference(image)
-        except InvalidReference:
-            raise self.request_error("image_not_allowed", hints.unknown_image(image)) from None
-        tagged = ":" in image.rsplit("/", 1)[-1]
-        try:
-            rows = (await client.images()).get("images") or []
-        except (ApiError, TransportFailure) as exc:
-            raise self._read_failure(exc, "GET /v1/images") from None
-        digests: dict[str, str] = {}
-        for row in rows:
-            try:
-                named = parse_reference(str(row.get("source_reference")))
-            except InvalidReference:
-                continue
-            if named.repository == wanted.repository and (not tagged or named.tag == wanted.tag):
-                digest = str(row["manifest_digest"])
-                digests.setdefault(digest, f"{row['repository']}@{digest}")
-        if not digests:
-            raise self.request_error("image_not_allowed", hints.unknown_image(image, rows))
-        if len(digests) > 1:
-            raise self.request_error(
-                "image_ambiguous",
-                f"{image!r} names {len(digests)} admitted digests: {sorted(digests)}",
-            )
-        (self._admitted_image,) = digests.values()
+            self._admitted_image = await usable_image(client, image, say=self.say)
+        except core.ChutesSandboxError as exc:
+            raise self._typed(exc) from None
 
     async def start(self) -> None:
         self._guard(self.env)
