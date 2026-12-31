@@ -1645,7 +1645,7 @@
           ],
           "model": {
            "provider": "chutes",
-           "name": "moonshotai/Kimi-K3-TEE"
+           "name": "<an id from GET /v1/models>"
           }
          }
         }

@@ -1121,7 +1121,7 @@ from_seq = "The first record to read."
 "POST /v1/sandboxes 201" = "@view:starting"
 "POST /v1/images" = '{"Docker Hub": {"source_reference": "node:22-slim"}}'
 "POST /v1/runs" = '''
-{"One task": {"set_id": "terminal-bench-2", "tasks": ["regex-log"], "model": {"provider": "chutes", "name": "moonshotai/Kimi-K3-TEE"}}}
+{"One task": {"set_id": "terminal-bench-2", "tasks": ["regex-log"], "model": {"provider": "chutes", "name": "<an id from GET /v1/models>"}}}
 '''
 
 [views]

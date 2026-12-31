@@ -2467,7 +2467,7 @@ model's instances, its own signed record and its own evidence export.
       body = {
           "selection": {"set_id": "terminal-bench-2", "catalog": pin,
                         "select": {"kind": "sample", "n": 24}},
-          "run": {"model": {"provider": "chutes", "name": "moonshotai/Kimi-K3-TEE"}},
+          "run": {"model": {"provider": "chutes", "name": "<model id>"}},
       }
       estimate = await batch.estimate_batch(client, body)
       body["selection"] = estimate["selection"]          # the seed the service made

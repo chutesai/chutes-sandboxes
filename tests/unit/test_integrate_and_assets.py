@@ -1637,11 +1637,13 @@ def test_verifiers_is_installed_with_the_renderers_it_loads_with() -> None:
         assert lines == [f"verifiers=={version} 'renderers<0.5'"], path.name
 
 
-def test_no_document_names_a_model_that_can_leave_the_offer() -> None:
+@pytest.mark.parametrize(
+    "path", [README, INTEGRATE, REPO_ROOT / "docs/openapi.json"], ids=lambda p: p.name
+)
+def test_no_document_names_a_model_that_can_leave_the_offer(path: Path) -> None:
     """The examples name ``<model id>`` and README.md shows how to list the offered models."""
-    readme = README.read_text()
-    assert not re.search(r"[A-Za-z0-9.-]+/[A-Za-z0-9.-]+-TEE\b", readme)
-    assert "await client.models()" in readme
+    assert not re.search(r"[A-Za-z0-9.-]+/[A-Za-z0-9.-]+-TEE\b", path.read_text())
+    assert "await client.models()" in README.read_text()
 
 
 def test_the_url_may_carry_the_path_prefix_the_site_serves_the_api_under() -> None:
