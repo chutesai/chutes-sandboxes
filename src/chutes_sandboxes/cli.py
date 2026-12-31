@@ -21,12 +21,12 @@ import sys
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, TextIO
+from typing import Any, NoReturn, TextIO
 
 from chutes_sandboxes import __version__, commands
 from chutes_sandboxes.client import TEE_CHOICES, SandboxClient
 from chutes_sandboxes.commands import Answer, CommandError, cost_text, span
-from chutes_sandboxes.credentials import COMMAND
+from chutes_sandboxes.credentials import COMMAND, bearer_name
 from chutes_sandboxes.kept import ENDED_STATES, LONGEST_SECONDS, SANDBOX_ID
 from chutes_sandboxes.lifecycle import DEFAULT_LIFETIME
 
@@ -158,7 +158,7 @@ def _parser() -> argparse.ArgumentParser:
     top.add_argument("--version", action="version", version=f"{PROG} {__version__}")
     words = top.add_subparsers(dest="word", required=True, metavar="COMMAND")
 
-    def add(word: str, does: str, usage: str) -> argparse.ArgumentParser:
+    def add(word: str, does: str, usage: str, json: bool = True) -> argparse.ArgumentParser:
         command = words.add_parser(
             word,
             help=does,
@@ -167,7 +167,8 @@ def _parser() -> argparse.ArgumentParser:
             allow_abbrev=False,
         )
         command.set_defaults(parser=command)
-        command.add_argument("--json", action="store_true", help="answer with a JSON document")
+        if json:
+            command.add_argument("--json", action="store_true", help="answer with a JSON document")
         return command
 
     def starts(command: argparse.ArgumentParser) -> None:
@@ -269,6 +270,8 @@ def _parser() -> argparse.ArgumentParser:
     proof.add_argument("id", type=_id, metavar="ID")
     proof.add_argument("file", type=_local, metavar="FILE")
 
+    add("login", "sign in to vms.chutes.ai through a browser", "", json=False)
+    add("logout", "revoke and remove the key of login", "", json=False)
     for word, does in _MODULE_HELP.items():
         command = words.add_parser(word, add_help=False, help=does)
         command.set_defaults(parser=command)
@@ -537,8 +540,11 @@ def main(argv: list[str] | None = None) -> int:
     if words and words[0] in MODULES:
         return _module(words[0], words[1:])
     args = _parsed(words)
-    as_json = args.json
+    as_json = getattr(args, "json", False)
     try:
+        if args.word in ("login", "logout"):
+            _finish(_login() if args.word == "login" else _logout())
+            return 0
         answer = _finish(_sandboxes(args))
         if as_json:
             _print(json.dumps(answer.document))
@@ -552,6 +558,44 @@ def main(argv: list[str] | None = None) -> int:
         error = commands.command_error(exc)
         _failed(args.word, error, as_json=as_json)
         return NO_RESULT if args.word in INSIDE else error.exit_code
+
+
+# ------------------------------------------------------------------- the sign-in
+
+
+async def _login() -> None:
+    from chutes_sandboxes import login
+
+    try:
+        facts = await login.login(say)
+    except login.LoginFailed as exc:
+        _refuse(exc)
+    name = f" as {facts['username']}" if facts["username"] else ""
+    say(f"Signed in{name} until {facts['expires_at'][:10]}. The key is in {facts['file']}")
+    if variable := bearer_name():
+        say(f"{variable} is set and comes before this key")
+
+
+async def _logout() -> None:
+    from chutes_sandboxes import login
+
+    try:
+        known = await login.logout()
+    except login.LoginFailed as exc:
+        _refuse(exc)
+    say(
+        "Signed out. The key is revoked and removed"
+        if known
+        else "there is no saved key on this computer"
+    )
+
+
+def _refuse(exc: Any) -> NoReturn:
+    fallback = commands.PLATFORM
+    if exc.status is not None and exc.status < 500:
+        fallback = commands.EXIT_STATUSES.get(exc.status, 1)
+    number = commands.EXIT_CODES.get(exc.code, fallback)
+    raise CommandError(exc.code, str(exc), exit_code=number) from None
 
 
 if __name__ == "__main__":
