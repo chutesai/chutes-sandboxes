@@ -242,6 +242,11 @@ def _at_least(version: str, minimum: tuple[int, int]) -> bool:
         return False
 
 
+def _refuse_compose(directory: Path) -> None:
+    if any((directory / f"docker-compose.{end}").exists() for end in ("yaml", "yml")):
+        raise ChutesRequestError("task_unsupported", "compose tasks are refused")
+
+
 def _under_tests(path: str) -> bool:
     return PurePosixPath(posixpath.normpath("/" + str(path).lstrip("/"))).is_relative_to(TESTS_DIR)
 
@@ -626,9 +631,7 @@ class ChutesEnvironment(BaseEnvironment):
     def _validate_definition(self) -> None:
         if self._attach is not None:
             return
-        env_dir = Path(self.environment_dir)
-        if (env_dir / "docker-compose.yaml").exists() or (env_dir / "docker-compose.yml").exists():
-            raise ChutesRequestError("task_unsupported", "compose tasks are refused")
+        _refuse_compose(Path(self.environment_dir))
         if self._verifier_of is not None and self._own_verifier_image:
             if (
                 self.task_env_config.docker_image
@@ -714,6 +717,7 @@ class ChutesEnvironment(BaseEnvironment):
             definition = resolve_verifier_environment_definition(task, paths, step)
             if definition is None or not definition.bundled_tests:
                 continue
+            _refuse_compose(definition.directory)
             if self._verifier_build_ref is not None:
                 continue
             image = self._verifier_image or definition.config.docker_image

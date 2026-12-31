@@ -293,6 +293,22 @@ async def test_a_verifier_image_that_needs_a_build_is_refused_before_the_agent_r
     assert not chutes_env.requests
 
 
+@pytest.mark.parametrize("named", ["", "docker_image", "verifier_image"])
+async def test_a_verifiers_compose_file_is_refused_before_the_agent_runs(
+    chutes_env, tmp_path, named
+) -> None:
+    """A named image does not take its place."""
+    extra = f'[verifier.environment]\ndocker_image = "{VERIFIER_IMAGE}"\n'
+    task = make_task(
+        tmp_path / "tasks", verifier=SEPARATE, extra=extra if named == "docker_image" else ""
+    )
+    (task / "tests/docker-compose.yaml").write_text("services:\n  main:\n    image: x\n")
+    kwargs = {named: VERIFIER_IMAGE} if named == "verifier_image" else {}
+    _, result, _ = await _run(task, tmp_path, kwargs=kwargs)
+    assert result.exception_info.exception_message == "task_unsupported: compose tasks are refused"
+    assert not chutes_env.requests
+
+
 @pytest.mark.parametrize("option", [False, True], ids=["task", "option"])
 async def test_a_verifiers_image_is_imported_before_the_agent_runs(
     chutes_env, tmp_path, monkeypatch, option
