@@ -1,14 +1,13 @@
-"""``ChutesRuntime`` for verifiers 0.3.1 and 0.4.0.
+"""``ChutesRuntime`` for verifiers 0.4.0.
 
-Direct use and verifiers' ``Rollout`` run on 0.3.1 and on 0.4.0, the current release, whose runtime
-contract adds capped binary reads (``_read(path, max_bytes)``), per-rollout views
+Its runtime contract has capped binary reads (``_read(path, max_bytes)``), per-rollout views
 (``with_env``, ``with_user``), a host-loopback default for ``expose``, and a
 ``prepare_execution(None)`` before Harbor's shared-box grading (the grading phase
 ``grading_allow`` declares, or refused). Inside ``verifiers_provisioning()`` verifiers' own
 provisioning (``provision_runtime``: Harbor's separate verifier box) builds one.
-Nothing here carries a credential: the bearer comes from the process holder,
-``CHUTES_SANDBOX_TOKEN`` or ``CHUTES_VMS_API_KEY``. The create, the checks, commands, files and the
-teardown are ``lifecycle.SandboxLifecycle``'s, as ``chutes_sandboxes.Sandbox``'s are.
+Nothing here carries a credential: the bearer is the one ``SandboxClient`` finds. The create, the
+checks, commands, files and the teardown are ``lifecycle.SandboxLifecycle``'s, as
+``chutes_sandboxes.Sandbox``'s are.
 
 ``ChutesConfig(tee=...)`` chooses a direct sandbox's TEE, which
 the start and the terminal check hold it to (``tee_mismatch``); a background process's log is
@@ -41,8 +40,8 @@ try:
 except ImportError as exc:
     raise type(exc)(
         "chutes_sandboxes.runtime is the adapter for verifiers 0.4.0: "
-        "python -m pip install verifiers==0.4.0. For verifiers 0.5 use chutes_sandboxes.verifiers. "
-        "For a sandbox without verifiers, use chutes_sandboxes.Sandbox",
+        "python -m pip install verifiers==0.4.0 'renderers<0.5'. For verifiers 0.5 use "
+        "chutes_sandboxes.verifiers. For a sandbox without verifiers, use chutes_sandboxes.Sandbox",
         name=exc.name,
         path=exc.path,
     ) from exc
