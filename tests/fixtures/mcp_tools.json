@@ -1,0 +1,295 @@
+[
+ {
+  "name": "sandbox_run",
+  "description": "Make a sandbox, copy files in, run one command, copy files out and delete the sandbox. Answers exit_code, stdout and stderr once the sandbox's record has been checked.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "image": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The image, such as python:3.12-slim."
+    },
+    "command": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The command, run by sh in the sandbox."
+    },
+    "allow": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "description": "Hosts it may reach on ports 80 and 443, such as pypi.org and files.pythonhosted.org for pip. None by default."
+    },
+    "upload": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "local_path": {
+        "type": "string",
+        "minLength": 1
+       },
+       "sandbox_path": {
+        "type": "string",
+        "minLength": 1
+       }
+      },
+      "required": [
+       "local_path",
+       "sandbox_path"
+      ],
+      "additionalProperties": false
+     },
+     "description": "Files or directories to copy in first."
+    },
+    "download": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "local_path": {
+        "type": "string",
+        "minLength": 1
+       },
+       "sandbox_path": {
+        "type": "string",
+        "minLength": 1
+       }
+      },
+      "required": [
+       "local_path",
+       "sandbox_path"
+      ],
+      "additionalProperties": false
+     },
+     "description": "Files or directories to copy out after."
+    },
+    "overwrite": {
+     "type": "boolean",
+     "default": false,
+     "description": "download: replace what is at local_path."
+    },
+    "workdir": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The directory to run it in. Default: the image's own."
+    },
+    "timeout_seconds": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 85500,
+     "default": 600,
+     "description": "Stop the command after this many seconds (exit_code 124)."
+    }
+   },
+   "required": [
+    "image",
+    "command"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "sandbox_create",
+  "description": "Make a sandbox for several commands. It is charged until sandbox_delete, its lifetime or the end of this session, whichever comes first.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "image": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The image, such as python:3.12-slim."
+    },
+    "allow": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "description": "Hosts it may reach on ports 80 and 443, such as pypi.org and files.pythonhosted.org for pip. None by default."
+    },
+    "ttl_minutes": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1440,
+     "default": 60,
+     "description": "It ends by itself after this many minutes."
+    }
+   },
+   "required": [
+    "image"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "sandbox_exec",
+  "description": "Run a command in a sandbox. Answers exit_code, stdout and stderr.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The sandbox's id."
+    },
+    "command": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The command, run by sh in the sandbox."
+    },
+    "workdir": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The directory to run it in. Default: the image's own."
+    },
+    "timeout_seconds": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 86400,
+     "default": 600,
+     "description": "Stop the command after this many seconds (exit_code 124)."
+    }
+   },
+   "required": [
+    "id",
+    "command"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "sandbox_copy",
+  "description": "Copy a file or directory between this computer and a sandbox, as cp -r does.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The sandbox's id."
+    },
+    "direction": {
+     "enum": [
+      "upload",
+      "download"
+     ]
+    },
+    "local_path": {
+     "type": "string",
+     "minLength": 1,
+     "description": "An absolute path on this computer."
+    },
+    "sandbox_path": {
+     "type": "string",
+     "minLength": 1,
+     "description": "An absolute path in the sandbox."
+    },
+    "overwrite": {
+     "type": "boolean",
+     "default": false,
+     "description": "download: replace what is at local_path."
+    }
+   },
+   "required": [
+    "id",
+    "direction",
+    "local_path",
+    "sandbox_path"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "sandbox_list",
+  "description": "The account's running sandboxes, with what each costs an hour. made_here marks those made on this computer.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "sandbox_delete",
+  "description": "Delete sandboxes and check the record of each. One that this session did not make needs confirm: true, which the user gives.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "ids": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "minItems": 1
+    },
+    "confirm": {
+     "type": "boolean",
+     "default": false
+    }
+   },
+   "required": [
+    "ids"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": true,
+   "idempotentHint": true
+  }
+ },
+ {
+  "name": "sandbox_wait",
+  "description": "The answer of a call that was pending.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "call": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The call that an answer with pending: true named."
+    }
+   },
+   "required": [
+    "call"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": true
+  }
+ }
+]

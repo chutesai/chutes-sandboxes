@@ -272,6 +272,7 @@ def _parser() -> argparse.ArgumentParser:
 
     add("login", "sign in to vms.chutes.ai through a browser", "", json=False)
     add("logout", "revoke and remove the key of login", "", json=False)
+    add("mcp", "serve these commands to a coding agent (MCP)", "", json=False)
     for word, does in _MODULE_HELP.items():
         command = words.add_parser(word, add_help=False, help=does)
         command.set_defaults(parser=command)
@@ -540,6 +541,10 @@ def main(argv: list[str] | None = None) -> int:
     if words and words[0] in MODULES:
         return _module(words[0], words[1:])
     args = _parsed(words)
+    if args.word == "mcp":
+        from chutes_sandboxes import mcp_server
+
+        return mcp_server.main()
     as_json = getattr(args, "json", False)
     try:
         if args.word in ("login", "logout"):

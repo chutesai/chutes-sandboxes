@@ -600,4 +600,4 @@ def test_python_m_is_the_same_command() -> None:
     )
     assert done.stdout.startswith("usage: chutes-sandboxes")
     listed = re.findall(r"^    ([a-z0-9-]+)(?: |$)", done.stdout, re.M)
-    assert set(listed) == {*cli._WORK, *cli.MODULES, "login", "logout"}
+    assert set(listed) == {*cli._WORK, *cli.MODULES, "login", "logout", "mcp"}
