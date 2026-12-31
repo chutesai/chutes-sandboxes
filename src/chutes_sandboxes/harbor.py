@@ -127,7 +127,6 @@ from chutes_sandboxes.client import (
 from chutes_sandboxes.credentials import (
     HOLDER,
     SecretEnvRefused,
-    active_bearer,
     refuse_secret_env,
     refuse_secret_templates,
 )
@@ -991,10 +990,10 @@ class ChutesEnvironment(BaseEnvironment):
             )
         return self._client
 
-    @staticmethod
-    def _refuse_secrets(env: dict[str, str] | None) -> None:
+    def _refuse_secrets(self, env: dict[str, str] | None) -> None:
+        bearer: str | None
         try:
-            bearer = active_bearer(HOLDER)
+            bearer = self._client_or_new().bearer()
         except Exception:  # noqa: BLE001 - the client raises the real error on use
             bearer = None
         refuse_secret_env(env, bearer=bearer, registered=HOLDER.registered_secrets())

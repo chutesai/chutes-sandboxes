@@ -7,6 +7,7 @@ orphaned-create replay and the direct canaries.
 
 from __future__ import annotations
 
+import datetime
 import gzip
 import hashlib
 import io
@@ -29,6 +30,7 @@ from harbor.models.trial.config import (
 from harbor.trial.trial import Trial
 
 import chutes_sandboxes.harbor as ch
+from chutes_sandboxes import credentials
 from chutes_sandboxes import plans as plans_mod
 from chutes_sandboxes.errors import ChutesRequestError, ChutesSandboxError
 from chutes_sandboxes.plans import PUBLIC_RULE, hosted_plan
@@ -886,6 +888,27 @@ async def test_alias_of_bearer_in_environment_env_refused(
     _, result = await _run(task, tmp_path)
     assert result.exception_info.exception_type == "ChutesRequestError"
     assert not chutes_env.calls("POST", "/v1/sandboxes")
+
+
+async def test_the_saved_key_in_environment_env_is_refused(
+    chutes_env, tmp_path, monkeypatch
+) -> None:
+    """The key ``chutes-sandboxes login`` saved, which no variable holds."""
+    key = f"cvk_{'0a' * 8}_{'B' * 43}"
+    ends = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=30)
+    facts = {"scopes": ["sandbox"], "expires_at": ends.isoformat(), "username": "someone"}
+    credentials.save_key({"api_key": key, **facts})
+    chutes_env.site_keys = {key}
+    for name in ("CHUTES_SANDBOX_URL", "CHUTES_SANDBOX_TOKEN"):
+        monkeypatch.delenv(name)
+    monkeypatch.setenv("AUTHORIZATION", f"Bearer {key}")
+    env = '[environment.env]\nX = "${AUTHORIZATION}"\n'
+    _, result = await _run(make_task(tmp_path / "a", environment=env), tmp_path)
+    message = result.exception_info.exception_message
+    assert message.startswith("secret_env_refused: env variable 'X' refused") and key not in message
+    assert not chutes_env.requests
+    _, result = await _run(make_task(tmp_path / "b"), tmp_path)
+    assert result.verifier_result.rewards == {"reward": 1.0}
 
 
 async def test_alias_of_bearer_in_verifier_env_refused_at_exec(
