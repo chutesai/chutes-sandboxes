@@ -888,6 +888,26 @@ async def test_the_plugin_attaches_each_trials_evidence_reference(chutes_env, tm
     assert not ch._EVIDENCE and ch._EVIDENCE_PLUGINS == 0
 
 
+def test_the_documented_command_line_runs(chutes_env, tmp_path) -> None:
+    """``harbor run`` itself, with the options the guide names."""
+    from harbor.cli.main import app
+    from typer.testing import CliRunner
+
+    task = make_task(tmp_path / "tasks", verifier=SEPARATE, top=ANSWER)
+    line = (
+        f"run -p {task} -a oracle -e {IMPORT} --ek tee=any -n 1 -y -o {tmp_path / 'jobs'} "
+        "--job-name cli --environment-build-timeout-multiplier 3 --verifier-timeout-multiplier 2 "
+        "--max-retries 1 --retry-include ChutesPlatformFault --retry-exclude ChutesScoredFailure "
+        "--plugin chutes_sandboxes.harbor:ChutesEvidencePlugin"
+    )
+    result = CliRunner().invoke(app, line.split(), env={"HARBOR_TELEMETRY": "off"})
+    assert result.exit_code == 0, result.output
+    (trial_dir,) = [p for p in (tmp_path / "jobs/cli").iterdir() if p.is_dir()]
+    document = json.loads((trial_dir / "result.json").read_text())
+    assert document["verifier_result"]["rewards"] == {"reward": 1.0}
+    assert (trial_dir / "artifacts" / ch.EVIDENCE_FILE).is_file()
+
+
 async def test_without_the_plugin_nothing_is_kept_or_written(chutes_env, tmp_path) -> None:
     task = make_task(tmp_path / "tasks", verifier=SEPARATE, top=ANSWER)
     job, _ = await _job(task, tmp_path, plugin=False)
