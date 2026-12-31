@@ -1,13 +1,13 @@
 # Integrating attested CPU sandboxes (chutes-sandboxes)
 
-This is the integration guide for verifiers (0.3.1 and 0.4.0) and Harbor 0.25.0 (0.24.0 for
-single-step tasks with a shared verifier). Direct use of `ChutesRuntime` and
-`ChutesEnvironment` and the hosted runner have passed live tests in real TDs; where a part has
-not, its section says so.
+This is the integration guide for verifiers (0.5.0 to 0.5.2, and 0.4.0) and Harbor (0.25.0 to
+0.32.0). Direct use of `ChutesRuntime` and `ChutesEnvironment` and the hosted runner have passed
+live tests in real TDs; where a part has not, its section says so.
 
 ### First steps
 
-`Sandbox` runs commands in one sandbox. It needs the wheel and two variables, and no harness:
+`Sandbox` runs commands in one sandbox. It needs the package and a key ([section 2](#2-install)),
+and no harness:
 
 ```python
 from chutes_sandboxes import Sandbox
@@ -18,31 +18,23 @@ with Sandbox("python:3.12-slim") as sandbox:
 
 It prints `42`, deletes the sandbox and checks its final transcript and attestation, by the same
 code as `ChutesRuntime`. Nothing runs in it before its attestation is verified, and the block ends
-without an exception only when that check passed. The [README](../README.md) shows the install, the
-network (`allow=["pypi.org"]`), your own image and a benchmark. The rest of this guide is for a
-harness.
+without an exception only when that check passed. The [README](../README.md) shows the command line,
+the tools for coding agents, the network (`allow=["pypi.org"]`), your own image and a benchmark. The
+rest of this guide is for a harness.
 
 ### Quickstart
 
-The five steps of the site's Start page, each with the section that details it:
-
-1. **Sign in** to the site with your Chutes account ([section 5](#5-variables)).
-2. **The URL and token.** Set `CHUTES_SANDBOX_URL` to the sandbox API base URL your site gives,
-   without `/v1` (on vms.chutes.ai, https://vms.chutes.ai/api/sandbox), and
-   `CHUTES_SANDBOX_TOKEN` to your personal API token from your site's account page
-   ([section 5](#5-variables)).
-3. **Install the wheel** into the Python 3.12 environment your harness runs in: download it,
-   compare its sha256 with the one the site shows, and install it only if they match
-   ([section 2](#2-install)).
-4. **Your harness's sandboxes.** Harbor takes `-e chutes_sandboxes.harbor:ChutesEnvironment`
-   ([section 4](#4-harbor)); verifiers takes a `ChutesRuntime` you start and give to its
-   `Rollout` ([section 3](#3-verifiers-chutesruntime)).
-5. **Run, and read the outcome types.** Run your evaluation as usual. `ChutesPlatformFault`: the
+1. **Install the package** into the environment your harness runs in, and sign this computer in with
+   `chutes-sandboxes login` ([section 2](#2-install)). On a server, set `CHUTES_SANDBOX_TOKEN` to a
+   token from your site's account page instead ([section 5](#5-variables)).
+2. **Your harness's sandboxes.** Harbor takes `-e chutes_sandboxes.harbor:ChutesEnvironment`
+   ([section 4](#4-harbor)). verifiers 0.5 takes `chutes_sandboxes.verifiers.ChutesBackend` in its
+   configuration ([section 3](#3-verifiers)).
+3. **Run, and read the outcome types.** Run your evaluation as usual. `ChutesPlatformFault`: the
    candidate never started, and the sample may be retried. `ChutesScoredFailure`, or any other
    exception once the candidate may have started: count a failed sample and never retry it
    ([section 1](#1-step-1-classify-every-failure-before-anything-else)). A create waits for a
-   sandbox within the capacity wait, 600 s by default
-   ([section 3](#3-verifiers-chutesruntime)).
+   sandbox within the capacity wait, 600 s by default ([section 3](#3-verifiers)).
 
 ## 1. Step 1: classify every failure before anything else
 
@@ -73,9 +65,9 @@ The five steps of the site's Start page, each with the section that details it:
   success, so no sample is accepted without terminal evidence.
 - **Where the start falls.** A `ChutesConfig` without `setup_allow` has no setup phase: the
   candidate counts as started at `begin`. With `setup_allow`, call `advance("agent")` after
-  setup, so a task-setup failure stays pre-start. In Harbor 0.25.0 and 0.24.0, the start is
-  the agent phase when the task's agent policy differs from its environment policy, and otherwise
-  `begin`.
+  setup, so a task-setup failure stays pre-start. `ChutesBackend` does both by itself. In Harbor,
+  the start is the agent phase when the task's agent policy differs from its environment policy, and
+  otherwise `begin`.
 - **Hosted runs.** The API decides each trial's class with the same line: `platform_fault` (the
   candidate never started, or the run deadline cut the trial; section 9) is not scored, and
   `completed` and `failed` are, except a `failed` trial that the benchmark's verifier did not grade
@@ -275,44 +267,62 @@ The five steps of the site's Start page, each with the section that details it:
 
 ## 2. Install
 
-`chutes_sandboxes` is a wheel (`chutes_sandboxes-0.8.14-py3-none-any.whl` at this version) served
-behind your site's sign-in; the site shows its file name and sha256 next to the download. It
-needs Python 3.12 and installs into the same environment as verifiers (0.3.1 or 0.4.0) or
-Harbor 0.25.0 (0.24.0 for the tasks section 4 names). The site serves the wheel, and
-the chutes-attest wheel below, to a signed-in session only: download them while signed in, from
-the site's token and client page or at `$CHUTES_SANDBOX_URL` followed
-by `/client/download` (the client) and `/client/download/chutes-attest` (on vms.chutes.ai,
+```sh
+python -m pip install git+https://github.com/chutesai/chutes-sandboxes
+chutes-sandboxes login
+```
+
+The package needs Python 3.12, 3.13 or 3.14 and installs into the same environment as verifiers
+(0.5.0 to 0.5.2, or 0.4.0) or Harbor (0.25.0 to 0.32.0). `login` prints a link and a code to approve
+in a browser, and saves a key for this computer (section 5).
+
+Every command has two forms: `chutes-sandboxes images` is `python -m chutes_sandboxes.images`, and
+the same goes for `verify`, `verify-batch` (`verify_batch`), `models`, `batch`, `openshell` and
+`e2ee`.
+
+**The wheel from your site.** Your site serves the package as a wheel too
+(`chutes_sandboxes-0.9.0-py3-none-any.whl` at this version), behind its sign-in; the site shows its
+file name and sha256 next to the download. The site serves the wheel, and the chutes-attest wheel
+below, to a signed-in session only: download them while signed in, from the site's token and client
+page or at `$CHUTES_SANDBOX_URL` followed by `/client/download` (the client) and
+`/client/download/chutes-attest` (on vms.chutes.ai,
 https://vms.chutes.ai/api/sandbox/client/download and
 https://vms.chutes.ai/api/sandbox/client/download/chutes-attest). Your personal sandbox token is
 refused on these routes, and the site serves no wheel under `/dl/`. Compare the sha256 the site
 shows, and install it only if the check passes:
 
 ```sh
-echo "<sha256 shown on the site>  chutes_sandboxes-0.8.14-py3-none-any.whl" | sha256sum -c &&
-  python -m pip install ./chutes_sandboxes-0.8.14-py3-none-any.whl
+echo "<sha256 shown on the site>  chutes_sandboxes-0.9.0-py3-none-any.whl" | sha256sum -c &&
+  python -m pip install ./chutes_sandboxes-0.9.0-py3-none-any.whl
 ```
 
 **The verify extra.** Checking an evidence export's TEE evidence offline (section 9, "Verifying an
 export offline") needs the `verify` extra with chutes-attest and the dcap-qvl version it pins
-(0.5.3, from PyPI). The extra also holds cryptography to a tested range,
-`cryptography>=50.0.2,<51` (from PyPI): the AMD SEV-SNP certificate chain carries a certificate
-whose serial number is not positive, which cryptography 50.0.2 accepts with a warning and a later
-release may refuse, which would fail the hardware check of every SEV-SNP TD. The range moves only
-after the SEV-SNP checks pass under a newer release. The hardware check silences that one
-warning while it reads the chain (no check uses that serial), so the command does not print it.
-The extra also installs PyJWT (`pyjwt>=2.7.0,<3`, from PyPI), which reads NVIDIA's signed GPU
-verdicts when the command re-checks a Chutes TEE model run's model calls. chutes-attest is not on
-PyPI: the site serves its wheel beside this one, with its file name and sha256, and the extra pins
-that exact build (`chutes-attest==0.8.5`, built from its public repository
+(0.5.3, from PyPI). The extra also holds cryptography to a tested range, `cryptography>=50.0.2,<51`
+(from PyPI): the AMD SEV-SNP certificate chain carries a certificate whose serial number is not
+positive, which cryptography 50.0.2 accepts with a warning and a later release may refuse, which
+would fail the hardware check of every SEV-SNP TD. The range moves only after the SEV-SNP checks
+pass under a newer release. The hardware check silences that one warning while it reads the chain
+(no check uses that serial), so the command does not print it. The extra also installs PyJWT
+(`pyjwt>=2.7.0,<3`, from PyPI), which reads NVIDIA's signed GPU verdicts when the command re-checks
+a Chutes TEE model run's model calls. chutes-attest is not on PyPI: this repository holds its wheel
+in `wheels/`, the site serves the same one beside the client, with its file name and sha256, and the
+extra pins that exact build (`chutes-attest==0.8.5`, built from its public repository
 https://github.com/chutesai/chutes-attest at tag `v0.8.5`, commit
-`68b8c85979fdb11b3ae6ed6123fee9a864116ed2`; poetry-core 2.4.1's `build_wheel` run in that tag's
-tree with `SOURCE_DATE_EPOCH=1795554900`, the commit's time, rebuilds the same bytes; another
-poetry-core or no epoch gives other bytes).
-Download it the same way, compare its sha256, then install both files together:
+`68b8c85979fdb11b3ae6ed6123fee9a864116ed2`; poetry-core 2.4.1's `build_wheel` run in that tag's tree
+with `SOURCE_DATE_EPOCH=1795554900`, the commit's time, rebuilds the same bytes; another poetry-core
+or no epoch gives other bytes). The extra needs Python 3.12. From this repository, uv installs both
+wheels:
+
+```sh
+uv pip install 'chutes-sandboxes[verify] @ git+https://github.com/chutesai/chutes-sandboxes'
+```
+
+From your site, download it the same way, compare its sha256, then install both files together:
 
 ```sh
 echo "<sha256 shown on the site>  chutes_attest-0.8.5-py3-none-any.whl" | sha256sum -c &&
-  python -m pip install './chutes_sandboxes-0.8.14-py3-none-any.whl[verify]' \
+  python -m pip install './chutes_sandboxes-0.9.0-py3-none-any.whl[verify]' \
     ./chutes_attest-0.8.5-py3-none-any.whl
 ```
 
@@ -320,41 +330,216 @@ The rest of the package does not need the extra. Without it, the verify command 
 export whose TDs carry no quote, and refuses one that carries a quote (exit 2), saying what to
 install.
 
-## 3. verifiers (ChutesRuntime)
+## 3. verifiers
 
-- **The runtime.** `ChutesRuntime` (in `chutes_sandboxes.runtime`) runs verifiers' runtime calls
-  in one sandbox: start it with a `ChutesConfig`, give it to a `Rollout` (below), then stop it
-  with `teardown`, which runs the terminal check (section 1).
-- **Images.** An image is either a listed build or a stack import, resolved before any sandbox
-  exists:
-  - Listed builds: when the configured `image` (normalised as the API normalises references)
-    equals the `upstream_reference` of a build listed in `GET /v1/sets`, the create sends that
-    build's record sha as `build_ref`. Two listed builds with that reference and different
-    record shas are refused with `image_ambiguous`.
-  - Imports: otherwise a tagless or tagged reference resolves only to a unique digest already
-    admitted, an import that `GET /v1/images` lists whose source reference names that
-    repository (and that tag, when it has one). The create sends it as `repository@digest`. No
-    match is `image_not_allowed`, which names the import command and the images there are, and two
-    or more digests are `image_ambiguous`. Nothing is pulled or imported. `python:3.12-slim` is imported and `GET /v1/images` lists the rest; any
-    other image needs an import first. A digest reference is sent as given.
-  - `ChutesConfig(build_ref=...)` (a record sha, or `{set_id, task_id, variant}`, which the API
-    resolves to the newest registration) skips the lookup. A lookup the site refuses, for a token
-    it does not accept or an address without the API, is a `ChutesRequestError`; one that fails is
-    a retryable `ChutesPlatformFault`. No sandbox exists in either case.
-- **Writes.** `ChutesRuntime.write` creates the parent with `mkdir -p`, then sends
-  `PUT /v1/sandboxes/{id}/tar` with the same one-member archive (mode 0644) that the sandbox's
-  file upload builds, cut at its end-of-archive blocks. The archive, header and end blocks
-  included, may expand to at most 256 MiB, the sandbox's own limit, whatever it compresses to.
-  The body sent is at most 30 MiB,
-  the site's limit (section 5): a plain body carries up to 30 MiB − 1,536 B of file data for a
-  short file name. Above that the body is gzipped if it then fits. Anything else is refused
-  locally with `payload_too_large` before any request. The one new refusal is a rare 503
-  `transcript_unavailable`, before anything is recorded, when the upload cannot finish within
-  the sandbox's own memory or process budget. A relative path for `write`, `read` or a
-  background process's log resolves against the workdir. Every path is sent in the sandbox's own
-  form: `.` and `..` resolved on the path's text, and repeated and trailing `/` dropped. A path
-  that names `/`, or whose `..` climbs above `/`, is refused with `invalid_request` before any
-  request, and the sandbox stays usable.
+`ChutesBackend` is the runtime for verifiers 0.5.0 to 0.5.2, and `ChutesRuntime` the one for
+verifiers 0.4.0. With both, each rollout has a sandbox of its own, and its egress is declared before
+the sandbox exists.
+
+### verifiers 0.5
+
+`ChutesBackend` (in `chutes_sandboxes.verifiers`) is a custom runtime, which verifiers builds from
+its configuration:
+
+```toml
+[env.agent.runtime]
+type = "custom"
+import_path = "chutes_sandboxes.verifiers.ChutesBackend"
+image = "python:3.12-slim"
+allow = []
+host_routes = ["*.tunnel.pinfra.io"]
+```
+
+The [README](../README.md) has a whole run with it, and a sandbox without an agent from Python.
+
+- **Egress.** `allow` names the hosts the agent may reach. Without it the task's own network policy
+  applies, and a start with neither is refused before any request (`egress_policy_required`).
+  `allow = []` means no egress. `setup_allow` names the hosts of the setup phase, which ends before
+  the agent starts. Its default is `["pypi.org", "files.pythonhosted.org"]`, because verifiers
+  installs a relay from PyPI in every rollout. Harnesses on Node, Claude Code's and Codex's among
+  them, also need `nodejs.org` and `registry.npmjs.org`. An image without curl, pip or Python 3.10
+  needs the hosts those come from.
+- **The route to your computer.** The agent's model calls leave the sandbox through verifiers'
+  tunnel to the interception server on your computer. `host_routes`, or
+  `CHUTES_SANDBOX_HOST_ROUTES` (section 5), names the tunnel's host, exactly or as `*.suffix`. The
+  agent phase alone reaches it, over https on port 443. A route to any other host is refused before
+  the agent starts (`host_route_refused`), and the message names the host to declare. The
+  suffix `*.tunnel.pinfra.io` is Prime's. It lets the agent reach every Prime tunnel, a host of your
+  own only yourself.
+- **Grading.** `[env.agent.scoring]` with `mode = "isolated"` grades in a second sandbox, which
+  needs no setting here. To grade in the agent's sandbox, declare the hosts the grading reaches in
+  `grading_allow`, each also in `allow`, or `[]` for none: egress never widens once the agent may
+  have run. Without it such a grading is refused (`grading_policy_required`), and no reward stands.
+  With `allow = ["*"]` nothing has to be declared.
+- **The final check.** verifiers deletes the sandbox after the scoring and only logs what the delete
+  raises. The result is therefore in the trace: `agent.runtime.chutes` has `sandbox_id` and
+  `final_check`, which is `passed`, `pending`, `no sandbox` or `failed: <code>`. A reward beside a
+  failed check stays. `require_final_check(trace)` raises `ChutesScoredFailure` for anything but
+  `passed`, and in your environment's `finalize` it fails the episode:
+
+  ```python
+  import verifiers.v1 as vf
+
+  from chutes_sandboxes.verifiers import require_final_check
+
+
+  class CheckedEnv(vf.SingleAgentEnv):
+      async def finalize(self, task, episode) -> None:
+          for trace in episode.traces:
+              require_final_check(trace)
+  ```
+
+  The second sandbox of an isolated grading is not in the trace: its failed check is only in the
+  log. A sandbox you provision yourself (`provision_runtime`, `agent.provision`) raises a failed
+  check when it ends.
+- **Retries.** A rule for `ChutesPlatformFault` retries only rollouts whose agent never started:
+
+  ```toml
+  [[env.agent.retries.rules]]
+  type = "ChutesPlatformFault"
+  max_retries = 2
+  ```
+
+- **Concurrency.** Pass `-c 16` to `vf-run`: it starts 128 episodes at once by default, and an
+  account runs up to 16 sandboxes. A create past them waits for the capacity wait (below) and then
+  fails. The start counts in verifiers' setup limit (`timeout.setup`), and so do the boot of a new
+  machine, that wait and the first import of an image.
+- **Harnesses with a live process.** Claude Code, Codex and the other harnesses that verifiers talks
+  to over standard input and output run as a background process of the sandbox. Each
+  write to it and each read of its output is a recorded command. While it is quiet, the reads are
+  about 12 an hour. `terminate` stops the process tree at once, as `kill` does.
+- **Other settings.** `image`, `workdir` (the task's, else `/app`), `build_ref`, `lifetime_seconds`
+  (60 to 86400, 7200 by default), `tee`, `boundary`, `trust_domain`, `slot_class`, `api_url` and
+  `ca_bundle`. verifiers refuses a name it does not know.
+- **Refused:** a GPU, `agent_user`, Compose, tool servers in a sandbox of their own and memory
+  snapshots.
+- `ChutesBackend` is unit-tested and not tested live.
+
+### verifiers 0.4.0
+
+`ChutesRuntime` (in `chutes_sandboxes.runtime`) runs in code of yours. verifiers 0.3.1 works too,
+where this section does not say otherwise.
+
+```python
+import asyncio
+
+from chutes_sandboxes.runtime import ChutesConfig, ChutesRuntime
+
+
+async def main() -> None:
+    # allow has no default: allow=[] means no egress; name hosts to allow them.
+    runtime = ChutesRuntime(ChutesConfig(image="python:3.12-slim", allow=[]))
+    await runtime.start()
+    try:
+        result = await runtime.run(["python", "-c", "print(6 * 7)"], {})
+        print(result.exit_code, result.stdout)
+    finally:
+        await runtime.teardown()  # deletes the sandbox and checks its final transcript
+
+
+asyncio.run(main())
+```
+
+- **`ChutesConfig`.** With no `allow`, the start refuses before any create
+  (`egress_policy_required`). `setup_allow` adds a setup phase; call `advance("agent")` after setup.
+  `grading_allow` adds a grading phase within the agent's.
+- **`Rollout`.** Start a `ChutesRuntime` yourself and give it to `Rollout` as `runtime=`, with its
+  config as `runtime_config=` and your interception server as `interception=`. Open, step and close
+  the rollout as `Agent.run` does, then stop the runtime: its stop raises a failed terminal check. A
+  `Rollout` that makes its own runtime only logs a failed teardown, so the sample would stand
+  without terminal evidence: once `verifiers_provisioning()` (below) has been used, such a rollout
+  is refused before any sandbox exists. One rollout per sandbox: `prepare_setup` runs once. Give it
+  `setup_allow`: without a setup phase the harness's install runs with the agent phase's egress, and
+  the candidate counts as started at `begin`.
+- **Never hand verifiers a `ChutesConfig` to build.** On verifiers 0.3.1, until
+  `verifiers_provisioning()` is first used, `make_runtime` turns a `ChutesConfig` into its
+  `SubprocessRuntime`, which runs the commands on your own host, not in a sandbox (0.4.0 refuses the
+  type).
+- **Host routes.** `ChutesConfig(host_routes=[...])`, or `CHUTES_SANDBOX_HOST_ROUTES` (section 5),
+  declares the hosts of your interception server's tunnel: exact hosts or `*.suffix` entries, on
+  port 443, in the agent phase only, never `*`. A `*.suffix` entry does not cover its apex, and
+  `CHUTES_SANDBOX_EGRESS` still narrows them. `Rollout` passes the tunnel's routes to
+  `prepare_execution` after setup. One whose host the agent phase does not declare, or that is not
+  https on port 443, is refused with `ChutesRequestError` (`host_route_refused`), which names each
+  host: with a setup phase the candidate never started, so fix the setting and run the sample again.
+  - The tightest is a `CustomTunnelConfig(url="https://evals.example.com", port=8000)` as the tunnel
+    of `InterceptionServerConfig`, with `host_routes=["evals.example.com"]`. verifiers binds the
+    server on all interfaces at that port and serves plain HTTP, authenticated by a per-rollout
+    secret. Your TLS reverse proxy or tunnel at that hostname, on 443, fronts it. This has run live
+    with verifiers' `bash` harness.
+  - verifiers' default Prime tunnel needs `host_routes=["*.tunnel.pinfra.io"]`, which lets the agent
+    reach every Prime tunnel. It is not tested live.
+- **The harness's setup egress** goes in `setup_allow`, with the task's own setup hosts. The default
+  `bash` harness installs uv and the program's packages from PyPI:
+  `setup_allow=["pypi.org", "files.pythonhosted.org"]` on an image with pip and Python 3.10 or
+  later, such as `python:3.12-slim`. Without pip it runs astral.sh's uv installer, and without a
+  suitable Python uv downloads one: add `astral.sh`, `releases.astral.sh`, `github.com` and
+  `release-assets.githubusercontent.com`, and the image's package mirror when it has neither curl
+  nor wget.
+- **On 0.4.0 only:**
+  - `read(path, max_bytes=...)` reads the file's size first and refuses a larger file with
+    `payload_too_large` before any transfer. The sandbox stays usable.
+  - A tool server in the sandbox is reached only from inside it: `expose` is refused
+    (`harness_unsupported`). So is `with_user`, and a task that sets `agent_user` fails at harness
+    setup.
+  - **Harbor grading in the agent's sandbox.** verifiers' Harbor taskset calls
+    `prepare_execution(None)` before it grades there, to restore unrestricted egress. Egress never
+    widens once the agent may have run, so declare the grading's hosts in
+    `ChutesConfig(grading_allow=[...])`, each also in `allow` or, for https on 443, in
+    `host_routes`. The call then advances the sandbox to a grading phase with exactly those hosts.
+    `*` or an entry outside the agent phase is refused before the create (`egress_policy_invalid`),
+    and `grading_allow=[]` grades with no egress. Without it the call is refused with
+    `ChutesScoredFailure` (`grading_policy_required`): nothing widens, and no reward stands.
+  - **Harbor's separate verifier** (`[verifier].environment_mode = "separate"`) gets a fresh box
+    from verifiers' own `provision_runtime`. Subclass `HarborEnv`
+    (`verifiers.v1.tasksets.harbor.env`) so that `verifier_config(task)` returns
+    `resolve_runtime_config(grader, HarborTask(verifier_box_data(task.data)))`, where `grader` is
+    your `ChutesConfig` with `allow` and `setup_allow`, and so that `finalize` runs its parent
+    inside `verifiers_provisioning()` from `chutes_sandboxes.runtime`:
+    `with verifiers_provisioning(): await super().finalize(task, episode)`. Inside that block, and
+    only in the task that entered it and the tasks it starts, verifiers builds a `ChutesRuntime` for
+    a `ChutesConfig`. A failed terminal check of the box fails that grading attempt, and
+    `verifier.retries` (default 2) grades again in a fresh box after any failure.
+  - `grading_allow` and `verifiers_provisioning()` are not tested live.
+- **Retries.** Leave whole-rollout retries off (`max_retries: 0`, the default): any retryable
+  captured error retries the whole trace.
+
+### Images, files and capacity
+
+This holds for `ChutesBackend` and `ChutesRuntime`.
+
+- **Images.** A name is resolved before any sandbox exists:
+  - When the configured `image` (normalised as the API normalises references) equals the
+    `upstream_reference` of a build listed in `GET /v1/sets`, the create sends that build's record
+    sha as `build_ref`. Two listed builds with that reference and different record shas are refused
+    with `image_ambiguous`.
+  - Otherwise it is one of the images that `GET /v1/images` lists, and the create sends it as
+    `repository@digest`. A name without a tag is `:latest`, else the repository's one digest. With
+    several digests it is refused (`image_ambiguous`): write the tag. A digest reference is never
+    replaced.
+  - A public Docker Hub or GHCR image your account does not have is imported first, and the log says
+    so. The import reads the tag once: later sandboxes start from the same digest until
+    `chutes-sandboxes images import <name>` reads the tag again. It waits while two imports of your
+    account run. An image that can't be imported is a `ChutesRequestError` whose message says why. A
+    registry that is busy and an import that takes over 35 minutes are a `ChutesPlatformFault`. If
+    the start is cut, the import goes on, and a later start finds the image.
+  - `build_ref` (a record sha, or `{set_id, task_id, variant}`, which the API resolves to the newest
+    registration) skips the lookup. A lookup the site refuses, for a token it does not accept or an
+    address without the API, is a `ChutesRequestError`; one that fails is a retryable
+    `ChutesPlatformFault`. No sandbox exists in either case.
+- **Writes.** A file write creates the parent with `mkdir -p`, then sends
+  `PUT /v1/sandboxes/{id}/tar` with the same one-member archive (mode 0644) that the sandbox's file
+  upload builds, cut at its end-of-archive blocks. The archive, header and end blocks included, may
+  expand to at most 256 MiB, the sandbox's own limit, whatever it compresses to. The body sent is at
+  most 30 MiB, the site's limit (section 5): a plain body carries up to 30 MiB − 1,536 B of file
+  data for a short file name. Above that the body is gzipped if it then fits. Anything else is
+  refused locally with `payload_too_large` before any request. The one new refusal is a rare 503
+  `transcript_unavailable`, before anything is recorded, when the upload cannot finish within the
+  sandbox's own memory or process budget. A relative path for `write`, `read` or a background
+  process's log resolves against the workdir. Every path is sent in the sandbox's own form: `.` and
+  `..` resolved on the path's text, and repeated and trailing `/` dropped. A path that names `/`, or
+  whose `..` climbs above `/`, is refused with `invalid_request` before any request, and the sandbox
+  stays usable.
 - **Background processes.** `run_background` starts a process with its log path. The sandbox
   captures the process's standard output and standard error outside the container, records
   their digests when the process ends, and also appends them to the log file in the container,
@@ -377,171 +562,50 @@ install.
     `poll_process` returns the last view it read.
   - A start refused because too many processes or operations are live in the sandbox (429
     `too_many_operations`) is sent again under the same key.
-- **The normal verifiers harness path (`Rollout`), with declared host routes.** Recipe (a) below
-  has run live with verifiers' `bash` harness: the declared host reached the model, an undeclared
-  host was refused `host_route_refused` before the agent started, and with the endpoint down the
-  program's calls failed and the rollout reported it without hanging. Recipe (b),
-  Prime's default tunnel, and third-party quick tunnels are not separately tested; they work only
-  if their hostname is declared exactly or by a `*.suffix` entry before the create. The harness
-  program runs inside the sandbox and reaches the model through verifiers' interception server
-  on your host, which a remote runtime such as `ChutesRuntime` reaches through a tunnel. After
-  setup, `Rollout` passes the tunnel's routes (the model endpoint and any tool-server URLs) to
-  `prepare_execution` (`rollout.py:280` in verifiers 0.3.1, `:322` in 0.4.0). Each
-  must be an https URL on port 443 whose host the sandbox's agent phase declares, exactly or by a
-  `*.suffix` entry; the sandbox then advances to the agent phase. The plan is fixed at create,
-  so the hosts are declared before it.
-  - **Declaring them.** `ChutesConfig(host_routes=[...])`, or `CHUTES_SANDBOX_HOST_ROUTES`
-    (section 5): exact hosts or `*.suffix` entries, on port 443, added to the agent phase only.
-    They are never added to setup, and `*` is refused. `CHUTES_SANDBOX_EGRESS` still narrows
-    them, and a `*.suffix` entry does not cover its apex.
-  - **Refusals come before the agent starts.** A route whose host the agent phase does not
-    declare, or a route that is not https on port 443, is refused with `ChutesRequestError`
-    (`host_route_refused`), which names each host and `host_routes`. Nothing advances, and with
-    a setup phase the candidate never started: fix the setting and run the sample again.
-    `prepare_execution(None)` before the agent phase, which asks for another trusted setup
-    phase, is refused because a single-use sandbox has one setup phase; in the agent phase it
-    advances to the grading phase that `grading_allow` declares, or is refused (verifiers
-    0.4.0's Harbor grading, below). `prepare_execution([])` only advances.
-  - **Driving it.** verifiers' agent configs cannot name a Chutes runtime, and its
-    `make_runtime` builds a `ChutesRuntime` for a `ChutesConfig` only inside
-    `verifiers_provisioning()` (below). On verifiers 0.3.1, until `verifiers_provisioning()` is
-    first used, `make_runtime` turns a `ChutesConfig` into its `SubprocessRuntime`, which runs
-    the commands on your own host, not in a sandbox (0.4.0 refuses the type): never hand
-    verifiers a `ChutesConfig` to build. Start a `ChutesRuntime` yourself and give it to `Rollout`
-    as `runtime=`, with its config as `runtime_config=` and your interception server as
-    `interception=`. Open, step and close the rollout as `Agent.run` does, then stop the
-    runtime: its stop raises a failed terminal check. A `Rollout` that makes its own runtime
-    only logs a failed teardown, so the sample would stand without terminal evidence: once
-    `verifiers_provisioning()` has been used, such a rollout is refused before any sandbox
-    exists. One rollout per sandbox: `prepare_setup` runs once. Give it `setup_allow`: without
-    a setup phase the harness's install runs with the agent phase's egress, and the candidate
-    counts as started at `begin`.
-  - **Recipe (a), the tightest: `tunnel: custom` with your own fixed public hostname.** For
-    example `CustomTunnelConfig(url="https://evals.example.com", port=8000)` as the tunnel of
-    `InterceptionServerConfig`, with `host_routes=["evals.example.com"]`. verifiers binds that
-    server on all interfaces at that port and serves plain HTTP, authenticated by a per-rollout
-    secret (`tunnel/custom.py`); your TLS reverse proxy or tunnel at that hostname, on 443,
-    fronts it. The exact host lets the agent reach that hostname only.
-  - **Recipe (b): verifiers' default Prime tunnel.** Each tunnel's URL is
-    `https://<tunnel id>.<domain>`, and that domain is not in the `prime_tunnel` package's code
-    (0.1.13): Prime's tunnel service returns the hostname when it creates the tunnel
-    (`prime_tunnel/core/client.py`, `TunnelInfo.hostname`), and the package sets only the
-    subdomain, the tunnel id. Read the domain from one tunnel you open (its hostname without the
-    first label) and declare `*.<domain>`. A suffix lets the agent reach any tunnel under that
-    domain, not only yours. If the service moves to another domain, a route under it is refused
-    before the agent starts.
-  - **The harness's setup egress** goes in `setup_allow`, with the task's own setup hosts.
-    verifiers' default harness, `bash`, is the one verifiers' Harbor taskset gets, because it
-    exports none of its own. Its setup installs the program with
-    `prepare_uv_script` (0.3.1 `runtimes/base.py:30-43, 237-289`): `pip install -q -U --user uv`
-    (0.4.0 first keeps a uv already in the image if it supports scripts), then
-    `uv sync --script` for the program's packages, both from PyPI. On an image with pip and
-    Python 3.10 or later, such as `python:3.12-slim`, that is
-    `setup_allow=["pypi.org", "files.pythonhosted.org"]`. Without pip, it fetches astral.sh's uv
-    installer with curl or wget, first installing curl from the image's package mirror (for
-    example `http://deb.debian.org`) when it has neither, and the installer downloads uv from
-    hosts that verifiers' code does not name; without a suitable Python, uv downloads one. For
-    such images add `astral.sh`, `releases.astral.sh`, `github.com` and
-    `release-assets.githubusercontent.com`, from the hosts measured for Terminal-Bench.
-    verifiers' Terminus 2 harness installs Harbor the same way (`harbor==0.21.0` in 0.3.1,
-    `0.23.0` by default in 0.4.0) and needs Python 3.12 or later. In the agent phase the program
-    needs only its routes.
-- **verifiers 0.3.1 and 0.4.0.** `ChutesRuntime` and `Rollout` work on 0.3.1 and on 0.4.0, the
-  current release (2026-10-12), which removed v0. `ChutesRuntime` on 0.4.0 has run live (on
-  2026-12-05, with a setup phase and host routes, and in a Shared VM); `grading_allow` and
-  `verifiers_provisioning()` are not tested live. What 0.4.0 changes for a runtime:
-  - **Capped reads.** `read(path, max_bytes=...)` reads the file's size first
-    (`GET /v1/sandboxes/{id}/stat`) and refuses a larger file with `payload_too_large` before any
-    transfer. The refusal is raised, not recorded: the sandbox stays usable, as after a missing
-    file. On 0.3.1 a capped read runs `head` and `base64` in the sandbox.
-  - **Views.** `Rollout` runs a borrowed runtime through `with_env`, a view with the task's
-    environment over the same sandbox; its operations count in the runtime's terminal check.
-    `with_user` is refused, so a task that sets `agent_user` fails at harness setup: commands run
-    as the image's user.
-  - **No inbound ports.** `expose` is refused (`harness_unsupported`); 0.4.0's default would
-    name a port on your own host's loopback. A tool server in the sandbox is reached only from
-    inside it, by a harness in the same sandbox.
-  - **Harbor's shared-box grading.** verifiers' Harbor taskset calls `prepare_execution(None)`
-    before it grades in the agent's sandbox, to restore unrestricted egress, because Harbor test
-    scripts install their tools. Egress never widens once the agent may have run and never
-    becomes `*`, so the grading phase is declared before the create, in
-    `ChutesConfig(grading_allow=[...])`, with entries as in `allow`. The call then advances the
-    sandbox to a grading phase with exactly those hosts, and logs the advance (INFO, logger
-    `chutes_sandboxes.runtime`). Each entry must also be in the agent phase (`allow`, or
-    `host_routes` for https on 443): the grading phase keeps or narrows the agent's egress and
-    never adds to it. `*` or an entry outside the agent phase is refused before the create
-    (`egress_policy_invalid`, naming the entry), and `grading_allow=[]` grades with no egress.
-    Without `grading_allow` the call is refused with `ChutesScoredFailure`
-    (`grading_policy_required`), which names the setting: nothing is staged, nothing widens, and
-    no reward stands.
-    - *Terminal-Bench's `tests/test.sh`* (Harbor's task template) installs its tools when it
-      grades: it installs curl from the image's package mirror, runs astral.sh's uv installer,
-      then runs pytest through `uvx`, which downloads pytest and its report plugin from PyPI, and
-      a Python when the script asks for one the image lacks. The hosts measured for
-      Terminal-Bench cover it: `deb.debian.org`, `archive.ubuntu.com` and
-      `security.ubuntu.com` on port 80, and `astral.sh`, `releases.astral.sh`, `github.com`,
-      `release-assets.githubusercontent.com`, `pypi.org` and `files.pythonhosted.org`. The
-      example below declares them in both `allow` and `grading_allow`, so the grading phase
-      drops the model's route. The agent can reach them too; tests whose hosts the agent must
-      not reach are graded in a separate verifier box instead.
-  - **Harbor's separate verifier** (`[verifier].environment_mode = "separate"`), on verifiers
-    0.4.0 only: 0.3.1's Harbor env takes the box's config from a private method, which this
-    recipe does not override. verifiers' Harbor env provisions a fresh box for it with its own
-    `provision_runtime`. Subclass `HarborEnv` (`verifiers.v1.tasksets.harbor.env`)
-    so that `verifier_config(task)` returns
-    `resolve_runtime_config(grader, HarborTask(verifier_box_data(task.data)))`, where `grader`
-    is your `ChutesConfig` with `allow` and `setup_allow`, and so that `finalize` runs its
-    parent inside `verifiers_provisioning()` from `chutes_sandboxes.runtime`:
-    `with verifiers_provisioning(): await super().finalize(task, episode)`. Inside that block,
-    and only in the task that entered it and the tasks it starts, verifiers' runtime selection
-    builds a `ChutesRuntime` for a `ChutesConfig`; outside it the config is refused at
-    construction. Without it 0.4.0 refuses the type. The box takes the task's setup, the
-    solver's artifacts and the tests in its setup phase, then advances, and `test.sh` runs with
-    the verifier's network policy within `allow`. Its terminal check runs when the box stops; a
-    failed check fails that grading attempt, and `verifier.retries` (default 2) grades again in
-    a fresh box after any failure.
 - **Capacity and supported concurrency.** Capacity is on demand, up to the stack's maximum:
   `capacity.sandbox_role_max` in `GET /v1/auth/whoami`
   (`await SandboxClient().whoami()`), 69 on 2026-10-18.
   `capacity.sandbox_role_free` there is the warm sandboxes free right now. A create past them
   waits for a new sandbox, which takes about 2.5 to 3.5 minutes to boot,
-  within the capacity wait. Meanwhile the runtime's `start` queues: its create, refused for
-  capacity (429 `sandbox_quota_exceeded` or 503 `capacity_unavailable`), is retried every 10 s
-  until a sandbox is ready for it or the capacity wait runs out (default 600 s;
+  within the capacity wait. An account runs up to 16 sandboxes at a time, and
+  a create past them waits for one to end. Meanwhile the runtime's `start` queues: its create,
+  refused for capacity (429 `account_sandbox_cap` or `sandbox_quota_exceeded`, or 503
+  `capacity_unavailable`), is retried every 10 s until a sandbox is ready for it or the capacity
+  wait runs out (default 600 s;
   `set_capacity_wait(seconds)` or `CHUTES_SANDBOX_CAPACITY_WAIT`, 0 to 3600); then `start`
-  raises a retryable, pre-start `ChutesPlatformFault` (`sandbox_quota_exceeded`), the runtime
+  raises a retryable, pre-start `ChutesPlatformFault` with the last refusal's code, the runtime
   has no sandbox, and nothing is left open. Whether the sample is retried is your harness's
   rule.
-- **verifiers retries.** Leave whole-rollout retries off (`max_retries: 0`, the default): any
-  retryable captured error retries the whole trace.
-- **The TEE.** `ChutesConfig(tee="sev-snp")` chooses Intel TDX (`tdx`), AMD SEV-SNP
-  (`sev-snp`) or either (`any`, the default); see [section 12](#12-choosing-a-tee).
-- **`ChutesConfig`**: `allow` has no default. With no `allow`, the start
-  refuses before any create (`egress_policy_required`). Pass `allow=[]` for no egress, or the
-  hosts. `setup_allow` adds a setup phase; call `advance("agent")` after setup. `grading_allow`
-  adds a grading phase within the agent's (Harbor's shared-box grading, above).
+- **Terminal-Bench's own tests** (`tests/test.sh`, from Harbor's task template) install their tools
+  when they grade: curl from the image's package mirror, uv by astral.sh's installer, then pytest
+  and its report plugin from PyPI through `uvx`, and a Python when the script asks for one the image
+  lacks. To grade such a task in the agent's sandbox, declare the hosts measured for it in both
+  `allow` and `grading_allow`, so that the grading phase drops the model's route. The agent can
+  reach them too. Tests whose hosts the agent must not reach are graded in a second sandbox instead.
+  On verifiers 0.4.0 the same names are arguments of `ChutesConfig`:
 
-```python
-from chutes_sandboxes.client import set_capacity_wait
-from chutes_sandboxes.runtime import ChutesConfig
+  ```toml
+  [env.agent.runtime]
+  type = "custom"
+  import_path = "chutes_sandboxes.verifiers.ChutesBackend"
+  host_routes = ["evals.example.com"]
+  setup_allow = ["pypi.org", "files.pythonhosted.org"]
+  allow = [
+    "http://deb.debian.org", "http://archive.ubuntu.com", "http://security.ubuntu.com",
+    "https://astral.sh", "https://releases.astral.sh", "https://github.com",
+    "https://release-assets.githubusercontent.com", "https://pypi.org",
+    "https://files.pythonhosted.org",
+  ]
+  grading_allow = [
+    "http://deb.debian.org", "http://archive.ubuntu.com", "http://security.ubuntu.com",
+    "https://astral.sh", "https://releases.astral.sh", "https://github.com",
+    "https://release-assets.githubusercontent.com", "https://pypi.org",
+    "https://files.pythonhosted.org",
+  ]
+  ```
 
-set_capacity_wait(600)  # optional: how long a create waits for capacity (the default)
-
-# Name the hosts, or allow=[] for no egress (nothing defaults to "*").
-config = ChutesConfig(image="python:3.12-slim", allow=["pypi.org", "*.pythonhosted.org"],
-                      setup_allow=["pypi.org", "*.pythonhosted.org"])
-
-# verifiers 0.4.0, Harbor grading in the agent's sandbox: the hosts Terminal-Bench's test.sh
-# reaches, in allow and in grading_allow; the model's route is the agent phase's only; setup
-# reaches PyPI, where the bash harness gets uv and the program's packages.
-TESTS = ["http://deb.debian.org", "http://archive.ubuntu.com", "http://security.ubuntu.com",
-         "https://astral.sh", "https://releases.astral.sh", "https://github.com",
-         "https://release-assets.githubusercontent.com", "https://pypi.org",
-         "https://files.pythonhosted.org"]
-graded = ChutesConfig(image="python:3.12-slim", allow=TESTS,
-                      setup_allow=["pypi.org", "files.pythonhosted.org"],  # the bash harness: uv
-                      host_routes=["evals.example.com"], grading_allow=TESTS)
-```
+- **The TEE.** `tee` chooses Intel TDX (`tdx`), AMD SEV-SNP (`sev-snp`) or either (`any`, the
+  default); see [section 12](#12-choosing-a-tee).
 
 ## 4. Harbor
 
@@ -553,11 +617,13 @@ graded = ChutesConfig(image="python:3.12-slim", allow=TESTS,
   with `task_not_listed`, and a listed task without an image with `image_build_required`, both
   before any sandbox exists. Without `catalog_set`: `--ek build_ref=<record sha>` (or
   `{set_id, task_id, variant}`, which the API resolves to the newest registration),
-  `--ek image=<repository@digest>`, or the task's own `docker_image` as a stack import.
+  `--ek image=<name or repository@digest>`, or the task's own `docker_image`. An image your account
+  does not have is imported first (section 3, "Images, files and capacity").
   `catalog_set` with `build_ref` or `image`, or `build_ref` with `image`, is refused. A separate
   verifier with an image of its own takes `--ek verifier_build_ref=<record sha>` or
-  `--ek verifier_image=<repository@digest>`, else its environment's `docker_image` as a stack
-  import; the agent's settings never apply to it.
+  `--ek verifier_image=<name or repository@digest>`, else its environment's `docker_image`; the
+  agent's settings never apply to it. When that image cannot be found or imported after the agent
+  has run, the grader cannot be created ("Capacity and concurrency" below).
 - **Sources.** A Harbor set's source field in `GET /v1/sets` is a git repository at a commit
   (`kind: "git"`: `name` the repository, `pin` the commit, `path` the set's directory) or a
   generated tree (`kind: "generated"`): task directories Chutes writes with a pinned generator from
@@ -583,19 +649,23 @@ graded = ChutesConfig(image="python:3.12-slim", allow=TESTS,
   step, an earlier one included, Harbor records it on that step's result and ends the task
   there: the trial has no reward and no trial-level exception. It is a `ChutesPlatformFault`
   only when the agent sandbox's `candidate_started` is known `false`.
-- **Versions.** Built and unit-tested against Harbor 0.25.0. Harbor 0.24.0 makes the same
-  network-policy calls for single-step tasks with a shared verifier, so those also run on it,
-  and the unit tests for those tasks pass on 0.24.0. Separate verifiers and multi-step tasks need
-  0.25.0, which sanitizes the artifacts it hands a verifier; on 0.24.0 they are refused. Other
-  versions compile without a setup phase, which is fail-safe (the candidate counts as started at
-  `begin`). Command strings run under Bash (`["bash", "-c", command]`).
+- **Versions.** Harbor 0.25.0 to 0.32.0: the adapter's tests run on both. On a version outside 0.24
+  to 0.32 a sandbox has no setup phase: it starts with the agent phase's hosts, and the candidate
+  counts as started at `begin`. Command strings run under Bash (`["bash", "-c", command]`).
+- **When the agent fails.** From Harbor 0.26 the verifier still runs after an error of the agent,
+  and Harbor counts its reward unless `reward_valid` in the trial's `result.json` is false. Harbor
+  0.25 ends such a trial without a reward. A trial whose sandbox failed has no reward on either.
+- **Options.** An `--ek` name the adapter does not know is refused before any sandbox
+  (`invalid_request`).
 - **Supported:** single-step tasks with a shared verifier, and single- or multi-step tasks with a
-  separate verifier, Harbor 0.25's default for new tasks. A task of more than one step must set
+  separate verifier, Harbor's default for new tasks. A task of more than one step must set
   `multi_step_reward_strategy = "final"`. **Refused:** a multi-step task with a shared verifier
   on any step; a task of more than one step under `mean` (Harbor's default when the task sets no
   strategy) or with `min_reward` on a step before the last; compose; IP or CIDR allowlist
-  entries; and a separate verifier whose image needs a build (`harbor init`'s `tests/Dockerfile`
-  without a `docker_image`, unless `verifier_build_ref` or `verifier_image` names a built one).
+  entries; regrading a finished trial; and a separate verifier whose image needs a build
+  (`harbor init`'s `tests/Dockerfile` without a `docker_image`), refused before the agent's sandbox
+  unless `verifier_build_ref` or `verifier_image` names a built one. Terminal-Bench 3.0 to 4.1 and
+  DeepSWE v1.1 have such verifiers: run them as hosted runs.
   Hosted runs take single-step tasks with a separate verifier (a set graded `separate_verifier`;
   "Hosted separate verifiers" below) and no multi-step tasks. **Installed agents:** refused when
   they would call a Chutes TEE model ("Chutes TEE models" below) or take a key of your shell along
@@ -607,7 +677,7 @@ graded = ChutesConfig(image="python:3.12-slim", allow=TESTS,
   in it. The verifier's environment is a new grader sandbox, from the verifier's own image or,
   when the verifier runs on the task's environment, from the agent's image. Only what Harbor
   hands the verifier crosses into it:
-  - the task's declared artifacts, which Harbor 0.25 copies through a tar with Python's `data`
+  - the task's declared artifacts, which Harbor copies through a tar with Python's `data`
     filter (no link that leaves the artifact, no special files, no setuid or setgid bit) before
     the adapter sends them as an archive of regular files and directories;
   - the tests, unless the verifier image holds them;
@@ -669,15 +739,15 @@ graded = ChutesConfig(image="python:3.12-slim", allow=TESTS,
   It narrows every sandbox of the trial, graders included.
 - **Egress per phase.** Each sandbox's plan follows Harbor's phases. A pair of phases neither of
   which lies within the other is refused before the sandbox (`harbor_policy_unsupported`).
-  - **Agent sandbox:** `setup` is the environment baseline until the agent phase (Harbor 0.24.0
-    and 0.25.0), and `agent` is the agent phase. `grading` is the shared verifier's phase or,
-    with a separate verifier, the baseline when it lies within the agent phase: Harbor restores
-    the baseline after the agent and collects the artifacts in it.
+  - **Agent sandbox:** `setup` is the environment baseline until the agent phase, and `agent` is
+    the agent phase. `grading` is the shared verifier's phase or, with a separate verifier, the
+    baseline when it lies within the agent phase: Harbor restores the baseline after the agent and
+    collects the artifacts in it.
   - **Grader:** the verifier environment's baseline while Harbor uploads the artifacts, then the
     verifier phase for the tests. A narrower verifier phase is the grader's `grading` phase; a
     wider one follows a `setup` phase that holds the baseline.
   - **Harbor's additions:** run-specific hosts (`--allow-agent-host`, `--allow-environment-host`,
-    the verifier's) and Harbor 0.25's inference host, which it adds to the agent phase for an
+    the verifier's) and Harbor's inference host, which it adds to the agent phase for an
     installed agent, arrive in Harbor's phase policies and are mapped as given. The inference
     host is reachable in the agent phase only. An explicit allowlist without it refuses the trial
     (`egress_not_narrowed`).
@@ -703,7 +773,9 @@ graded = ChutesConfig(image="python:3.12-slim", allow=TESTS,
   `--ek grading_exec_timeout_sec=<the task's verifier timeout>`, and set
   `--environment-build-timeout-multiplier` so that the start budget is at least 1,800 s (a 600 s
   capacity wait, up to 960 s of start wait, and the task's setup). Otherwise a grading run that
-  ends near its limit can lose a pass it earned to `VerifierTimeoutError`.
+  ends near its limit can lose a pass it earned to `VerifierTimeoutError`. The first import of an
+  image counts in the start budget too. When the start is cut, the import goes on, and a later trial
+  finds the image.
   `--ek lifetime_seconds=<n>` sets the sandbox lifetime
   (default 7200). A grader starts within the same environment start budget, and
   `grading_exec_timeout_sec` bounds each of its commands.
@@ -794,11 +866,10 @@ retry:
   for an `--ae` value that holds such a secret, whatever the agent. An agent that calls the model
   from your machine, such as `-a terminus-2`, needs no key in the sandbox. To let the key in, name
   its variable: `CHUTES_SANDBOX_ENV_ALLOW=ANTHROPIC_API_KEY`. The adapter reads the key with
-  Harbor 0.25.0's own resolution. For `claude-code` it also reads `CLAUDE_CODE_OAUTH_TOKEN` and, for
+  Harbor's own resolution. For `claude-code` it also reads `CLAUDE_CODE_OAUTH_TOKEN` and, for
   a model on Bedrock, `AWS_BEARER_TOKEN_BEDROCK`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and
-  `AWS_SESSION_TOKEN`. An agent that reads another key itself (such as `cursor-cli`), and an
-  installed agent on Harbor 0.24.0, is refused at its first command that carries the key, in the
-  sandbox.
+  `AWS_SESSION_TOKEN`. An agent that reads another key itself (such as `cursor-cli`) is refused at
+  its first command that carries the key, in the sandbox.
 
 ### Model check
 
@@ -808,7 +879,7 @@ rate limit shows in seconds, not as an agent timeout minutes later.
 
 - **Listing.** The site's `GET /v1/models` must list the model id (the models a hosted run can
   name, section 9); otherwise the line says it is not listed and names close matches. It reads
-  `CHUTES_SANDBOX_URL` and `CHUTES_SANDBOX_TOKEN` (section 5); without them this check is
+  the address and the key that every command reads (section 5); without a key this check is
   skipped.
 - **Endpoint.** One chat completion of one output token (the message "ok") to the Chutes
   inference API, https://llm.chutes.ai/v1, with your model key: `CHUTES_API_KEY`, else
@@ -915,27 +986,31 @@ for a Harbor job.
 
 ## 5. Variables
 
+- **The saved key.** `chutes-sandboxes login` signs this computer in to vms.chutes.ai and saves an
+  API key in `~/.chutes/sandboxes/key.json`. The key works for sandboxes only and lasts 30 days. The
+  commands, `Sandbox` and the adapters use it when neither variable below holds a key, and only for
+  https://vms.chutes.ai/api/sandbox. `chutes-sandboxes logout` revokes it and removes the file.
 - `CHUTES_SANDBOX_URL`: the sandbox API base URL your site gives, without `/v1`: the address the
-  site serves the API at, with its path prefix (on vms.chutes.ai,
-  https://vms.chutes.ai/api/sandbox; the site's origin alone is its web pages). The client keeps
-  the prefix and appends `/v1/...`.
+  site serves the API at, with its path prefix (on vms.chutes.ai, https://vms.chutes.ai/api/sandbox;
+  the site's origin alone is its web pages). The client keeps the prefix and appends `/v1/...`. For
+  vms.chutes.ai it is optional. A key that is not of that site's form (`vsbx1.` or `cvk_`) needs it.
 - `CHUTES_SANDBOX_TOKEN`: your personal API token, made on your site's account page after you
   sign in with your Chutes account (on vms.chutes.ai, https://vms.chutes.ai/sandboxes/token/).
 - `CHUTES_VMS_API_KEY` (optional): a vms API key (`cvk_...`) with the `sandbox` scope, read when
   `CHUTES_SANDBOX_TOKEN` is unset or empty; `CHUTES_SANDBOX_TOKEN` may hold such a key too. The
   site answers a key's own refusals itself, before anything reaches the sandbox API:
   `key_invalid`, `key_expired` and `key_revoked` (401), `key_scope_missing`,
-  `key_account_not_admitted` and `key_chutes_models_not_allowed` (403), and
+  `key_account_not_admitted` and `chutes_billing_not_granted` (403), and
   `api_key_rate_limited` (429). The secret-env guard refuses an environment value carrying the
   key, as it refuses one carrying the token.
 - `CHUTES_SANDBOX_EGRESS` (optional): narrows egress, as `none` or a comma-separated list of hosts
   and `*.suffix` entries (ports 80 and 443). Without it, Harbor's `public` gives public egress,
   which is SNI-checked, platform-excluded and recorded for each egress broker connection.
-  `ChutesConfig` has no default: with no `allow` it refuses before any create, so pass
+  verifiers' runtimes have no default: with no `allow` they refuse before any create, so pass
   `allow=[]` or the hosts. Harbor's `-e` path is unchanged. Narrowing through this variable is
   not yet tested live.
-- `CHUTES_SANDBOX_HOST_ROUTES` (optional): the default for `ChutesConfig.host_routes`, a
-  comma-separated list of hosts and `*.suffix` entries that verifiers' `Rollout` routes reach
+- `CHUTES_SANDBOX_HOST_ROUTES` (optional): the default for `host_routes` of verifiers' runtimes, a
+  comma-separated list of hosts and `*.suffix` entries that a rollout's routes reach
   (port 443, the agent phase only, never `*`; section 3).
 - `CHUTES_SANDBOX_ENV_ALLOW` (optional): host-variable names the secret-env guard lets through.
 - `CHUTES_SANDBOX_MODEL_E2EE` (optional): `off` lets a Chutes TEE model be called without
@@ -943,14 +1018,15 @@ for a Harbor job.
   and a Harbor trial that reaches the model directly (section 4, "Chutes TEE models"). Such a call
   is labelled "not attested". Any other value has no effect.
 - `CHUTES_SANDBOX_TEE` (optional): the TEE a sandbox you create asks for when nothing else names
-  one, `tdx`, `sev-snp` or `any` (the default; section 12). `ChutesConfig(tee=...)` and
+  one, `tdx`, `sev-snp` or `any` (the default; section 12). `--tee`, `tee` in verifiers and
   Harbor's `--ek tee` take precedence. Any other value is refused before any request.
-- `CHUTES_SANDBOX_CAPACITY_WAIT` (optional): seconds a create refused for capacity keeps being
-  sent again under its key, 0 to 3600 (default 600). A create refused at the request rate limit
-  (429 `rate_limited`) is sent again the same way, after its `Retry-After`. It is read when a
-  client is created;
-  `chutes_sandboxes.client.set_capacity_wait()` and Harbor's `--ek capacity_wait_seconds` take
-  precedence. A value outside that range is refused before any request.
+- `CHUTES_SANDBOX_CAPACITY_WAIT` (optional): seconds a create refused for capacity keeps being sent
+  again under its key, 0 to 3600 (default 600). A create of an account that already runs its 16
+  sandboxes (429 `account_sandbox_cap`) waits the same way. A create refused at the request rate
+  limit (429 `rate_limited`) is sent again the same way, after its `Retry-After`. It is read when a
+  client is created; `chutes_sandboxes.client.set_capacity_wait()` and Harbor's
+  `--ek capacity_wait_seconds` take precedence. A value outside that range is refused before any
+  request.
 - `CHUTES_SANDBOX_PLATFORM_ENDPOINTS` (optional): the path of a
   `chutes.sandbox-platform-endpoints.v1` document (or `chutes_sandboxes.plans.set_platform_endpoints(<path>)`,
   which takes precedence). With it, an allowlist rule that names one of the platform's own
@@ -996,7 +1072,7 @@ for a Harbor job.
   startup environment) holds at most 256 variables, each name `[A-Za-z_][A-Za-z0-9_]*` of at most
   128 bytes, each value at most 32 KiB, and all names and values together at most 256 KiB, values
   counted in UTF-8 bytes. A create past a bound is refused with 400 `invalid_request` naming
-  `env`. An exec's or a process's `env` has the count and name rules but no byte bounds.
+  `env`. A command's or a process's `env` has the same bounds.
 
 ## 6. Differences from Docker
 
@@ -1195,8 +1271,8 @@ for a Harbor job.
 - **Sets without reference solutions** (AutomationBench): AutomationBench lists a task on its
   images ready by digest and its passed per-task self-check, with the set `in_progress` until the
   set's hosted pass lists it. The set's note says so.
-- **Separate verifier** (Harbor's separate verifier environment, section 4, and verifiers
-  0.4.0's recipe for it, section 3) is "graded in a clean grader sandbox that received only the
+- **Separate verifier** (Harbor's separate verifier environment, section 4, and verifiers'
+  grading in a second sandbox, section 3) is "graded in a clean grader sandbox that received only the
   task's declared artifacts" and claims no more. From the candidate, only those artifacts cross
   into the grader; the tests and the task's own files come from the task. The benchmark's own
   tests grade whatever the candidate left in the artifacts, so the verdict is as strong as those
@@ -1455,7 +1531,8 @@ attestation in a browser.
 
 `python -m chutes_sandboxes.verify <export.tar>` checks an evidence export offline, on your
 machine: a hosted run's (`GET /v1/runs/{id}/evidence`) or a sandbox's
-(`GET /v1/sandboxes/{id}/evidence`, once the sandbox is closed). The API builds an export at its
+(`GET /v1/sandboxes/{id}/evidence`, once the sandbox is closed; `chutes-sandboxes evidence ID FILE`
+saves it). The API builds an export at its
 first request and keeps it; while that build is not done it answers 503 `evidence_building` with a
 `Retry-After`, and the client sends the request again after it. The API states an export's size and
 sha256 in the headers `X-Sandbox-Export-Bytes` and `X-Sandbox-Export-Sha256`. A download through
@@ -1803,8 +1880,8 @@ the trials the benchmark's verifier graded, and counts the trials not scored by 
 
 - **What it is.** Build a linux/amd64 image with your own tools, upload it or import it, and use
   the reference it gets, `sandbox/<repository>@sha256:<digest>`, wherever an image goes:
-  `ChutesConfig(image=...)`, Harbor's `--ek image=<reference>`, or a verifiers `Rollout` with a
-  `ChutesRuntime`. The image is private to your account. It runs as the
+  `chutes-sandboxes run`, `Sandbox(...)`, Harbor's `--ek image=<reference>` or `image` in verifiers.
+  The image is private to your account. It runs as the
   workload container in the same attested sandbox; the measured VM, its pins and its attestation
   do not change. Uploads made by both commands below and imports from Docker Hub are tested live,
   and so is the isolation between two accounts.
@@ -1816,12 +1893,12 @@ the trials the benchmark's verifier graded, and counts the trials not scored by 
     `docker save` (Docker 25 or later) writes one. The older docker-archive format is refused,
     with a message naming the accepted format.
   - **Import** a public image from Docker Hub or GHCR by reference (`docker.io` or `ghcr.io`,
-    anonymous pulls only).
-- **The tool.** `python -m chutes_sandboxes.images upload <archive>` or
-  `python -m chutes_sandboxes.images import <reference>` follows the import until it is admitted
-  and prints the reference on standard output; progress and errors go to standard error. The
-  other commands are `status <job id>`, `list` and `delete <import id>`. It reads
-  `CHUTES_SANDBOX_URL` and `CHUTES_SANDBOX_TOKEN` (section 5). In Python, `SandboxClient` has
+    anonymous pulls only). Naming one your account does not have imports it too (section 3).
+- **The tool.** `chutes-sandboxes images upload <archive>` or
+  `chutes-sandboxes images import <reference>` follows the import until it is admitted and prints
+  the reference on standard output; progress and errors go to standard error. The other commands are
+  `status <job id>`, `list` and `delete <import id>`. `list` prints the import id, the visibility,
+  the reference and the name each image was imported by. In Python, `SandboxClient` has
   `upload_image`, `import_image`, `image_job`, `wait_image`, `list_images` and `delete_image`.
 - **Uploads** go in one session, in parts of the size the upload session names, at most 30 MiB
   (the site's limit, section 5). A part whose reply is lost is sent again; if an upload stops,
@@ -1838,34 +1915,14 @@ the trials the benchmark's verifier graded, and counts the trials not scored by 
   accounts; your images are never added to hosted scored sets.
 - **Egress** is exactly what the create declares: `allow=[]` for none, and nothing defaults to
   `*`.
-- **The minimal example.** Build, save, upload, then create a sandbox from the reference and run a
-  command in it:
+- **The minimal example.** Build, save and upload, then run a command in a sandbox from the
+  reference:
 
 ```sh
 docker build --platform linux/amd64 -t my-tools .
 docker save -o my-tools.tar my-tools  # Docker 25 or later; or: docker buildx build --platform linux/amd64 --output type=oci,dest=my-tools.tar .
-python -m chutes_sandboxes.images upload my-tools.tar  # prints the reference
-```
-
-```python
-import asyncio
-
-from chutes_sandboxes.runtime import ChutesConfig, ChutesRuntime
-
-REFERENCE = "<the reference the upload printed>"
-
-
-async def main() -> None:
-    runtime = ChutesRuntime(ChutesConfig(image=REFERENCE, allow=[]))  # allow=[]: no egress
-    await runtime.start()
-    try:
-        result = await runtime.run(["my-tool", "--version"], {})
-        print(result.exit_code, result.stdout)
-    finally:
-        await runtime.teardown()
-
-
-asyncio.run(main())
+REFERENCE=$(chutes-sandboxes images upload my-tools.tar)
+chutes-sandboxes run "$REFERENCE" -- my-tool --version
 ```
 
 ## 12. Choosing a TEE
@@ -1879,8 +1936,10 @@ asyncio.run(main())
   has one ready. A named TEE binds only that TEE's sandboxes; when none is free, the create
   waits for capacity as usual. A stack that does not offer the named TEE refuses it with 400
   `tee_not_offered`, a `ChutesRequestError` before any sandbox exists.
-  - verifiers: `ChutesConfig(tee=...)` ([section 3](#3-verifiers-chutesruntime)). `configure(tee=...)` from
-    `chutes_sandboxes.runtime` sets it for every `ChutesConfig` of the process.
+  - The command line: `--tee` of `chutes-sandboxes run` and `create`.
+  - verifiers: `tee` in `ChutesBackend`'s settings or in `ChutesConfig` ([section 3](#3-verifiers)).
+    `configure(tee=...)` from `chutes_sandboxes.runtime` sets it for every `ChutesConfig` of the
+    process.
   - Harbor: `--ek tee=...` ([section 4](#4-harbor)).
   - Otherwise `CHUTES_SANDBOX_TEE` ([section 5](#5-variables)), else `any`.
   - In Python, a create's body carries `tee` (`SandboxClient.create_sandbox`), and
@@ -1969,7 +2028,7 @@ asyncio.run(main())
 | A direct create (`POST /v1/sandboxes`) | `boundary` (`isolated` or `shared_vm`), with `trust_domain` and `slot_class` for `shared_vm` | `isolated` |
 | A hosted run (`POST /v1/runs`) | `boundary`: `{"mode": "isolated"}`, or `{"mode": "shared_vm", "scope": "trial" or "run", "slot_class": ..., "agent_grader_opt_in": true or false}` | isolated; `agent_grader_opt_in` false |
 | Harbor (`--ek`) | `boundary=isolated` or `shared_vm`, `share=trial` or `job`, `slot_class=...`, `agent_grader=opt_in`, `trust_domain=<name>` | isolated; `share=job` for the oracle agent only; any other agent shares only with `agent_grader=opt_in` |
-| verifiers (`ChutesConfig`) | `boundary`, `trust_domain`, `slot_class` | isolated |
+| verifiers (`ChutesBackend`, `ChutesConfig`) | `boundary`, `trust_domain`, `slot_class` | isolated |
 | Environment variables | none | `CHUTES_SANDBOX_TEE` stays the only variable for placement |
 
 - **Slot classes.** A shared sandbox takes one of three static classes, with nothing
@@ -2024,7 +2083,7 @@ asyncio.run(main())
   create into an existing gVisor domain of that TEE is refused with 400 `runtime_not_offered`
   (details `{field: "trust_domain", tee}`); the domain's VMs already claimed keep serving the
   sandboxes they hold. A domain an adapter creates is runc's; a domain you name
-  (Harbor's `trust_domain=<name>`, `ChutesConfig`'s `trust_domain`) runs its own runtime. The
+  (Harbor's `trust_domain=<name>`, verifiers' `trust_domain`) runs its own runtime. The
   domain's runtime is shown as "Container runtime: gVisor (runsc), for every container in this
   domain's VMs." or "Container runtime: runc."
 
@@ -2092,9 +2151,9 @@ asyncio.run(main())
   it checked, the trial's grading placement and `leaderboard_eligible` into the trial's
   `artifacts/chutes-evidence.json`; the plugin's flag covers the boundary only, not egress or the
   online-grading exception (section 7), which the offline checks of a hosted run apply.
-- **verifiers.** `ChutesConfig(boundary="shared_vm", trust_domain="<name>", slot_class="small")`
-  joins that domain before the create, or creates it when your account holds no open domain of
-  that name. `configure(...)` from
+- **verifiers.** `boundary = "shared_vm"` with `trust_domain = "<name>"` and `slot_class = "small"`,
+  as settings of `ChutesBackend` or arguments of `ChutesConfig`, joins that domain before the
+  create, or creates it when your account holds no open domain of that name. `configure(...)` from
   `chutes_sandboxes.runtime` may set `boundary`, `trust_domain` and `slot_class` for every
   `ChutesConfig` of the process, in code only.
 - **What the client checks** for each sandbox it creates directly, in either kind of VM:
@@ -2647,7 +2706,7 @@ quota and rate limits. Runs on OpenRouter models use your OpenRouter key.
   the billed account in its signed specification (`billing_needs_spec_v5`, 400).
 - **A caller that may not bill Chutes models.** A vms API key minted without Chutes models
   (section 5) cannot bill them. The site refuses such a key on the creates it sees
-  (`key_chutes_models_not_allowed`, 403), and the API refuses every request that would bill Chutes
+  (`chutes_billing_not_granted`, 403), and the API refuses every request that would bill Chutes
   models from a caller the site says may not, before anything is created or stored: 403
   `forbidden` with `details` `{"field": "model_credential", "reason":
   "chutes_billing_not_granted"}` for a run, batch or estimate carrying `model_credential`, the

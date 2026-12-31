@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -40,7 +41,7 @@ def test_sections_in_order_without_status_lines() -> None:
     assert titles[0][1].lower().startswith("step 1")
     assert [t for _, t in titles][1:] == [
         "Install",
-        "verifiers (ChutesRuntime)",
+        "verifiers",
         "Harbor",
         "Variables",
         "Differences from Docker",
@@ -114,8 +115,8 @@ def test_integrate_names_required_items() -> None:
 
 def test_section_3_states_the_supported_concurrency() -> None:
     """Capacity on demand up to the stack's maximum, the free warm sandboxes from whoami, a create
-    past them waiting for a new sandbox's boot within the capacity wait, the queueing at the
-    runtime's start and the pre-start refusal past the wait. No static slot count."""
+    past them waiting for a new sandbox's boot within the capacity wait, the account's 16 sandboxes,
+    the queueing at the runtime's start and the pre-start refusal past the wait."""
     section = " ".join(_sections()[3].split())
     for needle in (
         "Capacity is on demand, up to the stack's maximum:",
@@ -124,8 +125,9 @@ def test_section_3_states_the_supported_concurrency() -> None:
         "capacity.sandbox_role_free",
         "GET /v1/auth/whoami",
         "about 2.5 to 3.5 minutes to boot, within the capacity wait",
+        "An account runs up to 16 sandboxes at a time, and a create past them waits for one to end.",
         "the runtime's `start` queues",
-        "pre-start `ChutesPlatformFault` (`sandbox_quota_exceeded`)",
+        "pre-start `ChutesPlatformFault` with the last refusal's code",
     ):
         assert needle in section, needle
     for old in ("6 sandbox slots", "8 to 12", "more than it can start", "free sandbox slots"):
@@ -203,19 +205,16 @@ def test_the_documented_body_limit_is_the_clients() -> None:
     assert body[:2] == b"\x1f\x8b" and len(body) <= documented
 
 
-# The five steps of the site's Start page, in order: each step's bold
-# lead, what it must name, and the numbered sections it links to.
+# The quickstart's steps, in order: each step's bold lead, what it must name, and the numbered
+# sections it links to.
 QUICKSTART_STEPS = (
-    ("Sign in", ("Chutes account",), [5]),
-    (
-        "The URL and token.",
-        ("`CHUTES_SANDBOX_URL`", "`CHUTES_SANDBOX_TOKEN`", "your site's account page"),
-        [5],
-    ),
-    ("Install the wheel", ("Python 3.12", "sha256", "only if they match"), [2]),
+    ("Install the package", ("`chutes-sandboxes login`", "`CHUTES_SANDBOX_TOKEN`"), [2, 5]),
     (
         "Your harness's sandboxes.",
-        ("`-e chutes_sandboxes.harbor:ChutesEnvironment`", "`ChutesRuntime`", "`Rollout`"),
+        (
+            "`-e chutes_sandboxes.harbor:ChutesEnvironment`",
+            "`chutes_sandboxes.verifiers.ChutesBackend`",
+        ),
         [3, 4],
     ),
     (
@@ -231,17 +230,15 @@ def _slug(title: str) -> str:
     return re.sub(r"[^\w\- ]", "", title.strip().lower()).replace(" ", "-")
 
 
-def test_the_quickstart_is_the_start_pages_five_steps() -> None:
-    """A short "Quickstart" near the top, before step 1 (so the numbered sections and their
-    step-1-first order stay as they are), with the five steps of the site's Start page in order,
-    each linking to the section that details it; every in-page link of INTEGRATE.md names a section
+def test_the_quickstarts_steps_link_to_the_sections_that_detail_them() -> None:
+    """The quickstart stands before section 1, and every in-page link of the guide names a section
     that exists."""
     text = INTEGRATE.read_text()
     preamble = text.split("\n## ", 1)[0]
     assert "\n### Quickstart\n" in preamble
     quickstart = preamble.split("\n### Quickstart\n", 1)[1]
     steps = re.findall(r"^(\d)\. (.*?)(?=^\d\. |\Z)", quickstart, flags=re.M | re.S)
-    assert [int(n) for n, _ in steps] == [1, 2, 3, 4, 5]
+    assert [int(n) for n, _ in steps] == [1, 2, 3]
     sections = {_slug(t): int(t.split(".", 1)[0]) for t in re.findall(r"^## (.+)$", text, re.M)}
     links = re.findall(r"\]\(#([^)\s]+)\)", text)
     assert links and set(links) <= set(sections), sorted(set(links) - set(sections))
@@ -333,24 +330,28 @@ def test_section_6_is_the_runtimes_differences_list() -> None:
     assert hashlib.sha256(bullets.rstrip("\n").encode() + b"\n").hexdigest() == DIFFERENCES_SHA256
 
 
-def test_the_install_snippet_keeps_the_password_out_of_argv() -> None:
-    """The check and the install are one block that names no credential, and pip runs only when
-    the check passes (as the site's own snippet). Client 0.5.2: the site serves
-    the wheels to a signed-in session only, so section 2 has no bearer download call (the
-    ``/dl/`` one answered 404 on vms.chutes.ai) and no block names the token."""
+def test_the_install_snippets_keep_the_password_out_of_argv() -> None:
+    """The install from GitHub comes first. For the site's wheel, the check and the install are one
+    block, and pip runs only when the check passes (as the site's own snippet). No block names a
+    credential or downloads with one: the site serves the wheels to a signed-in session only."""
     blocks = re.findall(r"```sh\n(.*?)```", _sections()[2], flags=re.DOTALL)
-    install, extra = blocks
+    source, install, extra_source, extra = blocks
+    assert source.splitlines() == [
+        f"python -m pip install git+{SOURCE}",
+        "chutes-sandboxes login",
+    ]
+    assert extra_source == f"uv pip install 'chutes-sandboxes[verify] @ git+{SOURCE}'\n"
     check, pip = install.splitlines()
     assert "sha256sum -c" in check and check.endswith(" &&")
     assert pip.strip().startswith("python -m pip install ")
     assert not [block for block in blocks if "CHUTES_SANDBOX_TOKEN" in block or "curl" in block]
-    # Client 0.3.9: the verify extra installs with the chutes-attest wheel the site serves beside
-    # the client, after its own sha256 check, and names no credential either.
+    # The verify extra installs with the chutes-attest wheel the site serves beside the client, after
+    # its own sha256 check.
     check, pip, attest = extra.splitlines()
     assert "sha256sum -c" in check and check.endswith(" &&")
     assert "chutes_attest-0.8.5-py3-none-any.whl" in check
     assert pip.strip() == (
-        "python -m pip install './chutes_sandboxes-0.8.14-py3-none-any.whl[verify]' \\"
+        "python -m pip install './chutes_sandboxes-0.9.0-py3-none-any.whl[verify]' \\"
     )
     assert attest.strip() == "./chutes_attest-0.8.5-py3-none-any.whl"
     assert "CHUTES_SANDBOX_TOKEN" not in extra
@@ -371,15 +372,15 @@ BYOI_JOB_ERRORS = (
 
 
 def test_the_bring_your_own_image_section_states_the_example_and_the_limits() -> None:
-    """A short plain section with the minimal example (build; save as an OCI layout; upload;
-    ``ChutesConfig(image=ref, allow=[])``; run a command) and the limits stated plainly; and in
+    """A short plain section with the minimal example (build; save as an OCI layout; upload; run a
+    command from the reference) and the limits stated plainly; and in
     words what is tested live (both upload recipes, Docker Hub imports and the isolation between two
     accounts)."""
     section = _flat(_sections()[11])
     for needle in (
         "`sandbox/<repository>@sha256:<digest>`",
-        "`ChutesConfig(image=...)`, Harbor's `--ek image=<reference>`, or a verifiers `Rollout`"
-        " with a `ChutesRuntime`",
+        "`chutes-sandboxes run`, `Sandbox(...)`, Harbor's `--ek image=<reference>` or `image` in"
+        " verifiers",
         "The image is private to your account",
         "the measured VM, its pins and its attestation do not change",
         "Uploads made by both commands below and imports from Docker Hub are tested live, and so"
@@ -393,8 +394,8 @@ def test_the_bring_your_own_image_section_states_the_example_and_the_limits() ->
         " `docker save` (Docker 25 or later)",
         "The older docker-archive format is refused, with a message naming the accepted format",
         "Docker Hub or GHCR",
-        "`python -m chutes_sandboxes.images upload <archive>`",
-        "`python -m chutes_sandboxes.images import <reference>`",
+        "`chutes-sandboxes images upload <archive>`",
+        "`chutes-sandboxes images import <reference>`",
         "prints the reference on standard output",
         "`status <job id>`, `list` and `delete <import id>`",
         "`upload_image`, `import_image`, `image_job`, `wait_image`, `list_images` and"
@@ -419,14 +420,12 @@ def test_the_bring_your_own_image_section_states_the_example_and_the_limits() ->
     for unexercised in ("podman", "skopeo", "oci-archive"):
         assert unexercised not in section, unexercised
     (steps,) = re.findall(r"```sh\n(.*?)```", _sections()[11], flags=re.DOTALL)
-    build, save, upload = steps.splitlines()
+    build, save, upload, run = steps.splitlines()
     assert build.startswith("docker build --platform linux/amd64 ")
     assert save.startswith("docker save -o my-tools.tar my-tools  # Docker 25 or later")
     assert "docker buildx build --platform linux/amd64 --output type=oci," in save
-    assert upload.startswith("python -m chutes_sandboxes.images upload my-tools.tar")
-    (example,) = re.findall(r"```python\n(.*?)```", _sections()[11], flags=re.DOTALL)
-    assert "ChutesConfig(image=REFERENCE, allow=[])" in example
-    assert "await runtime.run([" in example and "await runtime.teardown()" in example
+    assert upload == "REFERENCE=$(chutes-sandboxes images upload my-tools.tar)"
+    assert run == 'chutes-sandboxes run "$REFERENCE" -- my-tool --version'
 
 
 def test_no_section_orders_operations_across_sandboxes() -> None:
@@ -725,6 +724,7 @@ NOTICE_COPYRIGHTS = {
     "C": "Copyright (c) 2026 Zapier, Inc.",
     "D": "Copyright (c) 2025 centerforaisafety",
     "E": "Copyright (c) 2024 OpenAI",
+    "G": "Copyright (c) 2026 Prime Intellect",
 }
 # The notices reproduced whole from their source repositories' LICENSE files at the pinned
 # commits, by the sha256 of those files: AutomationBench's (MIT with its scope section), HLE's,
@@ -760,7 +760,7 @@ def test_third_party_notices_cover_the_repositorys_files() -> None:
     assert mit.startswith("Permission is hereby granted")
     assert mit.endswith("DEALINGS IN THE SOFTWARE.")
     labels = set(NOTICE_COPYRIGHTS) | set(NOTICE_SOURCES_SHA256)
-    assert set(re.findall(r"\bnotices? ([A-F])\b", text)) == labels
+    assert set(re.findall(r"\bnotices? ([A-G])\b", text)) == labels
     blocks = dict(re.findall(r"^Notice ([A-Z])\n(.*?)(?=^Notice |\Z)", text, flags=re.M | re.S))
     assert set(blocks) == labels
     for label, copyright_line in NOTICE_COPYRIGHTS.items():
@@ -867,6 +867,7 @@ def test_harbor_snippet_parses_with_pinned_config_classes() -> None:
 # ---------------------------------------------------------------------------- README, docs, verify
 
 README = REPO_ROOT / "README.md"
+SOURCE = "https://github.com/chutesai/chutes-sandboxes"
 # The sandbox site's own pages and paths, which the client's docs do not name: they describe
 # any site that serves the sandbox API (the vms beta site included).
 SITE_SPECIFIC = ("/__account", "Integrate page", "sandbox.chutes.ai", "/__")
@@ -1022,7 +1023,7 @@ def test_section_13_is_the_trust_boundary_with_its_labels_sentence_and_defaults(
         "| Harbor (`--ek`) | `boundary=isolated` or `shared_vm`, `share=trial` or `job`, "
         "`slot_class=...`, `agent_grader=opt_in`, `trust_domain=<name>` | isolated; `share=job` "
         "for the oracle agent only; any other agent shares only with `agent_grader=opt_in` |",
-        "| verifiers (`ChutesConfig`) | `boundary`, `trust_domain`, `slot_class` | isolated |",
+        "| verifiers (`ChutesBackend`, `ChutesConfig`) | `boundary`, `trust_domain`, `slot_class` | isolated |",
         "| Environment variables | none | `CHUTES_SANDBOX_TEE` stays the only variable for "
         "placement |",
     ):
@@ -1448,7 +1449,10 @@ def test_the_readme_covers_install_variables_and_each_quickstart() -> None:
     headings = re.findall(r"^#{2,3} (.+)$", text, flags=re.MULTILINE)
     assert headings == [
         "Install",
-        "Your first sandbox",
+        "Run a command",
+        "Several commands",
+        "Coding agents",
+        "From Python",
         "Allow the network",
         "Your own image",
         "Run a benchmark",
@@ -1464,15 +1468,19 @@ def test_the_readme_covers_install_variables_and_each_quickstart() -> None:
         "License",
     ]
     for needle in (
-        "served behind your site's sign-in",
+        f"uv tool install git+{SOURCE} chutes-sandboxes login",
+        f"python -m pip install git+{SOURCE}",
+        "It runs on Python 3.12, 3.13 and 3.14. The `verify` and `e2ee` extras need Python 3.12",
         "CHUTES_SANDBOX_URL",
         "CHUTES_SANDBOX_TOKEN",
-        "create a token",
+        "claude mcp add --scope user chutes-sandboxes -- chutes-sandboxes mcp",
+        "codex mcp add chutes-sandboxes -- chutes-sandboxes mcp",
         "-e chutes_sandboxes.harbor:ChutesEnvironment",
-        "ChutesConfig(",
-        "python -m chutes_sandboxes.images upload",
-        "python -m chutes_sandboxes.models check",
-        "python -m chutes_sandboxes.verify run-evidence.tar --client-nonce",
+        'import_path = "chutes_sandboxes.verifiers.ChutesBackend"',
+        "require_final_check(trace)",
+        "chutes-sandboxes images upload",
+        "chutes-sandboxes models check",
+        "chutes-sandboxes verify run-evidence.tar --client-nonce",
         "names the trust environment the export was checked against: `--environment vms` (the "
         "default). You choose it; the export never does",
         "the TEE quote that binds it (Intel TDX, or AMD SEV-SNP with Google's vTPM quote)",
@@ -1483,7 +1491,7 @@ def test_the_readme_covers_install_variables_and_each_quickstart() -> None:
         "agent-timeout decision and re-derives from the runner's signed records.",
         "[`docs/INTEGRATE.md`](docs/INTEGRATE.md)",
         "[`docs/EVIDENCE.md`](docs/EVIDENCE.md)",
-        "sha256sum -c",
+        "[`docs/openapi.json`](docs/openapi.json)",
         # The vms trust set's keys are built in; what has run for real.
         "The `vms` trust set's public keys are built into the package, so an export from the vms "
         "service is checked with no key files.",
@@ -1512,76 +1520,114 @@ def _readme_blocks(lang: str) -> list[str]:
 
 def test_the_readmes_python_runs_as_it_is_written(chutes_env, monkeypatch, capsys) -> None:
     """Every Python example of README.md, as it stands, against the fake API: the first sandbox,
-    the network, an imported image, the models of a hosted run; the verifiers example needs its
-    adapter and runs in tests/verifiers_current/test_readme.py."""
+    the network, the models of a hosted run; the verifiers example needs its adapter and runs in
+    tests/verifiers_05."""
     from chutes_sandboxes.client import SandboxClient
 
     blocks = _readme_blocks("python")
-    assert len(blocks) == 5
-    first, network, image, models, verifiers = blocks
+    assert len(blocks) == 4
+    first, network, models, verifiers = blocks
     assert first in INTEGRATE.read_text()  # the guide's first steps show the same lines
     exec(compile(first.replace("python -c", "python3 -c"), "first", "exec"), {})  # noqa: S102
     assert capsys.readouterr().out == "42\n\n"
-    chutes_env.images.append(
-        {
-            "source_reference": "docker.io/library/alpine:3.22",
-            "repository": "sandbox/u/me/alpine",
-            "manifest_digest": "sha256:" + "a" * 64,
-        }
-    )
 
     async def offered(self) -> dict:
         return {"models": [{"id": "example/model"}]}  # the API's ModelList
 
     monkeypatch.setattr(SandboxClient, "models", offered)
-    for block in (network, image, models):
+    for block in (network, models):
         exec(compile(block, "readme", "exec"), {"__name__": "__main__"})  # noqa: S102
     assert capsys.readouterr().out.endswith("example/model\n")
     bodies = chutes_env.sandbox_bodies()
     hosts = [[rule["host"] for rule in b["egress"]["agent"]["allow"]] for b in bodies]
-    assert hosts == [[], ["pypi.org", "files.pythonhosted.org"], []]
-    assert bodies[2]["image"] == "sandbox/u/me/alpine@sha256:" + "a" * 64
+    assert hosts == [[], ["pypi.org", "files.pythonhosted.org"]]
     assert all(sandbox.state == "closed" for sandbox in chutes_env.sandboxes.values())
-    assert "from chutes_sandboxes.runtime import" in verifiers
+    assert "from chutes_sandboxes.verifiers import" in verifiers
 
 
-def test_the_readmes_evidence_download_is_one_the_client_makes(monkeypatch) -> None:
-    """The line README.md gives for the evidence of the sandbox just used, run as it stands, asks
-    for that sandbox's own export, by a route the client knows."""
-    import asyncio
-    from types import SimpleNamespace
+def _run_commands(block: str, capsys) -> dict[str, str]:
+    """Run the ``chutes-sandboxes`` lines of a README block, ``NAME=$(...)`` and ``"$NAME"`` as the
+    shell reads them, and return the variables."""
+    from chutes_sandboxes import cli
 
-    from chutes_sandboxes.client import EVIDENCE_ROUTES, SandboxClient, _route_template
+    variables: dict[str, str] = {}
+    for line in block.replace("\\\n", " ").splitlines():
+        name, substitution, command = re.fullmatch(r"(?:(\w+)=(\$\())?(.*?)\)?", line).groups()
+        if substitution is None:
+            command = line
+        for key, value in variables.items():
+            command = command.replace(f'"${key}"', value)
+        # The fake runs commands on this machine, where the interpreter is named python3.
+        program, *argv = shlex.split(command.replace("-- python ", "-- python3 "))
+        assert program == "chutes-sandboxes", line
+        capsys.readouterr()
+        assert cli.main(argv) == 0, line
+        if name:
+            variables[name] = capsys.readouterr().out.strip()
+    return variables
+
+
+def test_the_readmes_commands_run_as_they_are_written(
+    chutes_env, tmp_path, monkeypatch, capsys
+) -> None:
+    from chutes_sandboxes.client import (
+        EVIDENCE_ROUTES,
+        SandboxClient,
+        SavedExport,
+        _route_template,
+    )
 
     asked = []
 
-    async def download_evidence(self, path: str, to: str) -> None:
-        asked.append((path, to))
+    async def download_evidence(self, path: str, to: Path) -> SavedExport:  # the fake has none
+        asked.append(path)
+        Path(to).write_bytes(b"tar")
+        return SavedExport(3, hashlib.sha256(b"tar").hexdigest())
 
     monkeypatch.setattr(SandboxClient, "download_evidence", download_evidence)
-    monkeypatch.setenv("CHUTES_SANDBOX_URL", "https://sandbox.test")
-    monkeypatch.setenv("CHUTES_SANDBOX_TOKEN", "test-token")
-    text = _flat(README.read_text())
-    (line,) = re.findall(r"`(asyncio\.run\(SandboxClient\(\)[^`]*)`", text)
-    sandbox = SimpleNamespace(id="00000000-0000-4000-8000-000000000001")
-    eval(line, {"asyncio": asyncio, "SandboxClient": SandboxClient, "sandbox": sandbox})  # noqa: S307
-    ((path, to),) = asked
-    assert (path, to) == (f"/v1/sandboxes/{sandbox.id}/evidence", "evidence.tar")
-    assert _route_template(path) in EVIDENCE_ROUTES
-    assert f"python -m chutes_sandboxes.verify {to}" in text
-    assert "until then the download is refused with 409 `evidence_not_final`" in text
+    monkeypatch.chdir(tmp_path)
+    one, several = (
+        next(block for block in _readme_blocks("sh") if marker in block)
+        for marker in ("chutes-sandboxes run", "chutes-sandboxes create")
+    )
+    _run_commands(one, capsys)
+    assert capsys.readouterr().out == "42\n"
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/main.py").write_text("open('out', 'w').write('done')\n")
+    variables = _run_commands(several, capsys)
+    assert (tmp_path / "out").read_text() == "done"
+    assert asked == [f"/v1/sandboxes/{variables['ID']}/evidence"]
+    assert _route_template(asked[0]) in EVIDENCE_ROUTES
+    assert (tmp_path / "evidence.tar").read_bytes() == b"tar"
+    assert all(sandbox.deleted for sandbox in chutes_env.sandboxes.values())
+
+
+@pytest.mark.parametrize("path", [README, INTEGRATE], ids=lambda p: p.name)
+def test_every_command_the_docs_name_is_one(path: Path, capsys) -> None:
+    """Each ``chutes-sandboxes <word>`` of the docs answers ``--help``. ``mcp`` is left out: it
+    serves until its input ends."""
+    from chutes_sandboxes import cli
+
+    words = set(
+        re.findall(r"(?<![/\w.-])chutes-sandboxes ([a-z][a-z0-9-]*)", _flat(path.read_text()))
+    )
+    assert len(words) > 4
+    for word in sorted(words - {"mcp"}):
+        with pytest.raises(SystemExit) as end:
+            cli.main([word, "--help"])
+        assert end.value.code == 0, word
 
 
 def test_the_readme_installs_the_versions_the_adapters_are_built_for() -> None:
     """The install line right above each adapter's example pins what the suites run."""
-    import harbor
+    from chutes_sandboxes.harbor import TESTED_HARBOR
 
     text = README.read_text()
-    envs = (REPO_ROOT / "envs/verifiers/pyproject.toml").read_text()
-    assert f"pip install harbor=={harbor.__version__}\n" in text
+    envs = (REPO_ROOT / "envs/verifiers-05/pyproject.toml").read_text()
+    assert text.count(f"pip install harbor=={TESTED_HARBOR[1]}\n") == 2
     (pinned,) = re.findall(r"pip install (verifiers==[0-9.]+)\n", text)
     assert f'"{pinned.replace("==", "[harbor]==")}"' in envs
-    assert text.index(pinned) < text.index("from chutes_sandboxes.runtime import")
+    assert text.index(pinned) < text.index("chutes_sandboxes.verifiers.ChutesBackend")
 
 
 def test_no_document_names_a_model_that_can_leave_the_offer() -> None:
@@ -1593,23 +1639,14 @@ def test_no_document_names_a_model_that_can_leave_the_offer() -> None:
 
 def test_the_url_may_carry_the_path_prefix_the_site_serves_the_api_under() -> None:
     """On vms the client's URL is the site origin with a path prefix. README.md, INTEGRATE.md's
-    Quickstart step 2 and section 5, and ``client.py``'s docstring say the URL is the API base URL,
-    with the path prefix, which the client keeps; none says "the site origin" alone. Section 2
+    section 5 and ``client.py``'s docstring say the URL is the API base URL, with the path prefix,
+    which the client keeps; none says "the site origin" alone. Section 2
     names the signed-in download routes under the same base URL."""
     from chutes_sandboxes import client, hints
 
     readme = _flat(README.read_text())
-    assert f"export CHUTES_SANDBOX_URL='{hints.SITE_API_URL}'" in readme
-    assert (
-        "On another site, use the token page and the API address that site gives, without `/v1`."
-        in readme
-    )
+    assert "For another site, set `CHUTES_SANDBOX_URL` to its sandbox API, without `/v1`." in readme
     assert f"https://vms.chutes.ai{hints.TOKEN_PAGE}" in readme
-    quickstart = _flat(INTEGRATE.read_text().split("\n## ", 1)[0])
-    assert (
-        "Set `CHUTES_SANDBOX_URL` to the sandbox API base URL your site gives, without `/v1` (on "
-        f"vms.chutes.ai, {hints.SITE_API_URL})" in quickstart
-    )
     variables = _flat(_sections()[5])
     assert (
         "- `CHUTES_SANDBOX_URL`: the sandbox API base URL your site gives, without `/v1`: the "
@@ -1653,34 +1690,34 @@ def test_section_3_warns_that_verifiers_0_3_1_runs_a_chutes_config_on_the_host()
     ``SubprocessRuntime`` on the caller's host."""
     body = _flat(_sections()[3])
     assert (
-        "On verifiers 0.3.1, until `verifiers_provisioning()` is first used, `make_runtime` turns "
-        "a `ChutesConfig` into its `SubprocessRuntime`, which runs the commands on your own host, "
-        "not in a sandbox (0.4.0 refuses the type): never hand verifiers a `ChutesConfig` to "
-        "build." in body
+        "**Never hand verifiers a `ChutesConfig` to build.** On verifiers 0.3.1, until "
+        "`verifiers_provisioning()` is first used, `make_runtime` turns a `ChutesConfig` into its "
+        "`SubprocessRuntime`, which runs the commands on your own host, not in a sandbox (0.4.0 "
+        "refuses the type)." in body
     )
 
 
-def test_the_guide_names_the_supported_versions_outside_section_4() -> None:
-    """Outside section 4 the guide (the preamble, section 1's start bullet, section 2) names
-    verifiers 0.3.1 and 0.4.0 and Harbor 0.25.0, with 0.24.0 for what section 4 says it runs (client
-    0.8.0: without the retired harness)."""
+def test_the_guide_names_the_supported_versions() -> None:
+    """The preamble, section 1's start bullet and sections 2, 3 and 4 name both generations of
+    verifiers and both ends of the adapter's tested Harbor range."""
+    from chutes_sandboxes.harbor import TESTED_HARBOR
+
     text = INTEGRATE.read_text()
-    preamble = _flat(text.split("\n## ", 1)[0])
+    harbor = " to ".join(TESTED_HARBOR)
     sections = _sections()
-    outside = preamble + " ".join(_flat(body) for number, body in sections.items() if number != 4)
-    assert "Harbor 0.24.0" not in outside
-    assert (
-        "This is the integration guide for verifiers (0.3.1 and 0.4.0) and Harbor 0.25.0 (0.24.0 "
-        "for single-step tasks with a shared verifier)." in preamble
+    assert f"for verifiers (0.5.0 to 0.5.2, and 0.4.0) and Harbor ({harbor})." in _flat(
+        text.split("\n## ", 1)[0]
     )
     assert (
-        "In Harbor 0.25.0 and 0.24.0, the start is the agent phase when the task's agent policy "
-        "differs from its environment policy, and otherwise `begin`." in _flat(sections[1])
+        "In Harbor, the start is the agent phase when the task's agent policy differs from its "
+        "environment policy, and otherwise `begin`." in _flat(sections[1])
     )
+    assert f"as verifiers (0.5.0 to 0.5.2, or 0.4.0) or Harbor ({harbor})" in _flat(sections[2])
     assert (
-        "installs into the same environment as verifiers (0.3.1 or 0.4.0) or Harbor 0.25.0 "
-        "(0.24.0 for the tasks section 4 names)" in _flat(sections[2])
+        "`ChutesBackend` is the runtime for verifiers 0.5.0 to 0.5.2, and `ChutesRuntime` the one "
+        "for verifiers 0.4.0." in _flat(sections[3])
     )
+    assert f"**Versions.** Harbor {harbor}:" in _flat(sections[4])
 
 
 def test_a_graders_create_failure_in_a_task_with_steps_fails_that_step() -> None:
@@ -1702,8 +1739,8 @@ def test_grading_wording_covers_separate_verifiers() -> None:
     """Section 7 has wording for separate verifiers, beside shared mode and patch transfer."""
     body = _flat(_sections()[7])
     assert (
-        "**Separate verifier** (Harbor's separate verifier environment, section 4, and verifiers "
-        "0.4.0's recipe for it, section 3) is \"graded in a clean grader sandbox that received "
+        "**Separate verifier** (Harbor's separate verifier environment, section 4, and verifiers' "
+        'grading in a second sandbox, section 3) is "graded in a clean grader sandbox that received '
         "only the task's declared artifacts\" and claims no more." in body
     )
     for needle in (
@@ -1942,7 +1979,7 @@ def test_two_builds_at_different_times_are_byte_identical(tmp_path: Path) -> Non
         if path.is_file():
             os.utime(path, (later, later))
     two = _wheel(repo, tmp_path / "two", tmp_path / "cache-two")
-    assert one.name == two.name == "chutes_sandboxes-0.8.14-py3-none-any.whl"
+    assert one.name == two.name == "chutes_sandboxes-0.9.0-py3-none-any.whl"
     assert one.read_bytes() == two.read_bytes()
     epoch = bsa.source_date_epoch(repo, "HEAD")
     assert epoch == calendar.timegm((2026, 10, 1, 0, 0, 0))
@@ -1969,20 +2006,22 @@ def test_the_wheel_holds_only_the_client_package_with_mit_metadata(site_wheel: P
     import chutes_sandboxes
 
     expected = bsa.project(REPO_ROOT)
-    assert expected["version"] == chutes_sandboxes.__version__ == "0.8.14"
+    assert expected["version"] == chutes_sandboxes.__version__ == "0.9.0"
     assert bsa.check_wheel(site_wheel.read_bytes(), expected) == []
     with zipfile.ZipFile(site_wheel) as archive:
         names = archive.namelist()
-        metadata = archive.read("chutes_sandboxes-0.8.14.dist-info/METADATA").decode()
-        carried = archive.read("chutes_sandboxes-0.8.14.dist-info/licenses/LICENSE")
+        metadata = archive.read("chutes_sandboxes-0.9.0.dist-info/METADATA").decode()
+        entry_points = archive.read("chutes_sandboxes-0.9.0.dist-info/entry_points.txt").decode()
+        carried = archive.read("chutes_sandboxes-0.9.0.dist-info/licenses/LICENSE")
         shield = archive.read(
-            "chutes_sandboxes-0.8.14.dist-info/licenses/LICENSE-PolyForm-Shield-1.0.0"
+            "chutes_sandboxes-0.9.0.dist-info/licenses/LICENSE-PolyForm-Shield-1.0.0"
         )
     assert all(
-        n.startswith(("chutes_sandboxes/", "chutes_sandboxes-0.8.14.dist-info/")) for n in names
+        n.startswith(("chutes_sandboxes/", "chutes_sandboxes-0.9.0.dist-info/")) for n in names
     )
     assert not [n for n in names if "runner" in n or "builder" in n]
-    assert "chutes_sandboxes/client.py" in names
+    assert {"chutes_sandboxes/client.py", "chutes_sandboxes/data/SKILL.md"} <= set(names)
+    assert entry_points == "[console_scripts]\nchutes-sandboxes = chutes_sandboxes.cli:main\n"
     # The metadata names MIT and, for the sandbox runtime's byte copies it holds, the PolyForm
     # Shield License 1.0.0 (PEP 639), and carries both licence files.
     assert "License-Expression: MIT AND LicenseRef-PolyForm-Shield-1.0.0\n" in metadata
@@ -2233,7 +2272,7 @@ def _rewritten(wheel: Path, change) -> bytes:
             "License-Expression",
         ),
         (
-            lambda f: {k: v.replace(b"Version: 0.8.14", b"Version: 0.1.0") for k, v in f.items()},
+            lambda f: {k: v.replace(b"Version: 0.9.0", b"Version: 0.1.0") for k, v in f.items()},
             "METADATA Version",
         ),
         (
@@ -2270,7 +2309,7 @@ def test_check_refuses_a_wheel_that_is_not_the_client_package(site_wheel, change
 def test_the_manifest_lists_the_wheel_and_check_verifies_it(tmp_path, site_wheel) -> None:
     out = tmp_path / "a"
     manifest = _build(out, site_wheel)
-    rel = "wheel/chutes_sandboxes-0.8.14-py3-none-any.whl"
+    rel = "wheel/chutes_sandboxes-0.9.0-py3-none-any.whl"
     listed = {item["path"]: item["sha256"] for item in manifest["artifacts"]}
     assert listed[rel] == _sha256(site_wheel) == _sha256(out / rel)
     assert bsa.check(out) == []
@@ -2278,7 +2317,7 @@ def test_the_manifest_lists_the_wheel_and_check_verifies_it(tmp_path, site_wheel
     problems = bsa.check(out)
     assert any("sha256 differs" in p for p in problems)
     assert any("outside chutes_sandboxes/" in p for p in problems)
-    with pytest.raises(SystemExit, match="not version 0.8.14"):
+    with pytest.raises(SystemExit, match="not version 0.9.0"):
         _build(tmp_path / "b", tmp_path / "chutes_sandboxes-0.1.0-py3-none-any.whl")
 
 
