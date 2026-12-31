@@ -173,6 +173,7 @@ exit "$last"
 """
 _ALL_READ = 3
 _HOLD_SECONDS = 300
+_VIEW_EVERY_SECONDS = 15  # a look at the process beside a held read; it is not recorded
 _READ_EVERY_SECONDS = 1.0  # a process that writes all the time costs one command a second
 _CHUNK_BYTES = 8 * 1024 * 1024  # in base64 it fits the 16 MiB an exec's answer holds of a stream
 _PART_BYTES = 16 * 1024 * 1024  # fits one upload even when it can't be compressed
@@ -243,34 +244,49 @@ class ChutesProcess(RuntimeProcess):
             self.stdout.end(self._error)
             self.stderr.end(self._error)
 
+    async def _read(self, offsets: list[int]) -> CommandResult:
+        result = await self._shell(_READ, *map(str, (*offsets, _HOLD_SECONDS, _CHUNK_BYTES)))
+        # The call log would keep all that the process ever writes.
+        self._box._calls[-1]["stdout"] = None
+        return result
+
+    def _unreadable(self, result: CommandResult) -> ChutesScoredFailure:
+        return ChutesScoredFailure(
+            "process_unreadable",
+            f"the output of a process could not be read (exit {result.exit_code}): it is kept in "
+            f"{self._directory} of the sandbox",
+            sandbox_id=self._box.sandbox_id,
+        )
+
     async def _read_all(self) -> None:
         streams, offsets = (self.stdout, self.stderr), [0, 0]
         now = asyncio.get_running_loop().time
-        ended, due = False, 0.0
+        due = 0.0
         while True:
             await asyncio.sleep(max(0.0, due - now()))
             due = now() + _READ_EVERY_SECONDS
-            hold = 0 if ended else _HOLD_SECONDS
-            result = await self._shell(_READ, *map(str, offsets), str(hold), str(_CHUNK_BYTES))
-            # The call log would keep all that the process ever writes.
-            self._box._calls[-1]["stdout"] = None
+            read = asyncio.create_task(self._read(offsets))
+            try:
+                while not (await asyncio.wait({read}, timeout=_VIEW_EVERY_SECONDS))[0]:
+                    if await self.poll() is not None:
+                        # The shell around it can have ended with it, without the mark the read
+                        # waits for.
+                        marked = await self._shell(_MARK_ENDED)
+                        if marked.exit_code != 0:
+                            raise self._unreadable(marked)
+            finally:
+                read.cancel()
+                await asyncio.wait({read})
+            result = read.result()
             if result.exit_code not in (0, _ALL_READ):
-                raise ChutesScoredFailure(
-                    "process_unreadable",
-                    f"the output of a process could not be read (exit {result.exit_code}): it is "
-                    f"kept in {self._directory} of the sandbox",
-                    sandbox_id=self._box.sandbox_id,
-                )
+                raise self._unreadable(result)
             chunks = [base64.b64decode(text) for text in (result.stdout, result.stderr)]
             for index, chunk in enumerate(chunks):
                 if chunk:
                     offsets[index] += len(chunk)
                     streams[index].add(chunk)
-            if result.exit_code == _ALL_READ or (ended and not any(chunks)):
+            if result.exit_code == _ALL_READ:
                 return
-            if not any(chunks):
-                # Its end may have left no mark, and it may have written since: read once more.
-                ended = await self.poll() is not None
 
     async def write(self, data: bytes) -> None:
         """Send ``data`` to the process's standard input. It returns once the process has taken all

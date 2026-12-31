@@ -171,8 +171,8 @@ async def test_the_exit_code_is_the_programs(chutes_env, argv, code, says) -> No
 
 
 async def test_the_last_output_of_a_process_that_left_no_mark(chutes_env, monkeypatch) -> None:
-    """A read finds nothing, the process writes and is gone, and then the reader asks about it."""
-    monkeypatch.setattr(adapter, "_HOLD_SECONDS", 0)
+    """The process writes and is gone while the reader asks about it."""
+    monkeypatch.setattr(adapter, "_VIEW_EVERY_SECONDS", 0.2)
     real = adapter.ChutesProcess.poll
 
     async def poll(self) -> int | None:
@@ -181,10 +181,19 @@ async def test_the_last_output_of_a_process_that_left_no_mark(chutes_env, monkey
         return code
 
     monkeypatch.setattr(adapter.ChutesProcess, "poll", poll)
-    script = "sleep 1; echo late; kill -KILL $PPID"
-    async with box() as view:
+    script = "sleep 1; echo late; sleep 0.1; kill -KILL $PPID"
+    async with box() as view, asyncio.timeout(20):
         process = await view.exec(["sh", "-c", script], {})
         assert await everything(process.stdout) == b"late\n"
+
+
+async def test_an_end_that_cannot_be_marked_is_an_error(chutes_env, monkeypatch) -> None:
+    monkeypatch.setattr(adapter, "_VIEW_EVERY_SECONDS", 0.2)
+    monkeypatch.setattr(adapter, "_MARK_ENDED", "exit 1")
+    async with box() as view, asyncio.timeout(20):
+        process = await view.exec(["sh", "-c", "kill -KILL $PPID"], {})
+        with pytest.raises(ChutesScoredFailure, match="process_unreadable"):
+            await process.wait()
 
 
 async def test_input_after_the_end_is_refused(chutes_env) -> None:
