@@ -139,7 +139,8 @@ run "pytest verifiers-05 env" "${VERIFIERS_05[@]}" pytest -p no:cacheprovider -q
 CLIENT_TESTS=(
   tests/unit/test_sandbox.py tests/unit/test_client.py tests/unit/test_first_use.py
   tests/unit/test_images.py tests/unit/test_hints.py tests/unit/test_credentials.py
-  tests/unit/test_cli.py tests/unit/test_commands.py tests/unit/test_mcp_server.py
+  tests/unit/test_cli.py tests/unit/test_commands.py tests/unit/test_login.py
+  tests/unit/test_mcp_server.py
   tests/unit/test_archives.py tests/unit/test_plans.py tests/unit/test_errors.py
 )
 for python in 3.13 3.14; do
