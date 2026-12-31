@@ -43,6 +43,7 @@ ANSWER = 'artifacts = ["/app/answer.txt"]\n'
 # What a create names for python:3.12-slim, which the fake account holds.
 PYTHON = "sandbox/library/python@sha256:" + "1" * 64
 VERIFIER_IMAGE = "sandbox/library/verifier:1"
+TB2 = "terminal-bench-2"
 
 
 def _config(task: Path, tmp_path: Path, *, kwargs=None, agent=None, **extra) -> TrialConfig:
@@ -292,6 +293,78 @@ async def test_a_verifier_image_that_needs_a_build_is_refused_before_the_agent_r
     assert not chutes_env.requests
 
 
+@pytest.mark.parametrize("option", [False, True], ids=["task", "option"])
+async def test_a_verifiers_image_is_imported_before_the_agent_runs(
+    chutes_env, tmp_path, monkeypatch, option
+) -> None:
+    """Both steps' graders start from the one reference."""
+    monkeypatch.setattr("chutes_sandboxes.first_use.IMAGE_POLL_SECONDS", 0.05)
+
+    def hook(sbx) -> None:
+        if "org/verifier" in sbx.image["reference"]:
+            test = sbx.root / "tests/test.sh"
+            test.parent.mkdir(exist_ok=True)
+            test.write_text("#!/bin/bash\necho 1 > /logs/verifier/reward.txt\n")
+            test.chmod(0o755)
+
+    chutes_env.on_sandbox = hook
+    named = "quay.io/org/unused:1" if option else "ghcr.io/org/verifier:1"
+    image = f'[verifier.environment]\ndocker_image = "{named}"\n'
+    task = make_multi_step_task(tmp_path / "tasks", verifier=SEPARATE + image)
+    kwargs = {"verifier_image": "ghcr.io/org/verifier:1"} if option else {}
+    _, result, _ = await _run(task, tmp_path, kwargs=kwargs)
+    assert result.verifier_result.rewards == {"reward": 1.0}
+    (imported,) = chutes_env.calls("POST", "/v1/images")
+    assert json.loads(imported["body"]) == {"source_reference": "ghcr.io/org/verifier:1"}
+    first = next(i for i, r in enumerate(chutes_env.requests) if r["path"] == "/v1/sandboxes")
+    assert all("/v1/images" not in r["path"] for r in chutes_env.requests[first:])
+    agent, one, two = [body["image"] for body in _creates(chutes_env)]
+    assert agent == PYTHON and one == two and "ghcr.io/org/verifier@sha256:" in one
+
+
+@pytest.mark.parametrize("image", ["quay.io/org/verifier:1", "ghcr.io/org/private:1"])
+async def test_a_verifiers_image_that_cannot_be_used_costs_no_agent_run(
+    chutes_env, tmp_path, monkeypatch, image
+) -> None:
+    monkeypatch.setattr("chutes_sandboxes.first_use.IMAGE_POLL_SECONDS", 0.05)
+    chutes_env.image_failures["ghcr.io/org/private:1"] = ("reference_not_found", "(401)")
+    task = make_task(
+        tmp_path / "tasks",
+        verifier=SEPARATE,
+        extra=f'[verifier.environment]\ndocker_image = "{image}"\n',
+        top=ANSWER,
+    )
+    _, result, _ = await _run(task, tmp_path)
+    assert result.exception_info.exception_type == "ChutesRequestError"
+    assert image in result.exception_info.exception_message
+    assert not _creates(chutes_env)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [{}, {"image": "python:3.12-slim"}, {"build_ref": "a" * 64}, {"catalog_set": TB2}],
+    ids=["task", "image", "build-ref", "catalog"],
+)
+async def test_a_grader_on_the_agents_definition_starts_from_what_the_agents_create_named(
+    chutes_env, tmp_path, kwargs
+) -> None:
+    """Nothing is looked up again, so a failed read after the agent ran takes no reward."""
+
+    def hook(sbx) -> None:
+        for route in ("/v1/images", "/v1/sets"):
+            chutes_env.faults.status_once[("GET", route)] = [(500, "internal", False, {})] * 9
+
+    chutes_env.on_sandbox = hook
+    task = make_task(tmp_path / "tasks", "regex-log", verifier=SEPARATE, top=ANSWER)
+    _, result, _ = await _run(task, tmp_path, kwargs=kwargs)
+    assert result.exception_info is None, result.exception_info
+    assert result.verifier_result.rewards == {"reward": 1.0}
+    agent, grader = [
+        {key: body.get(key) for key in ("image", "build_ref")} for body in _creates(chutes_env)
+    ]
+    assert agent == grader and any(agent.values())
+
+
 async def test_a_named_verifier_image_takes_the_place_of_the_build(chutes_env, tmp_path) -> None:
     _bundle_tests(chutes_env, VERIFIER_IMAGE)
     task = make_task(tmp_path / "tasks", verifier=SEPARATE, top=ANSWER)
@@ -443,22 +516,28 @@ async def test_a_grader_that_cannot_be_created_at_a_step_fails_that_step(
 async def test_a_verifiers_missing_image_after_the_agent_ran_is_scored(
     chutes_env, tmp_path
 ) -> None:
-    """Harbor's retry settings never run such a trial again."""
+    """The image is deleted while the agent runs. Harbor's retry settings never run such a trial
+    again."""
+
+    def hook(sbx) -> None:
+        chutes_env.faults.create_refusal[VERIFIER_IMAGE] = (400, "image_not_allowed")
+
+    chutes_env.on_sandbox = hook
     task = make_task(
         tmp_path / "tasks",
         verifier=SEPARATE,
-        extra='[verifier.environment]\ndocker_image = "quay.io/org/verifier:1"\n',
+        extra=f'[verifier.environment]\ndocker_image = "{VERIFIER_IMAGE}"\n',
         top=ANSWER,
     )
     _, result, envs = await _run(task, tmp_path)
     assert envs[0].candidate_started is True and result.verifier_result is None
     assert result.exception_info.exception_type == "ChutesScoredFailure"
-    assert "image_not_allowed: 'quay.io/org/verifier:1'" in result.exception_info.exception_message
-    assert len(_creates(chutes_env)) == 1
+    assert f"image_not_allowed: '{VERIFIER_IMAGE}'" in result.exception_info.exception_message
+    assert len(chutes_env.sandboxes) == 1
 
 
-def _arm_pre_start_fault(stack, kind: str) -> dict:
-    """One fault before the next sandbox exists; returns the environment kwargs it needs."""
+def _arm_pre_start_fault(stack, kind: str) -> None:
+    """One fault before the next sandbox exists."""
     create = ("POST", "/v1/sandboxes")
     if kind == "refused":
         stack.faults.create_refusal[PYTHON] = (503, "edge_api_not_open")
@@ -466,20 +545,11 @@ def _arm_pre_start_fault(stack, kind: str) -> dict:
         stack.faults.create_refusal[PYTHON] = (503, "capacity_unavailable")
     elif kind == "connect":  # never sent
         stack.faults.connect_error_once[create] = 1
-    elif kind == "replay-absent":  # outcome unknown, then the same-key replay proves absence
+    else:  # outcome unknown, then the same-key replay proves absence
         stack.faults.sequence[create] = ["502:bad_gateway", "503:capacity_unavailable"]
-    elif kind == "sets-refused":  # the token expired while the agent ran
-        stack.faults.status_once[("GET", "/v1/sets")] = [(401, "unauthorized", False, {})]
-        return {"catalog_set": "terminal-bench-2"}
-    else:
-        stack.faults.status_once[("GET", "/v1/sets")] = [(500, "internal_error", False, {})]
-        return {"catalog_set": "terminal-bench-2"}
-    return {}
 
 
-@pytest.mark.parametrize(
-    "kind", ["refused", "capacity", "connect", "replay-absent", "sets", "sets-refused"]
-)
+@pytest.mark.parametrize("kind", ["refused", "capacity", "connect", "replay-absent"])
 @pytest.mark.parametrize(
     ("flag", "expected"),
     [(True, ChutesScoredFailure), (UNSET, ChutesScoredFailure), (False, ChutesPlatformFault)],
@@ -489,15 +559,15 @@ async def test_a_verifiers_pre_start_fault_is_retryable_only_if_the_candidate_ne
     chutes_env, tmp_path, kind, flag, expected
 ) -> None:
     """A separate verifier's environment fails before its sandbox exists (the create refused,
-    the capacity wait exhausted, a connect failure, a replay that proves absence, a failed
-    ``GET /v1/sets``): ``ChutesScoredFailure`` unless the agent sandbox's ``candidate_started``
-    is known ``False``, so Harbor's retry never re-runs a trial whose candidate ran."""
+    the capacity wait exhausted, a connect failure, a replay that proves absence):
+    ``ChutesScoredFailure`` unless the agent sandbox's ``candidate_started`` is known ``False``, so
+    Harbor's retry never re-runs a trial whose candidate ran."""
     (tmp_path / "no-task" / "environment").mkdir(parents=True)
     paths = _paths(tmp_path, "a")
     agent = _direct(tmp_path, paths, ["no-network"])
-    agent._candidate_started = flag
-    kwargs = _arm_pre_start_fault(chutes_env, kind)
-    verifier = _direct(tmp_path, paths, ["no-network"], capacity_wait_seconds=0, **kwargs)
+    agent._candidate_started, agent._create_body = flag, {"image": PYTHON}
+    _arm_pre_start_fault(chutes_env, kind)
+    verifier = _direct(tmp_path, paths, ["no-network"], capacity_wait_seconds=0)
     assert verifier._verifier_of is agent
     client = verifier._client_or_new()
     client.backoff_base, client.max_attempts = 0.0, 1

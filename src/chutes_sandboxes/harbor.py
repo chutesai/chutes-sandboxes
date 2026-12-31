@@ -333,6 +333,9 @@ class ChutesEnvironment(BaseEnvironment):
             else verifier_build_ref or None
         )
         self._verifier_image = verifier_image or None
+        # On the agent environment: the images its trial's separate verifiers name, each with the
+        # reference their creates send once ``start`` has found it.
+        self._verifier_images: dict[str, str | None] = {}
         # Harbor's --ek capacity_wait_seconds=<s> (0-3600) for this environment's
         # client; unset means the module setting. Checked here, before any request.
         self._capacity_wait: float | None = None
@@ -694,8 +697,9 @@ class ChutesEnvironment(BaseEnvironment):
     def _check_verifier_image(self) -> None:
         """Before the agent's sandbox exists: a separate verifier that brings an image definition
         of its own needs a prebuilt image, unless the trial's verification is off. Harbor builds
-        the verifier's environment only after the agent has run."""
-        if not self._separate or self._verifier_build_ref or self._verifier_image:
+        the verifier's environment only after the agent has run. ``start`` looks up the images
+        named here."""
+        if not self._separate:
             return
         trial = self._trial_config()
         if trial is None or trial.verifier.disable:
@@ -708,8 +712,14 @@ class ChutesEnvironment(BaseEnvironment):
         task = TaskConfig.model_validate_toml(paths.config_path.read_text())
         for step in task.steps or [None]:
             definition = resolve_verifier_environment_definition(task, paths, step)
-            if definition and definition.bundled_tests and not definition.config.docker_image:
+            if definition is None or not definition.bundled_tests:
+                continue
+            if self._verifier_build_ref is not None:
+                continue
+            image = self._verifier_image or definition.config.docker_image
+            if not image:
                 raise ChutesRequestError("image_build_required", VERIFIER_IMAGE_REQUIRED)
+            self._verifier_images[image] = None
 
     @staticmethod
     def _check_step_rewards(config: Any) -> None:
@@ -1110,6 +1120,8 @@ class ChutesEnvironment(BaseEnvironment):
             self._check_trial_agent()  # the trial's own agent, before any request
         await self._check_model_route()  # the agent's model route, before any request
         body: dict[str, Any] = await self._image_fields()
+        for image in self._verifier_images:
+            self._verifier_images[image] = (await self._named_image(image))["image"]
         if self.task_env_config.workdir and self._run is not None:
             # Hosted only: the runner's images are built with their workdir. In direct use the
             # create carries none (a workdir the image lacks fails the TD's start); it is made
@@ -1548,21 +1560,27 @@ class ChutesEnvironment(BaseEnvironment):
         not listed (``task_not_listed``) or has no image (``image_build_required``); else the
         task's own ``docker_image``. A ``GET /v1/sets`` the site refuses is a refusal
         (``hints.failed_read``); one that fails, or that its catalog statement does not sign
-        (``catalog_unsigned``), is a pre-start fault (``_pre_start``), and so is a refused one for
-        a separate verifier.
+        (``catalog_unsigned``), is a pre-start fault (``_pre_start``).
 
         A separate verifier's sandbox with an image of its own (Harbor 0.25: the verifier
         environment's image, which holds the tests) takes ``verifier_build_ref``, else
         ``verifier_image``, else that environment's ``docker_image``; never the agent's
-        identities. One that runs on the agent's definition starts from the agent's image."""
-        if self._verifier_of is not None and self._own_verifier_image:
+        identities. One that runs on the agent's definition starts from the image the agent's create
+        named."""
+        agent = self._verifier_of
+        if agent is not None and self._own_verifier_image:
             if isinstance(self._verifier_build_ref, dict):
                 return {"build_ref": dict(self._verifier_build_ref)}
             if self._verifier_build_ref is not None:
                 return {"build_ref": self._verifier_build_ref}
-            return await self._named_image(
-                self._verifier_image or self.task_env_config.docker_image
-            )
+            image = self._verifier_image or self.task_env_config.docker_image
+            # Not there: a hosted sandbox's, or the trial's config.json could not be read.
+            found = agent._verifier_images.get(image)
+            return {"image": found} if found else await self._named_image(image)
+        if agent is not None:
+            sent = agent._create_body
+            assert sent is not None
+            return {key: sent[key] for key in ("build_ref", "image") if key in sent}
         if isinstance(self._build_ref, dict):
             return {"build_ref": dict(self._build_ref)}
         if self._build_ref is not None:
@@ -1576,7 +1594,7 @@ class ChutesEnvironment(BaseEnvironment):
                 refused, code, message = hints.failed_read(
                     exc, "GET /v1/sets", self._client_or_new()
                 )
-                if refused and self._verifier_of is None:
+                if refused:
                     raise ChutesRequestError(code, message) from None
                 raise self._pre_start(code, message) from None
             except CatalogUnsigned as exc:
@@ -1598,15 +1616,18 @@ class ChutesEnvironment(BaseEnvironment):
                 raise
             raise self._pre_start(exc.error_code, exc.message, exc.request_id) from None
 
-    def _refused(self, exc: ApiError) -> ChutesRequestError:
+    def _refused(self, exc: ApiError) -> ChutesSandboxError:
         """The API's refusal of a request before the sandbox exists, with what to do next
-        (``hints.refused``) in direct use."""
+        (``hints.refused``) in direct use. A separate verifier's image that was deleted while the
+        agent ran fails its trial (``_pre_start``)."""
         message = exc.message
         if self._run is None:
             image = (self._create_body or {}).get("image")
             message = hints.refused(
                 exc, self._client_or_new(), image=image if isinstance(image, str) else None
             )
+            if self._verifier_of is not None and exc.error_code == "image_not_allowed":
+                return self._pre_start(exc.error_code, message, exc.request_id)
         return ChutesRequestError(
             exc.error_code, message, request_id=exc.request_id, details=exc.details
         )
