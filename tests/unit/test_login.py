@@ -8,7 +8,9 @@ import datetime
 import hashlib
 import json
 import os
+import signal
 import stat
+import time
 
 import httpx
 import pytest
@@ -39,6 +41,12 @@ def _refusal(status: int, code: str) -> tuple[int, dict]:
 
 
 PENDING = _refusal(400, "authorization_pending")
+MAY_BE_LOST = (
+    "If you have approved the code, revoke its key at https://vms.chutes.ai/account/#api-keys"
+)
+NOT_REVOKED = (
+    "The approved key could not be revoked. Revoke it at https://vms.chutes.ai/account/#api-keys"
+)
 
 
 class Site:
@@ -148,6 +156,11 @@ def test_what_passes_is_asked_again_until_the_code_ends(site, waits, capsys) -> 
         ),
         ([PENDING] * 120, 8, "the code has ended. Run chutes-sandboxes login again"),
         (
+            [*[PENDING] * 119, httpx.ReadError("lost")],
+            8,
+            f"the code has ended. Run chutes-sandboxes login again. {MAY_BE_LOST}",
+        ),
+        (
             [httpx.ReadError("lost"), PENDING, _refusal(400, "invalid_grant")],
             1,
             "the approved key was lost on its way. Revoke it at "
@@ -252,6 +265,55 @@ async def test_a_key_on_its_way_when_login_is_stopped_is_revoked(
     assert saved_key(SITE_API_URL) is None
 
 
+@pytest.mark.parametrize(
+    ("answer", "said"),
+    [
+        ((200, APPROVED), [NOT_REVOKED]),
+        (httpx.ReadError("lost"), [MAY_BE_LOST]),
+        (None, [MAY_BE_LOST]),
+        (PENDING, []),
+    ],
+    ids=["the key", "lost", "none", "pending"],
+)
+def test_ctrl_c_ends_the_login_and_says_which_key_may_be_left(
+    site, waits, monkeypatch, capsys, answer, said
+) -> None:
+    """It arrives while a poll is on its way. The site can't be reached afterwards."""
+
+    async def stopped(request: httpx.Request) -> httpx.Response:
+        if len(site.requests) == 1:
+            os.kill(os.getpid(), signal.SIGINT)
+            await asyncio.sleep(0.05 if answer else 3)
+        return site(request)
+
+    monkeypatch.setattr(login, "STOP_SECONDS", 0.2, raising=False)
+    monkeypatch.setattr(client, "_TRANSPORT_FACTORY", lambda: httpx.MockTransport(stopped))
+    site.answers = [(200, DEVICE), answer or PENDING, *[httpx.ConnectError("no route")] * 200]
+    began = time.monotonic()
+    assert cli.main(["login"]) == 130
+    assert time.monotonic() - began < 2
+    lines = capsys.readouterr().err.splitlines()
+    assert lines[2:] == [*said, "chutes-sandboxes login: Stopped"]
+    paths = [request.url.path for request in site.requests[1:]]
+    assert set(paths[1:]) == ({"/api/v1/keys/current"} if answer == (200, APPROVED) else set())
+
+
+def test_ctrl_c_after_a_lost_answer_says_that_a_key_may_be_left(site, monkeypatch, capsys) -> None:
+    waits = []
+
+    async def sleep(seconds: float) -> None:
+        waits.append(seconds)
+        if len(waits) == 2:
+            os.kill(os.getpid(), signal.SIGINT)
+            await asyncio.sleep(3)
+
+    monkeypatch.setitem(login.login.__kwdefaults__, "sleep", sleep)
+    site.answers = [(200, DEVICE), httpx.ReadError("lost")]
+    assert cli.main(["login"]) == 130
+    lines = capsys.readouterr().err.splitlines()
+    assert lines[2:] == [MAY_BE_LOST, "chutes-sandboxes login: Stopped"]
+
+
 def test_a_key_that_cannot_be_kept_is_revoked(site, waits, capsys, monkeypatch) -> None:
     _save(OTHER)
     narrow = {**APPROVED, "key": {**APPROVED["key"], "scopes": ["read"]}}
@@ -268,10 +330,14 @@ def test_a_key_that_cannot_be_kept_is_revoked(site, waits, capsys, monkeypatch) 
         assert cli.main(["login"]) == 2
     out, err = capsys.readouterr()
     assert "No space left on device" in err and KEY not in out + err
+    assert err.splitlines()[-2] == NOT_REVOKED
     for request in (site.requests[2], site.requests[5]):
         assert (request.method, request.url.path) == ("DELETE", "/api/v1/keys/current")
         assert request.headers["authorization"] == f"Bearer {KEY}"
     assert saved_key(SITE_API_URL)[0] == OTHER  # the earlier one stays
+    site.answers = [(200, DEVICE), (200, narrow), httpx.ConnectError("no route")]
+    assert cli.main(["login"]) == 12
+    assert capsys.readouterr().err.splitlines()[-2] == NOT_REVOKED
 
 
 def test_nothing_is_asked_when_no_key_could_be_kept(site, waits, capsys) -> None:

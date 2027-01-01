@@ -43,6 +43,9 @@ LIFETIME_DAYS = 30
 USER_CODE = re.compile(r"[A-Z2-9]{4}-[A-Z2-9]{4}")
 HOST_CHARACTERS = 60  # the site takes a device's name of 80
 SLOWER_SECONDS = 5  # RFC 8628, section 3.5
+STOP_SECONDS = 5.0  # how long a stopped login waits for the answer on its way
+# The site makes the key as it answers a poll, so one whose answer was lost may be alive.
+MAY_BE_LOST = f"If you have approved the code, revoke its key at {KEYS_PAGE}"
 
 
 class LoginFailed(Exception):
@@ -121,8 +124,8 @@ async def login(
             raise _unusable("no sign-in code")
         say(f"Open {page} and approve the code {code}")
         say(f"Waiting for the approval. The code ends in {lasts // 60} minutes")
-        answer = await _approved(http, proof, wait, lasts, sleep)
-        return await _kept(http, answer)
+        answer = await _approved(http, proof, wait, lasts, sleep, say)
+        return await _kept(http, answer, say)
 
 
 async def _approved(
@@ -131,15 +134,21 @@ async def _approved(
     wait: float,
     lasts: float,
     sleep: Callable[[float], Awaitable[None]],
+    say: Say,
 ) -> dict[str, Any]:
     """The site's answer once the code is approved. It gives the key out once, so a lost
     connection, a 429 and a 5xx are asked again until the code ends."""
     ends, waited, lost = time.monotonic() + lasts, 0.0, False
     while waited < lasts and time.monotonic() < ends:
-        await sleep(wait)
+        try:
+            await sleep(wait)
+        except asyncio.CancelledError:
+            if lost:
+                say(MAY_BE_LOST)
+            raise
         waited += wait
         try:
-            return await _polled(http, proof)
+            return await _polled(http, proof, lost, say)
         except LoginFailed as exc:
             if exc.code == "slow_down":
                 wait += SLOWER_SECONDS
@@ -157,38 +166,49 @@ async def _approved(
                 ) from None
             elif exc.code != "authorization_pending" and not _passes(exc.status):
                 raise
-            lost = lost or exc.status is None or exc.status >= 500
-    raise LoginFailed("expired_token", f"the code has ended. Run {COMMAND} login again")
+            lost = lost or _unknown(exc.status)
+    text = f"the code has ended. Run {COMMAND} login again"
+    raise LoginFailed("expired_token", f"{text}. {MAY_BE_LOST}" if lost else text)
 
 
-async def _polled(http: httpx.AsyncClient, proof: dict[str, str]) -> dict[str, Any]:
-    """One question for the key. When it is cancelled, a key that still arrives is revoked."""
+async def _polled(
+    http: httpx.AsyncClient, proof: dict[str, str], lost: bool, say: Say
+) -> dict[str, Any]:
+    """One question for the key. When it is cancelled, a key that still arrives is revoked.
+    ``lost``: an earlier answer may have had it."""
     asked = asyncio.ensure_future(_ask(http, "POST", "/auth/device/token", json=proof))
     try:
         return await asyncio.shield(asked)
     except asyncio.CancelledError:
 
         async def undone() -> None:
+            key, unknown = None, lost
             try:
-                key = (await asked).get("api_key")
-            except LoginFailed:
-                return  # no key has arrived
+                async with asyncio.timeout(STOP_SECONDS):
+                    key = (await asked).get("api_key")
+            except TimeoutError:
+                unknown = True
+            except LoginFailed as exc:
+                unknown = lost or _unknown(exc.status)
             if isinstance(key, str) and VMS_API_KEY.fullmatch(key):
-                await _revoke(http, key)
+                await _undo(http, key, say)
+            elif unknown:
+                say(MAY_BE_LOST)
 
-        try:
-            await shielded(undone())
-        except LoginFailed:
-            text = f"Stopped. The approved key could not be revoked. Revoke it at {KEYS_PAGE}"
-            raise LoginFailed("stopped", text) from None
+        await shielded(undone())
         raise
 
 
+def _unknown(status: int | None) -> bool:
+    """Whether the site may have given the key out in an answer that did not arrive."""
+    return status is None or status >= 500
+
+
 def _passes(status: int | None) -> bool:
-    return status is None or status == 429 or status >= 500
+    return status == 429 or _unknown(status)
 
 
-async def _kept(http: httpx.AsyncClient, answer: dict[str, Any]) -> dict[str, Any]:
+async def _kept(http: httpx.AsyncClient, answer: dict[str, Any], say: Say) -> dict[str, Any]:
     """Save the key. One that can't be used or saved is revoked: nobody else has it."""
     key = answer.get("api_key")
     if not isinstance(key, str) or not VMS_API_KEY.fullmatch(key):
@@ -202,8 +222,7 @@ async def _kept(http: httpx.AsyncClient, answer: dict[str, Any]) -> dict[str, An
         facts = {"scopes": scopes, "expires_at": expires, "username": answer.get("username")}
         path = credentials.save_key({"api_key": key, **facts})
     except BaseException as exc:
-        with contextlib.suppress(LoginFailed):
-            await shielded(_revoke(http, key))
+        await shielded(_undo(http, key, say))
         if isinstance(exc, KeyError | TypeError):
             raise _unusable("no key") from None
         raise
@@ -215,6 +234,14 @@ def _in_time(expires: str) -> bool:
         return datetime.datetime.fromisoformat(expires) > datetime.datetime.now(datetime.UTC)
     except (ValueError, TypeError):  # no time, or one without a zone
         return False
+
+
+async def _undo(http: httpx.AsyncClient, key: str, say: Say) -> None:
+    """Revoke a key that is not kept, or say where the user can."""
+    try:
+        await _revoke(http, key)
+    except LoginFailed:
+        say(f"The approved key could not be revoked. Revoke it at {KEYS_PAGE}")
 
 
 async def _revoke(http: httpx.AsyncClient, key: str) -> None:
