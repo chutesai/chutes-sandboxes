@@ -531,6 +531,18 @@ def test_a_signal_while_a_sandbox_starts(served) -> None:
     assert {sandbox.state for sandbox in served.sandboxes.values()} == {"closed"}
 
 
+def test_a_signal_while_no_machine_is_free_ends_the_wait_and_makes_none(served) -> None:
+    refusal = (503, "capacity_unavailable", True, {})
+    served.faults.status_once[("POST", "/v1/sandboxes")] = [refusal] * 20
+    process = _started(["run", IMAGE, "--", "true"])
+    _until(served, ("POST", "/v1/sandboxes"))
+    process.send_signal(signal.SIGTERM)
+    _, err = process.communicate(timeout=20)
+    assert process.returncode == 143
+    assert err.splitlines()[-1].startswith("chutes-sandboxes run: Stopped. ")
+    assert len(served.calls("POST", "/v1/sandboxes")) <= 3 and served.sandboxes == {}
+
+
 def test_a_signal_while_a_machine_is_on_its_way_says_what_it_waits_for(served) -> None:
     served.faults.create_delay_once = 1.0
     process = _started(["run", IMAGE, "--", "true"])

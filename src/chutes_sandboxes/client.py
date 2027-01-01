@@ -1881,13 +1881,15 @@ class SandboxClient:
         timeout: float | None = None,
         busy_wait: float | None = None,
         raise_quota: str | None = None,
+        raise_code: str | None = None,
     ) -> httpx.Response:
         """Send with the client's resend rule. Raises ``ApiError`` or ``TransportFailure``.
         ``timeout`` replaces the client's own for this request (the connect timeout stays).
         ``busy_wait``: a 429 ``too_many_operations`` (retryable) is sent again with the usual
         backoff past ``max_attempts``, until this many seconds have passed since the first send
         (``_busy_wait``); then it is raised. ``raise_quota``: a refusal for this quota
-        (``details.quota``) is raised at once and not sent again. A GET of ``EVIDENCE_ROUTES``
+        (``details.quota``) is raised at once and not sent again, and so is one with
+        ``raise_code``. A GET of ``EVIDENCE_ROUTES``
         compares its body with the size and sha256 the reply states and waits out the request rate
         limit (module docstring, "Evidence downloads"); its whole body is then in memory
         (``download_evidence`` writes it to a file instead)."""
@@ -1904,6 +1906,7 @@ class SandboxClient:
             timeout=timeout,
             busy_wait=busy_wait,
             raise_quota=raise_quota,
+            raise_code=raise_code,
         )
         return response
 
@@ -1965,6 +1968,7 @@ class SandboxClient:
         timeout: float | None = None,
         busy_wait: float | None = None,
         raise_quota: str | None = None,
+        raise_code: str | None = None,
         into: BinaryIO | None = None,
     ) -> tuple[httpx.Response, SavedExport | None]:
         """``request``, and for an evidence download what was received (else None). ``into``: the
@@ -2085,6 +2089,8 @@ class SandboxClient:
                     await self._sleep(wait)
                     continue
                 if raise_quota is not None and error.details.get("quota") == raise_quota:
+                    raise error
+                if raise_code is not None and error.error_code == raise_code:
                     raise error
                 if error.retryable and known and not last:
                     await self._backoff(attempt, response.headers.get("Retry-After"))
@@ -2324,7 +2330,11 @@ class SandboxClient:
             while True:
                 try:
                     response = await self.request(
-                        "POST", "/v1/sandboxes", json=body, idempotency_key=idempotency_key
+                        "POST",
+                        "/v1/sandboxes",
+                        json=body,
+                        idempotency_key=idempotency_key,
+                        raise_code=None if wait_for_capacity else "capacity_unavailable",
                     )
                     break
                 except ApiError as exc:
@@ -2365,7 +2375,7 @@ class SandboxClient:
         ``delete`` is asked once the replay has returned, so a cancel that lands during the
         replay is honoured too."""
         try:
-            # A refusal at capacity settles the replay (absent); it never waits.
+            # A refusal at capacity settles the replay (absent): sent again, it could make one.
             view = await self.create_sandbox(
                 body, idempotency_key=idempotency_key, wait_for_capacity=False
             )

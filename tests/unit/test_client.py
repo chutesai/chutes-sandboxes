@@ -969,20 +969,22 @@ async def test_capacity_refusals_are_raised_when_no_wait_is_left(fake_client, fa
 
 
 @pytest.mark.parametrize(
-    ("status", "code"), [(429, "sandbox_quota_exceeded"), (503, "capacity_unavailable")]
+    ("status", "code", "calls"),
+    [(429, "sandbox_quota_exceeded", 5), (503, "capacity_unavailable", 1)],
 )
 async def test_a_replay_refused_at_capacity_never_waits(
-    fake_client, fake_stack, monkeypatch, status, code
+    fake_client, fake_stack, monkeypatch, status, code, calls
 ) -> None:
     """A run-owned same-key replay refused at capacity, the member cap reached (429) or no member
     free (503), proves the create left nothing, so the trial stays pre-start (the hosted counterpart
     of the console case below). It is never sent again for capacity, so a replay never makes a
-    sandbox later."""
+    sandbox later. The first answer that no member is free settles it."""
     fake_client.capacity_wait_seconds = 60.0
+    fake_client.max_attempts = 5
     fake_stack.faults.status_once[("POST", "/v1/sandboxes")] = [(status, code, True, {})] * 12
     outcome = await fake_client.recover_create(dict(RUN_CREATE), idempotency_key=new_key())
     assert outcome.view is None and outcome.resolved and outcome.flag is False
-    assert len(fake_stack.calls("POST", "/v1/sandboxes")) == fake_client.max_attempts
+    assert len(fake_stack.calls("POST", "/v1/sandboxes")) == calls
     assert fake_stack.sandboxes == {}
 
 

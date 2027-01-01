@@ -64,7 +64,7 @@ WAITING = (
     "Still waiting for a machine. A new one takes about 2.5 to 3.5 minutes, and an account runs at "
     "most 16 sandboxes at a time"
 )
-STOPPING = "Stopping. The machine on its way is deleted first, which can take a few minutes"
+STOPPING = "Stopping. A machine on its way is deleted first, which can take half a minute"
 PROCESS_POLL_SECONDS = 2.0
 ENDED = "the sandbox has ended and runs nothing more: create another"
 CONNECTION_LOST = "an earlier command lost its connection"
@@ -374,6 +374,7 @@ class KeptSandbox(_Lifecycle):
         try:
             view = await super()._create(client)
         except asyncio.CancelledError:
+            self._waiting.cancel()
             self.say(STOPPING)
             raise
         if self._made is not None:
