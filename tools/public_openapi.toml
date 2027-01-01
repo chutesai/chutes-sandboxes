@@ -261,7 +261,7 @@ codes = ["invalid_request", "sandbox_not_found"]
 id = "delete_sandbox"
 tag = "Sandboxes"
 summary = "End a sandbox"
-description = "The answer comes before the VM is gone. A repeated DELETE changes nothing. The sandbox's signed record is complete once `transcript.state` is `complete`."
+description = "The answer comes before the VM is gone, and its `state` can still be `running`. A repeated DELETE changes nothing. The sandbox's signed record is complete once `transcript.state` is `complete`."
 codes = ["run_owned_sandbox", "sandbox_not_found"]
 
 [operations."POST /v1/sandboxes/{id}/exec"]

@@ -266,6 +266,13 @@ base_url = "https://llm.chutes.ai/v1"
 api_key_var = "CHUTES_API_KEY"
 ```
 
+verifiers listens at that port on all interfaces of your computer, over plain HTTP, and refuses
+requests without the rollout's secret.
+
+`https://llm.chutes.ai/v1` serves chat completions, which the `bash` harness uses. The
+`claude-code` harness needs an endpoint with Anthropic's Messages API, and `codex` one with OpenAI's
+Responses API.
+
 The saved trace of each episode has the result of the sandbox's final check, in
 `agent.runtime.chutes.final_check`. verifiers keeps the reward beside a failed one. Call
 `require_final_check(trace)` from `chutes_sandboxes.verifiers` in your environment's `finalize` to

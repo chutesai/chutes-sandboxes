@@ -369,7 +369,8 @@ The [README](../README.md) has a whole run with it, and a sandbox without an age
   agent phase alone reaches it, over https on port 443. A route to any other host is refused before
   the agent starts (`host_route_refused`), and the message names the host to declare. The
   suffix `*.tunnel.pinfra.io` is Prime's. It lets the agent reach every Prime tunnel, a host of your
-  own only yourself.
+  own only yourself. With a tunnel of type `custom`, verifiers listens at its port on all interfaces
+  of your computer, over plain HTTP, and refuses requests without the rollout's secret.
 - **Grading.** `[env.agent.scoring]` with `mode = "isolated"` grades in a second sandbox, which
   needs no setting here. To grade in the agent's sandbox, declare the hosts the grading reaches in
   `grading_allow`, each also in `allow`, or `[]` for none: egress never widens once the agent may
@@ -419,7 +420,6 @@ The [README](../README.md) has a whole run with it, and a sandbox without an age
   `ca_bundle`. verifiers refuses a name it does not know.
 - **Refused:** a GPU, a `block` list, `agent_user`, Compose, tool servers in a sandbox of their own
   and memory snapshots.
-- `ChutesBackend` is unit-tested and not tested live.
 
 ### verifiers 0.4.0
 
@@ -743,8 +743,7 @@ This holds for `ChutesBackend` and `ChutesRuntime`.
   after a step the sandbox cannot return to the wider agent phase.
 - **Uploads.** `upload_file` creates the target's directory with `mkdir -p`, then sends the
   one-member archive of section 3 (mode 0755 for an executable source, else 0644) through
-  `PUT /v1/sandboxes/{id}/tar`, with the same caps and refusals. Hosted Harbor runs use this
-  path live; in direct use it is unit-tested and not tested live.
+  `PUT /v1/sandboxes/{id}/tar`, with the same caps and refusals.
 - **Egress.** `public`, Harbor's default, gives public egress (`*` on ports 80 and 443); an explicit
   allowlist (`--ek egress_allow=...` or `CHUTES_SANDBOX_EGRESS`) narrows it and never widens it.
   It narrows every sandbox of the trial, graders included.
@@ -841,6 +840,8 @@ retry:
     agents call, checks that model's instances before the first trial (the job does not start
     if none passes), and points each such trial's agent at its own path of the gateway
     (Harbor's `base_url`, which takes precedence over the agent's `api_base` and environment).
+    With a second plugin in the same command, name this one:
+    `--plugin-kwarg chutes_sandboxes.harbor:ChutesE2EEPlugin.key_file=<file>`.
     Its other options are `max_instances` (default 2), `collateral_source` (`intel-pcs` by
     default), `timeout` (seconds, default 30) and `host` (a loopback address, default
     `127.0.0.1`). Each gateway's record is in the job directory, under
@@ -1289,13 +1290,11 @@ for a Harbor job.
   into the grader; the tests and the task's own files come from the task. The benchmark's own
   tests grade whatever the candidate left in the artifacts, so the verdict is as strong as those
   tests. At an earlier step of a multi-step task the agent sandbox is still running while that
-  step is graded. Hosted runs with a separate verifier have passed live tests since 2026-12-28;
-  a separate verifier in your own Harbor or verifiers run has not passed one. A hosted trial of a
-  set graded `separate_verifier` is "artifacts graded in a separate grader TD from the benchmark's
-  own verifier image" and claims no more: the grader TD starts from the task's verifier image after
-  the agent TD is deleted, and from the candidate it receives exactly the bytes of the artifacts
-  the agent TD's downloads returned (section 4, "Hosted separate verifiers"; J16 in section 9).
-  Its grader reaches the run's allowlist, hosts its agent already had, so such a run carries no
+  step is graded. A hosted trial of a set graded `separate_verifier` is "artifacts graded in a
+  separate grader TD from the benchmark's own verifier image" and claims no more: the grader TD
+  starts from the task's verifier image after the agent TD is deleted, and from the candidate it
+  receives exactly the bytes of the artifacts the agent TD's downloads returned (section 4, "Hosted
+  separate verifiers"; J16 in section 9). Its grader reaches the run's allowlist, hosts its agent already had, so such a run carries no
   online-grading label and no grading-host exception: it is labelled as a shared-mode run with
   the same allowlist.
 - **A reward of -1** (DeepSWE's value for grading that could not run) is a verifier failure: the

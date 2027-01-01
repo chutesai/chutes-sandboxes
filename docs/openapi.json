@@ -2522,7 +2522,7 @@
      "Sandboxes"
     ],
     "summary": "End a sandbox",
-    "description": "The answer comes before the VM is gone. A repeated DELETE changes nothing. The sandbox's signed record is complete once `transcript.state` is `complete`.",
+    "description": "The answer comes before the VM is gone, and its `state` can still be `running`. A repeated DELETE changes nothing. The sandbox's signed record is complete once `transcript.state` is `complete`.",
     "parameters": [
      {
       "name": "id",
