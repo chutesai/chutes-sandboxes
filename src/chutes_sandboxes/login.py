@@ -18,6 +18,7 @@ import secrets
 import socket
 import time
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -225,19 +226,32 @@ async def _revoke(http: httpx.AsyncClient, key: str) -> None:
             raise
 
 
-async def logout() -> bool:
-    """Revoke the saved key and remove its file, and say whether there was one. The file stays when
-    the site can't be reached."""
-    path = credentials.folder() / KEY_FILE
-    if not os.path.lexists(path):
-        return False
-    # Also a key that ``saved_key`` refuses, such as one that others can read.
-    key = None
-    with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
+def _key_of(path: Path) -> str | None:
+    """The key in the file, also one that ``saved_key`` refuses, such as one that others can
+    read."""
+    with contextlib.suppress(OSError, ValueError, KeyError, TypeError, RecursionError):
         if path.is_file():
             key = json.loads(path.read_text())["api_key"]
-    if isinstance(key, str) and VMS_API_KEY.fullmatch(key):
-        async with _site() as http:
-            await _revoke(http, key)
-    credentials.forget_key()
-    return True
+            if isinstance(key, str) and VMS_API_KEY.fullmatch(key):
+                return key
+    return None
+
+
+async def logout() -> str:
+    """Revoke the saved key and remove its file, and say what was done. The file stays when the
+    site can't be reached."""
+    path = credentials.folder() / KEY_FILE
+    if not os.path.lexists(path):
+        return "there is no saved key on this computer"
+    key = _key_of(path)
+    if key is None:
+        credentials.forget_key()
+        return (
+            f"The key in {path} can't be read, so its file is removed and the key is not revoked. "
+            f"Revoke it at {KEYS_PAGE}"
+        )
+    async with _site() as http:
+        await _revoke(http, key)
+    if _key_of(path) == key:  # a login may have saved another one meanwhile
+        credentials.forget_key()
+    return "Signed out. The key is revoked and removed"

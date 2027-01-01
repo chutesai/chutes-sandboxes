@@ -303,8 +303,10 @@ def test_a_variable_stands_before_the_key(site, waits, capsys, monkeypatch) -> N
 # ------------------------------------------------------------------------------------- logout
 
 
-@pytest.mark.parametrize("answer", [(200, {"kind": "api_key"}), _refusal(401, "key_expired")])
-@pytest.mark.parametrize("expires", [ENDS, "2026-01-01T00:00:00Z"])
+@pytest.mark.parametrize(
+    "answer", [(200, {"kind": "api_key"}), _refusal(401, "key_expired")], ids=["200", "401"]
+)
+@pytest.mark.parametrize("expires", [ENDS, "2026-01-01T00:00:00Z"], ids=["alive", "ended"])
 def test_logout_revokes_the_key_and_removes_it(site, capsys, answer, expires) -> None:
     _save(expires_at=expires)
     site.answers = [answer]
@@ -335,6 +337,26 @@ def test_logout_of_a_file_that_is_no_key(site, capsys) -> None:
     path.chmod(0o644)  # one that others can read is revoked too
     site.answers = [(200, {})]
     assert cli.main(["logout"]) == 0 and len(site.requests) == 1
-    path.write_text('{"api_key": "not one of the site\'s"}')
-    assert cli.main(["logout"]) == 0 and len(site.requests) == 1
-    assert not path.exists()
+    capsys.readouterr()
+    for damaged in ('{"api_key": "not one of the site\'s"}', f'{{"api_key": "{KEY}"'):
+        path.write_text(damaged)
+        assert cli.main(["logout"]) == 0 and len(site.requests) == 1
+        assert capsys.readouterr().err == (
+            f"The key in {path} can't be read, so its file is removed and the key is not revoked. "
+            "Revoke it at https://vms.chutes.ai/account/#api-keys\n"
+        )
+        assert not path.exists()
+
+
+def test_logout_leaves_the_key_of_a_login_that_ends_meanwhile(site, monkeypatch) -> None:
+    _save()
+
+    def another_login(request: httpx.Request) -> httpx.Response:
+        _save(OTHER)
+        return site(request)
+
+    monkeypatch.setattr(client, "_TRANSPORT_FACTORY", lambda: httpx.MockTransport(another_login))
+    site.answers = [(200, {})]
+    assert cli.main(["logout"]) == 0
+    assert site.requests[0].headers["authorization"] == f"Bearer {KEY}"
+    assert saved_key(SITE_API_URL)[0] == OTHER

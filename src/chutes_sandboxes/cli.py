@@ -608,14 +608,9 @@ async def _logout() -> None:
     from chutes_sandboxes import login
 
     try:
-        known = await login.logout()
+        say(await login.logout())
     except login.LoginFailed as exc:
         _refuse(exc)
-    say(
-        "Signed out. The key is revoked and removed"
-        if known
-        else "there is no saved key on this computer"
-    )
 
 
 def _refuse(exc: Any) -> NoReturn:
