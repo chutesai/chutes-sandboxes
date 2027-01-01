@@ -869,7 +869,6 @@ retry:
     no gateway.
   - Limits: code inside a sandbox with public egress can still reach `llm.chutes.ai` in
     plaintext, and a local proxy that forwards to Chutes looks like any other local server.
-  - No live Harbor job has called a Chutes TEE model this way.
 
 - **Installed agents take their key along.** An installed agent (`claude-code`, `codex`,
   `mini-swe-agent` and Harbor's others) runs inside the sandbox, and Harbor puts the model key it
