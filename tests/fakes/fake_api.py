@@ -188,14 +188,15 @@ class FakeSandbox:
     boundary: dict[str, Any] = field(default_factory=lambda: {"mode": "isolated"})
     signed_boundary: dict[str, Any] | None = None
     # The sandbox API's ``started_at`` and ``lifetime_deadline_at`` (set when the sandbox is
-    # running), its ``ended_at`` (set at the delete here; the sandbox API sets it once the VM is
-    # released, which can be after the transcript is complete) and its retirement: set
-    # at the delete here, to ``Faults.retirement_after_delete`` (proven by default; the sandbox
-    # API proves it once the VM, or for a shared sandbox the slot, is released, and marks it
-    # failed when it cannot).
+    # running), its ``ended_at`` (``removed_at``, the time its VM is gone, some time after the
+    # delete and its complete transcript: until then a view reads ``closing`` and names no end)
+    # and its retirement: set at the delete here, to ``Faults.retirement_after_delete`` (proven by
+    # default; the sandbox API proves it once the VM, or for a shared sandbox the slot, is
+    # released, and marks it failed when it cannot).
     started_at: str | None = None
     lifetime_deadline_at: str | None = None
     ended_at: str | None = None
+    removed_at: float = 0.0
     retirement_state: str = "pending"
     retired_at: str | None = None
 
@@ -225,15 +226,16 @@ class FakeSandbox:
         }
         if self.hide_candidate_started:
             del egress["candidate_started"]
+        removing = time.time() < self.removed_at
         return {
             "id": self.id,
             "tee_type": self.tee_type,
             "boundary": json.loads(json.dumps(self.boundary)),
-            "state": self.state,
+            "state": "closing" if removing else self.state,
             "error": self.error,
             "created_at": self.created_at,
             "started_at": self.started_at,
-            "ended_at": self.ended_at,
+            "ended_at": None if removing else self.ended_at,
             "lifetime_deadline_at": self.lifetime_deadline_at,
             "owner": self.owner,
             "image": self.image,
@@ -342,6 +344,9 @@ class Faults:
     # (the sandbox API gave up proving the instance and disk gone, ``_delete_member``) or
     # "pending" (never proven while the test runs).
     retirement_after_delete: str = "proven"
+    # How long after its delete a sandbox's VM is gone, which ends it. The service takes about
+    # half a minute.
+    removal_seconds: float = 30.0
 
 
 # Bodies no decoder can read: JSON nested past the decoder's recursion bound, a bad
@@ -1420,7 +1425,9 @@ def build_app(stack: FakeStack) -> Starlette:  # noqa: C901 - one fake, many rou
             sbx.record("close", reason="deleted")
             sbx.phase = "closed"
             sbx.state = "closed"
-            sbx.ended_at = sbx.ended_at or _now()
+            if sbx.ended_at is None:
+                sbx.removed_at = time.time() + stack.faults.removal_seconds
+                sbx.ended_at = _now(stack.faults.removal_seconds)
             sbx.retirement_state = stack.faults.retirement_after_delete
             sbx.retired_at = _now() if sbx.retirement_state == "proven" else None
             if stack.faults.close_polls_open > 0:

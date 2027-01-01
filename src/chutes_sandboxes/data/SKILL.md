@@ -46,7 +46,8 @@ chutes-sandboxes rm "$ID" --json
 
 - `$ID` is empty in a new shell. If each of your commands gets its own, write the id itself.
 - Delete what you make, also after a failure. `chutes-sandboxes ps --json` lists what runs and what it
-  costs. Other programs of the user can be in it: delete only what you made, or ask.
+  costs. Other programs of the user can be in it: delete only what you made, or ask. Half a minute
+  after its delete, `chutes-sandboxes ps --all --json` has a sandbox's final `cost_usd`.
 - `rm` checks the sandbox's record and attestation. Use its results only when `rm` exited 0.
 - For a command that outlasts your shell, `exec "$ID" --detach -- COMMAND` prints a process id, and
   `chutes-sandboxes wait "$ID" PROCESS` gives its output and exit code.

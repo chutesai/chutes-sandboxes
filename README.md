@@ -46,9 +46,12 @@ chutes-sandboxes run python:3.12-slim -- python -c 'print(6 * 7)'
 ```
 
 It prints `42`. The sandbox is deleted afterwards, and its transcript and attestation are checked
-before the output is printed. The price is shown before the start and the cost at the end, both on
-standard error. `run` exits with your command's exit code, or with 125 when the command did not run
-or the check failed. The first start may wait up to 3.5 minutes for a machine.
+before the output is printed. The price is shown before the start. A sandbox is charged until its VM
+is gone, about half a minute after the delete, and `chutes-sandboxes ps --all` then shows what it
+cost. The first start may wait up to 3.5 minutes for a machine.
+
+`run` exits with your command's exit code, or with 124 when `--timeout` stopped it. 125 means that
+there is no result to use: the command did not run, the check failed or a `--download` is missing.
 
 `--upload` copies files in first and `--download` copies files out afterwards. `chutes-sandboxes run
 --help` lists the options.

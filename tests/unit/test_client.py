@@ -1427,7 +1427,11 @@ async def test_a_stat_names_its_records_and_a_view_its_times(fake_client, fake_s
     )
     assert abs((ends - started).total_seconds() - 7200) <= 1 and view["ended_at"] is None
     await fake_client.delete_sandbox(sid)
-    assert (await fake_client.get_sandbox(sid))["ended_at"] >= view["started_at"]
+    gone = await fake_client.get_sandbox(sid)
+    assert (gone["state"], gone["ended_at"]) == ("closing", None)
+    fake_stack.sandboxes[sid].removed_at = 0
+    gone = await fake_client.get_sandbox(sid)
+    assert gone["state"] == "closed" and gone["ended_at"] >= view["started_at"]
 
 
 async def test_start_process_omits_unset_fields(fake_client, fake_stack) -> None:

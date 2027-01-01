@@ -20,7 +20,7 @@ import signal
 import tarfile
 from collections.abc import AsyncIterator, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -64,6 +64,8 @@ from chutes_sandboxes.lifecycle import DEFAULT_LIFETIME, CommandResult, shielded
 SCHEMA = "chutes.cli.v1"
 # What the sandbox of ``run`` lives longer than its command may, for the copies and the check.
 RUN_MARGIN = 900
+# A sandbox is charged until its VM is gone. That takes about half a minute after its end.
+REMOVAL_SECONDS = 60
 LONGEST_RUN = LONGEST_SECONDS - RUN_MARGIN
 SLOW_SECONDS = 10.0
 EVIDENCE_SECONDS, EVIDENCE_POLL_SECONDS = 180.0, 3.0
@@ -354,18 +356,37 @@ def _hourly(view: Mapping[str, Any], prices: Mapping[str, float] | None) -> floa
     return (prices or {}).get(str(view.get("tee_type")))
 
 
-def _cost(view: Mapping[str, Any], prices: Mapping[str, float] | None) -> float | None:
-    """What a sandbox has cost, as the service meters it: from its creation to its end."""
-    hourly = _hourly(view, prices)
-    if hourly is None or not view.get("created_at"):
+def moment(text: Any) -> datetime | None:
+    """A time of the site's, ``None`` for one that can't be read or names no zone."""
+    try:
+        found = datetime.fromisoformat(text)
+    except (TypeError, ValueError):
         return None
-    began = datetime.fromisoformat(view["created_at"])
-    ended = datetime.fromisoformat(view["ended_at"]) if view.get("ended_at") else datetime.now(UTC)
-    return round(hourly * max(0.0, (ended - began).total_seconds()) / 3600, 4)
+    return found if found.tzinfo is not None else None
 
 
-def cost_text(usd: float | None) -> str:
-    return "" if usd is None else f". It cost about ${usd:.4f}"
+def _usd(hourly: float | None, began: Any, ended: datetime | None) -> float | None:
+    """What the time from ``began`` to ``ended`` costs."""
+    start = moment(began)
+    if hourly is None or start is None or ended is None:
+        return None
+    return round(hourly * max(0.0, (ended - start).total_seconds()) / 3600, 4)
+
+
+def _final_cost(view: Mapping[str, Any], prices: Mapping[str, float] | None) -> dict[str, Any]:
+    """The fields of a deleted sandbox's cost. The service charges from ``created_at`` to
+    ``ended_at``, which it sets once the VM is gone: until then ``cost_usd`` is ``None``."""
+    hourly = _hourly(view, prices)
+    cost = _usd(hourly, view.get("created_at"), moment(view.get("ended_at")))
+    return {"hourly_usd": hourly, "cost_usd": cost}
+
+
+def cost_text(document: Mapping[str, Any]) -> str:
+    if document["cost_usd"] is not None:
+        return f". It cost about ${document['cost_usd']:.4f}"
+    if document["hourly_usd"] is None:
+        return ""
+    return f". In half a minute this shows what it cost: {COMMAND} ps --all"
 
 
 def span(seconds: float) -> str:
@@ -578,7 +599,7 @@ async def run(
     answer.document.update(
         verified=True,
         tee=view.get("tee_type"),
-        cost_usd=_cost(view, prices),
+        **_final_cost(view, prices),
         downloaded=downloaded,
         missing=missing,
     )
@@ -624,8 +645,10 @@ async def create(
         box.write_record()
     except BaseException as exc:
         raise await _undo(box, exc, NONE_LEFT) from None
-    hourly = _hourly(box.view, prices)
-    most = None if hourly is None else hourly * ttl / 3600
+    hourly, ends = _hourly(box.view, prices), moment(box.view.get("lifetime_deadline_at"))
+    if ends is not None:
+        ends += timedelta(seconds=REMOVAL_SECONDS)
+    most = _usd(hourly, box.view.get("created_at"), ends)
     costs = "" if most is None else f" and costs at most ${_cents(most):.2f} until then"
     say(f"It ends by itself in {span(ttl)}{costs}. Delete it with: {COMMAND} rm {box.sandbox_id}")
     return Answer(
@@ -638,7 +661,7 @@ async def create(
             verified=True,
             ends_at=box.view.get("lifetime_deadline_at"),
             hourly_usd=hourly,
-            at_most_usd=None if most is None else round(most, 4),
+            at_most_usd=most,
         )
     )
 
@@ -825,7 +848,8 @@ async def list_(client: SandboxClient, *, ended: bool = False) -> Answer:
     prices = await _known_prices(client)
     items, running, hourly, hosted = [], 0, [], 0
     for view in views:
-        runs = view.get("state") not in ENDED_STATES
+        state = view.get("state")
+        runs = state not in ENDED_STATES
         if (view.get("owner") or {}).get("kind") == "run":
             hosted += runs
             continue
@@ -833,6 +857,7 @@ async def list_(client: SandboxClient, *, ended: bool = False) -> Answer:
             continue
         head = _head(view["id"])
         price = _hourly(view, prices)
+        until = moment(view["ended_at"]) if view.get("ended_at") else datetime.now(UTC)
         running += runs
         if runs and price is not None:
             hourly.append(price)
@@ -841,7 +866,7 @@ async def list_(client: SandboxClient, *, ended: bool = False) -> Answer:
                 "kind": "sandbox",
                 "id": view["id"],
                 "image": head.get("image") or (view.get("image") or {}).get("reference"),
-                "state": view.get("state"),
+                "state": state,
                 "tee": view.get("tee_type"),
                 "attestation": (view.get("attestation") or {}).get("state"),
                 "transcript": (view.get("transcript") or {}).get("state"),
@@ -849,8 +874,11 @@ async def list_(client: SandboxClient, *, ended: bool = False) -> Answer:
                 "ends_at": view.get("lifetime_deadline_at"),
                 "ended_at": view.get("ended_at"),
                 "hourly_usd": price,
-                "cost_usd": _cost(view, prices),
-                "made_here": bool(head.get("made_here")),
+                "cost_usd": _usd(price, view.get("created_at"), until),
+                # A deleted sandbox's record is gone, so where it was made is not known.
+                "made_here": head.get(
+                    "made_here", None if state in ("closing", *ENDED_STATES) else False
+                ),
             }
         )
     return Answer(
@@ -921,9 +949,8 @@ async def _checked_end(box: KeptSandbox, prices: Mapping[str, float], say: Say) 
         if box._calls or box.not_deleted or not view or view.get("started_at") is not None:
             raise
         verified = False
-    if box.record is not None:
-        box.record.forget()
-    cost = _cost(box.final_view, prices)
+    _forget(box)
+    cost = _final_cost(box.final_view, prices)
     if not verified:
         say(f"Deleted {name}. No command ran in it{cost_text(cost)}")
     elif known:
@@ -933,7 +960,7 @@ async def _checked_end(box: KeptSandbox, prices: Mapping[str, float], say: Say) 
             f"Deleted {name} and checked its transcript and attestation. This computer has no "
             "record of commands in it"
         )
-    return {"verified": verified, "operations_checked": len(box._calls), "cost_usd": cost}
+    return {"verified": verified, "operations_checked": len(box._calls), **cost}
 
 
 async def evidence(

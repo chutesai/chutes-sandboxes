@@ -308,12 +308,13 @@ def test_ps_prints_a_table_and_the_sum_beside_it(chutes_env, create, capsys, mon
         views = await sandboxes(self)
         run = {"id": "sbx-run", "state": "running", "owner": {"kind": "run"}}
         old = {**views[0], "id": "sbx-0000-ended", "state": "closed", "tee_type": None}
-        return [*views, old, *[run] * 4]
+        gone = {**old, "id": "sbx-0000-going", "state": "closing"}
+        return [*views, old, gone, *[run] * 4]
 
     monkeypatch.setattr(client.SandboxClient, "list_sandboxes", listed)
     assert cli.main(["ps", "--all"]) == 0
     out, err = capsys.readouterr()
-    head, first, second = out.splitlines()
+    head, first, second, third = out.splitlines()
     assert re.split(" {2,}", head) == [
         "ID", "IMAGE", "STATE", "TEE", "ENDS IN", "PER HOUR", "SO FAR", "FROM"
     ]  # fmt: skip
@@ -321,10 +322,11 @@ def test_ps_prints_a_table_and_the_sum_beside_it(chutes_env, create, capsys, mon
     assert cells[:4] == [name, IMAGE, "running", "tdx"] and cells[4].startswith("1 h 5")
     assert cells[5] == "$0.2225" and cells[6].startswith("$0.00") and cells[7] == "here"
     assert re.split(" {2,}", second) == [
-        "sbx-0000-ended", "sandbox/library/python", "closed", "-", "-", "-", "-", "elsewhere"
+        "sbx-0000-ended", "sandbox/library/python", "closed", "-", "-", "-", "-", "-"
     ]  # fmt: skip
+    assert re.split(" {2,}", third)[2:5] == ["closing", "-", "-"]
     assert err.splitlines() == [
-        "1 running, $0.2225 an hour together",
+        "2 running, $0.2225 an hour together",
         "4 more belong to hosted runs, which end them",
     ]
 

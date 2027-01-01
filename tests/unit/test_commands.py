@@ -317,6 +317,7 @@ async def test_run_answers_once_the_deleted_sandbox_has_been_checked(api, chutes
         "stderr_truncated": False,
         "verified": True,
         "tee": "sev-snp",
+        "hourly_usd": None,
         "cost_usd": None,
         "downloaded": [],
         "missing": [],
@@ -549,12 +550,14 @@ async def test_an_address_that_is_no_sandbox_api_is_named(api, chutes_env) -> No
 
 async def test_the_price_is_told_before_the_start_and_the_cost_after_it(site) -> None:
     said = []
+    site.faults.removal_seconds = 0
     async with connected() as client:
         answer = await commands.run(client, IMAGE, ["true"], say=said.append)
         assert said[0] == (
             f"Starting {IMAGE} at $0.1860 (AMD SEV-SNP) or $0.2225 (Intel TDX) an hour"
         )
         assert answer.document["cost_usd"] == pytest.approx(0, abs=0.002)
+        assert commands.cost_text(answer.document).startswith(". It cost about $0.000")
         said.clear()
         made = (await commands.create(client, IMAGE, tee="tdx", say=said.append)).document
         assert said[0] == f"Starting {IMAGE} at $0.2225 (Intel TDX) an hour"
@@ -562,7 +565,9 @@ async def test_the_price_is_told_before_the_start_and_the_cost_after_it(site) ->
             "It ends by itself in 2 h and costs at most $0.45 until then. Delete it with: "
             f"chutes-sandboxes rm {made['id']}"
         )
-        assert (made["hourly_usd"], made["at_most_usd"]) == (0.2225, 0.445)
+        # Two hours, and a minute for the removal of its VM.
+        assert made["hourly_usd"] == 0.2225
+        assert made["at_most_usd"] == pytest.approx(0.2225 * (2 + 1 / 60), abs=0.0003)
         sandbox = site.sandboxes[made["id"]]
         began = datetime.datetime.fromisoformat(sandbox.created_at)
         sandbox.created_at = (began - datetime.timedelta(minutes=30)).isoformat()
@@ -574,7 +579,63 @@ async def test_the_price_is_told_before_the_start_and_the_cost_after_it(site) ->
         ]
 
 
-@pytest.mark.parametrize("fault", ["none", "of the other TEE", "status", "connection"])
+async def test_no_cost_is_named_while_the_service_still_charges(site) -> None:
+    """It charges until the VM is gone, half a minute after the transcript is complete."""
+    later = ". In half a minute this shows what it cost: chutes-sandboxes ps --all"
+    said = []
+    async with connected() as client:
+        ran = (await commands.run(client, IMAGE, ["true"])).document
+        assert (ran["cost_usd"], ran["hourly_usd"]) == (None, 0.2225)
+        assert commands.cost_text(ran) == later
+        name = await _new(client)
+        (item,) = (await commands.delete(client, [name], say=said.append)).document["items"]
+        assert (item["verified"], item["cost_usd"], item["hourly_usd"]) == (True, None, 0.2225)
+        assert said == [f"Deleted {name} and checked it{later}"]
+        sandbox = site.sandboxes[name]
+        began = datetime.datetime.fromisoformat(sandbox.created_at)
+        sandbox.removed_at = 0
+        sandbox.ended_at = (began + datetime.timedelta(seconds=35)).isoformat()
+        items = (await commands.list_(client, ended=True)).document["items"]
+        (listed,) = [item for item in items if item["id"] == name]
+        assert (listed["state"], listed["cost_usd"]) == ("closed", 0.0022)
+
+
+async def test_the_most_it_costs_counts_from_the_create(site) -> None:
+    """The lifetime begins once the sandbox runs, the charge when its machine is bound."""
+    begin = site.on_sandbox
+
+    def minutes_ago(sandbox) -> None:
+        began = datetime.datetime.now(datetime.UTC) - datetime.timedelta(seconds=195)
+        sandbox.created_at = began.isoformat()
+
+    assert begin is None
+    site.on_sandbox = minutes_ago
+    said = []
+    made = (await _with_client(commands.create, IMAGE, tee="tdx", say=said.append)).document
+    assert made["at_most_usd"] == pytest.approx(0.2225 * (7200 + 195 + 60) / 3600, abs=0.0003)
+    assert "costs at most $0.47 until then" in said[-1]
+
+
+@pytest.mark.parametrize("field", ["created_at", "ended_at", "lifetime_deadline_at"])
+@pytest.mark.parametrize("value", ["2027-01-30T00:00:00", "soon", 5, None])
+async def test_a_time_that_cannot_be_read_takes_no_result_away(site, monkeypatch, field, value):
+    from tests.fakes import fake_api
+
+    view = fake_api.FakeSandbox.view
+    async with connected() as client:
+        name = await _new(client)
+        monkeypatch.setattr(fake_api.FakeSandbox, "view", lambda self: view(self) | {field: value})
+        ran = await commands.run(client, IMAGE, ["echo", "42"])
+        assert ran.stdout == b"42\n" and ran.document["cost_usd"] is None
+        made = (await commands.create(client, IMAGE)).document
+        assert made["ok"] and (made["at_most_usd"] is None) is (field != "ended_at")
+        if field != "created_at":  # which the list's pages go by
+            assert (await commands.list_(client)).document["running"] == 3
+        (item,) = (await commands.delete(client, [name])).document["items"]
+        assert item["ok"] and item["cost_usd"] is None
+
+
+@pytest.mark.parametrize("fault", ["none", "of the other TEE", "status", "connection lost"])
 async def test_nothing_starts_without_a_price(site, fault) -> None:
     if fault == "none":
         site.hourly = {"tdx": None, "sev-snp": None}
@@ -1394,6 +1455,7 @@ async def test_several_are_deleted_at_once_each_with_its_own_outcome(api, chutes
         "deleted": True,
         "verified": True,
         "operations_checked": 0,
+        "hourly_usd": None,
         "cost_usd": None,
     }
     assert (items[1]["deleted"], items[1]["error"]["code"]) == (True, "transcript_incomplete")
@@ -1509,6 +1571,16 @@ async def test_the_list_over_two_pages(site, monkeypatch) -> None:
         await commands.delete(client, [here[0]])
         Record(here[1]).path.write_text("damaged")
         document = (await commands.list_(client)).document
+        made = {item["id"]: (item["state"], item["made_here"]) for item in document["items"]}
+        # One whose VM is not gone yet still costs money. Its record is.
+        assert made == {
+            view["id"]: ("running", False),
+            here[1]: ("running", False),
+            here[0]: ("closing", None),
+        }
+        assert document["running"] == 3
+        site.sandboxes[here[0]].removed_at = 0
+        document = (await commands.list_(client)).document
         assert [item["id"] for item in document["items"]] == [view["id"], here[1]]
         assert (document["running"], document["hourly_usd"]) == (2, 0.445)
         assert document["hosted_run_sandboxes"] == 0
@@ -1530,6 +1602,7 @@ async def test_the_list_over_two_pages(site, monkeypatch) -> None:
         }
         every = (await commands.list_(client, ended=True)).document
         assert [item["state"] for item in every["items"]] == ["running", "running", "closed"]
+        assert every["items"][2]["made_here"] is None
         assert (every["running"], every["hourly_usd"]) == (2, 0.445)
         site.hourly = {"tdx": None}
         document = (await commands.list_(client)).document  # it never needs a price

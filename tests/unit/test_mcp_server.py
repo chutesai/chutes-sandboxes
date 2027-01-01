@@ -215,6 +215,7 @@ def test_the_tools_are_the_fixed_ones() -> None:
 
 def test_a_run_and_the_steps(agent, served, tmp_path) -> None:
     (tmp_path / "in").write_text("hi")
+    served.faults.removal_seconds = 0
     ran = agent.tool(
         "sandbox_run",
         image=IMAGE,

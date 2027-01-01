@@ -328,7 +328,7 @@ def _show_run(args: argparse.Namespace, answer: Answer) -> None:
     _show_output(args, answer)
     for path in answer.document["missing"]:
         say(f"there is no {path} in the sandbox")
-    say(f"Deleted and checked{cost_text(answer.document['cost_usd'])}")
+    say(f"Deleted and checked{cost_text(answer.document)}")
 
 
 def _show_output(args: argparse.Namespace, answer: Answer) -> None:
@@ -408,14 +408,16 @@ def _show_ps(args: argparse.Namespace, answer: Answer) -> None:
 
 def _row(item: Mapping[str, Any]) -> list[str]:
     left = None
-    if item["ends_at"] and item["state"] not in ENDED_STATES:
-        left = span((datetime.fromisoformat(item["ends_at"]) - datetime.now(UTC)).total_seconds())
+    ends = commands.moment(item["ends_at"])
+    if ends is not None and item["state"] not in ("closing", *ENDED_STATES):
+        left = span((ends - datetime.now(UTC)).total_seconds())
     price, cost = (
         None if usd is None else f"${usd:.4f}" for usd in (item["hourly_usd"], item["cost_usd"])
     )
     image = (item["image"] or "").split("@")[0]
-    cells = (item["id"], image, item["state"], item["tee"], left, price, cost)
-    return [*(cell or "-" for cell in cells), "here" if item["made_here"] else "elsewhere"]
+    made = {True: "here", False: "elsewhere"}.get(item["made_here"])
+    cells = (item["id"], image, item["state"], item["tee"], left, price, cost, made)
+    return [cell or "-" for cell in cells]
 
 
 async def _rm(client: SandboxClient, args: argparse.Namespace) -> Answer:
@@ -517,7 +519,7 @@ def _failed(word: str, error: CommandError, *, as_json: bool) -> None:
         return
     line = f"{PROG} {word}: {error.message}"
     if error.checked is not None:
-        say(f"Deleted and checked{cost_text(error.checked.document['cost_usd'])}")
+        say(f"Deleted and checked{cost_text(error.checked.document)}")
         _show_aside(error.checked)
         say(line)
         return
