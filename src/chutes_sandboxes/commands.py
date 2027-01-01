@@ -501,11 +501,10 @@ async def run(
 ) -> Answer:
     """Make a sandbox, run one command and delete the sandbox, whatever happens. The answer is
     given, and a download written, only once the final check has passed."""
-    argv, env, uploads, downloads = list(command), dict(env or {}), list(upload), list(download)
+    argv, env, uploads = list(command), dict(env or {}), list(upload)
     for local, _ in uploads:
         _uploadable(local)
-    for remote, local in downloads:
-        _writable(local, remote, overwrite=overwrite)
+    downloads = _places(download, overwrite=overwrite)
     _guard(client, argv, env)
     box = KeptSandbox.new(
         client,
@@ -518,7 +517,7 @@ async def run(
         made=made,
     )
     prices = await _prices(client, box.config.tee)
-    fetched: list[tuple[str, Path, Download]] = []
+    fetched: list[tuple[Path, Download]] = []
     missing: list[str] = []
     try:
         await _start(box, prices)
@@ -530,9 +529,9 @@ async def run(
         answer = await _result(box, "run", result.exit_code)
         if hint := box.network_hint(result, NETWORK_FORM):
             say(hint)
-        for remote, local in downloads:
+        for remote, target in downloads:
             try:
-                fetched.append((remote, local, await box.kept(box.download(remote))))
+                fetched.append((target, await box.kept(box.download(remote))))
             except errors.ChutesRequestError as exc:
                 if exc.error_code != "file_not_found":
                     raise
@@ -558,8 +557,9 @@ async def run(
         missing=missing,
     )
     try:
-        for remote, local, got in fetched:
-            downloaded.append(str((await _write(got, remote, local))[0]))
+        for target, got in fetched:
+            await _write(got, target, overwrite=overwrite)
+            downloaded.append(str(target))
         if missing and answer.document["exit_code"] == 0:
             raise CommandError("file_not_found", f"there is no {missing[0]} in the sandbox")
     except Exception as exc:  # noqa: BLE001 - whatever it is, the command has its result
@@ -694,29 +694,54 @@ def landing(local: Path, remote: str) -> Path:
     return local / name if name and local.is_dir() else local
 
 
-def _writable(local: Path, remote: str, *, overwrite: bool) -> None:
-    """Refuse before anything is sent what could not be written after it."""
+def _exists(target: Path) -> CommandError:
+    return CommandError(
+        "destination_exists", f"{target} exists on this computer. Set overwrite to replace it"
+    )
+
+
+def _writable(local: Path, remote: str, *, overwrite: bool) -> Path:
+    """The place of a download. What could not be written there is refused before anything is
+    sent."""
     target = landing(local, remote)
     if not overwrite and os.path.lexists(target):
-        raise CommandError(
-            "destination_exists", f"{target} exists on this computer. Set overwrite to replace it"
-        )
+        raise _exists(target)
     there = next(path for path in (target, *target.parents) if path.exists())
     if there != target and not there.is_dir():
         raise CommandError("invalid_request", f"{there} on this computer is not a directory")
     if not os.access(there, os.W_OK):
         raise CommandError("invalid_request", f"{there} on this computer can't be written")
+    return target
 
 
-async def _write(got: Download, remote: str, local: Path) -> tuple[Path, int, int]:
-    """Write a download as ``cp -r`` does: where, how many bytes, and how many links it left
-    out."""
-    target = landing(local, remote)
+def _places(downloads: Iterable[tuple[str, Path]], *, overwrite: bool) -> list[tuple[str, Path]]:
+    """Each download with its place. No two may have the same one."""
+    places = [
+        (remote, _writable(local, remote, overwrite=overwrite)) for remote, local in downloads
+    ]
+    seen: set[str] = set()
+    for _, target in places:
+        real = os.path.realpath(target)
+        if real in seen:
+            raise CommandError("invalid_request", f"two downloads go to {target}")
+        seen.add(real)
+    return places
+
+
+async def _write(got: Download, target: Path, *, overwrite: bool) -> tuple[int, int]:
+    """Write a download as ``cp -r`` does: how many bytes, and how many links it left out."""
 
     def write() -> tuple[int, int]:
         target.parent.mkdir(parents=True, exist_ok=True)
+        try:  # what has appeared at the place since it was looked at stays too
+            if not got.is_directory:
+                with target.open("wb" if overwrite else "xb") as file:
+                    file.write(got.data)
+            elif not overwrite:
+                target.mkdir()
+        except FileExistsError:
+            raise _exists(target) from None
         if not got.is_directory:
-            target.write_bytes(got.data)
             if got.executable:
                 target.chmod(target.stat().st_mode | 0o111)
             return len(got.data), 0
@@ -725,7 +750,7 @@ async def _write(got: Download, remote: str, local: Path) -> tuple[Path, int, in
             links = sum(member.issym() or member.islnk() for member in archive)
         return sum((target / name).stat().st_size for name in names), links
 
-    return target, *(await asyncio.to_thread(write))
+    return await asyncio.to_thread(write)
 
 
 async def upload(client: SandboxClient, sandbox_id: str, local: Path, remote: str) -> Answer:
@@ -738,9 +763,10 @@ async def upload(client: SandboxClient, sandbox_id: str, local: Path, remote: st
 async def download(
     client: SandboxClient, sandbox_id: str, remote: str, local: Path, *, overwrite: bool = True
 ) -> Answer:
-    _writable(local, remote, overwrite=overwrite)
+    target = _writable(local, remote, overwrite=overwrite)
     box = await _found(client, sandbox_id)
-    target, size, links = await _write(await box.kept(box.download(remote)), remote, local)
+    got = await box.kept(box.download(remote))
+    size, links = await _write(got, target, overwrite=overwrite)
     return Answer(
         document(
             "cp",

@@ -1234,6 +1234,62 @@ async def test_run_asks_for_an_existing_file_before_the_start(api, chutes_env, t
     assert error.message == f"{tmp_path / 'hosts'} on this computer is not a directory"
 
 
+@pytest.mark.parametrize("remote", ["/r/file", "/r"])
+async def test_what_appears_while_it_runs_is_not_replaced(
+    api, chutes_env, tmp_path, remote
+) -> None:
+    from tests.fakes.executor import ExecOutcome
+
+    target = tmp_path / "out"
+
+    async def meanwhile(sandbox, argv, cwd, env, timeout):
+        (sandbox.root / "r").mkdir()
+        (sandbox.root / "r/file").write_text("theirs")
+        if remote == "/r":
+            target.mkdir()
+        else:
+            target.write_text("mine")
+        return ExecOutcome(0, None, False, b"result\n", b"", 1)
+
+    chutes_env.exec_hook = meanwhile
+    work = commands.run(api, IMAGE, ["make"], download=[(remote, target)], overwrite=False)
+    error = await _refused(work)
+    assert (error.code, error.exit_code) == ("destination_exists", 6)
+    assert error.message == f"{target} exists on this computer. Set overwrite to replace it"
+    assert error.document("run")["error"]["details"]["result"]["stdout"] == "result\n"
+    assert list(target.iterdir()) == [] if remote == "/r" else target.read_text() == "mine"
+
+
+async def test_cp_out_does_not_replace_what_appears_meanwhile(
+    api, chutes_env, tmp_path, monkeypatch
+) -> None:
+    name, target = await _new(api), tmp_path / "hosts"
+    read = kept.KeptSandbox.download
+
+    async def slow(self, remote):
+        target.write_text("mine")
+        return await read(self, remote)
+
+    monkeypatch.setattr(kept.KeptSandbox, "download", slow)
+    work = commands.download(api, name, "/etc/hosts", tmp_path, overwrite=False)
+    assert (await _refused(work)).code == "destination_exists" and target.read_text() == "mine"
+    answer = await commands.download(api, name, "/etc/hosts", tmp_path)
+    assert answer.document["ok"] and target.read_text() != "mine"
+
+
+async def test_two_downloads_to_one_place_are_refused(api, chutes_env, tmp_path) -> None:
+    (tmp_path / "link").symlink_to(tmp_path)
+    for first, second in (
+        (tmp_path / "x", tmp_path / "x"),
+        (tmp_path, tmp_path),
+        (tmp_path / "hosts", tmp_path / "link"),
+    ):
+        download = [("/a/hosts", first), ("/b/hosts", second)]
+        error = await _refused(commands.run(api, IMAGE, ["true"], download=download))
+        assert error.exit_code == 2 and error.message.startswith("two downloads go to ")
+    assert chutes_env.requests == []
+
+
 @pytest.mark.skipif(os.geteuid() == 0, reason="root writes everywhere")
 async def test_run_asks_for_a_place_to_write_before_the_start(api, chutes_env, tmp_path) -> None:
     (tmp_path / "closed").mkdir(mode=0o500)

@@ -207,7 +207,8 @@ def _parser() -> argparse.ArgumentParser:
         default=[],
         type=_upload,
         metavar="LOCAL[:PATH]",
-        help="copy a file or directory in first (repeat)",
+        help="copy a file or directory in first, by default under its own name in the working "
+        "directory (repeat)",
     )
     one.add_argument(
         "--download",
@@ -215,7 +216,8 @@ def _parser() -> argparse.ArgumentParser:
         default=[],
         type=_download,
         metavar="PATH[:LOCAL]",
-        help="copy a file or directory out after the command (repeat)",
+        help="copy a file or directory out after the command, by default under its own name in "
+        "the current directory. Replaces a local file (repeat)",
     )
     one.add_argument(
         "--timeout",
