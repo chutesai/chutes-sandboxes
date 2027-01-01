@@ -28,6 +28,7 @@ from chutes_sandboxes import __version__, commands
 from chutes_sandboxes.client import TEE_CHOICES, SandboxClient
 from chutes_sandboxes.commands import Answer, CommandError, cost_text, span
 from chutes_sandboxes.credentials import COMMAND, bearer_name
+from chutes_sandboxes.hints import EXTRAS_INSTALL
 from chutes_sandboxes.kept import ENDED_STATES, LONGEST_SECONDS, SANDBOX_ID
 from chutes_sandboxes.lifecycle import DEFAULT_LIFETIME
 
@@ -53,10 +54,6 @@ _MODULE_HELP = {
 }
 # The commands that exit with the code of the command inside, and what they exit with without one.
 INSIDE, NO_RESULT = ("run", "exec", "wait"), 125
-VERIFY_INSTALL = (
-    f"uv tool install --python 3.12 '{PROG}[e2ee,verify] @ "
-    "git+https://github.com/chutesai/chutes-sandboxes'"
-)
 SKILL_FOLDERS = (".claude/skills", ".agents/skills")
 _TIME = re.compile(r"([0-9]{1,6})([smh]?)")
 _UNITS = {"": 1, "s": 1, "m": 60, "h": 3600}
@@ -548,7 +545,7 @@ def _module(word: str, rest: list[str]) -> int:
             raise
         say(
             f"{PROG} {word}: this needs the Python package {exc.name}, which comes with the verify "
-            f"extra. Install it with: {VERIFY_INSTALL}"
+            f"extra. Install it with: {EXTRAS_INSTALL}"
         )
         return 2
 

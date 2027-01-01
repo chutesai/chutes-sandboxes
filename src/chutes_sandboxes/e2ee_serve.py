@@ -40,6 +40,7 @@ from pathlib import Path
 from chutes_sandboxes import e2ee_gateway as gw
 from chutes_sandboxes import models, models_e2ee
 from chutes_sandboxes.e2ee import nras
+from chutes_sandboxes.hints import EXTRAS_INSTALL
 
 PROG = "python -m chutes_sandboxes.e2ee"
 
@@ -226,8 +227,7 @@ def main(argv: list[str] | None = None) -> int:
             dependencies = models_e2ee.deps()
         except MissingExtra as exc:
             raise gw.GatewayConfigError(
-                f"the gateway needs the e2ee extra ({models_e2ee.E2EE_EXTRA}, with the "
-                f"chutes-attest wheel your site serves): {exc}"
+                f"{exc}. Install the command with the e2ee extra: {EXTRAS_INSTALL}"
             ) from None
         options = gw.GatewayOptions(
             model=args.model,

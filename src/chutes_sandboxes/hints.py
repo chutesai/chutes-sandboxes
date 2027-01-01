@@ -34,6 +34,11 @@ from chutes_sandboxes.reference import InvalidReference, Reference
 from chutes_sandboxes.reference import parse as parse_reference
 
 IMAGES = f"{COMMAND} images"
+# The command with both extras: an install drops the extras it does not name.
+EXTRAS_INSTALL = (
+    f"uv tool install --python 3.12 '{COMMAND}[e2ee,verify] @ "
+    "git+https://github.com/chutesai/chutes-sandboxes'"
+)
 # How the reference of an imported or uploaded image begins.
 OWN_PREFIX = "sandbox/"
 # The registries ``images import`` reads (the API's rule).

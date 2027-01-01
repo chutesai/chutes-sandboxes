@@ -1148,8 +1148,9 @@ def test_the_e2ee_extra_missing_is_a_configuration_error(env, capsys, monkeypatc
     code, lines, err = _run(capsys, env.argv())
     assert (code, lines) == (2, [])
     assert err == (
-        f"{models.PROG}: --e2ee needs the e2ee extra (chutes-sandboxes[e2ee], with the "
-        "chutes-attest wheel your site serves): chutes-attest is not installed (fake)\n"
+        f"{models.PROG}: chutes-attest is not installed (fake). Install the command with the e2ee "
+        "extra: uv tool install --python 3.12 'chutes-sandboxes[e2ee,verify] @ "
+        "git+https://github.com/chutesai/chutes-sandboxes'\n"
     )
     assert env.requests() == []
 

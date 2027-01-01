@@ -76,6 +76,7 @@ from chutes_sandboxes.credentials import (
 )
 from chutes_sandboxes.e2ee import E2EEError
 from chutes_sandboxes.e2ee.listing import TEE_SUFFIX, attestation_required, model_entry
+from chutes_sandboxes.hints import EXTRAS_INSTALL
 from chutes_sandboxes.models_e2ee import Line
 
 PROG = "python -m chutes_sandboxes.models"
@@ -602,8 +603,7 @@ def main(argv: list[str] | None = None) -> int:
                 dependencies = models_e2ee.deps()
             except MissingExtra as exc:
                 raise models_e2ee.E2EECheckError(
-                    f"--e2ee needs the e2ee extra ({models_e2ee.E2EE_EXTRA}, with the "
-                    f"chutes-attest wheel your site serves): {exc}"
+                    f"{exc}. Install the command with the e2ee extra: {EXTRAS_INSTALL}"
                 ) from None
             if args.save:
                 models_e2ee.prepare_save_dir(args.save)

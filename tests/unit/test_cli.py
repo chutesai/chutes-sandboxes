@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from chutes_sandboxes import __version__, archives, cli, client, commands, credentials, kept
+from chutes_sandboxes import __version__, archives, cli, client, commands, credentials, hints, kept
 from chutes_sandboxes.kept import Record
 from tests.conftest import REPO_ROOT
 from tests.fakes.serve import LoopbackFake
@@ -635,9 +635,9 @@ def test_a_module_command_without_its_extra_says_how_to_install_it(capsys, monke
     out, err = capsys.readouterr()
     assert out == "" and err == (
         "chutes-sandboxes verify: this needs the Python package yaml, which comes with the verify "
-        f"extra. Install it with: {cli.VERIFY_INSTALL}\n"
+        f"extra. Install it with: {hints.EXTRAS_INSTALL}\n"
     )
-    assert cli.VERIFY_INSTALL in cli.guide()
+    assert hints.EXTRAS_INSTALL in cli.guide()
 
 
 def test_python_m_is_the_same_command() -> None:
