@@ -280,6 +280,17 @@ def test_the_requests_are_the_designs_urls_headers_and_keys_on_the_chute_route(e
     _assert_nras_requests(env)
 
 
+def test_evidence_waits_longer_than_the_other_checks(env, capsys) -> None:
+    _run(capsys, env.argv())
+    waits = {
+        request.url.path.rsplit("/", 1)[-1]: request.extensions["timeout"]["read"]
+        for request in env.requests()
+    }
+    assert waits["evidence"] == models_e2ee.EVIDENCE_TIMEOUT_FLOOR
+    assert waits["invoke"] == models_e2ee.CHAT_TIMEOUT_FLOOR
+    assert waits["models"] == 30
+
+
 def test_the_requests_are_the_designs_urls_headers_and_keys(env, capsys) -> None:
     code, _lines, _ = _run(capsys, env.argv(route="instance"))
     assert code == 0

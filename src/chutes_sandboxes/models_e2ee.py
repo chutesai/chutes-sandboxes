@@ -477,6 +477,7 @@ class Http:
             params=params,
             headers={**sent, **(self.key.headers() if auth else {})},
             content=content,
+            timeout=httpx.Timeout(timeout, connect=self.client.timeout.connect),
         )
         at = dt.datetime.now(dt.UTC)
         started = time.monotonic()

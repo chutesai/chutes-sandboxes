@@ -727,11 +727,9 @@ class Gateway:
         timeout: float,
         headers: Mapping[str, str] | None = None,
         content: bytes | None = None,
-        own_timeout: bool = False,
     ) -> Exchange:
-        """One wire exchange, bounded by ``timeout`` as a whole. ``own_timeout`` (an invoke): the
-        request's read, write and pool waits are ``timeout`` too, and its connect the attestation
-        timeout, in place of the client's (the attestation calls keep the client's)."""
+        """One wire exchange, bounded by ``timeout`` as a whole. Its read, write and pool waits are
+        ``timeout`` too, and its connect at most the attestation timeout."""
         sent = {"Accept": "application/json", **(headers or {})}
         if auth:
             sent.update(self.key.headers())
@@ -748,11 +746,7 @@ class Gateway:
             url,
             headers=sent,
             content=content,
-            timeout=(
-                httpx.Timeout(timeout, connect=min(self.options.timeout, timeout))
-                if own_timeout
-                else httpx.USE_CLIENT_DEFAULT
-            ),
+            timeout=httpx.Timeout(timeout, connect=min(self.options.timeout, timeout)),
             extensions={"trace": trace},
         )
         started = time.monotonic()
@@ -1590,7 +1584,6 @@ class Gateway:
                 "X-E2E-Path": E2E_PATH,
             },
             content=request.blob,
-            own_timeout=True,
         )
         plain = _chat_e2ee(None, None, None)
         if exchange.status is None:

@@ -655,10 +655,9 @@ def _chats(gateway: gw.Gateway) -> list[dict[str, dict[str, Any]]]:
 
 
 async def test_a_45_s_generation_completes_in_one_attempt(env) -> None:
-    """Client 0.5.2: an invoke waits up to its call's own bound (``CHAT_TIMEOUT`` within the call's
-    deadline), not the 30 s attestation timeout, which bounds only its connect; the attestation
-    calls keep the client's 30 s. Client 0.5.1 cut such a call at 30 s and sent it again up to
-    ``MAX_WIRE_ATTEMPTS`` times."""
+    """An invoke waits up to its call's own bound (``CHAT_TIMEOUT`` within the call's deadline),
+    not the 30 s attestation timeout, which bounds only its connect. So do the attestation calls:
+    the evidence of a chute with many instances can take longer than 30 s."""
     gateway = env.gateway()
     await gateway.prepare()
     env.effects = [_generating(env, 45.0)]
@@ -670,8 +669,16 @@ async def test_a_45_s_generation_completes_in_one_attempt(env) -> None:
     assert bound["connect"] == gw.DEFAULT_TIMEOUT
     (chat,) = _chats(gateway)
     assert chat["accept"]["wire_attempt"] == 1 and chat["outcome"]["status"] == "completed"
-    nras_call = next(r for r in env.fake.requests if r.url.host == "nras.attestation.nvidia.com")
-    assert nras_call.extensions["timeout"]["read"] == gw.DEFAULT_TIMEOUT
+    for part, seconds in (
+        ("/evidence?nonce=", gw.EVIDENCE_TIMEOUT),
+        ("nras.attestation.nvidia.com", gw.GPU_TIMEOUT),
+        ("/e2e/instances/", gw.DEFAULT_TIMEOUT),
+    ):
+        sent = next(r for r in env.fake.requests if part in str(r.url))
+        assert (sent.extensions["timeout"]["read"], sent.extensions["timeout"]["connect"]) == (
+            seconds,
+            gw.DEFAULT_TIMEOUT,
+        )
     assert env.sleeps == []
     check_record(gateway)
 
