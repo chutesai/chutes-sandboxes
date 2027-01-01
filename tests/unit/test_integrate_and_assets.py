@@ -103,7 +103,7 @@ def test_integrate_names_required_items() -> None:
         "so `-n` above the warm count is fine",
         "--max-retries",
         "at least 1,800 s",
-        "python -m pip install",
+        "uv pip install",
         UPLOADS_TEXT,
         # The model check, its key variables and the skip.
         "`python -m chutes_sandboxes.models check <model>`",
@@ -338,22 +338,21 @@ def test_the_install_snippets_keep_the_password_out_of_argv() -> None:
     blocks = re.findall(r"```sh\n(.*?)```", _sections()[2], flags=re.DOTALL)
     source, install, extra_source, extra = blocks
     assert source.splitlines() == [
-        f"python -m pip install git+{SOURCE}",
+        "uv venv --python 3.12 && . .venv/bin/activate",
+        f"uv pip install git+{SOURCE}",
         "chutes-sandboxes login",
     ]
     assert extra_source == f"uv pip install 'chutes-sandboxes[verify] @ git+{SOURCE}'\n"
     check, pip = install.splitlines()
     assert "sha256sum -c" in check and check.endswith(" &&")
-    assert pip.strip().startswith("python -m pip install ")
+    assert pip.strip().startswith("uv pip install ")
     assert not [block for block in blocks if "CHUTES_SANDBOX_TOKEN" in block or "curl" in block]
     # The verify extra installs with the chutes-attest wheel the site serves beside the client, after
     # its own sha256 check.
     check, pip, attest = extra.splitlines()
     assert "sha256sum -c" in check and check.endswith(" &&")
     assert "chutes_attest-0.8.5-py3-none-any.whl" in check
-    assert pip.strip() == (
-        "python -m pip install './chutes_sandboxes-0.9.0-py3-none-any.whl[verify]' \\"
-    )
+    assert pip.strip() == "uv pip install './chutes_sandboxes-0.9.0-py3-none-any.whl[verify]' \\"
     assert attest.strip() == "./chutes_attest-0.8.5-py3-none-any.whl"
     assert "CHUTES_SANDBOX_TOKEN" not in extra
 
@@ -1470,10 +1469,9 @@ def test_the_readme_covers_install_variables_and_each_quickstart() -> None:
     ]
     for needle in (
         f"uv tool install git+{SOURCE} chutes-sandboxes login",
-        f"python -m pip install git+{SOURCE}",
+        f"uv venv --python 3.12 && . .venv/bin/activate uv pip install git+{SOURCE}",
         "It runs on Python 3.12, 3.13 and 3.14. The `verify` and `e2ee` extras need Python 3.12",
-        "A start needs at least $5 available, plus one hour of what your account runs and of the new "
-        "sandbox.",
+        "A start needs at least $5 available, plus one hour of what your account already runs.",
         "An import needs at least $5 available too.",
         "CHUTES_SANDBOX_URL",
         "CHUTES_SANDBOX_TOKEN",
@@ -1637,7 +1635,7 @@ def test_the_readme_installs_the_versions_the_adapters_are_built_for() -> None:
 def test_verifiers_is_installed_with_the_renderers_it_loads_with() -> None:
     """verifiers 0.4.0 to 0.5.2 take any later renderers and fail to import with 0.5."""
     for path, version in ((README, "0.5.2"), (INTEGRATE, "0.4.0")):
-        lines = re.findall(r"^python -m pip install (verifiers==.*)$", path.read_text(), re.M)
+        lines = re.findall(r"^uv pip install (verifiers==.*)$", path.read_text(), re.M)
         assert lines == [f"verifiers=={version} 'renderers<0.5'"], path.name
 
 

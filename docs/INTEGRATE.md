@@ -268,7 +268,8 @@ rest of this guide is for a harness.
 ## 2. Install
 
 ```sh
-python -m pip install git+https://github.com/chutesai/chutes-sandboxes
+uv venv --python 3.12 && . .venv/bin/activate
+uv pip install git+https://github.com/chutesai/chutes-sandboxes
 chutes-sandboxes login
 ```
 
@@ -293,7 +294,7 @@ shows, and install it only if the check passes:
 
 ```sh
 echo "<sha256 shown on the site>  chutes_sandboxes-0.9.0-py3-none-any.whl" | sha256sum -c &&
-  python -m pip install ./chutes_sandboxes-0.9.0-py3-none-any.whl
+  uv pip install ./chutes_sandboxes-0.9.0-py3-none-any.whl
 ```
 
 **The verify extra.** Checking an evidence export's TEE evidence offline (section 9, "Verifying an
@@ -322,7 +323,7 @@ From your site, download it the same way, compare its sha256, then install both 
 
 ```sh
 echo "<sha256 shown on the site>  chutes_attest-0.8.5-py3-none-any.whl" | sha256sum -c &&
-  python -m pip install './chutes_sandboxes-0.9.0-py3-none-any.whl[verify]' \
+  uv pip install './chutes_sandboxes-0.9.0-py3-none-any.whl[verify]' \
     ./chutes_attest-0.8.5-py3-none-any.whl
 ```
 
@@ -423,7 +424,7 @@ The [README](../README.md) has a whole run with it, and a sandbox without an age
 ### verifiers 0.4.0
 
 ```sh
-python -m pip install verifiers==0.4.0 'renderers<0.5'
+uv pip install verifiers==0.4.0 'renderers<0.5'
 ```
 
 `ChutesRuntime` (in `chutes_sandboxes.runtime`) runs in code of yours:

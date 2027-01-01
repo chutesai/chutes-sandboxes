@@ -1956,5 +1956,5 @@ def test_the_adapter_without_verifiers_names_the_install() -> None:
         [sys.executable, "-c", textwrap.dedent(code)], capture_output=True, text=True, timeout=60
     )
     assert done.stdout.startswith("verifiers chutes_sandboxes.runtime is"), done
-    assert "python -m pip install verifiers==0.4.0 'renderers<0.5'. " in done.stdout
+    assert "uv pip install verifiers==0.4.0 'renderers<0.5'. " in done.stdout
     assert "chutes_sandboxes.Sandbox" in done.stdout

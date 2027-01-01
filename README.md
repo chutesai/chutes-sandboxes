@@ -16,17 +16,18 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and git. 
 of its own. If the shell does not find `chutes-sandboxes` afterwards, run `uv tool update-shell` and
 open a new one.
 
-`login` prints a link and a code. Approve the code in a browser that is signed in to vms.chutes.ai.
-The key it saves works for sandboxes only and lasts 30 days.
+`login` prints a link and a code. Approve the code in a browser that is signed in to vms.chutes.ai
+with your Chutes account. The key it saves works for sandboxes only and lasts 30 days.
 
 A sandbox is charged to your Chutes balance by the second. A start needs at least $5 available, plus
-one hour of what your account runs and of the new sandbox. With less it is refused, and the message
-has the link to add credits.
+one hour of what your account already runs. With less it is refused, and the message has the link to
+add credits.
 
-For Python, Harbor or verifiers, install the package into their virtual environment too:
+For Python, Harbor or verifiers, install the package into a virtual environment too:
 
 ```sh
-python -m pip install git+https://github.com/chutesai/chutes-sandboxes
+uv venv --python 3.12 && . .venv/bin/activate
+uv pip install git+https://github.com/chutesai/chutes-sandboxes
 ```
 
 It runs on Python 3.12, 3.13 and 3.14. The `verify` and `e2ee` extras need Python 3.12 and uv,
@@ -57,6 +58,8 @@ there is no result to use: the command did not run, the check failed or a `--dow
 --help` lists the options.
 
 ## Several commands
+
+With a program in `./src/main.py` that writes its results to `out/`:
 
 ```sh
 ID=$(chutes-sandboxes create python:3.12-slim --ttl 1h)
@@ -176,7 +179,7 @@ task in a sandbox. This runs one task of Terminal-Bench 2.0 with its reference s
 scores 1.0:
 
 ```sh
-python -m pip install harbor==0.32.0
+uv pip install harbor==0.32.0
 ```
 
 ```sh
@@ -215,7 +218,7 @@ The package installs neither framework. Install the one you use into the same en
 ### verifiers
 
 ```sh
-python -m pip install verifiers==0.5.2 'renderers<0.5'
+uv pip install verifiers==0.5.2 'renderers<0.5'
 ```
 
 verifiers installs renderers and does not load with renderers 0.5.
@@ -234,7 +237,7 @@ host_routes = ["*.tunnel.pinfra.io"]      # verifiers' default tunnel to your co
 This runs two tasks of `reverse-text`, one of verifiers' examples:
 
 ```sh
-python -m pip install \
+uv pip install \
   'reverse-text @ git+https://github.com/PrimeIntellect-ai/verifiers@v0.5.2#subdirectory=environments/reverse_text'
 vf-run reverse-text -n 2 -c 16 -m <model> @ chutes.toml
 ```
@@ -287,7 +290,7 @@ Section 3 of the [integration guide](docs/INTEGRATE.md) has the options, the pha
 ### Harbor
 
 ```sh
-python -m pip install harbor==0.32.0
+uv pip install harbor==0.32.0
 ```
 
 `-e chutes_sandboxes.harbor:ChutesEnvironment` runs each trial in a sandbox. `--ek

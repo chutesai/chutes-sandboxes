@@ -40,7 +40,7 @@ try:
 except ImportError as exc:
     raise type(exc)(
         "chutes_sandboxes.runtime is the adapter for verifiers 0.4.0: "
-        "python -m pip install verifiers==0.4.0 'renderers<0.5'. For verifiers 0.5 use "
+        "uv pip install verifiers==0.4.0 'renderers<0.5'. For verifiers 0.5 use "
         "chutes_sandboxes.verifiers. For a sandbox without verifiers, use chutes_sandboxes.Sandbox",
         name=exc.name,
         path=exc.path,
