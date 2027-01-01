@@ -681,6 +681,20 @@ async def test_a_secret_in_the_command_is_refused_by_its_name(
     assert chutes_env.requests == []
 
 
+async def test_a_secret_of_several_lines_is_refused_as_a_shell_splits_it(
+    api, chutes_env, monkeypatch
+) -> None:
+    pem = "-----BEGIN PRIVATE KEY-----\nMIIEvQ\n hkiG9w\n-----END PRIVATE KEY-----\n"
+    monkeypatch.setenv("DEPLOY_KEY", pem)
+    for argv in (["echo", *pem.split()], ["sh", "-c", f"echo '{pem}'"], ["sh", "-c", pem]):
+        error = await _refused(commands.run(api, IMAGE, argv))
+        assert error.code == "secret_env_refused" and "value of DEPLOY_KEY" in error.message
+        assert "MIIEvQ" not in error.message
+    monkeypatch.setenv("CHUTES_SANDBOX_ENV_ALLOW", "DEPLOY_KEY")
+    assert chutes_env.requests == []
+    assert (await commands.run(api, IMAGE, ["echo", *pem.split()])).document["ok"]
+
+
 async def test_a_saved_key_is_refused_beside_a_token_too(site, monkeypatch) -> None:
     site.site_keys.add("vsbx1.token")
     monkeypatch.setenv("CHUTES_SANDBOX_TOKEN", "vsbx1.token")
@@ -896,6 +910,17 @@ async def test_a_command_that_ends_after_rm_leaves_no_file(api, chutes_env) -> N
 
     await box.kept(late())
     assert _record(name) == [] and list(credentials.folder().iterdir()) == []
+
+
+async def test_a_record_of_another_user_is_not_believed(api, chutes_env, monkeypatch) -> None:
+    """No command runs without a check because of a file that somebody else has put there."""
+    name = await _new(api)
+    chutes_env.requests.clear()
+    with monkeypatch.context() as other:
+        other.setattr(os, "getuid", lambda: Record(name).path.stat().st_uid + 1)
+        error = await _refused(commands.exec_(api, name, ["true"]))
+    assert error.code == "record_unreadable" and chutes_env.requests == []
+    assert (await commands.exec_(api, name, ["true"])).document["ok"]
 
 
 async def test_a_result_whose_line_cannot_be_written_is_not_given(
@@ -1115,7 +1140,8 @@ async def test_an_empty_directory_is_made(api, tmp_path) -> None:
     await commands.upload(api, name, tmp_path / "empty", "/work/empty")
     assert (await commands.exec_(api, name, ["test", "-d", "/work/empty"])).document["ok"]
     error = await _refused(commands.upload(api, name, tmp_path / "empty", "/etc/hosts/x"))
-    assert error.exit_code == 2 and "/etc/hosts/x can't be made in the sandbox" in error.message
+    # What the image's mkdir prints is not in the message: an agent reads that first.
+    assert (error.exit_code, error.message) == (2, "/etc/hosts/x can't be made in the sandbox")
     assert (await commands.exec_(api, name, ["true"])).document["ok"]
 
 
@@ -1165,6 +1191,23 @@ async def test_an_upload_never_takes_the_key_along(api, chutes_env, tmp_path, wh
         assert error.message == (
             f"{path} holds this computer's key for sandboxes. Name the files you need"
         )
+    assert chutes_env.requests == []
+
+
+@pytest.mark.parametrize("path", ["/proc/self/environ", "/proc", "/sys/kernel", "/dev", "link"])
+async def test_an_upload_takes_nothing_of_the_running_programs(
+    api, chutes_env, tmp_path, path
+) -> None:
+    """A program's environment can hold the key."""
+    (tmp_path / "link").symlink_to("/proc/self/environ")
+    local = tmp_path / "link" if path == "link" else Path(path)
+    for work in (
+        commands.upload(api, "sbx-0001-000000", local, "/x"),
+        commands.run(api, IMAGE, ["true"], upload=[(local, "/x")]),
+    ):
+        error = await _refused(work)
+        assert (error.code, error.exit_code) == ("path_refused", 2)
+        assert error.message == f"nothing in /proc, /sys, /dev is copied: {local}"
     assert chutes_env.requests == []
 
 

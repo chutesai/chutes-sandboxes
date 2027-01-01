@@ -130,8 +130,10 @@ class Record:
         # O_NONBLOCK: opening a pipe of this name returns, and the check below refuses it.
         flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
         with open(os.open(self.path, flags), "rb") as file:
-            if not stat.S_ISREG(os.fstat(file.fileno()).st_mode):
-                raise OSError(f"{self.path} is not a file")
+            info = os.fstat(file.fileno())
+            # Commands run without another check in a sandbox that has a record.
+            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
+                raise OSError(f"{self.path} is not a file of this user's")
             return file.read()
 
     def _unreadable(self) -> dict[str, Any]:
@@ -542,7 +544,7 @@ class KeptSandbox(_Lifecycle):
         if made.exit_code != 0 and not (await self._stat(directory))["is_dir"]:
             raise ChutesRequestError(
                 "invalid_request",
-                f"{directory} can't be made in the sandbox: {made.stderr.strip()}",
+                f"{directory} can't be made in the sandbox",
                 sandbox_id=self.sandbox_id,
             )
 

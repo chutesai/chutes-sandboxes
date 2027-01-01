@@ -75,6 +75,8 @@ NONE_LEFT = "No sandbox is left"
 NOTHING_CHECKED = "The sandbox is deleted and nothing was checked"
 NETWORK_FORM = "--allow pypi.org --allow files.pythonhosted.org"
 LOOK = f"Look with: {COMMAND} ps"
+# This computer's running programs and devices. A program's environment there can hold a key.
+NOT_FILES = ("/proc", "/sys", "/dev")
 
 USAGE, UNVERIFIED, PLATFORM = 2, 10, 12
 _CODES = {
@@ -263,6 +265,8 @@ def _uploadable(local: Path) -> None:
                 "path_refused",
                 f"{local} holds this computer's key for sandboxes. Name the files you need",
             )
+    if any(holds(local, Path(folder)) for folder in NOT_FILES):
+        raise CommandError("path_refused", f"nothing in {', '.join(NOT_FILES)} is copied: {local}")
     if not (local.is_file() or local.is_dir()):
         raise CommandError("invalid_request", f"there is no file or directory {local}")
 
@@ -273,8 +277,18 @@ def _guard(client: SandboxClient, argv: Sequence[str], env: Mapping[str, str]) -
     bearer, saved = client.bearer(), saved_key(SITE_API_URL)
     registered = [saved[0]] if saved else []
     refuse_secret_env(env, bearer=bearer, registered=registered)
+
+    def words(text: str) -> str:
+        return " ".join(text.split())
+
+    command = " ".join(argv)
+    # A shell splits a value of several lines at its line ends when it stands unquoted.
+    split = {name: words(value) for name, value in os.environ.items()}
     try:
-        refuse_secret_env({"command": " ".join(argv)}, bearer=bearer, registered=registered)
+        for text, environ in ((command, None), (words(command), split)):
+            refuse_secret_env(
+                {"command": text}, bearer=bearer, registered=registered, environ=environ
+            )
     except SecretEnvRefused as exc:
         keeps = "and the sandbox's signed transcript keeps every command"
         if not exc.holders:
