@@ -875,10 +875,9 @@ async def list_(client: SandboxClient, *, ended: bool = False) -> Answer:
                 "ended_at": view.get("ended_at"),
                 "hourly_usd": price,
                 "cost_usd": _usd(price, view.get("created_at"), until),
-                # A deleted sandbox's record is gone, so where it was made is not known.
-                "made_here": head.get(
-                    "made_here", None if state in ("closing", *ENDED_STATES) else False
-                ),
+                # A sandbox has its record from its check to its delete. Outside of that, where it
+                # was made is not known.
+                "made_here": head.get("made_here", False if state == "running" else None),
             }
         )
     return Answer(

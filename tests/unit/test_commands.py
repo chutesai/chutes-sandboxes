@@ -1609,6 +1609,21 @@ async def test_the_list_over_two_pages(site, monkeypatch) -> None:
         assert document["hourly_usd"] is None and document["items"][0]["cost_usd"] is None
 
 
+async def test_the_list_does_not_call_a_starting_sandbox_another_computers(
+    api, monkeypatch
+) -> None:
+    await api.create_sandbox({"image": IMAGE}, idempotency_key=new_key())
+    views = await api.list_sandboxes()
+    views[0]["state"] = "starting"
+
+    async def listed(self):
+        return views
+
+    monkeypatch.setattr(SandboxClient, "list_sandboxes", listed)
+    (item,) = (await commands.list_(api)).document["items"]
+    assert (item["state"], item["made_here"]) == ("starting", None)
+
+
 async def test_the_sandboxes_of_hosted_runs_are_counted(api, monkeypatch) -> None:
     names = [await _new(api) for _ in range(3)]
     views = await api.list_sandboxes()

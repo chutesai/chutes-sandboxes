@@ -115,6 +115,10 @@ _ALLOW = {
     "description": "Hosts it may reach on ports 80 and 443, such as pypi.org and "
     "files.pythonhosted.org for pip. None by default.",
 }
+_TEE = {
+    "enum": ["tdx", "sev-snp"],
+    "description": "Intel TDX or AMD SEV-SNP. Default: either.",
+}
 _OVERWRITE = {
     "type": "boolean",
     "default": False,
@@ -149,6 +153,7 @@ TOOLS = [
             "image": _IMAGE,
             "command": _COMMAND,
             "allow": _ALLOW,
+            "tee": _TEE,
             "upload": _copies("Files or directories to copy in first."),
             "download": _copies("Files or directories to copy out after."),
             "overwrite": _OVERWRITE,
@@ -164,6 +169,7 @@ TOOLS = [
         {
             "image": _IMAGE,
             "allow": _ALLOW,
+            "tee": _TEE,
             "ttl_minutes": _whole("It ends by itself after this many minutes.", 1440, 60),
         },
     ),
@@ -477,6 +483,7 @@ class Server:
         image: str,
         command: str,
         allow: list[str] | None = None,
+        tee: str | None = None,
         upload: list[dict[str, str]] | None = None,
         download: list[dict[str, str]] | None = None,
         overwrite: bool = False,
@@ -492,6 +499,7 @@ class Server:
             allow=allow or (),
             workdir=workdir,
             timeout=timeout_seconds,
+            tee=tee,
             upload=[(_local_path(local), remote) for local, remote in copies],
             download=[(remote, _local_path(local, remote)) for local, remote in results],
             overwrite=overwrite,
@@ -507,6 +515,7 @@ class Server:
         *,
         image: str,
         allow: list[str] | None = None,
+        tee: str | None = None,
         ttl_minutes: int = 60,
     ) -> Answer:
         work = commands.create(
@@ -514,6 +523,7 @@ class Server:
             image,
             allow=allow or (),
             ttl=ttl_minutes * 60,
+            tee=tee,
             say=call.say,
             made=self._maker(client, call),
         )

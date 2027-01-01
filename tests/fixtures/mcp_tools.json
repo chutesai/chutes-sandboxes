@@ -23,6 +23,13 @@
      },
      "description": "Hosts it may reach on ports 80 and 443, such as pypi.org and files.pythonhosted.org for pip. None by default."
     },
+    "tee": {
+     "enum": [
+      "tdx",
+      "sev-snp"
+     ],
+     "description": "Intel TDX or AMD SEV-SNP. Default: either."
+    },
     "upload": {
      "type": "array",
      "items": {
@@ -115,6 +122,13 @@
       "minLength": 1
      },
      "description": "Hosts it may reach on ports 80 and 443, such as pypi.org and files.pythonhosted.org for pip. None by default."
+    },
+    "tee": {
+     "enum": [
+      "tdx",
+      "sev-snp"
+     ],
+     "description": "Intel TDX or AMD SEV-SNP. Default: either."
     },
     "ttl_minutes": {
      "type": "integer",

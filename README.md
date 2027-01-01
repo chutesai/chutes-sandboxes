@@ -88,6 +88,10 @@ codex mcp add chutes-sandboxes -- chutes-sandboxes mcp
 tools to Claude Code and to Codex over MCP. A sandbox that an agent makes with them is deleted when
 its session ends.
 
+`codex exec` can't ask you before it uses a tool. To allow these tools there, add
+`default_tools_approval_mode = "approve"` under `[mcp_servers.chutes-sandboxes]` in
+`~/.codex/config.toml`.
+
 ## From Python
 
 ```python

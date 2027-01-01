@@ -530,6 +530,19 @@ def test_a_signal_while_a_sandbox_starts(served) -> None:
     assert {sandbox.state for sandbox in served.sandboxes.values()} == {"closed"}
 
 
+def test_a_signal_while_a_machine_is_on_its_way_says_what_it_waits_for(served) -> None:
+    served.faults.create_delay_once = 1.0
+    process = _started(["run", IMAGE, "--", "true"])
+    _until(served, ("POST", "/v1/sandboxes"))
+    process.send_signal(signal.SIGTERM)
+    _, err = process.communicate(timeout=20)
+    assert process.returncode == 143 and err.splitlines()[-2:] == [
+        kept.STOPPING,
+        "chutes-sandboxes run: Stopped. The sandbox is deleted and nothing was checked",
+    ]
+    assert {sandbox.state for sandbox in served.sandboxes.values()} <= {"closed"}
+
+
 def test_a_signal_while_an_image_is_imported(served) -> None:
     served.image_job_polls = 10**6
     process = _started(["run", "alpine:3.22", "--", "true"])

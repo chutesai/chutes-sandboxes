@@ -267,6 +267,14 @@ def test_an_input_that_does_not_fit_is_a_usage_error(agent, served, tool, given)
     assert served.requests == []
 
 
+def test_an_agent_can_choose_the_hardware(agent, served) -> None:
+    agent.tool("sandbox_create", image=IMAGE, tee="sev-snp")
+    agent.tool("sandbox_run", image=IMAGE, command="true", tee="tdx")
+    agent.tool("sandbox_create", image=IMAGE)
+    bodies = [json.loads(call["body"]) for call in served.calls("POST", "/v1/sandboxes")]
+    assert [body.get("tee") for body in bodies] == ["sev-snp", "tdx", None]
+
+
 def test_a_failed_check_is_an_error_and_a_failed_command_is_not(agent, served) -> None:
     assert agent.tool("sandbox_run", image=IMAGE, command="exit 1")["exit_code"] == 1
     name = agent.tool("sandbox_create", image=IMAGE)["id"]
