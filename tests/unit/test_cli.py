@@ -394,10 +394,11 @@ def test_a_secret_is_not_repeated_in_a_wrong_command_line(capsys) -> None:
 def test_a_shell_without_a_network_gets_an_answer(chutes_env, capsys, monkeypatch) -> None:
     """In the sandbox of an agent's shell no socket can be made, and asyncio never wakes up."""
 
-    from chutes_sandboxes import images, verify
+    from chutes_sandboxes import images, mcp_server, verify
 
     for module in (images, verify):
         monkeypatch.setattr(module, "PROG", module.PROG)
+    monkeypatch.setattr(mcp_server, "main", lambda: 0)
 
     def refused(*_):
         raise PermissionError(1, "Operation not permitted")
@@ -409,7 +410,7 @@ def test_a_shell_without_a_network_gets_an_answer(chutes_env, capsys, monkeypatc
         "this shell may not use the network. Run the command outside its sandbox"
     )
     assert cli.main(["run", IMAGE, "--", "true"]) == 125
-    for words in (["login"], ["images", "list"]):
+    for words in (["login"], ["mcp"], ["images", "list"]):
         assert cli.main(words) == 12
     assert capsys.readouterr().err.endswith("Run the command outside its sandbox\n")
     with pytest.raises(SystemExit) as info:

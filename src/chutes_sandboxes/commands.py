@@ -764,16 +764,24 @@ def _writable(local: Path, remote: str, *, overwrite: bool) -> Path:
 
 
 def _places(downloads: Iterable[tuple[str, Path]], *, overwrite: bool) -> list[tuple[str, Path]]:
-    """Each download with its place. No two may have the same one."""
+    """Each download with its place. No two may have the same one, and without ``overwrite`` none may
+    lie inside another: the first to be written can be in the way of the second."""
     places = [
         (remote, _writable(local, remote, overwrite=overwrite)) for remote, local in downloads
     ]
-    seen: set[str] = set()
+    seen: dict[str, Path] = {}
     for _, target in places:
         real = os.path.realpath(target)
         if real in seen:
             raise CommandError("invalid_request", f"two downloads go to {target}")
-        seen.add(real)
+        for other in () if overwrite else seen.values():
+            if holds(target, other):
+                raise CommandError(
+                    "invalid_request",
+                    f"one of the downloads to {other} and {target} lies inside the other. Give each "
+                    "a place of its own, or set overwrite",
+                )
+        seen[real] = target
     return places
 
 

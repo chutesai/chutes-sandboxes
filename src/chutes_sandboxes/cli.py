@@ -582,16 +582,16 @@ def main(argv: list[str] | None = None) -> int:
     if words and words[0] in MODULES:
         return _module(words[0], words[1:])
     args = _parsed(words)
-    if args.word == "mcp":
-        from chutes_sandboxes import mcp_server
-
-        return mcp_server.main()
     as_json = getattr(args, "json", False)
     try:
         if args.word == "skill":
             _skill(install=args.action == "install")
             return 0
         _require_sockets()
+        if args.word == "mcp":
+            from chutes_sandboxes import mcp_server
+
+            return mcp_server.main()
         if args.word in ("login", "logout"):
             _finish(_login() if args.word == "login" else _logout())
             return 0

@@ -984,6 +984,21 @@ async def test_a_record_of_another_user_is_not_believed(api, chutes_env, monkeyp
     assert (await commands.exec_(api, name, ["true"])).document["ok"]
 
 
+async def test_none_is_made_where_files_get_another_owner(api, chutes_env, monkeypatch) -> None:
+    """Some network drives do so, and the next command would refuse the record."""
+    owner = os.getuid()
+    monkeypatch.setattr(os, "getuid", lambda: owner + 1)
+    error = await _refused(commands.create(api, IMAGE))
+    assert (error.code, error.exit_code, error.message) == (
+        "invalid_request",
+        2,
+        "files made in ~/.chutes/sandboxes on this computer get another owner, so nothing can be "
+        "kept there. Set HOME to a folder on another drive",
+    )
+    assert chutes_env.requests == []
+    assert (await commands.run(api, IMAGE, ["echo", "hi"])).stdout == b"hi\n"  # it needs no record
+
+
 async def test_a_result_whose_line_cannot_be_written_is_not_given(
     api, chutes_env, monkeypatch
 ) -> None:
@@ -1392,6 +1407,30 @@ async def test_two_downloads_to_one_place_are_refused(api, chutes_env, tmp_path)
         error = await _refused(commands.run(api, IMAGE, ["true"], download=download))
         assert error.exit_code == 2 and error.message.startswith("two downloads go to ")
     assert chutes_env.requests == []
+
+
+@pytest.mark.parametrize("order", [1, -1])
+async def test_a_download_inside_another_needs_overwrite(api, chutes_env, tmp_path, order) -> None:
+    """The first one written can be in the second one's way, and by then the sandbox is gone."""
+    (tmp_path / "link").symlink_to(tmp_path)
+    inner, outer = tmp_path / "link/out/report.xml", tmp_path / "out"
+    download = [("/r/report.xml", inner), ("/r/logs", outer)][::order]
+    line = "mkdir -p /r/logs; echo report > /r/report.xml; echo log > /r/logs/log"
+
+    def work(overwrite: bool):
+        command = ["sh", "-c", line]
+        return commands.run(api, IMAGE, command, download=download, overwrite=overwrite)
+
+    error = await _refused(work(False))
+    first, second = (place for _, place in download)
+    assert (error.code, error.message) == (
+        "invalid_request",
+        f"one of the downloads to {first} and {second} lies inside the other. Give each a place "
+        "of its own, or set overwrite",
+    )
+    assert chutes_env.requests == [] and not outer.exists()
+    assert (await work(True)).document["downloaded"] == [str(first), str(second)]
+    assert {path.name for path in outer.iterdir()} == {"report.xml", "log"}
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root writes everywhere")

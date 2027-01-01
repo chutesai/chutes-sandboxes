@@ -98,13 +98,20 @@ class Record:
 
     @staticmethod
     def check_folder() -> None:
-        """Raise when no file can be written in the folder."""
+        """Raise when no record could be written in the folder or read from it again."""
         try:
-            tempfile.TemporaryFile(dir=credentials.make_folder()).close()
+            with tempfile.TemporaryFile(dir=credentials.make_folder()) as file:
+                owner = os.fstat(file.fileno()).st_uid
         except (OSError, RuntimeError) as exc:
             raise ChutesRequestError(
                 "invalid_request", f"~/.chutes/sandboxes on this computer can't be written: {exc}"
             ) from None
+        if owner != os.getuid():  # as on some network drives
+            raise ChutesRequestError(
+                "invalid_request",
+                "files made in ~/.chutes/sandboxes on this computer get another owner, so nothing "
+                "can be kept there. Set HOME to a folder on another drive",
+            )
 
     def lines(self) -> list[dict[str, Any]]:
         """The lines, ``[]`` without a file. One that can't be read is a failure, and so is a file
