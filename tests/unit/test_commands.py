@@ -518,6 +518,32 @@ async def test_a_command_that_needs_a_shell_gets_the_form(api, chutes_env) -> No
     assert len(said) == 2
 
 
+async def test_a_program_without_a_network_gets_the_form(api, chutes_env) -> None:
+    from tests.fakes.executor import ExecOutcome
+
+    async def no_name(sandbox, argv, cwd, env, timeout):
+        text = b"Temporary failure in name resolution"
+        return ExecOutcome(1, None, False, b"", text, 1)
+
+    chutes_env.exec_hook = no_name
+    said = []
+    await commands.run(api, IMAGE, ["pip", "install", "six"], say=said.append)
+    form = "for example --allow pypi.org --allow files.pythonhosted.org"
+    assert "has no network access" in said[-1] and said[-1].endswith(form)
+    name = await _new(api, allow=["pypi.org"])
+    await commands.exec_(api, name, ["pip", "install", "six"], say=said.append)
+    assert said[-1] == (
+        "the program could not look up a host name: a sandbox reaches only the hosts named when it "
+        f"was created. Create one with each host it needs, {form}"
+    )
+
+
+async def test_an_address_that_is_no_sandbox_api_is_named(api, chutes_env) -> None:
+    chutes_env.faults.bare_status_once[("GET", "/v1/sandboxes")] = [404] * 9
+    error = await _refused(commands.list_(api))
+    assert error.message.startswith("status 404, and not from a sandbox API. If it stays, check")
+
+
 # ----------------------------------------------------------------------------------- the price
 
 
@@ -555,7 +581,7 @@ async def test_nothing_starts_without_a_price(site, fault) -> None:
     elif fault == "of the other TEE":
         site.hourly = {"tdx": None, "sev-snp": 0.186}
     else:
-        step = "502:upstream_unavailable" if fault == "status" else "connect"
+        step = "502:upstream_unavailable" if fault == "status" else "lost"
         site.faults.sequence[("GET", "/usage")] = [step] * 20
     async with connected() as client:
         client.backoff_base = 0.001
@@ -569,6 +595,16 @@ async def test_nothing_starts_without_a_price(site, fault) -> None:
                 "the site did not say what a sandbox costs, so none was started. Try again"
             )
     assert site.calls(*CREATE) == []
+
+
+async def test_without_a_network_the_price_is_not_blamed(site) -> None:
+    site.faults.sequence[("GET", "/usage")] = ["connect"] * 20
+    async with connected() as client:
+        client.backoff_base = 0.001
+        error = await _refused(commands.run(client, IMAGE, ["true"]))
+    assert (error.code, error.exit_code, error.retryable) == ("transport_error", 12, True)
+    assert "no usable answer (connect failed: ConnectError)" in error.message
+    assert "this machine's network" in error.message and site.calls(*CREATE) == []
 
 
 async def test_a_sandbox_starts_on_the_tee_that_has_a_price(site) -> None:

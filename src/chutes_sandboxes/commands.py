@@ -73,6 +73,7 @@ TEE_NAMES = {"tdx": "Intel TDX", "sev-snp": "AMD SEV-SNP"}
 UNCHECKED = ". Do not use its results"
 NONE_LEFT = "No sandbox is left"
 NOTHING_CHECKED = "The sandbox is deleted and nothing was checked"
+NETWORK_FORM = "--allow pypi.org --allow files.pythonhosted.org"
 LOOK = f"Look with: {COMMAND} ps"
 
 USAGE, UNVERIFIED, PLATFORM = 2, 10, 12
@@ -167,9 +168,12 @@ def command_error(exc: BaseException, client: SandboxClient | None = None) -> Co
         return error
     if isinstance(exc, ApiError):
         fallback = PLATFORM if exc.status >= 500 else EXIT_STATUSES.get(exc.status, USAGE)
+        text = hints.refused(exc, client) if client is not None else exc.message or str(exc)
+        if not exc.message and exc.status != 401 and not hints.api_answered(exc):
+            text = hints.another_server(exc.status)
         error = CommandError(
             exc.error_code,
-            hints.refused(exc, client) if client is not None else exc.message or str(exc),
+            text,
             exit_code=EXIT_CODES.get(exc.error_code, fallback),
             retryable=exc.retryable or exc.status >= 500,
         )
@@ -292,13 +296,17 @@ def _directory(workdir: str | None) -> str | None:
 
 async def _prices(client: SandboxClient, tee: str) -> dict[str, float] | None:
     """USD an hour for each TEE a start may get. ``None`` on another address than the site's, where
-    no price is known. A price of the site's that can't be read stops the start."""
+    no price is known. An answer of the site's without a price stops the start."""
     if httpx.URL(client.base_url) != httpx.URL(SITE_API_URL):  # in any spelling of the host
         return None
     try:
         hourly = await client.hourly_prices()
-    except (TransportFailure, ApiError) as exc:
-        if isinstance(exc, ApiError) and exc.status in (401, 403):
+    except TransportFailure as exc:
+        if not exc.sent:  # no connection to the site, which a text on its price would hide
+            raise
+        hourly = {}
+    except ApiError as exc:
+        if exc.status in (401, 403):
             raise
         hourly = {}
     hourly = {name: usd for name, usd in hourly.items() if tee in ("any", name)}
@@ -315,7 +323,7 @@ async def _known_prices(client: SandboxClient) -> dict[str, float]:
     """The prices for what is already there: none when they can't be read."""
     try:
         return await _prices(client, "any") or {}
-    except (CommandError, ApiError):
+    except (CommandError, ApiError, TransportFailure):
         return {}
 
 
@@ -520,7 +528,7 @@ async def run(
             await box.kept(box.upload(local, remote))
         result = await _execute(box, argv, env, timeout, say)
         answer = await _result(box, "run", result.exit_code)
-        if hint := box.network_hint(result, "--allow pypi.org"):
+        if hint := box.network_hint(result, NETWORK_FORM):
             say(hint)
         for remote, local in downloads:
             try:
@@ -629,7 +637,10 @@ async def exec_(
     box = await _found(client, sandbox_id, _directory(workdir))
     try:
         result = await _execute(box, argv, env, timeout, say)
-        return await box.kept(_result(box, "exec", result.exit_code))
+        answer = await box.kept(_result(box, "exec", result.exit_code))
+        if hint := box.network_hint(result, NETWORK_FORM):
+            say(hint)
+        return answer
     except asyncio.CancelledError:
         ended = "The command may still run in the sandbox"
         if not box.kill_failed:

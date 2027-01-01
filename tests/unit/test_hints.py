@@ -186,6 +186,8 @@ def test_a_failed_name_lookup_says_what_the_sandbox_may_reach(output) -> None:
     some = {"agent": {"allow": [{"host": "pypi.org"}]}, "setup": {"allow": []}}
     assert "may reach only pypi.org" in str(hints.no_network(output, some, "agent", form))
     assert "has no network access" in str(hints.no_network(output, some, "setup", form))
+    unknown = str(hints.no_network(output, None, "agent", form))
+    assert "only the hosts named when it was created" in unknown and form in unknown
     public = {"agent": {"allow": [{"host": "*"}]}}
     assert hints.no_network(output, public, "agent", form) is None
     assert hints.no_network("exit status 1", closed, "agent", form) is None

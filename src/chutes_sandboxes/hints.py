@@ -203,10 +203,16 @@ _NO_NAME = re.compile(
 def no_network(output: str, plan: Mapping[str, Any] | None, phase: str, form: str) -> str | None:
     """The text when ``output`` shows that a program could not look up a host name: the hosts the
     sandbox may reach in ``phase`` and, in ``form``, where to add one. ``None`` for any other
-    output, and where the plan allows every public host."""
+    output, and where the plan allows every public host. Without a ``plan`` the hosts are not
+    known."""
     if not _NO_NAME.search(output):
         return None
-    chosen = (plan or {}).get(phase) or (plan or {}).get("agent") or {}
+    if plan is None:
+        return (
+            "the program could not look up a host name: a sandbox reaches only the hosts named when "
+            f"it was created. Create one with each host it needs, for example {form}"
+        )
+    chosen = plan.get(phase) or plan.get("agent") or {}
     hosts = [str(rule.get("host")) for rule in chosen.get("allow") or []]
     if "*" in hosts:
         return None
