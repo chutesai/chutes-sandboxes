@@ -535,14 +535,23 @@ async def test_a_grader_that_cannot_be_created_at_a_step_fails_that_step(
     assert len(chutes_env.sandboxes) == refuse_after
 
 
-async def test_a_verifiers_missing_image_after_the_agent_ran_is_scored(
-    chutes_env, tmp_path
+@pytest.mark.parametrize(
+    ("status", "code", "text"),
+    [
+        (400, "image_not_allowed", f"image_not_allowed: '{VERIFIER_IMAGE}'"),
+        (402, "chutes_balance_required", "chutes_balance_required"),
+        (401, "token_revoked", "token_revoked"),
+        (403, "chutes_billing_not_granted", "chutes_billing_not_granted"),
+    ],
+)
+async def test_a_verifier_that_is_refused_after_the_agent_ran_is_scored(
+    chutes_env, tmp_path, status, code, text
 ) -> None:
-    """The image is deleted while the agent runs. Harbor's retry settings never run such a trial
-    again."""
+    """The image is deleted, or the balance used up, while the agent runs. Harbor's retry settings
+    never run such a trial again, and so never charge its agent twice."""
 
     def hook(sbx) -> None:
-        chutes_env.faults.create_refusal[VERIFIER_IMAGE] = (400, "image_not_allowed")
+        chutes_env.faults.create_refusal[VERIFIER_IMAGE] = (status, code)
 
     chutes_env.on_sandbox = hook
     task = make_task(
@@ -554,7 +563,7 @@ async def test_a_verifiers_missing_image_after_the_agent_ran_is_scored(
     _, result, envs = await _run(task, tmp_path)
     assert envs[0].candidate_started is True and result.verifier_result is None
     assert result.exception_info.exception_type == "ChutesScoredFailure"
-    assert f"image_not_allowed: '{VERIFIER_IMAGE}'" in result.exception_info.exception_message
+    assert text in result.exception_info.exception_message
     assert len(chutes_env.sandboxes) == 1
 
 

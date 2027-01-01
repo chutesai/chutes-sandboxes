@@ -1655,15 +1655,15 @@ class ChutesEnvironment(BaseEnvironment):
 
     def _refused(self, exc: ApiError) -> ChutesSandboxError:
         """The API's refusal of a request before the sandbox exists, with what to do next
-        (``hints.refused``) in direct use. A separate verifier's image that was deleted while the
-        agent ran fails its trial (``_pre_start``)."""
+        (``hints.refused``) in direct use. There a refused separate verifier fails its trial, whose
+        agent has run (``_pre_start``)."""
         message = exc.message
         if self._run is None:
             image = (self._create_body or {}).get("image")
             message = hints.refused(
                 exc, self._client_or_new(), image=image if isinstance(image, str) else None
             )
-            if self._verifier_of is not None and exc.error_code == "image_not_allowed":
+            if self._verifier_of is not None:
                 return self._pre_start(exc.error_code, message, exc.request_id)
         return ChutesRequestError(
             exc.error_code, message, request_id=exc.request_id, details=exc.details
