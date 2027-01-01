@@ -98,10 +98,7 @@ class Record:
     def check_folder() -> None:
         """Raise when no file can be written in the folder."""
         try:
-            folder = credentials.folder()
-            folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-            folder.chmod(0o700)
-            tempfile.TemporaryFile(dir=folder).close()
+            tempfile.TemporaryFile(dir=credentials.make_folder()).close()
         except (OSError, RuntimeError) as exc:
             raise ChutesRequestError(
                 "invalid_request", f"~/.chutes/sandboxes on this computer can't be written: {exc}"

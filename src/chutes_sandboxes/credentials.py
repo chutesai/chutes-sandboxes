@@ -169,6 +169,19 @@ def folder() -> Path:
     return Path.home() / ".chutes" / "sandboxes"
 
 
+def make_folder() -> Path:
+    """``folder``, made if need be, for this user alone, and so is ``~/.chutes`` when it is new."""
+    directory = folder()
+    directory.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    directory.mkdir(mode=0o700, exist_ok=True)
+    directory.chmod(0o700)
+    return directory
+
+
+def _private(info: os.stat_result) -> bool:
+    return info.st_uid == os.getuid() and not info.st_mode & 0o077
+
+
 def saved_key(base_url: str) -> tuple[str, str] | None:
     """The key ``chutes-sandboxes login`` saved and its file, for vms.chutes.ai's sandbox API alone.
     ``None`` for a file that is not a regular one of this user's own or that others can read, for a
@@ -181,9 +194,7 @@ def saved_key(base_url: str) -> tuple[str, str] | None:
         path = folder() / KEY_FILE
         with open(os.open(path, flags), "rb") as file:
             info = os.fstat(file.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
-                return None
-            if info.st_uid != os.getuid():
+            if not stat.S_ISREG(info.st_mode) or not _private(info):
                 return None
             saved = json.loads(file.read(16 * 1024))
         expires = datetime.datetime.fromisoformat(saved["expires_at"])
@@ -200,23 +211,40 @@ def saved_key(base_url: str) -> tuple[str, str] | None:
     return None
 
 
+def _new_key_file() -> tuple[int, str]:
+    """An empty file beside the key's. ``OSError`` where others could read it: a Windows drive
+    under WSL and some network drives give every file the same mode."""
+    directory = make_folder()
+    descriptor, path = tempfile.mkstemp(dir=directory, prefix=".key-")  # mode 0600
+    if not _private(os.fstat(descriptor)):
+        os.close(descriptor)
+        os.unlink(path)
+        raise OSError(f"other users could read a key in {directory}, so none is kept there")
+    return descriptor, path
+
+
+def check_key_folder() -> None:
+    """``OSError`` when no key can be kept on this computer."""
+    descriptor, path = _new_key_file()
+    os.close(descriptor)
+    os.unlink(path)
+
+
 def save_key(facts: Mapping[str, Any]) -> Path:
     """Keep a key for ``saved_key``: its ``api_key``, ``scopes``, ``expires_at`` and ``username``."""
-    directory = folder()
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    directory.chmod(0o700)
     names = ("api_key", "scopes", "expires_at", "username")
     document = {"schema": KEY_FILE_SCHEMA, **{name: facts[name] for name in names}}
     # Beside the old key, then in its place: a failed write leaves the old one whole.
-    descriptor, beside = tempfile.mkstemp(dir=directory, prefix=".key-")  # mode 0600
+    descriptor, beside = _new_key_file()
+    path = folder() / KEY_FILE
     try:
         with open(descriptor, "w", encoding="utf-8") as file:
             json.dump(document, file)
-        os.replace(beside, directory / KEY_FILE)
+        os.replace(beside, path)
     except BaseException:
         Path(beside).unlink(missing_ok=True)
         raise
-    return directory / KEY_FILE
+    return path
 
 
 def forget_key() -> None:

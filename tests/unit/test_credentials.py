@@ -268,7 +268,13 @@ def test_a_computer_without_a_home_folder_has_no_key(unset, monkeypatch) -> None
 
 def test_a_key_is_kept_where_only_its_user_reads_it(monkeypatch) -> None:
     folder = credentials.folder()
-    folder.mkdir(mode=0o755, parents=True)
+    umask = os.umask(0o002)
+    try:
+        _save()
+    finally:
+        os.umask(umask)
+    assert stat.S_IMODE(folder.parent.stat().st_mode) == 0o700  # new, so nobody swaps the folder
+    folder.chmod(0o755)
     _save(scopes=["compute"])
     path = _save()  # in place of the first
     assert stat.S_IMODE(folder.stat().st_mode) == 0o700

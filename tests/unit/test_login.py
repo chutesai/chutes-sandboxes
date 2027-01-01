@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import datetime
 import hashlib
 import json
+import os
 import stat
 
 import httpx
@@ -146,10 +148,12 @@ def test_what_passes_is_asked_again_until_the_code_ends(site, waits, capsys) -> 
         ),
         ([PENDING] * 120, 8, "the code has ended. Run chutes-sandboxes login again"),
         (
-            [httpx.ReadError("lost"), _refusal(400, "invalid_grant")],
+            [httpx.ReadError("lost"), PENDING, _refusal(400, "invalid_grant")],
             1,
-            "The site says invalid_grant.",
+            "the approved key was lost on its way. Revoke it at "
+            "https://vms.chutes.ai/account/#api-keys and run chutes-sandboxes login again",
         ),
+        ([PENDING, _refusal(400, "invalid_grant")], 1, "The site says invalid_grant."),
         ([_refusal(409, "too_many_keys")], 6, "The site says too_many_keys."),
         ([(200, {"api_key": "a key of another form"})], 12, "https://vms.chutes.ai gave no key"),
     ],
@@ -179,6 +183,73 @@ def test_a_sign_in_that_does_not_begin(site, waits, capsys, answer, code, text) 
     assert cli.main(["login"]) == code
     (line,) = capsys.readouterr().err.splitlines()  # no code was shown
     assert text in line and "\x1b" not in line and waits == []
+
+
+@pytest.mark.parametrize(
+    "ends", [None, "", "2027-01-30T00:00:00", "Sat, 30 Jan 2027", "2026-01-01T00:00:00Z"]
+)
+def test_a_key_that_this_computer_would_refuse_is_revoked(site, waits, capsys, ends) -> None:
+    _save(OTHER)
+    approved = {**APPROVED, "key": {**APPROVED["key"], "expires_at": ends}}
+    site.answers = [(200, DEVICE), (200, approved), (200, {})]
+    assert cli.main(["login"]) == 12
+    assert capsys.readouterr().err.splitlines()[-1] == (
+        "chutes-sandboxes login: https://vms.chutes.ai gave a key that has already ended, or whose "
+        "end can't be read, so the sign-in was stopped"
+    )
+    assert site.requests[-1].method == "DELETE" and saved_key(SITE_API_URL)[0] == OTHER
+
+
+def test_no_sign_in_begins_where_others_could_read_the_key(
+    site, waits, capsys, monkeypatch
+) -> None:
+    """A Windows drive under WSL and some network drives give every file the same mode."""
+    _save(OTHER)
+    fstat = os.fstat
+
+    def open_to_all(descriptor: int) -> os.stat_result:
+        mode, *rest = fstat(descriptor)
+        return os.stat_result([mode | 0o777, *rest])
+
+    with monkeypatch.context() as drive:
+        drive.setattr(credentials.os, "fstat", open_to_all)
+        assert cli.main(["login"]) == 2
+        with pytest.raises(OSError, match="other users could read a key"):
+            _save()
+    assert capsys.readouterr().err == (
+        f"chutes-sandboxes login: other users could read a key in {credentials.folder()}, so none "
+        "is kept there\n"
+    )
+    assert site.requests == [] and saved_key(SITE_API_URL)[0] == OTHER
+    assert [entry.name for entry in credentials.folder().iterdir()] == ["key.json"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("answer", [(200, APPROVED), PENDING, httpx.ReadError("lost")])
+async def test_a_key_on_its_way_when_login_is_stopped_is_revoked(
+    site, waits, monkeypatch, answer
+) -> None:
+    asked, go = asyncio.Event(), asyncio.Event()
+
+    async def slow(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/token"):
+            asked.set()
+            await go.wait()
+        return site(request)
+
+    monkeypatch.setattr(client, "_TRANSPORT_FACTORY", lambda: httpx.MockTransport(slow))
+    site.answers = [(200, DEVICE), answer, (200, {})]
+    task = asyncio.create_task(login.login(lambda text: None))
+    await asked.wait()
+    task.cancel()
+    await asyncio.sleep(0.01)
+    task.cancel()
+    go.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    methods = [request.method for request in site.requests]
+    assert methods == ["POST", "POST"] + ["DELETE"] * (answer == (200, APPROVED))
+    assert saved_key(SITE_API_URL) is None
 
 
 def test_a_key_that_cannot_be_kept_is_revoked(site, waits, capsys, monkeypatch) -> None:

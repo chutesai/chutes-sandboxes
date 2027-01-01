@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import contextlib
+import datetime
 import hashlib
 import json
 import os
@@ -36,6 +37,7 @@ from chutes_sandboxes.lifecycle import shielded
 
 SITE = SITE_API_URL.removesuffix("/api/sandbox")
 APPROVAL_PAGE = f"{SITE}/account/api-keys/approve/"
+KEYS_PAGE = f"{SITE}/account/#api-keys"
 LIFETIME_DAYS = 30
 USER_CODE = re.compile(r"[A-Z2-9]{4}-[A-Z2-9]{4}")
 HOST_CHARACTERS = 60  # the site takes a device's name of 80
@@ -90,6 +92,7 @@ async def login(
             f"login signs in to vms.chutes.ai, and {URL_ENV} names another address. Unset it first",
         )
     Record.check_folder()  # before a person approves a key that could not be kept
+    credentials.check_key_folder()
     verifier = secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
     host = "".join(c for c in socket.gethostname() if c.isprintable())[:HOST_CHARACTERS]
@@ -130,12 +133,12 @@ async def _approved(
 ) -> dict[str, Any]:
     """The site's answer once the code is approved. It gives the key out once, so a lost
     connection, a 429 and a 5xx are asked again until the code ends."""
-    ends, waited = time.monotonic() + lasts, 0.0
+    ends, waited, lost = time.monotonic() + lasts, 0.0, False
     while waited < lasts and time.monotonic() < ends:
         await sleep(wait)
         waited += wait
         try:
-            return await _ask(http, "POST", "/auth/device/token", json=proof)
+            return await _polled(http, proof)
         except LoginFailed as exc:
             if exc.code == "slow_down":
                 wait += SLOWER_SECONDS
@@ -144,9 +147,40 @@ async def _approved(
                 raise LoginFailed(exc.code, text, status=exc.status) from None
             elif exc.code == "expired_token":
                 break
+            elif exc.code == "invalid_grant" and lost:
+                raise LoginFailed(
+                    exc.code,
+                    f"the approved key was lost on its way. Revoke it at {KEYS_PAGE} and run "
+                    f"{COMMAND} login again",
+                    status=exc.status,
+                ) from None
             elif exc.code != "authorization_pending" and not _passes(exc.status):
                 raise
+            lost = lost or exc.status is None or exc.status >= 500
     raise LoginFailed("expired_token", f"the code has ended. Run {COMMAND} login again")
+
+
+async def _polled(http: httpx.AsyncClient, proof: dict[str, str]) -> dict[str, Any]:
+    """One question for the key. When it is cancelled, a key that still arrives is revoked."""
+    asked = asyncio.ensure_future(_ask(http, "POST", "/auth/device/token", json=proof))
+    try:
+        return await asyncio.shield(asked)
+    except asyncio.CancelledError:
+
+        async def undone() -> None:
+            try:
+                key = (await asked).get("api_key")
+            except LoginFailed:
+                return  # no key has arrived
+            if isinstance(key, str) and VMS_API_KEY.fullmatch(key):
+                await _revoke(http, key)
+
+        try:
+            await shielded(undone())
+        except LoginFailed:
+            text = f"Stopped. The approved key could not be revoked. Revoke it at {KEYS_PAGE}"
+            raise LoginFailed("stopped", text) from None
+        raise
 
 
 def _passes(status: int | None) -> bool:
@@ -162,6 +196,8 @@ async def _kept(http: httpx.AsyncClient, answer: dict[str, Any]) -> dict[str, An
         scopes, expires = list(answer["key"]["scopes"]), str(answer["key"]["expires_at"])
         if SCOPE not in scopes:
             raise _unusable("a key that can't be used for sandboxes")
+        if not _in_time(expires):
+            raise _unusable("a key that has already ended, or whose end can't be read")
         facts = {"scopes": scopes, "expires_at": expires, "username": answer.get("username")}
         path = credentials.save_key({"api_key": key, **facts})
     except BaseException as exc:
@@ -171,6 +207,13 @@ async def _kept(http: httpx.AsyncClient, answer: dict[str, Any]) -> dict[str, An
             raise _unusable("no key") from None
         raise
     return {**facts, "file": str(path)}
+
+
+def _in_time(expires: str) -> bool:
+    try:
+        return datetime.datetime.fromisoformat(expires) > datetime.datetime.now(datetime.UTC)
+    except (ValueError, TypeError):  # no time, or one without a zone
+        return False
 
 
 async def _revoke(http: httpx.AsyncClient, key: str) -> None:
