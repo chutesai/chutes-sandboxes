@@ -2388,8 +2388,7 @@ class SandboxClient:
         deleted = False
         if delete() if callable(delete) else delete:
             try:
-                await self.delete_sandbox(sandbox_id)
-                deleted = True
+                deleted = await self.delete_sandbox(sandbox_id) is not None
             except Exception:  # noqa: BLE001 - the caller records the failed delete
                 LOG.debug("DELETE after create replay failed for %s", sandbox_id)
         try:

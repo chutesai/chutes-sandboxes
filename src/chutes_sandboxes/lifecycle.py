@@ -741,10 +741,11 @@ class SandboxLifecycle:
         if self.sandbox_id is None or self._deleted:
             return
         try:
-            await self._client_or_new().delete_sandbox(self.sandbox_id)
-            self._deleted = True
+            # The key that made a sandbox finds it, ended or not, so a 404 does not say it is gone.
+            self._deleted = await self._client_or_new().delete_sandbox(self.sandbox_id) is not None
         except Exception as exc:  # noqa: BLE001 - recorded, raised by teardown
             LOG.debug("delete failed for %s: %s", self.sandbox_id, type(exc).__name__)
+        if not self._deleted:
             self._failure = self._failure or self.scored_failure(
                 "delete_failed", "the sandbox could not be deleted", sandbox_id=self.sandbox_id
             )

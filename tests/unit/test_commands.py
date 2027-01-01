@@ -1520,6 +1520,30 @@ async def test_a_sandbox_that_runs_on_after_its_delete_is_not_called_deleted(
     assert item["ok"] and item["operations_checked"] == 1 and _record(name) == []
 
 
+@pytest.mark.parametrize("wrong", [1, 2])
+@pytest.mark.parametrize("when", ["the create's answer", "the start"])
+async def test_a_wrong_404_is_no_delete_of_a_stopped_create(api, chutes_env, when, wrong) -> None:
+    """The delete is tried once more, and the message says what came of it."""
+    if when == "the start":
+        chutes_env.faults.running_after_polls = 10**6
+        chutes_env.faults.reply_delay[VIEW] = 0.02
+    else:
+        chutes_env.faults.sequence[CREATE] = ["hold"]
+    chutes_env.faults.sequence[DELETE] = ["404:sandbox_not_found"] * wrong
+    task = asyncio.create_task(commands.create(api, IMAGE))
+    async with asyncio.timeout(20):
+        while not (chutes_env.calls(*VIEW) if when == "the start" else chutes_env.sandboxes):
+            await asyncio.sleep(0.01)
+    task.cancel()
+    error, name = await _refused(task), _one(chutes_env).id
+    assert error.details == {"sandbox_id": name}
+    if wrong == 1:
+        assert (error.code, _one(chutes_env).state) == ("stopped", "closed")
+    else:
+        assert error.code == "delete_failed" and _one(chutes_env).state != "closed"
+        assert error.message.endswith(f"Try again with: chutes-sandboxes rm {name}")
+
+
 async def _accepted(self, sandbox_id: str) -> dict:
     return {"id": sandbox_id, "state": "running"}
 

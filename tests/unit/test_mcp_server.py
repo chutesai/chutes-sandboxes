@@ -625,6 +625,29 @@ async def test_the_end_settles_a_create_of_unknown_outcome(
     assert _states(chutes_env) == ["closed"] and session.server.unsettled == {}
 
 
+@pytest.mark.anyio
+async def test_what_the_last_moment_of_the_end_makes_is_deleted(
+    session, chutes_env, monkeypatch
+) -> None:
+    """The account was full, and the create is asked again as the end's time runs out."""
+    monkeypatch.setattr(mcp_server, "END_SECONDS", 0.5)
+    chutes_env.faults.sequence[CREATE] = ["429:account_sandbox_cap"] * 2
+    session.send("sandbox_create", image=IMAGE)
+    async with asyncio.timeout(20):
+        while len(chutes_env.faults.sequence[CREATE]) == 2:
+            await asyncio.sleep(0.01)
+    create = SandboxClient.create_sandbox
+
+    async def slow(self, *args, **options):
+        view = await create(self, *args, **options)
+        await asyncio.sleep(1)  # its answer is on its way
+        return view
+
+    monkeypatch.setattr(SandboxClient, "create_sandbox", slow)
+    await session.server.end()
+    assert _states(chutes_env) == ["closed"]
+
+
 def _quick(self, *args, _init=SandboxClient.__init__, **options) -> None:
     _init(self, *args, **options)
     self.backoff_base = 0.001
@@ -653,6 +676,40 @@ async def test_one_that_cannot_be_deleted_holds_up_no_other_at_the_end(
     chutes_env.faults.sequence[DELETE] = ["503:edge_upstream_unavailable"] * 3
     await session.server.end()
     assert _states(chutes_env) == ["running", "closed"]
+
+
+@pytest.mark.anyio
+async def test_a_delete_without_an_answer_holds_up_no_other_at_the_end(
+    session, chutes_env, monkeypatch
+) -> None:
+    monkeypatch.setattr(mcp_server, "DELETE_AGAIN_SECONDS", 0.01)
+    first = (await session.tool("sandbox_create", image=IMAGE))["id"]
+    await session.tool("sandbox_create", image=IMAGE)
+    delete, tries = SandboxClient.delete_sandbox, []
+
+    async def scripted(self, sandbox_id: str):
+        if sandbox_id == first:
+            await asyncio.Event().wait()
+        tries.append(sandbox_id)
+        if len(tries) == 1:
+            raise OSError("no connection")
+        return await delete(self, sandbox_id)
+
+    with monkeypatch.context() as broken:
+        broken.setattr(mcp_server, "END_SECONDS", 1.0)
+        broken.setattr(SandboxClient, "delete_sandbox", scripted)
+        await session.server.end()
+    assert _states(chutes_env) == ["running", "closed"]
+
+
+@pytest.mark.anyio
+async def test_a_wrong_404_is_no_delete_at_the_end(session, chutes_env, monkeypatch) -> None:
+    """The key that made a sandbox finds it."""
+    monkeypatch.setattr(mcp_server, "DELETE_AGAIN_SECONDS", 0.01)
+    await session.tool("sandbox_create", image=IMAGE)
+    chutes_env.faults.sequence[DELETE] = ["404:sandbox_not_found"] * 2
+    await session.server.end()
+    assert _states(chutes_env) == ["closed"] and session.server.made == {}
 
 
 @pytest.mark.anyio

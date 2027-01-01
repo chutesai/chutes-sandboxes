@@ -35,6 +35,7 @@ from chutes_sandboxes.commands import Answer, CommandError
 from chutes_sandboxes.credentials import COMMAND, CredentialHolder
 from chutes_sandboxes.errors import ChutesRequestError
 from chutes_sandboxes.kept import LONGEST_SECONDS, known_id
+from chutes_sandboxes.lifecycle import shielded
 
 MODERN = "2026-07-28"
 HANDSHAKE = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -436,7 +437,8 @@ class Server:
         if call.tool in ("sandbox_create", "sandbox_run"):
             with contextlib.suppress(TimeoutError):
                 async with asyncio.timeout(END_SECONDS):
-                    await self._clear(lambda: (call.name, str(call.sandbox_id)))
+                    await self._clear(call.name)
+                    await self._clear(str(call.sandbox_id))
 
     async def _work(self, call: _Call, given: dict[str, Any]) -> dict[str, Any]:
         """The document of a call, also of one that was cancelled."""
@@ -601,20 +603,20 @@ class Server:
 
     # -------------------------------------------------------------------------------- the end
 
-    async def _clear(self, names: Callable[[], Iterable[str]]) -> None:
-        """Delete what the sandboxes and the calls in ``names`` have left, until nothing is."""
-        while True:
-            work = [self._remove(name) for name in names() if name in self.made]
-            work += [self._settle(name) for name in names() if name in self.unsettled]
-            if not any(await asyncio.gather(*work, return_exceptions=True)):
-                return
-            await asyncio.sleep(DELETE_AGAIN_SECONDS)
+    async def _clear(self, name: str) -> None:
+        """Delete what a sandbox or a call has left, until nothing is."""
+        while name in self.made or name in self.unsettled:
+            try:
+                await (self._remove(name) if name in self.made else self._settle(name))
+            except Exception:  # noqa: BLE001 - whatever it is, the next try may work
+                await asyncio.sleep(DELETE_AGAIN_SECONDS)
 
     async def _remove(self, sandbox_id: str) -> None:
         address, bearer = self.made[sandbox_id]
         try:
             async with _client(address, bearer) as client:
-                await client.delete_sandbox(sandbox_id)
+                if await client.delete_sandbox(sandbox_id) is None:
+                    raise CommandError("delete_failed", "its own key did not find it")
         except ApiError as exc:
             if exc.status != 401:
                 raise
@@ -629,26 +631,20 @@ class Server:
         """Ask once more what a create of unknown outcome has made, and delete that."""
         address, bearer, body, key = self.unsettled[name]
         async with _client(address, bearer) as client:
-            outcome = await client.recover_create(body, idempotency_key=key)
+            # It can make the sandbox now. Then the delete behind it must not be cut off.
+            outcome = await shielded(client.recover_create(body, idempotency_key=key))
         if not (outcome.deleted if outcome.view is not None else outcome.resolved):
             raise CommandError("delete_failed", "not known yet, or not deleted")
         self.unsettled.pop(name, None)
 
     async def end(self) -> None:
-        """Cancel what runs and delete every sandbox this session made."""
-        running = [call.task for call in self.calls.values()]
-        for task in running:
-            task.cancel()
-
-        def left() -> list[str]:
-            return [*self.made, *self.unsettled]
-
+        """Cancel what runs and delete every sandbox this session made. Each has its own tries, so one
+        without an answer holds up no other."""
+        work = [self._clear(name) for name in (*self.made, *self.unsettled)]
+        work += [self._take_back(call) for call in self.calls.values()]
         with contextlib.suppress(TimeoutError):
             async with asyncio.timeout(END_SECONDS):
-                await asyncio.gather(
-                    self._clear(left), *running, *self.undoing, return_exceptions=True
-                )
-                await self._clear(left)  # what a create in flight has made and not deleted
+                await asyncio.gather(*work, *self.undoing, return_exceptions=True)
 
 
 def _client(address: str, bearer: str) -> SandboxClient:
