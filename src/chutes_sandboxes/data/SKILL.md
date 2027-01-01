@@ -14,7 +14,9 @@ the user's Chutes balance by the second until it is deleted.
 1. `chutes-sandboxes --version`. If it is missing:
    `uv tool install git+https://github.com/chutesai/chutes-sandboxes`. If the shell does not find it
    then, run it as `"$(uv tool dir --bin)/chutes-sandboxes"`.
-2. `chutes-sandboxes ps --json`. Exit 3: there is no usable key. Ask the user to run
+2. In Codex, ask to run these commands outside its shell sandbox. They need the network and write to
+   `~/.chutes`.
+3. `chutes-sandboxes ps --json`. Exit 3: there is no usable key. Ask the user to run
    `chutes-sandboxes login`, which a person approves in a browser. Never print a key or put one on a
    command line.
 

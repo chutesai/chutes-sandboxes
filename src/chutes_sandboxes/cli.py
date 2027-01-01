@@ -17,6 +17,7 @@ import os
 import re
 import shlex
 import signal
+import socket
 import sys
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from datetime import UTC, datetime
@@ -43,6 +44,7 @@ MODULES = {
     "openshell": "chutes_sandboxes.openshell",
     "e2ee": "chutes_sandboxes.e2ee_serve",
 }
+OFFLINE = ("verify", "verify-batch")
 _MODULE_HELP = {
     "images": "your own images: import, upload, list, delete",
     "verify": "check an evidence export on this computer",
@@ -454,6 +456,19 @@ _WORK: dict[
 # -------------------------------------------------------------------------------- the program
 
 
+def _require_sockets() -> None:
+    """Refuse a shell that lets no program make a socket, as Codex's shell sandbox does: asyncio
+    would wait there for ever."""
+    try:
+        socket.socket(socket.AF_INET).close()
+    except PermissionError:
+        raise CommandError(
+            "transport_error",
+            "this shell may not use the network. Run the command outside its sandbox",
+            exit_code=commands.PLATFORM,
+        ) from None
+
+
 def _finish[T](work: Awaitable[T]) -> T:
     """``work``'s result. Ctrl-C, SIGTERM and SIGHUP cancel it, and it cleans up before this ends
     with 130, 143 or 129. A second signal changes nothing, so it cuts no delete short."""
@@ -537,9 +552,14 @@ def _exit_code(document: Mapping[str, Any]) -> int:
 def _module(word: str, rest: list[str]) -> int:
     """Hand the line to a module's own command, whose texts then name ``word``."""
     try:
+        if word not in OFFLINE and not {"-h", "--help"}.intersection(rest):
+            _require_sockets()
         module = importlib.import_module(MODULES[word])
         module.PROG = f"{PROG} {word}"  # type: ignore[attr-defined]
         return int(module.main(rest))
+    except CommandError as exc:
+        _failed(word, exc, as_json=False)
+        return exc.exit_code
     except ModuleNotFoundError as exc:
         if exc.name is None or exc.name.startswith(__package__):
             raise
@@ -567,6 +587,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.word == "skill":
             _skill(install=args.action == "install")
             return 0
+        _require_sockets()
         if args.word in ("login", "logout"):
             _finish(_login() if args.word == "login" else _logout())
             return 0
