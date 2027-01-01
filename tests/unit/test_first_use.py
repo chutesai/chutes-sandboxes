@@ -419,8 +419,8 @@ with Sandbox("alpine:3.22") as box:
         ended = [process.communicate(timeout=60) for process in processes]
     assert [out for out, _ in ended] == ["hi\n"] * 6, ended
     assert len(set(_created(fake_stack))) == 1
-    # A third one starts when an import ends between its look and its request.
-    assert 1 <= len(fake_stack.image_jobs) <= 3
+    # One that looked before an import ended and asks after it starts an import of its own.
+    assert 1 <= len(fake_stack.image_jobs) <= 6
 
 
 def test_the_rows_a_name_reaches() -> None:
