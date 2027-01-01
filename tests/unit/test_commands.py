@@ -1435,6 +1435,33 @@ async def test_rm_of_one_that_never_started_has_nothing_to_check(
     assert said == [f"Deleted {view['id']}. No command ran in it"]
 
 
+async def test_a_sandbox_that_runs_on_after_its_delete_is_not_called_deleted(
+    api, chutes_env, monkeypatch
+) -> None:
+    """One wrong 404 says that there is no such sandbox. Its view then says that it runs."""
+    monkeypatch.setattr("chutes_sandboxes.lifecycle.FINALIZE_POLL_SEC", 0.1)
+    chutes_env.faults.sequence[DELETE] = ["404:sandbox_not_found"] * 9
+    api.max_attempts = 1
+    error = await _refused(commands.run(api, IMAGE, ["echo", "hi"]))
+    name = _one(chutes_env).id
+    text = f"{name} could not be deleted and may still run. Try again with: chutes-sandboxes rm "
+    assert (error.code, error.message) == ("delete_failed", text + name)
+    assert error.details == {"sandbox_id": name} and error.unchecked.stdout == b"hi\n"
+    assert len(_record(name)) == 2
+    chutes_env.faults.sequence.clear()
+    with monkeypatch.context() as lost:
+        lost.setattr(SandboxClient, "delete_sandbox", _accepted)
+        (item,) = (await commands.delete(api, [name])).document["items"]
+    assert (item["deleted"], item["error"]["code"]) == (False, "delete_failed")
+    assert item["error"]["message"] == text + name and len(_record(name)) == 2
+    (item,) = (await commands.delete(api, [name])).document["items"]
+    assert item["ok"] and item["operations_checked"] == 1 and _record(name) == []
+
+
+async def _accepted(self, sandbox_id: str) -> dict:
+    return {"id": sandbox_id, "state": "running"}
+
+
 async def test_a_delete_that_fails_and_one_that_is_refused(api, chutes_env) -> None:
     name = await _new(api)
     chutes_env.faults.sequence[DELETE] = ["503:edge_upstream_unavailable"]
@@ -1451,9 +1478,15 @@ async def test_a_delete_that_fails_and_one_that_is_refused(api, chutes_env) -> N
     (item,) = (await commands.delete(api, [name])).document["items"]
     assert (item["deleted"], item["error"]["code"]) == (False, "delete_failed")
     chutes_env.faults.bare_status_once.clear()
+    other = await _new(api)
     chutes_env.faults.sequence[DELETE] = ["403:run_owned_sandbox"]
-    (item,) = (await commands.delete(api, [name])).document["items"]
-    assert (item["deleted"], item["error"]["exit_code"]) == (False, 4)
+    items = (await commands.delete(api, [name, other])).document["items"]
+    refused = [item for item in items if "error" in item]
+    assert [(item["deleted"], item["error"]["exit_code"]) for item in refused] == [(False, 4)]
+    which = refused[0]["id"]
+    assert refused[0]["error"]["message"].startswith(f"{which} was not deleted and may still run: ")
+    name = which
+    chutes_env.sandboxes = {name: chutes_env.sandboxes[name]}
     assert _record(name) != [] and _one(chutes_env).state == "running"
 
 

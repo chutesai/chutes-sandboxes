@@ -30,10 +30,11 @@ from typing import Any
 import jsonschema
 
 from chutes_sandboxes import __version__, commands
-from chutes_sandboxes.client import SandboxClient
+from chutes_sandboxes.client import ApiError, SandboxClient
 from chutes_sandboxes.commands import Answer, CommandError
 from chutes_sandboxes.credentials import COMMAND, CredentialHolder
-from chutes_sandboxes.kept import LONGEST_SECONDS
+from chutes_sandboxes.errors import ChutesRequestError
+from chutes_sandboxes.kept import LONGEST_SECONDS, known_id
 
 MODERN = "2026-07-28"
 HANDSHAKE = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -300,6 +301,9 @@ class Server:
         # The sandboxes to delete at the end, each with the address and the key it was made with:
         # another key may be saved since.
         self.made: dict[str, tuple[str, str]] = {}
+        # The creates that may have made one, by call: the address, the key, and the body and the
+        # idempotency key they are sent again with.
+        self.unsettled: dict[str, tuple[str, str, dict[str, Any], str]] = {}
         self.undoing: set[asyncio.Task[None]] = set()
 
     # -------------------------------------------------------------------------- the protocol
@@ -423,8 +427,10 @@ class Server:
         self.calls.pop(call.name, None)
         call.task.cancel()
         await asyncio.wait({call.task})
-        if call.tool == "sandbox_create" and call.sandbox_id in self.made:
-            await self._remove(call.sandbox_id)
+        if call.tool in ("sandbox_create", "sandbox_run"):
+            with contextlib.suppress(TimeoutError):
+                async with asyncio.timeout(END_SECONDS):
+                    await self._clear(lambda: (call.name, str(call.sandbox_id)))
 
     async def _work(self, call: _Call, given: dict[str, Any]) -> dict[str, Any]:
         """The document of a call, also of one that was cancelled."""
@@ -452,7 +458,9 @@ class Server:
         try:
             answer = await work
         except CommandError as error:
-            if error.code == "delete_failed":
+            if error.unsettled is not None:
+                self.unsettled[call.name] = (client.base_url, client.bearer(), *error.unsettled)
+            elif error.code == "delete_failed":
                 self._maker(client, call)(error.details["sandbox_id"])
             else:
                 self.made.pop(str(call.sandbox_id), None)
@@ -554,6 +562,11 @@ class Server:
     async def sandbox_delete(
         self, client: SandboxClient, call: _Call, *, ids: list[str], confirm: bool = False
     ) -> Answer:
+        try:
+            for sandbox_id in ids:
+                known_id(sandbox_id)
+        except ChutesRequestError as exc:
+            raise CommandError(exc.error_code, f"{exc.message}: nothing was deleted") from None
         others = [sandbox_id for sandbox_id in ids if sandbox_id not in self.ours]
         if others and not confirm:
             raise CommandError(
@@ -578,31 +591,60 @@ class Server:
 
     # -------------------------------------------------------------------------------- the end
 
+    async def _clear(self, names: Callable[[], Iterable[str]]) -> None:
+        """Delete what the sandboxes and the calls in ``names`` have left, until nothing is."""
+        while True:
+            work = [self._remove(name) for name in names() if name in self.made]
+            work += [self._settle(name) for name in names() if name in self.unsettled]
+            if not any(await asyncio.gather(*work, return_exceptions=True)):
+                return
+            await asyncio.sleep(DELETE_AGAIN_SECONDS)
+
     async def _remove(self, sandbox_id: str) -> None:
         address, bearer = self.made[sandbox_id]
-        holder = CredentialHolder()
-        holder.set_token(bearer)
-        async with SandboxClient(address, holder=holder) as client:
-            await client.delete_sandbox(sandbox_id)
+        try:
+            async with _client(address, bearer) as client:
+                await client.delete_sandbox(sandbox_id)
+        except ApiError as exc:
+            if exc.status != 401:
+                raise
+            # That key is revoked or has ended. The one in use now is of the same account if it
+            # finds the sandbox.
+            async with commands.connected() as client:
+                if client.base_url != address or await client.delete_sandbox(sandbox_id) is None:
+                    raise
         self.made.pop(sandbox_id, None)
 
-    async def _remove_all(self) -> None:
-        while self.made:
-            await asyncio.gather(*map(self._remove, list(self.made)), return_exceptions=True)
-            if self.made:
-                await asyncio.sleep(DELETE_AGAIN_SECONDS)
+    async def _settle(self, name: str) -> None:
+        """Ask once more what a create of unknown outcome has made, and delete that."""
+        address, bearer, body, key = self.unsettled[name]
+        async with _client(address, bearer) as client:
+            outcome = await client.recover_create(body, idempotency_key=key)
+        if not (outcome.deleted if outcome.view is not None else outcome.resolved):
+            raise CommandError("delete_failed", "not known yet, or not deleted")
+        self.unsettled.pop(name, None)
 
     async def end(self) -> None:
         """Cancel what runs and delete every sandbox this session made."""
         running = [call.task for call in self.calls.values()]
         for task in running:
             task.cancel()
+
+        def left() -> list[str]:
+            return [*self.made, *self.unsettled]
+
         with contextlib.suppress(TimeoutError):
             async with asyncio.timeout(END_SECONDS):
                 await asyncio.gather(
-                    self._remove_all(), *running, *self.undoing, return_exceptions=True
+                    self._clear(left), *running, *self.undoing, return_exceptions=True
                 )
-                await self._remove_all()  # what a create in flight has made and not deleted
+                await self._clear(left)  # what a create in flight has made and not deleted
+
+
+def _client(address: str, bearer: str) -> SandboxClient:
+    holder = CredentialHolder()
+    holder.set_token(bearer)
+    return SandboxClient(address, holder=holder)
 
 
 # -------------------------------------------------------------------------------- processes

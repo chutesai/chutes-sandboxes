@@ -283,6 +283,12 @@ def test_rm_exits_by_its_worst_item(chutes_env, create, capsys) -> None:
         f"Deleted {good} and checked it",
         "chutes-sandboxes rm: your account has no sandbox sbx-9999-000000",
     ]
+    third = create()
+    chutes_env.faults.status_once[DELETE] = [(429, "rate_limited", False, {})]
+    assert cli.main(["rm", third]) == 11
+    assert capsys.readouterr().err == (
+        f"chutes-sandboxes rm: {third} was not deleted and may still run: scripted\n"
+    )
     chutes_env.faults.sequence[DELETE] = ["pass", "503:edge_upstream_unavailable"]
     assert cli.main(["rm", "--json", bad, good]) == 10
     document = json.loads(capsys.readouterr().out)

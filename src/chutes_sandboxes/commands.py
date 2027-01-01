@@ -112,7 +112,8 @@ class Answer:
 
 class CommandError(Exception):
     """A command without a result. ``unchecked`` is what ``run`` got from a sandbox that then
-    failed its check, ``checked`` what it got when a download failed after the check had passed."""
+    failed its check, ``checked`` what it got when a download failed after the check had passed.
+    ``unsettled`` is the body and the key of a create that may have made a sandbox."""
 
     def __init__(
         self,
@@ -130,6 +131,7 @@ class CommandError(Exception):
         self.details = {name: value for name, value in details.items() if value is not None}
         self.unchecked: Answer | None = None
         self.checked: Answer | None = None
+        self.unsettled: tuple[dict[str, Any], str] | None = None
 
     def fields(self) -> dict[str, Any]:
         return {
@@ -417,15 +419,9 @@ async def _start(box: KeptSandbox, prices: Mapping[str, float] | None) -> None:
 async def _discard(box: KeptSandbox, unchecked: Answer | None = None) -> None:
     """Delete the box's sandbox, if it has one, even when this is cancelled meanwhile. A failed
     delete is raised before anything else."""
-
-    async def gone() -> None:
-        await box.discard()
-        if box.record is not None:
-            box.record.forget()
-
     left: BaseException | None = None
     try:
-        await shielded(gone())
+        await shielded(box.discard())
     except (errors.ChutesSandboxError, asyncio.CancelledError) as exc:
         left = exc
     if not box.gone:
@@ -453,7 +449,17 @@ async def _undo(box: KeptSandbox, exc: BaseException, stopped: str) -> BaseExcep
         await _discard(box)
     except asyncio.CancelledError as cut:
         exc = cut
-    return _stopped(box, stopped) if isinstance(exc, asyncio.CancelledError) else exc
+    _forget(box)
+    error = _stopped(box, stopped) if isinstance(exc, asyncio.CancelledError) else exc
+    if box.create_unresolved and isinstance(error, CommandError):
+        assert box._create_body is not None and box._create_key is not None
+        error.unsettled = (box._create_body, box._create_key)
+    return error
+
+
+def _forget(box: KeptSandbox) -> None:
+    if box.record is not None:
+        box.record.forget()
 
 
 def _stopped(box: KeptSandbox, text: str) -> CommandError:
@@ -556,11 +562,17 @@ async def run(
         await _discard(box, answer)
         await box._verdict()
     except asyncio.CancelledError:
+        _forget(box)
         raise _stopped(box, NOTHING_CHECKED) from None
     except errors.ChutesSandboxError as failed:
-        error = command_error(failed)
+        if box.not_deleted:
+            error = _delete_failed(str(box.sandbox_id))
+        else:
+            error = command_error(failed)
+            _forget(box)
         error.unchecked = answer
         raise error from None
+    _forget(box)
     view = box.final_view
     downloaded: list[str] = []
     answer.document.update(
@@ -869,6 +881,7 @@ async def delete(client: SandboxClient, sandbox_ids: Sequence[str], *, say: Say 
         except Exception as exc:  # noqa: BLE001 - each sandbox has its own outcome
             if isinstance(exc, ApiError) and exc.status < 500 and not exc.after_unknown:
                 error = command_error(exc, client)
+                error.message = f"{name} was not deleted and may still run: {error.message}"
                 error.details["sandbox_id"] = name
                 return error
             return _delete_failed(name)
@@ -883,6 +896,9 @@ async def delete(client: SandboxClient, sandbox_ids: Sequence[str], *, say: Say 
         try:
             return item | {"deleted": True, **await _checked_end(box, prices, say)}
         except Exception as exc:  # noqa: BLE001 - each sandbox has its own outcome
+            if box.not_deleted:
+                error = _delete_failed(str(box.sandbox_id))
+                return item | {"ok": False, "deleted": False, "error": error.fields()}
             error = command_error(exc, client)
             reason = error.message.removesuffix(UNCHECKED)
             error.message = (
@@ -902,7 +918,7 @@ async def _checked_end(box: KeptSandbox, prices: Mapping[str, float], say: Say) 
     except errors.ChutesSandboxError:
         # The service runs a command only in a sandbox that has started.
         view = box.final_view
-        if box._calls or not view or view.get("started_at") is not None:
+        if box._calls or box.not_deleted or not view or view.get("started_at") is not None:
             raise
         verified = False
     if box.record is not None:

@@ -35,6 +35,7 @@ from chutes_sandboxes.client import (
     ANY_TEE,
     SHARED_VM,
     TEE_CHOICES,
+    TERMINAL_TRANSCRIPT,
     ApiError,
     Boundary,
     SandboxClient,
@@ -432,6 +433,15 @@ class KeptSandbox(_Lifecycle):
         if self._failure is None:
             self._failure, self._lost = failure, reason
         return failure
+
+    @property
+    def not_deleted(self) -> bool:
+        """Whether its view, as the final check read it after the delete, says that it runs on."""
+        state = self.final_view.get("state")
+        transcript = (self.final_view.get("transcript") or {}).get("state")
+        return (
+            state not in (None, "closing", *ENDED_STATES) and transcript not in TERMINAL_TRANSCRIPT
+        )
 
     async def _kill(self, exec_id: str) -> None:
         if self._made is not None:  # its delete follows at once and ends the command too

@@ -20,6 +20,7 @@ import jsonschema
 import pytest
 
 from chutes_sandboxes import __version__, commands, credentials, mcp_server
+from chutes_sandboxes.client import SandboxClient
 from chutes_sandboxes.kept import WAITING
 from chutes_sandboxes.mcp_server import Server
 from tests.conftest import REPO_ROOT
@@ -312,6 +313,27 @@ def test_what_this_session_did_not_make_needs_a_confirmation(agent, served) -> N
         other.process.stdout.close()
 
 
+def test_an_id_of_a_wrong_form_deletes_nothing(agent, served) -> None:
+    name = agent.tool("sandbox_create", image=IMAGE)["id"]
+    sent = len(served.requests)
+    error = agent.tool("sandbox_delete", ids=[name, "the build sandbox"], confirm=True)["error"]
+    assert (error["code"], error["exit_code"]) == ("invalid_request", 2)
+    assert error["message"] == ("'the build sandbox' is not a sandbox's id: nothing was deleted")
+    assert len(served.requests) == sent and _states(served) == ["running"]
+
+
+def test_the_servers_own_environment_is_not_copied(agent, served) -> None:
+    """It holds the token."""
+    name = agent.tool("sandbox_create", image=IMAGE)["id"]
+    pair = {"local_path": "/proc/self/environ", "sandbox_path": "/e"}
+    for document in (
+        agent.tool("sandbox_copy", id=name, direction="upload", **pair),
+        agent.tool("sandbox_run", image=IMAGE, command="true", upload=[pair]),
+    ):
+        assert document["error"]["code"] == "path_refused"
+    assert served.calls("PUT", "/v1/sandboxes/{id}/tar") == []
+
+
 def test_the_keys_of_this_computer_are_not_copied(agent, served, tmp_path) -> None:
     home = Path(os.environ["HOME"])
     (tmp_path / "home").symlink_to(home)
@@ -444,6 +466,7 @@ async def test_a_pending_create_says_what_it_waits_for(session, chutes_env, monk
     chutes_env.faults.status_once[CREATE] = [(429, "account_sandbox_cap", True, {})] * 99
     first = await session.tool("sandbox_create", image=IMAGE)
     assert first["pending"] and first["id"] is None and first["progress"] == WAITING
+    chutes_env.faults.status_once.clear()  # the end asks what came of it
 
 
 @pytest.mark.anyio
@@ -488,6 +511,33 @@ async def test_a_create_that_was_ready_when_it_was_taken_back(
     session.send("sandbox_create", image=IMAGE)
     async with asyncio.timeout(20):
         while _states(chutes_env) != ["closed"]:
+            await asyncio.sleep(0.01)
+    assert session.server.made == {} and session.answers == {}
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("tool", ["sandbox_run", "sandbox_create"])
+async def test_a_taken_back_call_is_deleted_until_it_works(
+    session, chutes_env, monkeypatch, tool
+) -> None:
+    monkeypatch.setattr(mcp_server, "DELETE_AGAIN_SECONDS", 0.01)
+    chutes_env.faults.sequence[DELETE] = ["503:edge_upstream_unavailable"] * 4
+    if tool == "sandbox_create":
+        create = commands.create
+
+        async def ready(*args, **options):
+            answer = await create(*args, **options)
+            session.cancel(1)
+            return answer
+
+        monkeypatch.setattr(commands, "create", ready)
+        session.send(tool, image=IMAGE)
+    else:
+        number = session.send(tool, image=IMAGE, command="sleep 60")
+        await _until_called(chutes_env, EXEC)
+        session.cancel(number)
+    async with asyncio.timeout(20):
+        while _states(chutes_env) != ["closed"] or session.server.undoing:
             await asyncio.sleep(0.01)
     assert session.server.made == {} and session.answers == {}
 
@@ -540,6 +590,84 @@ async def test_the_end_deletes_what_a_create_in_flight_has_made(
     chutes_env.faults.sequence[DELETE] = ["503:edge_upstream_unavailable"] * 3
     await session.server.end()
     assert _states(chutes_env) == ["closed"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("when", ["in flight", "earlier"])
+async def test_the_end_settles_a_create_of_unknown_outcome(
+    session, chutes_env, monkeypatch, when
+) -> None:
+    """The connection is broken for longer than a create is asked again."""
+    monkeypatch.setattr(mcp_server, "DELETE_AGAIN_SECONDS", 0.01)
+    monkeypatch.setattr(SandboxClient, "__init__", _quick)
+    chutes_env.faults.sequence[CREATE] = [
+        "hold" if when == "in flight" else "lost",
+        *["connect"] * 25,
+    ]
+    number = session.send("sandbox_create", image=IMAGE)
+    async with asyncio.timeout(20):
+        while not chutes_env.sandboxes:
+            await asyncio.sleep(0.01)
+    if when == "earlier":
+        error = (await session.answer(number))["error"]
+        assert error["exit_code"] == 10 and chutes_env.faults.sequence[CREATE]
+        assert _states(chutes_env) == ["starting"] and len(session.server.unsettled) == 1
+    await session.server.end()
+    assert _states(chutes_env) == ["closed"] and session.server.unsettled == {}
+
+
+def _quick(self, *args, _init=SandboxClient.__init__, **options) -> None:
+    _init(self, *args, **options)
+    self.backoff_base = 0.001
+
+
+@pytest.mark.anyio
+async def test_one_that_cannot_be_deleted_holds_up_no_other_at_the_end(
+    session, chutes_env, monkeypatch
+) -> None:
+    monkeypatch.setattr(mcp_server, "DELETE_AGAIN_SECONDS", 0.01)
+    monkeypatch.setattr(mcp_server, "END_SECONDS", 3.0)
+    first = (await session.tool("sandbox_create", image=IMAGE))["id"]
+    remove = session.server._remove
+
+    async def refused(sandbox_id: str) -> None:
+        if sandbox_id == first:
+            raise OSError("no connection")
+        await remove(sandbox_id)
+
+    monkeypatch.setattr(session.server, "_remove", refused)
+    chutes_env.faults.sequence[CREATE] = ["hold"]
+    session.send("sandbox_create", image=IMAGE)
+    async with asyncio.timeout(20):
+        while len(chutes_env.sandboxes) < 2:
+            await asyncio.sleep(0.01)
+    chutes_env.faults.sequence[DELETE] = ["503:edge_upstream_unavailable"] * 3
+    await session.server.end()
+    assert _states(chutes_env) == ["running", "closed"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("account", ["the same", "another"])
+async def test_the_end_after_another_login(session, chutes_env, monkeypatch, account) -> None:
+    """The key a sandbox was made with is revoked. The one saved since may delete it, and a 404
+    with that one proves nothing: it can be another account's."""
+    monkeypatch.setattr(mcp_server, "DELETE_AGAIN_SECONDS", 0.05)
+    monkeypatch.setattr(mcp_server, "END_SECONDS", 2.0)
+    for name in ("CHUTES_SANDBOX_URL", "CHUTES_SANDBOX_TOKEN"):
+        monkeypatch.delenv(name)
+    ends = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=30)
+    facts = {"scopes": ["sandbox"], "username": "me", "expires_at": ends.isoformat()}
+    credentials.save_key({**facts, "api_key": KEY})
+    chutes_env.site_keys = {KEY}
+    name = (await session.tool("sandbox_create", image=IMAGE))["id"]
+    other = "cvk_fedcba9876543210_" + "o" * 43
+    credentials.save_key({**facts, "api_key": other})
+    chutes_env.site_keys = {other}
+    if account == "another":
+        chutes_env.faults.sequence[DELETE] = ["pass", "404:sandbox_not_found"] * 99
+    await session.server.end()
+    assert _states(chutes_env) == ["closed" if account == "the same" else "running"]
+    assert list(session.server.made) == ([] if account == "the same" else [name])
 
 
 @pytest.mark.anyio
